@@ -13,11 +13,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "tauri": "tauri",
-    "bindings": "cargo run -p archilog-app --bin gen-bindings",
-    "demo": "cargo run --release -p archilog-app --bin demo --",
+    "bindings": "cargo run -p archilog-app --features devtools --bin gen-bindings",
+    "demo": "cargo run --release -p archilog-app --features devtools --bin demo --",
     "check": "node scripts/check.mjs",
     "check:fast": "node scripts/check.mjs --skip-start",
-    "smoke:demo": "node scripts/smoke-demo.mjs"
+    "smoke:demo": "node scripts/smoke-demo.mjs",
+    "install:app": "node scripts/install-app.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

@@ -16,6 +16,17 @@ crate-type = ["rlib"]
 name = "archilog"
 path = "src/main.rs"
 
+# Developer tools: built only with --features devtools, so the installer ships the app alone.
+[[bin]]
+name = "demo"
+path = "src/bin/demo.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "gen-bindings"
+path = "src/bin/gen-bindings.rs"
+required-features = ["devtools"]
+
 [build-dependencies]
 tauri-build.workspace = true
 
@@ -53,6 +64,7 @@ tempfile.workspace = true
 [features]
 # Tauri uses this feature to switch between the dev server and the embedded frontend.
 custom-protocol = ["tauri/custom-protocol"]
+devtools = []
 
 [lints]
 workspace = true
