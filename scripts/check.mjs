@@ -12,7 +12,7 @@ const isWin = process.platform === "win32";
 const steps = [
   ["bindings up to date", "cargo", ["test", "-q", "-p", "archilog-app", "--test", "bindings"]],
   ["cargo fmt --check", "cargo", ["fmt", "--all", "--check"]],
-  ["cargo clippy", "cargo", ["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]],
+  ["cargo clippy", "cargo", ["clippy", "--workspace", "--all-targets", "--all-features", "--", "-D", "warnings"]],
   ["cargo test", "cargo", ["test", "--workspace", "-q"]],
   ["pnpm typecheck", "pnpm", ["typecheck"]],
   ["pnpm lint", "pnpm", ["lint"]],
