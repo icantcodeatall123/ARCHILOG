@@ -14,6 +14,16 @@ export const strings = {
     restore: "Restore",
     close: "Close",
   },
+  errors: {
+    notFound: (entity: string) => `This ${entity} no longer exists.`,
+    fileMissing: (path: string) => `The file is missing: ${path}`,
+    rootOffline: (root: string) => `${root} is offline. Connect the drive and try again.`,
+    nothingToUndo: "Nothing to undo.",
+    undoConflict: "Can't undo: the library changed since then.",
+    database: (m: string) => `Database error: ${m}`,
+    io: (m: string) => `File error: ${m}`,
+    internal: (m: string) => `Something went wrong: ${m}`,
+  },
   shell: {
     placeholderTitle: "Your architecture library",
     placeholderBody:

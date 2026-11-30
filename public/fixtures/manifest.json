@@ -1,0 +1,146 @@
+[
+  {
+    "file": "img-01.png",
+    "kind": "frame",
+    "width": 640,
+    "height": 427
+  },
+  {
+    "file": "img-02.png",
+    "kind": "stair",
+    "width": 427,
+    "height": 640
+  },
+  {
+    "file": "img-03.png",
+    "kind": "facade",
+    "width": 640,
+    "height": 480
+  },
+  {
+    "file": "img-04.png",
+    "kind": "vault",
+    "width": 640,
+    "height": 360
+  },
+  {
+    "file": "img-05.png",
+    "kind": "plan",
+    "width": 640,
+    "height": 640
+  },
+  {
+    "file": "img-06.png",
+    "kind": "frame",
+    "width": 640,
+    "height": 213
+  },
+  {
+    "file": "img-07.png",
+    "kind": "stair",
+    "width": 480,
+    "height": 640
+  },
+  {
+    "file": "img-08.png",
+    "kind": "facade",
+    "width": 427,
+    "height": 640
+  },
+  {
+    "file": "img-09.png",
+    "kind": "frame",
+    "width": 640,
+    "height": 480
+  },
+  {
+    "file": "img-10.png",
+    "kind": "vault",
+    "width": 640,
+    "height": 640
+  },
+  {
+    "file": "img-11.png",
+    "kind": "plan",
+    "width": 640,
+    "height": 427
+  },
+  {
+    "file": "img-12.png",
+    "kind": "frame",
+    "width": 640,
+    "height": 256
+  },
+  {
+    "file": "img-13.png",
+    "kind": "facade",
+    "width": 640,
+    "height": 427
+  },
+  {
+    "file": "img-14.png",
+    "kind": "stair",
+    "width": 512,
+    "height": 640
+  },
+  {
+    "file": "img-15.png",
+    "kind": "vault",
+    "width": 640,
+    "height": 427
+  },
+  {
+    "file": "img-16.png",
+    "kind": "frame",
+    "width": 427,
+    "height": 640
+  },
+  {
+    "file": "img-17.png",
+    "kind": "plan",
+    "width": 427,
+    "height": 640
+  },
+  {
+    "file": "img-18.png",
+    "kind": "facade",
+    "width": 640,
+    "height": 360
+  },
+  {
+    "file": "img-19.png",
+    "kind": "stair",
+    "width": 640,
+    "height": 427
+  },
+  {
+    "file": "img-20.png",
+    "kind": "frame",
+    "width": 640,
+    "height": 640
+  },
+  {
+    "file": "img-21.png",
+    "kind": "vault",
+    "width": 512,
+    "height": 640
+  },
+  {
+    "file": "img-22.png",
+    "kind": "facade",
+    "width": 640,
+    "height": 512
+  },
+  {
+    "file": "img-23.png",
+    "kind": "frame",
+    "width": 640,
+    "height": 256
+  },
+  {
+    "file": "img-24.png",
+    "kind": "plan",
+    "width": 640,
+    "height": 480
+  }
+]

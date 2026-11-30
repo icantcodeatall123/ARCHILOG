@@ -1,0 +1,34 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"🏛 tag:🏛\")"
+---
+input: "🏛 tag:🏛"
+sources:
+  - 🏛
+  - "tag:🏛"
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: 🏛
+          quoted: false
+      span:
+        start: 0
+        end: 4
+    - negated: false
+      kind:
+        Field:
+          name: tag
+          name_span:
+            start: 5
+            end: 8
+          values:
+            - text: 🏛
+              quoted: false
+              span:
+                start: 9
+                end: 13
+      span:
+        start: 5
+        end: 13

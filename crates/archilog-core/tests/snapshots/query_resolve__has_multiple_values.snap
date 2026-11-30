@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"has:boxes,gps\")"
+---
+input: "has:boxes,gps"
+message: "Use one value for `has:`"
+span:
+  start: 10
+  end: 13
+at: gps

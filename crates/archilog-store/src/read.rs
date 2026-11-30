@@ -1,0 +1,978 @@
+//! Read models shaped for screens. The UI never joins data itself.
+
+use std::collections::HashMap;
+
+use archilog_core::geometry::NormRect;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use sqlx::SqliteConnection;
+
+use crate::util::{parse_json_list, placeholders};
+use crate::{Store, StoreError, StoreResult};
+
+// ---------------------------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FacetInfo {
+    pub id: String,
+    pub key: String,
+    pub name: String,
+    pub sort_order: i64,
+    pub is_system: bool,
+    pub hierarchical: bool,
+    pub applies_to: String,
+    pub show_in_index: bool,
+    pub color: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TagInfo {
+    pub id: String,
+    pub facet_id: String,
+    pub facet_key: String,
+    pub parent_id: Option<String>,
+    pub name: String,
+    pub slug: String,
+    pub aliases: Vec<String>,
+    pub description: Option<String>,
+    /// Own color token, or the color of the nearest ancestor that has one (element groups).
+    pub color: Option<String>,
+    pub seed_key: Option<String>,
+    pub is_system: bool,
+    pub hidden: bool,
+    pub sort_order: i64,
+}
+
+/// A tag as shown on an item, with where it came from.
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TagRef {
+    pub id: String,
+    pub name: String,
+    pub facet_key: String,
+    pub facet_name: String,
+    pub color: Option<String>,
+    /// For inherited tags: "building" with the building's id and name.
+    pub source: Option<TagSourceRef>,
+    /// manual, folder_rule, xmp_import (direct tags only).
+    pub origin: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TagSourceRef {
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NameRef {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonInfo {
+    pub id: String,
+    pub name: String,
+    pub sort_name: String,
+    pub kind: String,
+    pub birth_year: Option<i32>,
+    pub death_year: Option<i32>,
+    pub country: Option<String>,
+    pub website: Option<String>,
+    pub note: Option<String>,
+    pub aliases: Vec<String>,
+    pub professions: Vec<String>,
+    pub is_starter: bool,
+    pub firms: Vec<NameRef>,
+    pub members: Vec<NameRef>,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CreditView {
+    pub person_id: String,
+    pub name: String,
+    pub role: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectInfo {
+    pub id: String,
+    pub name: String,
+    pub aliases: Vec<String>,
+    pub year_start: Option<i32>,
+    pub year_end: Option<i32>,
+    pub status: Option<String>,
+    pub city: Option<String>,
+    pub region: Option<String>,
+    pub country: Option<String>,
+    pub address: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub website: Option<String>,
+    pub note: Option<String>,
+    pub hero_asset_id: Option<String>,
+    pub is_starter: bool,
+    pub credits: Vec<CreditView>,
+    pub tags: Vec<TagRef>,
+    pub asset_count: u32,
+}
+
+/// A grid card: an image or a snip.
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CardView {
+    pub id: String,
+    pub kind: String,
+    pub asset_id: String,
+    pub region_id: Option<String>,
+    pub file_name: String,
+    pub folder: String,
+    pub title: Option<String>,
+    pub width: u32,
+    pub height: u32,
+    pub favorite: bool,
+    pub box_count: u32,
+    /// ok, missing, cloud_only, offline, error, unsupported, pending
+    pub status: String,
+    pub building: Option<NameRef>,
+    pub architect: Option<NameRef>,
+    pub city: Option<String>,
+    /// For snips: the element name (first box tag), the rect, the box version.
+    pub element: Option<String>,
+    pub element_color: Option<String>,
+    pub rect: Option<NormRect>,
+    pub region_version: Option<i64>,
+    pub content_hash: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FileLocation {
+    pub file_id: String,
+    pub root_id: String,
+    pub root_label: String,
+    pub root_status: String,
+    pub path: String,
+    pub rel_path: String,
+    pub size: f64,
+    pub status: String,
+    pub is_primary: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionView {
+    pub id: String,
+    pub rect: NormRect,
+    pub label: Option<String>,
+    pub note: Option<String>,
+    pub z_index: i64,
+    pub version: i64,
+    pub needs_review: bool,
+    pub tags: Vec<TagRef>,
+    /// Color token of the element group of the first element tag, for the outline.
+    pub color: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AssetCredit {
+    pub person_id: String,
+    pub name: String,
+    pub role: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewerItem {
+    pub id: String,
+    pub content_hash: String,
+    pub width: u32,
+    pub height: u32,
+    pub orientation: u8,
+    pub format: Option<String>,
+    pub taken_at: Option<String>,
+    pub camera: Option<String>,
+    pub lens: Option<String>,
+    pub gps_lat: Option<f64>,
+    pub gps_lon: Option<f64>,
+    pub title: Option<String>,
+    pub note: Option<String>,
+    pub favorite: bool,
+    pub source_url: Option<String>,
+    pub source_note: Option<String>,
+    pub license_note: Option<String>,
+    pub needs_review: bool,
+    pub added_at: String,
+    pub file_name: String,
+    pub locations: Vec<FileLocation>,
+    pub buildings: Vec<ProjectInfo>,
+    pub credits: Vec<AssetCredit>,
+    pub direct_tags: Vec<TagRef>,
+    pub inherited_tags: Vec<TagRef>,
+    pub regions: Vec<RegionView>,
+    pub collections: Vec<NameRef>,
+    pub dominant_colors: Vec<String>,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Queries
+// ---------------------------------------------------------------------------------------------
+
+type TagRow = (
+    String,
+    String,
+    String,
+    Option<String>,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    i64,
+    i64,
+    i64,
+);
+
+/// Color tokens resolved through ancestors (element group colors).
+async fn tag_colors(conn: &mut SqliteConnection) -> StoreResult<HashMap<String, String>> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT tc.descendant_id, t.color FROM tag_closure tc JOIN tags t ON t.id = tc.ancestor_id
+         WHERE t.color IS NOT NULL ORDER BY tc.depth DESC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    // Deepest ancestor first is overwritten by nearer ones: iterate depth DESC, insert last wins.
+    let mut map = HashMap::new();
+    for (id, color) in rows {
+        map.insert(id, color);
+    }
+    Ok(map)
+}
+
+impl Store {
+    pub async fn facets(&self) -> StoreResult<Vec<FacetInfo>> {
+        let rows: Vec<(String, String, String, i64, i64, i64, String, i64, Option<String>)> = sqlx::query_as(
+            "SELECT id, key, name, sort_order, is_system, hierarchical, applies_to, show_in_index, color FROM facets ORDER BY sort_order, name",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| FacetInfo {
+                id: r.0,
+                key: r.1,
+                name: r.2,
+                sort_order: r.3,
+                is_system: r.4 != 0,
+                hierarchical: r.5 != 0,
+                applies_to: r.6,
+                show_in_index: r.7 != 0,
+                color: r.8,
+            })
+            .collect())
+    }
+
+    pub async fn tags(&self, facet_id: Option<&str>) -> StoreResult<Vec<TagInfo>> {
+        let mut conn = self.pool.acquire().await?;
+        let colors = tag_colors(&mut conn).await?;
+        let rows: Vec<TagRow> = sqlx::query_as(
+            "SELECT t.id, t.facet_id, f.key, t.parent_id, t.name, t.slug, t.aliases, t.description, t.color, t.seed_key, t.is_system, t.hidden, t.sort_order
+             FROM tags t JOIN facets f ON f.id = t.facet_id
+             WHERE (?1 IS NULL OR t.facet_id = ?1) ORDER BY f.sort_order, t.sort_order, t.name_fold",
+        )
+        .bind(facet_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| TagInfo {
+                color: r.8.or_else(|| colors.get(&r.0).cloned()),
+                id: r.0,
+                facet_id: r.1,
+                facet_key: r.2,
+                parent_id: r.3,
+                name: r.4,
+                slug: r.5,
+                aliases: parse_json_list(&r.6),
+                description: r.7,
+                seed_key: r.9,
+                is_system: r.10 != 0,
+                hidden: r.11 != 0,
+                sort_order: r.12,
+            })
+            .collect())
+    }
+
+    pub async fn people(&self) -> StoreResult<Vec<PersonInfo>> {
+        let mut conn = self.pool.acquire().await?;
+        load_people(&mut conn, None).await
+    }
+
+    pub async fn person(&self, id: &str) -> StoreResult<PersonInfo> {
+        let mut conn = self.pool.acquire().await?;
+        load_people(&mut conn, Some(id))
+            .await?
+            .into_iter()
+            .next()
+            .ok_or_else(|| StoreError::not_found("person", id))
+    }
+
+    pub async fn projects(&self) -> StoreResult<Vec<ProjectInfo>> {
+        let mut conn = self.pool.acquire().await?;
+        load_projects(&mut conn, None).await
+    }
+
+    pub async fn project(&self, id: &str) -> StoreResult<ProjectInfo> {
+        let mut conn = self.pool.acquire().await?;
+        load_projects(&mut conn, Some(&[id.to_string()]))
+            .await?
+            .into_iter()
+            .next()
+            .ok_or_else(|| StoreError::not_found("building", id))
+    }
+
+    /// Cards for result items. `kinds[i]` is 'a' or 'r' for `ids[i]`.
+    pub async fn cards(&self, kinds: &str, ids: &[String]) -> StoreResult<Vec<CardView>> {
+        let mut conn = self.pool.acquire().await?;
+        load_cards(&mut conn, kinds, ids).await
+    }
+
+    pub async fn viewer_item(&self, asset_id: &str) -> StoreResult<ViewerItem> {
+        let mut conn = self.pool.acquire().await?;
+        load_viewer_item(&mut conn, asset_id).await
+    }
+}
+
+async fn load_people(
+    conn: &mut SqliteConnection,
+    id: Option<&str>,
+) -> StoreResult<Vec<PersonInfo>> {
+    type Row = (
+        String,
+        String,
+        String,
+        String,
+        Option<i32>,
+        Option<i32>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        String,
+        String,
+        i64,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT id, name, sort_name, kind, birth_year, death_year, country, website, note, aliases, professions, is_starter
+         FROM people WHERE (?1 IS NULL OR id = ?1) ORDER BY lower(sort_name)",
+    )
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let links: Vec<(String, String, String, String)> = sqlx::query_as(
+        "SELECT fm.firm_id, f.name, fm.person_id, p.name FROM firm_members fm
+         JOIN people f ON f.id = fm.firm_id JOIN people p ON p.id = fm.person_id",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| {
+            let firms = links
+                .iter()
+                .filter(|l| l.2 == r.0)
+                .map(|l| NameRef {
+                    id: l.0.clone(),
+                    name: l.1.clone(),
+                })
+                .collect();
+            let members = links
+                .iter()
+                .filter(|l| l.0 == r.0)
+                .map(|l| NameRef {
+                    id: l.2.clone(),
+                    name: l.3.clone(),
+                })
+                .collect();
+            PersonInfo {
+                id: r.0,
+                name: r.1,
+                sort_name: r.2,
+                kind: r.3,
+                birth_year: r.4,
+                death_year: r.5,
+                country: r.6,
+                website: r.7,
+                note: r.8,
+                aliases: parse_json_list(&r.9),
+                professions: parse_json_list(&r.10),
+                is_starter: r.11 != 0,
+                firms,
+                members,
+            }
+        })
+        .collect())
+}
+
+async fn tag_refs_for(
+    conn: &mut SqliteConnection,
+    sql: &str,
+    ids: &[String],
+) -> StoreResult<Vec<(String, TagRef)>> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    let colors = tag_colors(conn).await?;
+    let sql = sql.replace("{}", &placeholders(ids.len()));
+    let mut q = sqlx::query_as::<_, (String, String, String, String, String, Option<String>)>(
+        ::sqlx::AssertSqlSafe(sql.clone()),
+    );
+    for id in ids {
+        q = q.bind(id);
+    }
+    let rows = q.fetch_all(&mut *conn).await?;
+    Ok(rows
+        .into_iter()
+        .map(|(owner, id, name, fkey, fname, origin)| {
+            let color = colors.get(&id).cloned();
+            (
+                owner,
+                TagRef {
+                    id,
+                    name,
+                    facet_key: fkey,
+                    facet_name: fname,
+                    color,
+                    source: None,
+                    origin,
+                },
+            )
+        })
+        .collect())
+}
+
+async fn load_projects(
+    conn: &mut SqliteConnection,
+    ids: Option<&[String]>,
+) -> StoreResult<Vec<ProjectInfo>> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        id: String,
+        name: String,
+        aliases: String,
+        year_start: Option<i32>,
+        year_end: Option<i32>,
+        status: Option<String>,
+        city: Option<String>,
+        region: Option<String>,
+        country: Option<String>,
+        address: Option<String>,
+        lat: Option<f64>,
+        lon: Option<f64>,
+        website: Option<String>,
+        note: Option<String>,
+        hero_asset_id: Option<String>,
+        is_starter: i64,
+        asset_count: i64,
+    }
+    let base = "SELECT p.id, p.name, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.is_starter,
+                (SELECT COUNT(*) FROM asset_projects ap WHERE ap.project_id = p.id) AS asset_count FROM projects p";
+    let rows: Vec<Row> = match ids {
+        Some(ids) if !ids.is_empty() => {
+            let sql = format!(
+                "{base} WHERE p.id IN ({}) ORDER BY p.name_fold",
+                placeholders(ids.len())
+            );
+            let mut q = sqlx::query_as::<_, Row>(::sqlx::AssertSqlSafe(sql.clone()));
+            for id in ids {
+                q = q.bind(id);
+            }
+            q.fetch_all(&mut *conn).await?
+        }
+        Some(_) => vec![],
+        None => {
+            sqlx::query_as::<_, Row>(sqlf!("{base} ORDER BY p.name_fold"))
+                .fetch_all(&mut *conn)
+                .await?
+        }
+    };
+    let pids: Vec<String> = rows.iter().map(|r| r.id.clone()).collect();
+    let mut credits: HashMap<String, Vec<CreditView>> = HashMap::new();
+    if !pids.is_empty() {
+        for chunk in pids.chunks(500) {
+            let sql = format!(
+                "SELECT pc.project_id, pc.person_id, pe.name, pc.role FROM project_credits pc JOIN people pe ON pe.id = pc.person_id
+                 WHERE pc.project_id IN ({}) ORDER BY pc.sort_order",
+                placeholders(chunk.len())
+            );
+            let mut q = sqlx::query_as::<_, (String, String, String, String)>(
+                ::sqlx::AssertSqlSafe(sql.clone()),
+            );
+            for id in chunk {
+                q = q.bind(id);
+            }
+            for (pid, person_id, name, role) in q.fetch_all(&mut *conn).await? {
+                credits.entry(pid).or_default().push(CreditView {
+                    person_id,
+                    name,
+                    role,
+                });
+            }
+        }
+    }
+    let mut tags: HashMap<String, Vec<TagRef>> = HashMap::new();
+    for chunk in pids.chunks(500) {
+        let refs = tag_refs_for(
+            conn,
+            "SELECT pt.project_id, t.id, t.name, f.key, f.name, NULL FROM project_tags pt JOIN tags t ON t.id = pt.tag_id JOIN facets f ON f.id = t.facet_id
+             WHERE pt.project_id IN ({}) ORDER BY f.sort_order, t.name_fold",
+            chunk,
+        )
+        .await?;
+        for (owner, t) in refs {
+            tags.entry(owner).or_default().push(t);
+        }
+    }
+    Ok(rows
+        .into_iter()
+        .map(|r| ProjectInfo {
+            credits: credits.remove(&r.id).unwrap_or_default(),
+            tags: tags.remove(&r.id).unwrap_or_default(),
+            id: r.id,
+            name: r.name,
+            aliases: parse_json_list(&r.aliases),
+            year_start: r.year_start,
+            year_end: r.year_end,
+            status: r.status,
+            city: r.city,
+            region: r.region,
+            country: r.country,
+            address: r.address,
+            lat: r.lat,
+            lon: r.lon,
+            website: r.website,
+            note: r.note,
+            hero_asset_id: r.hero_asset_id,
+            is_starter: r.is_starter != 0,
+            asset_count: r.asset_count as u32,
+        })
+        .collect())
+}
+
+fn split_path(rel: &str) -> (String, String) {
+    match rel.rfind(['\\', '/']) {
+        Some(i) => (rel[i + 1..].to_string(), rel[..i].to_string()),
+        None => (rel.to_string(), String::new()),
+    }
+}
+
+const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','landscape_architect','interior_designer')";
+
+pub async fn load_cards(
+    conn: &mut SqliteConnection,
+    kinds: &str,
+    ids: &[String],
+) -> StoreResult<Vec<CardView>> {
+    let kinds: Vec<char> = kinds.chars().collect();
+    let region_ids: Vec<String> = ids
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| kinds.get(*i) == Some(&'r'))
+        .map(|(_, id)| id.clone())
+        .collect();
+    // Region → (asset id, rect, version, first tag name, tag id)
+    let mut regions: HashMap<String, (String, NormRect, i64, Option<String>, Option<String>)> =
+        HashMap::new();
+    for chunk in region_ids.chunks(500) {
+        let sql = format!(
+            "SELECT r.id, r.asset_id, r.x, r.y, r.w, r.h, r.version, r.label,
+               (SELECT t.name FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id WHERE rt.region_id = r.id ORDER BY f.key <> 'elements', f.sort_order, t.name_fold LIMIT 1),
+               (SELECT t.id FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id WHERE rt.region_id = r.id ORDER BY f.key <> 'elements', f.sort_order, t.name_fold LIMIT 1)
+             FROM regions r WHERE r.id IN ({})",
+            placeholders(chunk.len())
+        );
+        type R = (
+            String,
+            String,
+            f64,
+            f64,
+            f64,
+            f64,
+            i64,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+        );
+        let mut q = sqlx::query_as::<_, R>(::sqlx::AssertSqlSafe(sql.clone()));
+        for id in chunk {
+            q = q.bind(id);
+        }
+        for r in q.fetch_all(&mut *conn).await? {
+            regions.insert(
+                r.0,
+                (
+                    r.1,
+                    NormRect {
+                        x: r.2,
+                        y: r.3,
+                        w: r.4,
+                        h: r.5,
+                    },
+                    r.6,
+                    r.8.or(r.7),
+                    r.9,
+                ),
+            );
+        }
+    }
+    let mut asset_ids: Vec<String> = Vec::new();
+    for (i, id) in ids.iter().enumerate() {
+        let a = if kinds.get(i) == Some(&'r') {
+            regions.get(id).map(|r| r.0.clone())
+        } else {
+            Some(id.clone())
+        };
+        if let Some(a) = a
+            && !asset_ids.contains(&a)
+        {
+            asset_ids.push(a);
+        }
+    }
+    type A = (
+        String,
+        String,
+        i64,
+        i64,
+        i64,
+        String,
+        String,
+        i64,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    );
+    let mut assets: HashMap<String, A> = HashMap::new();
+    for chunk in asset_ids.chunks(400) {
+        let sql = format!(
+            "SELECT a.id, a.content_hash, a.width, a.height, a.favorite, a.sort_file_name, a.sort_folder,
+               (SELECT COUNT(*) FROM regions r WHERE r.asset_id = a.id),
+               (SELECT CASE WHEN EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND f.status = 'ok' AND ro.status = 'online') THEN 'ok'
+                            WHEN EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND ro.status = 'offline') THEN 'offline'
+                            ELSE (SELECT f.status FROM files f WHERE f.asset_id = a.id ORDER BY f.is_primary DESC LIMIT 1) END),
+               a.title,
+               (SELECT p.id FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1),
+               (SELECT p.name FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1),
+               (SELECT p.city FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1),
+               (SELECT pe.id FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1),
+               (SELECT pe.name FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1)
+             FROM assets a WHERE a.id IN ({})",
+            placeholders(chunk.len())
+        );
+        let mut q = sqlx::query_as::<_, A>(::sqlx::AssertSqlSafe(sql.clone()));
+        for id in chunk {
+            q = q.bind(id);
+        }
+        for r in q.fetch_all(&mut *conn).await? {
+            assets.insert(r.0.clone(), r);
+        }
+    }
+    let colors = if regions.is_empty() {
+        HashMap::new()
+    } else {
+        tag_colors(conn).await?
+    };
+    let mut out = Vec::with_capacity(ids.len());
+    for (i, id) in ids.iter().enumerate() {
+        let is_region = kinds.get(i) == Some(&'r');
+        let region = if is_region { regions.get(id) } else { None };
+        let asset_id = match region {
+            Some(r) => r.0.clone(),
+            None if is_region => continue,
+            None => id.clone(),
+        };
+        let Some(a) = assets.get(&asset_id) else {
+            continue;
+        };
+        out.push(CardView {
+            id: id.clone(),
+            kind: if is_region { "r".into() } else { "a".into() },
+            asset_id: asset_id.clone(),
+            region_id: region.map(|_| id.clone()),
+            file_name: a.5.clone(),
+            folder: a.6.clone(),
+            title: a.9.clone(),
+            width: a.2.max(0) as u32,
+            height: a.3.max(0) as u32,
+            favorite: a.4 != 0,
+            box_count: a.7 as u32,
+            status: a.8.clone().unwrap_or_else(|| "pending".into()),
+            building: a
+                .10
+                .clone()
+                .zip(a.11.clone())
+                .map(|(id, name)| NameRef { id, name }),
+            architect: a
+                .13
+                .clone()
+                .zip(a.14.clone())
+                .map(|(id, name)| NameRef { id, name }),
+            city: a.12.clone(),
+            element: region.and_then(|r| r.3.clone()),
+            element_color: region
+                .and_then(|r| r.4.as_ref())
+                .and_then(|t| colors.get(t).cloned()),
+            rect: region.map(|r| r.1),
+            region_version: region.map(|r| r.2),
+            content_hash: a.1.clone(),
+        });
+    }
+    Ok(out)
+}
+
+pub async fn load_viewer_item(
+    conn: &mut SqliteConnection,
+    asset_id: &str,
+) -> StoreResult<ViewerItem> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        id: String,
+        content_hash: String,
+        width: i64,
+        height: i64,
+        orientation: i64,
+        format: Option<String>,
+        taken_at: Option<String>,
+        camera: Option<String>,
+        lens: Option<String>,
+        gps_lat: Option<f64>,
+        gps_lon: Option<f64>,
+        title: Option<String>,
+        note: Option<String>,
+        favorite: i64,
+        source_url: Option<String>,
+        source_note: Option<String>,
+        license_note: Option<String>,
+        needs_review: i64,
+        added_at: String,
+        sort_file_name: String,
+        dominant_colors: String,
+    }
+    let r: Row = sqlx::query_as(
+        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, source_url, source_note, license_note, needs_review, added_at, sort_file_name, dominant_colors FROM assets WHERE id = ?",
+    )
+    .bind(asset_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or_else(|| StoreError::not_found("image", asset_id))?;
+
+    type L = (
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+        i64,
+        String,
+        i64,
+    );
+    let locs: Vec<L> = sqlx::query_as(
+        "SELECT f.id, ro.id, ro.label, ro.status, ro.path, f.rel_path, f.size, f.status, f.is_primary
+         FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = ? ORDER BY f.is_primary DESC, f.rel_path_lower",
+    )
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let locations = locs
+        .into_iter()
+        .map(|l| FileLocation {
+            path: join_path(&l.4, &l.5),
+            file_id: l.0,
+            root_id: l.1,
+            root_label: l.2,
+            root_status: l.3,
+            rel_path: l.5,
+            size: l.6 as f64,
+            status: l.7,
+            is_primary: l.8 != 0,
+        })
+        .collect();
+
+    let project_ids: Vec<String> = sqlx::query_scalar(
+        "SELECT project_id FROM asset_projects WHERE asset_id = ? ORDER BY is_primary DESC",
+    )
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let buildings = load_projects(conn, Some(&project_ids)).await?;
+
+    let credits: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT ac.person_id, pe.name, ac.role FROM asset_credits ac JOIN people pe ON pe.id = ac.person_id WHERE ac.asset_id = ? ORDER BY ac.role, pe.sort_name",
+    )
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let ids = vec![asset_id.to_string()];
+    let direct_tags: Vec<TagRef> = tag_refs_for(
+        conn,
+        "SELECT x.asset_id, t.id, t.name, f.key, f.name, x.source FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id
+         WHERE x.asset_id IN ({}) ORDER BY f.sort_order, t.name_fold",
+        &ids,
+    )
+    .await?
+    .into_iter()
+    .map(|(_, t)| t)
+    .collect();
+    let mut inherited_tags = Vec::new();
+    for b in &buildings {
+        for t in &b.tags {
+            if direct_tags.iter().any(|d| d.id == t.id) {
+                continue;
+            }
+            let mut t = t.clone();
+            t.source = Some(TagSourceRef {
+                kind: "building".into(),
+                id: b.id.clone(),
+                name: b.name.clone(),
+            });
+            inherited_tags.push(t);
+        }
+    }
+
+    type RR = (
+        String,
+        f64,
+        f64,
+        f64,
+        f64,
+        Option<String>,
+        Option<String>,
+        i64,
+        i64,
+        i64,
+    );
+    let rrows: Vec<RR> = sqlx::query_as(
+        "SELECT id, x, y, w, h, label, note, z_index, version, needs_review FROM regions WHERE asset_id = ? ORDER BY z_index, created_at",
+    )
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let rids: Vec<String> = rrows.iter().map(|r| r.0.clone()).collect();
+    let mut rtags: HashMap<String, Vec<TagRef>> = HashMap::new();
+    for (owner, t) in tag_refs_for(
+        conn,
+        "SELECT rt.region_id, t.id, t.name, f.key, f.name, NULL FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id
+         WHERE rt.region_id IN ({}) ORDER BY f.key <> 'elements', f.sort_order, t.name_fold",
+        &rids,
+    )
+    .await?
+    {
+        rtags.entry(owner).or_default().push(t);
+    }
+    let regions = rrows
+        .into_iter()
+        .map(|r| {
+            let tags = rtags.remove(&r.0).unwrap_or_default();
+            let color = tags
+                .iter()
+                .find(|t| t.facet_key == "elements")
+                .and_then(|t| t.color.clone());
+            RegionView {
+                id: r.0,
+                rect: NormRect {
+                    x: r.1,
+                    y: r.2,
+                    w: r.3,
+                    h: r.4,
+                },
+                label: r.5,
+                note: r.6,
+                z_index: r.7,
+                version: r.8,
+                needs_review: r.9 != 0,
+                tags,
+                color,
+            }
+        })
+        .collect();
+
+    let collections: Vec<(String, String)> = sqlx::query_as(
+        "SELECT DISTINCT c.id, c.name FROM collections c JOIN collection_items ci ON ci.collection_id = c.id
+         LEFT JOIN regions r ON r.id = ci.region_id WHERE ci.asset_id = ?1 OR r.asset_id = ?1 ORDER BY c.name_fold",
+    )
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    Ok(ViewerItem {
+        id: r.id,
+        content_hash: r.content_hash,
+        width: r.width.max(0) as u32,
+        height: r.height.max(0) as u32,
+        orientation: r.orientation.clamp(1, 8) as u8,
+        format: r.format,
+        taken_at: r.taken_at,
+        camera: r.camera,
+        lens: r.lens,
+        gps_lat: r.gps_lat,
+        gps_lon: r.gps_lon,
+        title: r.title,
+        note: r.note,
+        favorite: r.favorite != 0,
+        source_url: r.source_url,
+        source_note: r.source_note,
+        license_note: r.license_note,
+        needs_review: r.needs_review != 0,
+        added_at: r.added_at,
+        file_name: r.sort_file_name,
+        dominant_colors: parse_json_list(&r.dominant_colors),
+        locations,
+        buildings,
+        credits: credits
+            .into_iter()
+            .map(|(person_id, name, role)| AssetCredit {
+                person_id,
+                name,
+                role,
+            })
+            .collect(),
+        direct_tags,
+        inherited_tags,
+        regions,
+        collections: collections
+            .into_iter()
+            .map(|(id, name)| NameRef { id, name })
+            .collect(),
+    })
+}
+
+/// Join a root path and a relative path with a single backslash.
+pub fn join_path(root: &str, rel: &str) -> String {
+    let root = root.trim_end_matches(['\\', '/']);
+    if rel.is_empty() {
+        root.to_string()
+    } else {
+        format!("{root}\\{rel}")
+    }
+}
+
+pub fn file_and_folder(rel: &str) -> (String, String) {
+    split_path(rel)
+}

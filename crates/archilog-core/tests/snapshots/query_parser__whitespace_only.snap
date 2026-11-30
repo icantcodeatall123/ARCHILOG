@@ -1,0 +1,8 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"  \\t\\n \")"
+---
+input: "  \t\n "
+sources: []
+query:
+  clauses: []

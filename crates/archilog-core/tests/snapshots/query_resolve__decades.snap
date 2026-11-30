@@ -1,0 +1,18 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"decade:1960s,1970,80s,1500S\")"
+---
+input: "decade:1960s,1970,80s,1500S"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: decade
+        decades:
+          - 1960
+          - 1970
+          - 1980
+          - 1500
+      span:
+        start: 0
+        end: 27

@@ -1,0 +1,26 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"period:baroque Periods:Gothic,romanesque\")"
+---
+input: "period:baroque Periods:Gothic,romanesque"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: tag
+        facet: period
+        values:
+          - baroque
+      span:
+        start: 0
+        end: 14
+    - negated: false
+      predicate:
+        type: tag
+        facet: period
+        values:
+          - Gothic
+          - romanesque
+      span:
+        start: 15
+        end: 40

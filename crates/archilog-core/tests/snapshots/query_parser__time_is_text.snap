@@ -1,0 +1,17 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"12:30\")"
+---
+input: "12:30"
+sources:
+  - "12:30"
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: "12:30"
+          quoted: false
+      span:
+        start: 0
+        end: 5

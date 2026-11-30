@@ -1,0 +1,862 @@
+//! Phase 1 acceptance: create a library, add buildings, people, tags, and boxes, run queries
+//! with facets and inheritance, and undo and redo all of it.
+
+use archilog_core::command::{
+    Command, CreditInput, DeleteTagMode, ItemRef, PersonInput, ProjectInput, RegionPatch, TagPatch,
+    Target,
+};
+use archilog_core::geometry::NormRect;
+use archilog_core::model::{AppliesTo, AssetCreditRole, CollectionKind, CreditRole, ProjectStatus};
+use archilog_store::assets::{insert_test_asset, insert_test_root};
+use archilog_store::search::{ResultMode, SearchRequest};
+use archilog_store::{RowChanges, Store};
+
+struct Lib {
+    store: Store,
+    _dir: tempfile::TempDir,
+}
+
+async fn open() -> Lib {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(&dir.path().join("library.db")).await.unwrap();
+    Lib { store, _dir: dir }
+}
+
+async fn tag(store: &Store, seed_key: &str) -> String {
+    sqlx::query_scalar("SELECT id FROM tags WHERE seed_key = ?")
+        .bind(seed_key)
+        .fetch_one(&store.pool)
+        .await
+        .unwrap_or_else(|_| panic!("seed tag {seed_key}"))
+}
+
+async fn run(store: &Store, cmd: Command) -> (Vec<String>, RowChanges) {
+    let out = store
+        .execute(&cmd)
+        .await
+        .unwrap_or_else(|e| panic!("{cmd:?}: {e}"));
+    (out.created, out.rows)
+}
+
+async fn search(store: &Store, q: &str, mode: ResultMode) -> Vec<(char, String)> {
+    let r = store
+        .search(&SearchRequest {
+            query: q.into(),
+            mode,
+            ..Default::default()
+        })
+        .await
+        .unwrap_or_else(|e| panic!("{q}: {e}"));
+    r.kinds.chars().zip(r.ids).collect()
+}
+
+/// Everything users can change, as sorted text, without derived or bookkeeping columns.
+async fn dump(store: &Store) -> String {
+    let tables = archilog_store::triggers::METADATA_TABLES
+        .iter()
+        .chain(archilog_store::triggers::CAPTURE_ONLY_TABLES);
+    let mut out = String::new();
+    for t in tables {
+        let rows: Vec<String> = sqlx::query_scalar(::sqlx::AssertSqlSafe(format!(
+            "SELECT json_remove(json_object(*), '$.change_seq') FROM (SELECT * FROM {t}) ORDER BY 1"
+        )))
+        .fetch_all(&store.pool)
+        .await
+        .unwrap_or_default();
+        if rows.is_empty() {
+            // json_object(*) is not available everywhere; fall back to a column list.
+            let cols: Vec<String> = sqlx::query_scalar(
+                "SELECT name FROM pragma_table_info(?) WHERE name <> 'change_seq' ORDER BY cid",
+            )
+            .bind(*t)
+            .fetch_all(&store.pool)
+            .await
+            .unwrap();
+            let obj = cols
+                .iter()
+                .map(|c| format!("'{c}', \"{c}\""))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let rows: Vec<String> = sqlx::query_scalar(::sqlx::AssertSqlSafe(format!(
+                "SELECT json_object({obj}) FROM {t} ORDER BY 1"
+            )))
+            .fetch_all(&store.pool)
+            .await
+            .unwrap();
+            out.push_str(&format!("## {t}\n{}\n", rows.join("\n")));
+        } else {
+            out.push_str(&format!("## {t}\n{}\n", rows.join("\n")));
+        }
+    }
+    out
+}
+
+#[tokio::test]
+async fn seeds_taxonomy_with_hierarchy() {
+    let lib = open().await;
+    let facets = lib.store.facets().await.unwrap();
+    assert_eq!(facets.len(), 8);
+    let tags = lib.store.tags(None).await.unwrap();
+    assert!(tags.len() > 400);
+    let beam = tags
+        .iter()
+        .find(|t| t.seed_key.as_deref() == Some("elements.structure.beam"))
+        .unwrap();
+    assert_eq!(
+        beam.color.as_deref(),
+        Some("structure"),
+        "beam inherits the group color"
+    );
+    let n: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM tag_closure tc JOIN tags a ON a.id = tc.ancestor_id JOIN tags d ON d.id = tc.descendant_id
+         WHERE a.seed_key = 'elements.structure' AND d.seed_key = 'elements.structure.beam' AND tc.depth = 1",
+    )
+    .fetch_one(&lib.store.pool)
+    .await
+    .unwrap();
+    assert_eq!(n, 1);
+    // Opening again does not seed twice.
+    let path = lib.store.path.clone();
+    lib.store.close().await;
+    let again = Store::open(&path).await.unwrap();
+    assert_eq!(again.tags(None).await.unwrap().len(), tags.len());
+}
+
+#[tokio::test]
+async fn starter_catalog_loads_and_removes_with_undo() {
+    let lib = open().await;
+    let cat = archilog_core::catalog::default_catalog();
+    let report = archilog_store::catalog::load(&lib.store, &cat)
+        .await
+        .unwrap();
+    assert!(report.people > 60 && report.buildings > 100, "{report:?}");
+    // Loading twice adds nothing.
+    let again = archilog_store::catalog::load(&lib.store, &cat)
+        .await
+        .unwrap();
+    assert_eq!(again.people + again.buildings, 0);
+
+    let vals = lib.store.projects().await.unwrap();
+    let vals_ = vals
+        .iter()
+        .find(|p| p.name == "Therme Vals")
+        .expect("Therme Vals");
+    assert!(vals_.credits.iter().any(|c| c.name == "Peter Zumthor"));
+
+    let before = dump(&lib.store).await;
+    let out = lib
+        .store
+        .execute(&Command::RemoveStarterData)
+        .await
+        .unwrap();
+    assert_eq!(lib.store.projects().await.unwrap().len(), 0);
+    lib.store.undo(&out.rows).await.unwrap();
+    assert_eq!(dump(&lib.store).await, before);
+}
+
+#[tokio::test]
+async fn queries_with_inheritance_snips_and_facets() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, "D:\\Refs").await.unwrap();
+    let vals_photo = insert_test_asset(
+        &mut conn,
+        &root,
+        "Zumthor\\Therme Vals\\pool.jpg",
+        3000,
+        2000,
+    )
+    .await
+    .unwrap();
+    let kolumba = insert_test_asset(&mut conn, &root, "Zumthor\\Kolumba\\hall.jpg", 2000, 3000)
+        .await
+        .unwrap();
+    let loose = insert_test_asset(&mut conn, &root, "Japan\\unsorted.jpg", 4000, 1000)
+        .await
+        .unwrap();
+    drop(conn);
+
+    let beam = tag(s, "elements.structure.beam").await;
+    let door = tag(s, "elements.openings.door").await;
+    let stone = tag(s, "materiality.masonry-and-earth.stone").await;
+    let spa = tag(s, "types.health-and-sport.bath-and-spa").await;
+    let section = tag(s, "media.drawing.section").await;
+
+    let (ids, _) = run(
+        s,
+        Command::CreatePerson {
+            input: PersonInput {
+                name: "Peter Zumthor".into(),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    let zumthor = ids[0].clone();
+    let (ids, _) = run(
+        s,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Therme Vals".into(),
+                year_start: Some(1993),
+                year_end: Some(1996),
+                status: Some(ProjectStatus::Built),
+                city: Some("Vals".into()),
+                country: Some("Switzerland".into()),
+                ..Default::default()
+            },
+            credits: vec![CreditInput {
+                person_id: zumthor.clone(),
+                role: CreditRole::Architect,
+            }],
+        },
+    )
+    .await;
+    let therme = ids[0].clone();
+    let (ids, _) = run(
+        s,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Kolumba".into(),
+                year_end: Some(2007),
+                city: Some("Köln".into()),
+                country: Some("Germany".into()),
+                ..Default::default()
+            },
+            credits: vec![CreditInput {
+                person_id: zumthor.clone(),
+                role: CreditRole::Architect,
+            }],
+        },
+    )
+    .await;
+    let kol = ids[0].clone();
+    run(
+        s,
+        Command::SetBuilding {
+            asset_ids: vec![vals_photo.clone()],
+            project_id: Some(therme.clone()),
+        },
+    )
+    .await;
+    run(
+        s,
+        Command::SetBuilding {
+            asset_ids: vec![kolumba.clone()],
+            project_id: Some(kol.clone()),
+        },
+    )
+    .await;
+    run(
+        s,
+        Command::AddTags {
+            targets: vec![Target::Project(therme.clone())],
+            tag_ids: vec![stone.clone(), spa.clone()],
+        },
+    )
+    .await;
+    run(
+        s,
+        Command::AddTags {
+            targets: vec![Target::Asset(kolumba.clone())],
+            tag_ids: vec![section.clone()],
+        },
+    )
+    .await;
+    let (ids, _) = run(
+        s,
+        Command::CreateRegion {
+            asset_id: vals_photo.clone(),
+            rect: NormRect {
+                x: 0.1,
+                y: 0.1,
+                w: 0.3,
+                h: 0.1,
+            },
+            tag_ids: vec![beam.clone()],
+            label: None,
+        },
+    )
+    .await;
+    let beam_box = ids[0].clone();
+    let (ids, _) = run(
+        s,
+        Command::CreateRegion {
+            asset_id: vals_photo.clone(),
+            rect: NormRect {
+                x: 0.6,
+                y: 0.4,
+                w: 0.1,
+                h: 0.4,
+            },
+            tag_ids: vec![door.clone()],
+            label: Some("entry".into()),
+        },
+    )
+    .await;
+    let door_box = ids[0].clone();
+
+    // Box results show snips, not the image.
+    assert_eq!(
+        search(s, "element:beam", ResultMode::SnipsAndImages).await,
+        vec![('r', beam_box.clone())]
+    );
+    // A parent tag matches its children.
+    assert_eq!(
+        search(s, "element:structure", ResultMode::SnipsAndImages).await,
+        vec![('r', beam_box.clone())]
+    );
+    // OR inside a field.
+    let both = search(s, "element:beam,door", ResultMode::SnipsOnly).await;
+    assert_eq!(both.len(), 2);
+    // FULL IMAGES shows the image once.
+    assert_eq!(
+        search(s, "element:beam", ResultMode::FullImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    // A box inherits its image's building tags: stone (from Therme Vals) + beam box.
+    assert_eq!(
+        search(s, "element:beam material:stone", ResultMode::SnipsOnly).await,
+        vec![('r', beam_box.clone())]
+    );
+    // An image inherits from its building: material, type, architect, city, year.
+    assert_eq!(
+        search(s, "material:stone", ResultMode::SnipsAndImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    assert_eq!(
+        search(s, "type:\"bath and spa\"", ResultMode::SnipsAndImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    let mut z = search(s, "architect:zumthor", ResultMode::SnipsAndImages).await;
+    z.sort();
+    let mut expected = vec![('a', vals_photo.clone()), ('a', kolumba.clone())];
+    expected.sort();
+    assert_eq!(z, expected);
+    assert_eq!(
+        search(s, "year:1990..2000", ResultMode::SnipsAndImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    assert_eq!(
+        search(s, "decade:2000s", ResultMode::SnipsAndImages).await,
+        vec![('a', kolumba.clone())]
+    );
+    assert_eq!(
+        search(s, "city:koln", ResultMode::SnipsAndImages).await,
+        vec![('a', kolumba.clone())]
+    );
+    assert_eq!(
+        search(s, "status:built", ResultMode::SnipsAndImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    // Negation looks through boxes.
+    let mut not_beam = search(s, "-element:beam", ResultMode::SnipsAndImages).await;
+    not_beam.sort();
+    let mut expected = vec![('a', kolumba.clone()), ('a', loose.clone())];
+    expected.sort();
+    assert_eq!(not_beam, expected);
+    // States and derived facets.
+    assert_eq!(
+        search(s, "is:untagged", ResultMode::SnipsAndImages).await,
+        vec![('a', loose.clone())]
+    );
+    assert_eq!(
+        search(s, "orientation:panorama", ResultMode::SnipsAndImages).await,
+        vec![('a', loose.clone())]
+    );
+    assert_eq!(
+        search(s, "has:boxes", ResultMode::SnipsAndImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    assert_eq!(
+        search(s, "folder:\"D:\\Refs\\Japan\"", ResultMode::SnipsAndImages).await,
+        vec![('a', loose.clone())]
+    );
+    // Free text with accent folding and prefixes: building, architect, folder, box label.
+    assert_eq!(
+        search(s, "therm", ResultMode::SnipsAndImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    assert_eq!(
+        search(s, "KÖLN", ResultMode::SnipsAndImages).await,
+        vec![('a', kolumba.clone())]
+    );
+    assert_eq!(
+        search(s, "entry", ResultMode::SnipsAndImages).await,
+        vec![('a', vals_photo.clone())]
+    );
+    assert_eq!(
+        search(s, "unsorted", ResultMode::SnipsAndImages).await,
+        vec![('a', loose.clone())]
+    );
+
+    // Facet counts roll up the hierarchy and include inherited and box tags.
+    let counts = s.facet_counts("architect:zumthor", 50).await.unwrap();
+    let elements = counts.iter().find(|f| f.key == "elements").unwrap();
+    let structure = elements
+        .values
+        .iter()
+        .find(|v| v.label == "Structure")
+        .unwrap();
+    assert_eq!(structure.count, 1);
+    assert_eq!(structure.clause, "element:Structure");
+    let materials = counts.iter().find(|f| f.key == "materiality").unwrap();
+    assert_eq!(
+        materials
+            .values
+            .iter()
+            .find(|v| v.label == "Stone")
+            .unwrap()
+            .count,
+        1
+    );
+    let buildings = counts.iter().find(|f| f.key == "buildings").unwrap();
+    assert_eq!(buildings.values.len(), 2);
+
+    // Viewer model: direct vs inherited tags, boxes with group colors.
+    let v = s.viewer_item(&vals_photo).await.unwrap();
+    assert!(v.direct_tags.is_empty());
+    assert!(
+        v.inherited_tags
+            .iter()
+            .any(|t| t.name == "Stone" && t.source.as_ref().unwrap().name == "Therme Vals")
+    );
+    assert_eq!(v.regions.len(), 2);
+    assert_eq!(v.regions[0].color.as_deref(), Some("structure"));
+    assert_eq!(v.regions[1].color.as_deref(), Some("openings"));
+
+    // Cards for a mixed result.
+    let cards = s
+        .cards("ar", &[kolumba.clone(), door_box.clone()])
+        .await
+        .unwrap();
+    assert_eq!(cards[0].building.as_ref().unwrap().name, "Kolumba");
+    assert_eq!(cards[1].element.as_deref(), Some("Door"));
+    assert_eq!(cards[1].architect.as_ref().unwrap().name, "Peter Zumthor");
+
+    // Query errors point at the bad token.
+    let err = s
+        .search(&SearchRequest {
+            query: "element:beam yaer:1990".into(),
+            ..Default::default()
+        })
+        .await
+        .unwrap_err();
+    match err {
+        archilog_store::StoreError::Query(q) => assert_eq!((q.span.start, q.span.end), (13, 17)),
+        other => panic!("{other}"),
+    }
+}
+
+#[tokio::test]
+async fn every_command_undoes_and_redoes() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, "E:\\Photos").await.unwrap();
+    let a1 = insert_test_asset(&mut conn, &root, "a\\one.jpg", 1200, 800)
+        .await
+        .unwrap();
+    let a2 = insert_test_asset(&mut conn, &root, "a\\two.jpg", 800, 1200)
+        .await
+        .unwrap();
+    drop(conn);
+    let beam = tag(s, "elements.structure.beam").await;
+    let column = tag(s, "elements.structure.column").await;
+    let elements: String = sqlx::query_scalar("SELECT id FROM facets WHERE key = 'elements'")
+        .fetch_one(&s.pool)
+        .await
+        .unwrap();
+    let structure = tag(s, "elements.structure").await;
+
+    // Setup that the commands below refer to (not checked here).
+    let (p, _) = run(
+        s,
+        Command::CreatePerson {
+            input: PersonInput {
+                name: "Alvar Aalto".into(),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    let (f, _) = run(
+        s,
+        Command::CreatePerson {
+            input: PersonInput {
+                name: "Studio".into(),
+                kind: Some(archilog_core::model::PersonKind::Firm),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    let (b, _) = run(
+        s,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Villa Mairea".into(),
+                ..Default::default()
+            },
+            credits: vec![],
+        },
+    )
+    .await;
+    let (r, _) = run(
+        s,
+        Command::CreateRegion {
+            asset_id: a1.clone(),
+            rect: NormRect {
+                x: 0.2,
+                y: 0.2,
+                w: 0.2,
+                h: 0.2,
+            },
+            tag_ids: vec![beam.clone()],
+            label: None,
+        },
+    )
+    .await;
+    let (c, _) = run(
+        s,
+        Command::CreateCollection {
+            name: "Stairs".into(),
+            kind: CollectionKind::Manual,
+            query: None,
+        },
+    )
+    .await;
+    let (items, _) = run(
+        s,
+        Command::AddToCollection {
+            collection_id: c[0].clone(),
+            items: vec![ItemRef::Asset(a1.clone()), ItemRef::Region(r[0].clone())],
+        },
+    )
+    .await;
+    let (t, _) = run(
+        s,
+        Command::CreateTag {
+            facet_id: elements.clone(),
+            parent_id: Some(structure.clone()),
+            name: "Ridge beam".into(),
+        },
+    )
+    .await;
+    let (cf, _) = run(
+        s,
+        Command::CreateFacet {
+            name: "Client".into(),
+            hierarchical: false,
+            applies_to: AppliesTo::Any,
+        },
+    )
+    .await;
+
+    let commands = vec![
+        Command::AddTags {
+            targets: vec![Target::Asset(a1.clone()), Target::Asset(a2.clone())],
+            tag_ids: vec![beam.clone(), column.clone()],
+        },
+        Command::RemoveTags {
+            targets: vec![Target::Region(r[0].clone())],
+            tag_ids: vec![beam.clone()],
+        },
+        Command::CreateTag {
+            facet_id: elements.clone(),
+            parent_id: None,
+            name: "Brise".into(),
+        },
+        Command::UpdateTag {
+            tag_id: beam.clone(),
+            patch: TagPatch {
+                name: Some("Beams".into()),
+                aliases: Some(vec!["Balken".into()]),
+                ..Default::default()
+            },
+        },
+        Command::MoveTag {
+            tag_id: t[0].clone(),
+            parent_id: None,
+        },
+        Command::MergeTags {
+            from_ids: vec![t[0].clone()],
+            into_id: beam.clone(),
+        },
+        Command::DeleteTag {
+            tag_id: column.clone(),
+            mode: DeleteTagMode::Untag,
+        },
+        Command::DeleteTag {
+            tag_id: structure.clone(),
+            mode: DeleteTagMode::Untag,
+        },
+        Command::CreateFacet {
+            name: "Office projects".into(),
+            hierarchical: true,
+            applies_to: AppliesTo::Asset,
+        },
+        Command::UpdateFacet {
+            facet_id: cf[0].clone(),
+            patch: archilog_core::command::FacetPatch {
+                show_in_index: Some(false),
+                ..Default::default()
+            },
+        },
+        Command::ReorderFacets {
+            facet_ids: vec![cf[0].clone(), elements.clone()],
+        },
+        Command::DeleteFacet {
+            facet_id: cf[0].clone(),
+        },
+        Command::CreatePerson {
+            input: PersonInput {
+                name: "Hélène Binet".into(),
+                ..Default::default()
+            },
+        },
+        Command::UpdatePerson {
+            person_id: p[0].clone(),
+            input: PersonInput {
+                name: "Alvar Aalto".into(),
+                birth_year: Some(1898),
+                ..Default::default()
+            },
+        },
+        Command::SetFirmMembers {
+            firm_id: f[0].clone(),
+            person_ids: vec![p[0].clone()],
+        },
+        Command::DeletePerson {
+            person_id: p[0].clone(),
+        },
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Paimio".into(),
+                ..Default::default()
+            },
+            credits: vec![CreditInput {
+                person_id: p[0].clone(),
+                role: CreditRole::Architect,
+            }],
+        },
+        Command::UpdateProject {
+            project_id: b[0].clone(),
+            input: ProjectInput {
+                name: "Villa Mairea".into(),
+                city: Some("Noormarkku".into()),
+                ..Default::default()
+            },
+        },
+        Command::SetProjectCredits {
+            project_id: b[0].clone(),
+            credits: vec![CreditInput {
+                person_id: p[0].clone(),
+                role: CreditRole::Architect,
+            }],
+        },
+        Command::SetHeroAsset {
+            project_id: b[0].clone(),
+            asset_id: Some(a1.clone()),
+        },
+        Command::SetBuilding {
+            asset_ids: vec![a1.clone(), a2.clone()],
+            project_id: Some(b[0].clone()),
+        },
+        Command::DeleteProject {
+            project_id: b[0].clone(),
+        },
+        Command::AddAssetCredit {
+            asset_ids: vec![a1.clone()],
+            person_id: p[0].clone(),
+            role: AssetCreditRole::Photographer,
+        },
+        Command::RemoveAssetCredit {
+            asset_ids: vec![a1.clone()],
+            person_id: p[0].clone(),
+            role: AssetCreditRole::Photographer,
+        },
+        Command::SetFavorite {
+            asset_ids: vec![a1.clone(), a2.clone()],
+            favorite: true,
+        },
+        Command::UpdateAsset {
+            asset_id: a2.clone(),
+            patch: archilog_core::command::AssetPatch {
+                title: Some(Some("Stair".into())),
+                note: Some(Some("Look at the tread".into())),
+                ..Default::default()
+            },
+        },
+        Command::CreateRegion {
+            asset_id: a2.clone(),
+            rect: NormRect {
+                x: 0.5,
+                y: 0.5,
+                w: 0.3,
+                h: 0.3,
+            },
+            tag_ids: vec![beam.clone()],
+            label: Some("x".into()),
+        },
+        Command::UpdateRegion {
+            region_id: r[0].clone(),
+            patch: RegionPatch {
+                rect: Some(NormRect {
+                    x: 0.3,
+                    y: 0.3,
+                    w: 0.2,
+                    h: 0.2,
+                }),
+                label: Some(Some("edge".into())),
+                ..Default::default()
+            },
+        },
+        Command::DuplicateRegion {
+            region_id: r[0].clone(),
+        },
+        Command::DeleteRegions {
+            region_ids: vec![r[0].clone()],
+        },
+        Command::CreateCollection {
+            name: "Doors".into(),
+            kind: CollectionKind::Smart,
+            query: Some("element:door".into()),
+        },
+        Command::UpdateCollection {
+            collection_id: c[0].clone(),
+            name: Some("Stairs and ramps".into()),
+            note: Some(Some("for the lecture".into())),
+            query: None,
+        },
+        Command::AddToCollection {
+            collection_id: c[0].clone(),
+            items: vec![ItemRef::Asset(a2.clone())],
+        },
+        Command::MoveCollectionItem {
+            item_id: items[1].clone(),
+            before_item_id: Some(items[0].clone()),
+        },
+        Command::SetCollectionItemNote {
+            item_id: items[0].clone(),
+            note: Some("first".into()),
+        },
+        Command::RemoveFromCollection {
+            collection_id: c[0].clone(),
+            item_ids: vec![items[0].clone()],
+        },
+        Command::DeleteCollection {
+            collection_id: c[0].clone(),
+        },
+        Command::RemoveFromLibrary {
+            asset_ids: vec![a1.clone()],
+        },
+        Command::RemoveStarterData,
+    ];
+
+    for cmd in commands {
+        let before = dump(s).await;
+        let fts_before: Vec<(String, String)> =
+            sqlx::query_as("SELECT asset_id, body FROM assets_fts ORDER BY asset_id")
+                .fetch_all(&s.pool)
+                .await
+                .unwrap();
+        let out = s
+            .execute(&cmd)
+            .await
+            .unwrap_or_else(|e| panic!("{cmd:?}: {e}"));
+        let after = dump(s).await;
+        s.undo(&out.rows)
+            .await
+            .unwrap_or_else(|e| panic!("undo {cmd:?}: {e}"));
+        assert_eq!(dump(s).await, before, "undo of {}", cmd.label());
+        let fts_undone: Vec<(String, String)> =
+            sqlx::query_as("SELECT asset_id, body FROM assets_fts ORDER BY asset_id")
+                .fetch_all(&s.pool)
+                .await
+                .unwrap();
+        assert_eq!(fts_undone, fts_before, "fts after undo of {}", cmd.label());
+        s.redo(&out.rows)
+            .await
+            .unwrap_or_else(|e| panic!("redo {cmd:?}: {e}"));
+        assert_eq!(dump(s).await, after, "redo of {}", cmd.label());
+        // Leave the command undone so later commands see the original setup.
+        s.undo(&out.rows).await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn seed_upgrade_respects_user_changes() {
+    use archilog_core::taxonomy::{flatten, parse_taxonomy};
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open_with(
+        &dir.path().join("lib.db"),
+        archilog_store::OpenOptions { skip_seed: true },
+    )
+    .await
+    .unwrap();
+    let v1 = r#"version = 1
+[[facet]]
+key = "elements"
+name = "Elements"
+hierarchical = true
+applies_to = "any"
+show_in_index = true
+sort_order = 10
+[[facet.group]]
+name = "Structure"
+tags = ["Beam", "Column", "Truss"]
+"#;
+    let rows = flatten(&parse_taxonomy(v1).unwrap()).unwrap();
+    archilog_store::seed::apply_taxonomy(&store, &rows)
+        .await
+        .unwrap()
+        .unwrap();
+    let beam = tag(&store, "elements.structure.beam").await;
+    let truss = tag(&store, "elements.structure.truss").await;
+    // User renames Beam and deletes Truss.
+    store
+        .execute(&Command::UpdateTag {
+            tag_id: beam.clone(),
+            patch: TagPatch {
+                name: Some("Main beam".into()),
+                ..Default::default()
+            },
+        })
+        .await
+        .unwrap();
+    store
+        .execute(&Command::DeleteTag {
+            tag_id: truss,
+            mode: DeleteTagMode::Untag,
+        })
+        .await
+        .unwrap();
+
+    // v2 renames Beam and Column, keeps Truss, adds Girder.
+    let v2 = v1
+        .replace("version = 1", "version = 2")
+        .replace("[\"Beam\", \"Column\", \"Truss\"]", "[{ name = \"Beam (structural)\", key = \"beam\" }, { name = \"Columns\", key = \"column\" }, \"Truss\", \"Girder\"]");
+    let rows = flatten(&parse_taxonomy(&v2).unwrap()).unwrap();
+    let report = archilog_store::seed::apply_taxonomy(&store, &rows)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(report.tags_added, 1, "{report:?}");
+    assert_eq!(report.tags_updated, 1, "{report:?}");
+    assert_eq!(report.tags_kept, 1, "{report:?}");
+    assert_eq!(report.skipped_tombstoned, 1, "{report:?}");
+    let names: Vec<String> = sqlx::query_scalar("SELECT name FROM tags ORDER BY name")
+        .fetch_all(&store.pool)
+        .await
+        .unwrap();
+    assert_eq!(names, vec!["Columns", "Girder", "Main beam", "Structure"]);
+    // Applying the same version again is a no-op.
+    assert!(
+        archilog_store::seed::apply_taxonomy(&store, &rows)
+            .await
+            .unwrap()
+            .is_none()
+    );
+}

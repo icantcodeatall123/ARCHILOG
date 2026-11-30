@@ -1,20 +1,68 @@
-//! Archilog storage: SQLite (WAL, foreign keys on), embedded migrations, FTS5.
+//! Archilog storage: SQLite (WAL, foreign keys on), embedded migrations, FTS5, commands with
+//! undo/redo changesets, query execution, facet counts, backups.
 
-use std::path::Path;
+/// Dynamic SQL. Only identifiers from constants and `?` placeholders are ever interpolated;
+/// every user value is a bound parameter. Audited for sqlx's `SqlSafeStr`.
+macro_rules! sqlf {
+    ($($t:tt)*) => { ::sqlx::AssertSqlSafe(format!($($t)*)) };
+}
+
+pub mod assets;
+pub mod backup;
+pub mod capture;
+pub mod catalog;
+pub mod closure;
+pub mod commands;
+pub mod fts;
+pub mod read;
+pub mod search;
+pub mod seed;
+pub mod triggers;
+pub mod util;
+
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::time::Duration;
 
+use sqlx::SqliteConnection;
 use sqlx::sqlite::{
     SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions, SqliteSynchronous,
 };
+
+pub use capture::RowChanges;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("database error: {0}")]
     Db(#[from] sqlx::Error),
+    #[error("migration error: {0}")]
+    Migrate(#[from] sqlx::migrate::MigrateError),
+    #[error("{entity} not found: {id}")]
+    NotFound { entity: &'static str, id: String },
+    #[error("invalid: {0}")]
+    Invalid(String),
+    #[error("query error: {0}")]
+    Query(#[from] archilog_core::query::QueryError),
+    #[error("seed error: {0}")]
+    Seed(String),
+    #[error("io error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("json error: {0}")]
+    Json(#[from] serde_json::Error),
+}
+
+impl StoreError {
+    pub fn not_found(entity: &'static str, id: impl Into<String>) -> Self {
+        Self::NotFound {
+            entity,
+            id: id.into(),
+        }
+    }
 }
 
 pub type StoreResult<T> = Result<T, StoreError>;
+
+static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Connect options shared by every pool we open.
 pub fn connect_options(db_path: &Path) -> SqliteConnectOptions {
@@ -25,14 +73,101 @@ pub fn connect_options(db_path: &Path) -> SqliteConnectOptions {
         .journal_mode(SqliteJournalMode::Wal)
         .synchronous(SqliteSynchronous::Normal)
         .foreign_keys(true)
-        .busy_timeout(Duration::from_secs(5))
+        .busy_timeout(Duration::from_secs(10))
+        .pragma("temp_store", "MEMORY")
+        .pragma("cache_size", "-65536")
+        .pragma("mmap_size", "268435456")
 }
 
-/// Open (or create) a library database file.
+/// Open (or create) a raw pool without migrations. Used by tests and tools.
 pub async fn open_pool(db_path: &Path) -> StoreResult<SqlitePool> {
     let pool = SqlitePoolOptions::new()
         .max_connections(8)
         .connect_with(connect_options(db_path))
         .await?;
     Ok(pool)
+}
+
+/// The library store.
+#[derive(Clone)]
+pub struct Store {
+    pub pool: SqlitePool,
+    pub path: PathBuf,
+}
+
+/// Options for [`Store::open`].
+#[derive(Debug, Clone, Default)]
+pub struct OpenOptions {
+    /// Run the taxonomy seed (and its upgrade). On by default in the app.
+    pub skip_seed: bool,
+}
+
+impl Store {
+    /// Open a library: migrate, install triggers, seed or upgrade the taxonomy.
+    pub async fn open(db_path: &Path) -> StoreResult<Self> {
+        Self::open_with(db_path, OpenOptions::default()).await
+    }
+
+    pub async fn open_with(db_path: &Path, opts: OpenOptions) -> StoreResult<Self> {
+        let pool = open_pool(db_path).await?;
+        MIGRATOR.run(&pool).await?;
+        let store = Self {
+            pool,
+            path: db_path.to_path_buf(),
+        };
+        {
+            let mut tx = store.write().await?;
+            triggers::install(&mut tx).await?;
+            ensure_library_id(&mut tx).await?;
+            sqlx::query("UPDATE capture_state SET active = 0 WHERE id = 1")
+                .execute(&mut *tx)
+                .await?;
+            tx.commit().await?;
+        }
+        if !opts.skip_seed {
+            seed::apply_default_taxonomy(&store).await?;
+        }
+        Ok(store)
+    }
+
+    /// Start a write transaction (BEGIN IMMEDIATE, so concurrent writers wait instead of failing).
+    pub async fn write(&self) -> StoreResult<sqlx::Transaction<'static, sqlx::Sqlite>> {
+        Ok(self.pool.begin_with("BEGIN IMMEDIATE").await?)
+    }
+
+    pub async fn library_id(&self) -> StoreResult<String> {
+        Ok(
+            sqlx::query_scalar("SELECT value FROM meta WHERE key = 'library_id'")
+                .fetch_one(&self.pool)
+                .await?,
+        )
+    }
+
+    pub async fn get_meta(&self, key: &str) -> StoreResult<Option<String>> {
+        Ok(sqlx::query_scalar("SELECT value FROM meta WHERE key = ?")
+            .bind(key)
+            .fetch_optional(&self.pool)
+            .await?)
+    }
+
+    pub async fn set_meta(&self, key: &str, value: &str) -> StoreResult<()> {
+        sqlx::query("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+            .bind(key)
+            .bind(value)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn close(&self) {
+        self.pool.close().await;
+    }
+}
+
+async fn ensure_library_id(conn: &mut SqliteConnection) -> StoreResult<()> {
+    sqlx::query("INSERT OR IGNORE INTO meta (key, value) VALUES ('library_id', ?)")
+        .bind(archilog_core::ids::new_id())
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
 }

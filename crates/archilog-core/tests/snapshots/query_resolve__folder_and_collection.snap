@@ -1,0 +1,25 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(r#\"folder:\"D:\\Refs\\Japan\",E:\\Photos collection:\"Studio picks\",lisbon\"#)"
+---
+input: "folder:\"D:\\Refs\\Japan\",E:\\Photos collection:\"Studio picks\",lisbon"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: folder
+        paths:
+          - "D:\\Refs\\Japan"
+          - "E:\\Photos"
+      span:
+        start: 0
+        end: 32
+    - negated: false
+      predicate:
+        type: collection
+        names:
+          - Studio picks
+          - lisbon
+      span:
+        start: 33
+        end: 65

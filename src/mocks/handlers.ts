@@ -1,14 +1,101 @@
 import type { MockCommandHandlers } from "@/ipc/bindings";
+import type { AppSettings } from "@/ipc/types";
+import { createFixtureDb } from "./fixtures";
+import { MockEngine } from "./engine";
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  theme: "light",
+  reducedMotion: "system",
+  uiScale: 1,
+  captions: true,
+  cropPadding: 0.05,
+  thumbSize: 512,
+  previewSize: 2560,
+  hideEmptyIndexValues: false,
+  indexHoverPreview: true,
+  cacheLimitGb: 5,
+  gridView: "justified",
+  gridSize: 220,
+  showFolderTree: false,
+  duplicateThreshold: 8,
+  shortcuts: {},
+  pinnedTags: [],
+  fileTypes: ["jpg", "jpeg", "png", "webp", "tif", "tiff", "gif", "bmp", "heic", "heif", "avif"],
+  devLatencyMs: 0,
+};
+
+export type MockContext = {
+  engine: MockEngine;
+  settings: AppSettings;
+  /** Calls recorded for tests (command name and arguments). */
+  calls: { cmd: string; args: unknown }[];
+};
 
 /** Mock command handlers with the same interface as the real bindings. */
-export function createMockHandlers(): Partial<MockCommandHandlers> {
-  return {
-    appInfo: () => ({
-      name: "Archilog",
-      version: "0.1.0",
-      dataDir: "C:\\Users\\demo\\AppData\\Roaming\\Archilog",
-      cacheDir: "C:\\Users\\demo\\AppData\\Local\\Archilog\\cache",
-    }),
-    appReady: () => undefined,
+export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Partial<MockCommandHandlers>; ctx: MockContext } {
+  const c: MockContext = {
+    engine: ctx?.engine ?? new MockEngine(createFixtureDb()),
+    settings: ctx?.settings ?? { ...DEFAULT_SETTINGS },
+    calls: ctx?.calls ?? [],
   };
+  const delay = async () => {
+    const ms = c.settings.devLatencyMs;
+    if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+  };
+  const rec = <T>(cmd: string, args: unknown, f: () => T): Promise<T> => {
+    c.calls.push({ cmd, args });
+    return delay().then(f);
+  };
+  const handlers: Partial<MockCommandHandlers> = {
+    appInfo: () =>
+      rec("appInfo", null, () => ({
+        name: "Archilog",
+        version: "0.1.0",
+        dataDir: "C:\\Users\\demo\\AppData\\Roaming\\Archilog",
+        cacheDir: "C:\\Users\\demo\\AppData\\Local\\Archilog\\cache",
+        logsDir: "C:\\Users\\demo\\AppData\\Roaming\\Archilog\\logs",
+        libraryId: "mock-library",
+        health: { status: "ok" },
+        starterCatalog: c.engine.db.starterCatalog,
+      })),
+    appReady: () => undefined,
+    execute: ({ command }) => rec("execute", command, () => c.engine.execute(command)),
+    undo: () => rec("undo", null, () => c.engine.undo()),
+    redo: () => rec("redo", null, () => c.engine.redo()),
+    undoState: () => c.engine.undoState(),
+    search: ({ request }) => rec("search", request, () => c.engine.search(request)),
+    facetCounts: ({ query }) => rec("facetCounts", query, () => c.engine.facetCounts(query)),
+    indexCounts: () => rec("indexCounts", null, () => c.engine.indexCounts()),
+    checkQuery: ({ query }) =>
+      rec("checkQuery", query, () => {
+        try {
+          c.engine.search({ query });
+          return null;
+        } catch (e) {
+          const err = e as { kind?: string; message?: string; start?: number; end?: number };
+          if (err.kind === "query") return { message: err.message ?? "", span: { start: err.start ?? 0, end: err.end ?? 0 } };
+          throw e;
+        }
+      }),
+    cards: ({ kinds, ids }) => rec("cards", { kinds, ids }, () => c.engine.cards(kinds, ids)),
+    viewerItem: ({ assetId }) => rec("viewerItem", assetId, () => c.engine.viewerItem(assetId)),
+    facets: () => rec("facets", null, () => c.engine.facets()),
+    tags: ({ facetId }) => rec("tags", facetId, () => c.engine.tags(facetId)),
+    people: () => rec("people", null, () => c.engine.people()),
+    person: ({ id }) => rec("person", id, () => c.engine.people().find((p) => p.id === id) ?? (() => { throw { kind: "notFound", entity: "person", id }; })()),
+    projects: () => rec("projects", null, () => c.engine.projects()),
+    project: ({ id }) => rec("project", id, () => c.engine.projectInfo(id)),
+    starterCatalog: ({ load }) =>
+      rec("starterCatalog", load, () => {
+        c.engine.db.starterCatalog = load ? "loaded" : "declined";
+        return { people: 0, buildings: 0 };
+      }),
+    getSettings: () => rec("getSettings", null, () => c.settings),
+    setSettings: ({ settings }) =>
+      rec("setSettings", settings, () => {
+        c.settings = { ...c.settings, ...settings } as AppSettings;
+        return c.settings;
+      }),
+  };
+  return { handlers, ctx: c };
 }

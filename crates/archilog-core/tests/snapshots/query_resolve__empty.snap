@@ -1,0 +1,7 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"\")"
+---
+input: ""
+query:
+  clauses: []

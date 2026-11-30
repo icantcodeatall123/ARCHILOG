@@ -1,0 +1,564 @@
+// In-memory stand-in for the Rust backend, for browser mode and UI tests. It follows the same
+// rules as the store (inheritance, hierarchy, snips) in a simplified form. The real logic lives
+// in Rust; this exists so the UI can run without Tauri.
+import type {
+  AppError,
+  CardView,
+  ChangeSet,
+  Command,
+  CommandResult,
+  FacetCounts,
+  FacetInfo,
+  FacetValueCount,
+  PersonInfo,
+  ProjectInfo,
+  RegionView,
+  SearchRequest,
+  SearchResult,
+  TagInfo,
+  TagRef,
+  UndoResult,
+  UndoState,
+  ViewerItem,
+} from "@/ipc/types";
+import type { MockAsset, MockDb, MockRegion } from "./fixtures";
+
+export const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/ø/gi, "o")
+    .replace(/æ/gi, "ae")
+    .toLowerCase()
+    .trim();
+
+const FIELD_FACETS: Record<string, string> = {
+  element: "elements", elements: "elements", material: "materiality", materials: "materiality", materiality: "materiality",
+  type: "types", types: "types", space: "spaces", spaces: "spaces", media: "media", drawing: "media", style: "styles",
+  styles: "styles", idea: "ideas", ideas: "ideas", location: "locations",
+};
+
+type Clause = { negated: boolean; field: string | null; values: string[]; start: number; end: number };
+
+function appError(e: AppError): never {
+  throw e;
+}
+
+export function parseQuery(text: string): Clause[] {
+  const out: Clause[] = [];
+  const re = /(-?)(?:([A-Za-z][\w-]*):)?("([^"]*)"|[^\s,"]+(?:,(?:"[^"]*"|[^\s,"]+))*)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const field = m[2]?.toLowerCase() ?? null;
+    const raw = m[3] ?? "";
+    const values = field
+      ? raw.split(",").map((v) => v.replace(/^"|"$/g, ""))
+      : [raw.replace(/^"|"$/g, "")];
+    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "photographer", "city", "country", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
+      const start = m.index + (m[1] ? 1 : 0);
+      appError({ kind: "query", message: `Unknown field \`${field}\``, start, end: start + field.length });
+    }
+    out.push({ negated: m[1] === "-", field, values, start: m.index, end: m.index + m[0].length });
+  }
+  return out;
+}
+
+export class MockEngine {
+  db: MockDb;
+  private undoStack: { label: string; before: string; after: string }[] = [];
+  private redoStack: { label: string; before: string; after: string }[] = [];
+  private seq = 1000;
+
+  constructor(db: MockDb) {
+    this.db = db;
+  }
+
+  // ---- helpers -------------------------------------------------------------------------------
+  private descendants(ids: string[]): Set<string> {
+    const out = new Set(ids);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const t of this.db.tags) {
+        if (t.parentId && out.has(t.parentId) && !out.has(t.id)) {
+          out.add(t.id);
+          grew = true;
+        }
+      }
+    }
+    return out;
+  }
+
+  private tagIdsFor(facet: string | null, value: string): string[] {
+    const v = fold(value);
+    const exact = this.db.tags.filter(
+      (t) => (!facet || t.facetKey === facet) && (fold(t.name) === v || t.id === value || t.aliases.some((a) => fold(a) === v)),
+    );
+    if (exact.length) return exact.map((t) => t.id);
+    const singular = v.endsWith("s") ? v.slice(0, -1) : v;
+    const plural = this.db.tags.filter((t) => (!facet || t.facetKey === facet) && fold(t.name) === singular);
+    if (plural.length) return plural.map((t) => t.id);
+    return this.db.tags.filter((t) => (!facet || t.facetKey === facet) && fold(t.name).startsWith(v)).map((t) => t.id);
+  }
+
+  private project(id: string | null) {
+    return id ? this.db.projects.find((p) => p.id === id) ?? null : null;
+  }
+
+  private imageTags(a: MockAsset): Set<string> {
+    const s = new Set(a.tagIds);
+    for (const t of this.project(a.projectId)?.tagIds ?? []) s.add(t);
+    return s;
+  }
+
+  private boxTags(a: MockAsset): Set<string> {
+    const s = new Set<string>();
+    for (const r of this.db.regions) if (r.assetId === a.id) for (const t of r.tagIds) s.add(t);
+    return s;
+  }
+
+  private text(a: MockAsset): string {
+    const p = this.project(a.projectId);
+    const tags = [...this.imageTags(a), ...this.boxTags(a)]
+      .map((id) => this.db.tags.find((t) => t.id === id)?.name ?? "")
+      .join(" ");
+    const people = p?.architectIds.map((id) => this.db.people.find((x) => x.id === id)?.name ?? "").join(" ") ?? "";
+    const labels = this.db.regions.filter((r) => r.assetId === a.id).map((r) => `${r.label ?? ""} ${r.note ?? ""}`).join(" ");
+    return fold(`${a.fileName} ${a.folder} ${a.title ?? ""} ${a.note ?? ""} ${p?.name ?? ""} ${p?.city ?? ""} ${p?.country ?? ""} ${people} ${tags} ${labels}`);
+  }
+
+  /** scope: "image" (via boxes or not) or a region. */
+  private matches(a: MockAsset, c: Clause, scope: { viaBoxes: boolean } | { region: MockRegion }): boolean {
+    const field = c.field;
+    const p = this.project(a.projectId);
+    let ok: boolean;
+    if (!field) {
+      const words = fold(c.values[0] ?? "").split(/\s+/).filter(Boolean);
+      const t = this.text(a);
+      ok = words.every((w) => t.split(/[^\p{L}\p{N}]+/u).some((x) => x.startsWith(w)));
+    } else if (field in FIELD_FACETS || field === "tag") {
+      const facet = field === "tag" ? null : (FIELD_FACETS[field] ?? null);
+      const ids = this.descendants(c.values.flatMap((v) => this.tagIdsFor(facet, v)));
+      const pool = new Set(this.imageTags(a));
+      if ("region" in scope) for (const t of scope.region.tagIds) pool.add(t);
+      else if (scope.viaBoxes || c.negated) for (const t of this.boxTags(a)) pool.add(t);
+      ok = [...ids].some((id) => pool.has(id));
+    } else if (field === "architect") {
+      ok = !!p && p.architectIds.some((id) => c.values.some((v) => fold(this.db.people.find((x) => x.id === id)?.name ?? "").includes(fold(v))));
+    } else if (field === "photographer") {
+      const name = this.db.people.find((x) => x.id === a.photographerId)?.name ?? "";
+      ok = !!a.photographerId && c.values.some((v) => fold(name).includes(fold(v)));
+    } else if (field === "building") {
+      ok = !!p && c.values.some((v) => fold(p.name).startsWith(fold(v)) || p.id === v);
+    } else if (field === "city") {
+      ok = !!p?.city && c.values.some((v) => fold(p.city ?? "").startsWith(fold(v)));
+    } else if (field === "country") {
+      ok = !!p?.country && c.values.some((v) => fold(p.country ?? "").startsWith(fold(v)));
+    } else if (field === "year") {
+      const [from, to] = (c.values[0] ?? "").split("..");
+      const y = p?.yearEnd ?? null;
+      ok = y !== null && (!from || y >= Number(from)) && (to === undefined ? y === Number(from) : !to || y <= Number(to));
+    } else if (field === "decade") {
+      const y = p?.yearEnd ?? null;
+      ok = y !== null && c.values.some((v) => Math.floor(y / 10) * 10 === Number(v.replace(/s$/, "")));
+    } else if (field === "is") {
+      const v = c.values[0];
+      ok =
+        v === "favorite" ? a.favorite
+        : v === "untagged" ? a.tagIds.length === 0 && !a.projectId
+        : v === "missing" ? a.status === "missing"
+        : false;
+    } else if (field === "has") {
+      const v = c.values[0];
+      ok = v === "boxes" ? this.db.regions.some((r) => r.assetId === a.id) : v === "building" ? !!a.projectId : v === "tags" ? a.tagIds.length > 0 : false;
+    } else if (field === "orientation") {
+      const ar = a.width / a.height;
+      const cls = ar >= 2 ? "panorama" : Math.abs(ar - 1) <= 0.05 ? "square" : ar > 1 ? "landscape" : "portrait";
+      ok = c.values.includes(cls);
+    } else if (field === "collection") {
+      ok = this.db.collections.some(
+        (col) => c.values.some((v) => fold(col.name).startsWith(fold(v))) && col.items.some((i) => i.assetId === a.id || this.db.regions.find((r) => r.id === i.regionId)?.assetId === a.id),
+      );
+    } else if (field === "folder") {
+      ok = c.values.some((v) => fold(a.folder).includes(fold(v).replace(/^.*refs\\?/, "")));
+    } else if (field === "status") {
+      ok = !!p?.status && c.values.includes(p.status);
+    } else {
+      ok = false;
+    }
+    return c.negated ? !ok : ok;
+  }
+
+  // ---- reads ---------------------------------------------------------------------------------
+  search(req: SearchRequest): SearchResult {
+    const clauses = parseQuery(req.query);
+    const mode = req.mode ?? "snipsAndImages";
+    const positiveTagClauses = clauses.filter((c) => !c.negated && c.field && (c.field in FIELD_FACETS || c.field === "tag"));
+    const snipsActive = mode !== "fullImages" && positiveTagClauses.length > 0;
+    const items: { kind: "a" | "r"; id: string; assetId: string; aspect: number; sortKey: string }[] = [];
+    const sorted = [...this.db.assets].sort((x, y) => (req.sort === "fileName" ? x.fileName.localeCompare(y.fileName) : y.addedAt.localeCompare(x.addedAt)));
+    const padding = req.padding ?? 0;
+    for (const a of sorted) {
+      if (!(snipsActive && mode === "snipsOnly") && clauses.every((c) => this.matches(a, c, { viaBoxes: !snipsActive }))) {
+        items.push({ kind: "a", id: a.id, assetId: a.id, aspect: a.width / a.height, sortKey: a.addedAt });
+      }
+      if (snipsActive) {
+        for (const r of this.db.regions.filter((x) => x.assetId === a.id).sort((x, y) => x.zIndex - y.zIndex)) {
+          const drives = positiveTagClauses.some((c) => {
+            const facet = c.field === "tag" ? null : (FIELD_FACETS[c.field ?? ""] ?? null);
+            const ids = this.descendants(c.values.flatMap((v) => this.tagIdsFor(facet, v)));
+            return r.tagIds.some((t) => ids.has(t));
+          });
+          if (drives && clauses.every((c) => this.matches(a, c, { region: r }))) {
+            const x0 = Math.max(0, r.rect.x - r.rect.w * padding);
+            const x1 = Math.min(1, r.rect.x + r.rect.w * (1 + padding));
+            const y0 = Math.max(0, r.rect.y - r.rect.h * padding);
+            const y1 = Math.min(1, r.rect.y + r.rect.h * (1 + padding));
+            items.push({ kind: "r", id: r.id, assetId: a.id, aspect: ((x1 - x0) * a.width) / ((y1 - y0) * a.height), sortKey: a.addedAt });
+          }
+        }
+      }
+    }
+    return {
+      kinds: items.map((i) => i.kind).join(""),
+      ids: items.map((i) => i.id),
+      assetIds: items.map((i) => i.assetId),
+      aspects: items.map((i) => Math.max(0.05, Math.min(20, i.aspect))),
+      groups: [],
+      imageCount: items.filter((i) => i.kind === "a").length,
+      snipCount: items.filter((i) => i.kind === "r").length,
+      snipsActive,
+    };
+  }
+
+  private resultAssets(query: string): MockAsset[] {
+    const clauses = parseQuery(query);
+    return this.db.assets.filter((a) => clauses.every((c) => this.matches(a, c, { viaBoxes: true })));
+  }
+
+  private counts(assets: MockAsset[], allValues: boolean): FacetCounts[] {
+    const out: FacetCounts[] = [];
+    for (const f of this.db.facets) {
+      const values: FacetValueCount[] = [];
+      for (const t of this.db.tags.filter((x) => x.facetKey === f.key)) {
+        const ids = this.descendants([t.id]);
+        const count = assets.filter((a) => [...this.imageTags(a), ...this.boxTags(a)].some((x) => ids.has(x))).length;
+        if (count > 0 || allValues) values.push({ id: t.id, label: t.name, clause: `${fieldFor(f.key)}:${quote(t.name)}`, count, parentId: t.parentId });
+      }
+      out.push(finish(f.key, f.name, values, allValues));
+    }
+    const ent = (key: string, name: string, field: string, rows: { id: string; label: string; count: number }[]) =>
+      out.push(finish(key, name, rows.filter((r) => allValues || r.count > 0).map((r) => ({ id: r.id, label: r.label, clause: `${field}:${quote(r.label)}`, count: r.count, parentId: null })), allValues));
+    ent("architects", "Architects", "architect", this.db.people.filter((p) => p.professions.includes("architect")).map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => this.project(a.projectId)?.architectIds.includes(p.id)).length })));
+    ent("photographers", "Photographers", "photographer", this.db.people.filter((p) => p.professions.includes("photographer")).map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => a.photographerId === p.id).length })));
+    ent("buildings", "Buildings", "building", this.db.projects.map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => a.projectId === p.id).length })));
+    const cities = new Map<string, number>();
+    const countries = new Map<string, number>();
+    for (const p of this.db.projects) {
+      const n = assets.filter((a) => a.projectId === p.id).length;
+      if (p.city) cities.set(p.city, (cities.get(p.city) ?? 0) + n);
+      if (p.country) countries.set(p.country, (countries.get(p.country) ?? 0) + n);
+    }
+    ent("cities", "Cities", "city", [...cities].map(([label, count]) => ({ id: label, label, count })));
+    ent("countries", "Countries", "country", [...countries].map(([label, count]) => ({ id: label, label, count })));
+    ent("collections", "Collections", "collection", this.db.collections.map((c) => ({ id: c.id, label: c.name, count: c.items.length })));
+    return out;
+  }
+
+  facetCounts(query: string): FacetCounts[] {
+    return this.counts(this.resultAssets(query), false);
+  }
+
+  indexCounts(): FacetCounts[] {
+    return this.counts(this.db.assets, true);
+  }
+
+  private tagRef(id: string, source: TagRef["source"] = null): TagRef | null {
+    const t = this.db.tags.find((x) => x.id === id);
+    if (!t) return null;
+    const f = this.db.facets.find((x) => x.key === t.facetKey);
+    return { id: t.id, name: t.name, facetKey: t.facetKey, facetName: f?.name ?? t.facetKey, color: this.colorOf(t.id), source, origin: source ? null : "manual" };
+  }
+
+  private colorOf(tagId: string): string | null {
+    let t = this.db.tags.find((x) => x.id === tagId);
+    while (t) {
+      if (t.color) return t.color;
+      t = t.parentId ? this.db.tags.find((x) => x.id === t?.parentId) : undefined;
+    }
+    return null;
+  }
+
+  projectInfo(id: string): ProjectInfo {
+    const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "building", id });
+    return {
+      id: p.id, name: p.name, aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: null,
+      country: p.country, address: null, lat: null, lon: null, website: null, note: null, heroAssetId: null, isStarter: false,
+      credits: p.architectIds.map((pid) => ({ personId: pid, name: this.db.people.find((x) => x.id === pid)?.name ?? "", role: "architect" })),
+      tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
+      assetCount: this.db.assets.filter((a) => a.projectId === p.id).length,
+    };
+  }
+
+  cards(kinds: string, ids: string[]): CardView[] {
+    const out: CardView[] = [];
+    ids.forEach((id, i) => {
+      const region = kinds[i] === "r" ? this.db.regions.find((r) => r.id === id) : undefined;
+      const a = this.db.assets.find((x) => x.id === (region ? region.assetId : id));
+      if (!a) return;
+      const p = this.project(a.projectId);
+      const arch = p?.architectIds[0] ? this.db.people.find((x) => x.id === p.architectIds[0]) : undefined;
+      const el = region?.tagIds.map((t) => this.db.tags.find((x) => x.id === t)).find((t) => t?.facetKey === "elements");
+      out.push({
+        id, kind: region ? "r" : "a", assetId: a.id, regionId: region?.id ?? null, fileName: a.fileName, folder: a.folder,
+        title: a.title, width: a.width, height: a.height, favorite: a.favorite,
+        boxCount: this.db.regions.filter((r) => r.assetId === a.id).length, status: a.status,
+        building: p ? { id: p.id, name: p.name } : null, architect: arch ? { id: arch.id, name: arch.name } : null,
+        city: p?.city ?? null, element: el?.name ?? region?.label ?? null, elementColor: el ? this.colorOf(el.id) : null,
+        rect: region ? { ...region.rect } : null, regionVersion: region?.version ?? null, contentHash: `mock${a.id}`,
+      });
+    });
+    return out;
+  }
+
+  viewerItem(assetId: string): ViewerItem {
+    const a = this.db.assets.find((x) => x.id === assetId) ?? appError({ kind: "notFound", entity: "image", id: assetId });
+    const p = this.project(a.projectId);
+    const regions: RegionView[] = this.db.regions
+      .filter((r) => r.assetId === a.id)
+      .sort((x, y) => x.zIndex - y.zIndex)
+      .map((r) => {
+        const tags = r.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t);
+        return { id: r.id, rect: { ...r.rect }, label: r.label, note: r.note, zIndex: r.zIndex, version: r.version, needsReview: r.needsReview, tags, color: tags.find((t) => t.facetKey === "elements")?.color ?? null };
+      });
+    return {
+      id: a.id, contentHash: `mock${a.id}`, width: a.width, height: a.height, orientation: 1, format: "png", takenAt: null,
+      camera: null, lens: null, gpsLat: null, gpsLon: null, title: a.title, note: a.note, favorite: a.favorite, sourceUrl: null,
+      sourceNote: null, licenseNote: null, needsReview: false, addedAt: a.addedAt, fileName: a.fileName,
+      locations: [{ fileId: `f-${a.id}`, rootId: "root-1", rootLabel: "Refs", rootStatus: "online", path: `D:\\${a.folder}\\${a.fileName}`, relPath: `${a.folder.replace(/^Refs\\/, "")}\\${a.fileName}`, size: 245_000, status: a.status, isPrimary: true }],
+      buildings: p ? [this.projectInfo(p.id)] : [],
+      credits: a.photographerId ? [{ personId: a.photographerId, name: this.db.people.find((x) => x.id === a.photographerId)?.name ?? "", role: "photographer" }] : [],
+      directTags: a.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
+      inheritedTags: (p?.tagIds ?? []).filter((t) => !a.tagIds.includes(t)).map((t) => this.tagRef(t, { kind: "building", id: p?.id ?? "", name: p?.name ?? "" })).filter((t): t is TagRef => !!t),
+      regions,
+      collections: this.db.collections.filter((c) => c.items.some((i) => i.assetId === a.id)).map((c) => ({ id: c.id, name: c.name })),
+      dominantColors: [],
+    };
+  }
+
+  facets(): FacetInfo[] {
+    return this.db.facets.map((f) => ({ id: f.id, key: f.key, name: f.name, sortOrder: f.sortOrder, isSystem: true, hierarchical: f.hierarchical, appliesTo: f.appliesTo, showInIndex: f.showInIndex, color: null }));
+  }
+
+  tags(facetId: string | null): TagInfo[] {
+    const facetKey = facetId ? this.db.facets.find((f) => f.id === facetId)?.key : null;
+    return this.db.tags
+      .filter((t) => !facetKey || t.facetKey === facetKey)
+      .map((t, i) => ({
+        id: t.id, facetId: this.db.facets.find((f) => f.key === t.facetKey)?.id ?? "", facetKey: t.facetKey, parentId: t.parentId,
+        name: t.name, slug: t.name.toLowerCase(), aliases: t.aliases, description: null, color: this.colorOf(t.id), seedKey: null,
+        isSystem: true, hidden: false, sortOrder: i,
+      }));
+  }
+
+  people(): PersonInfo[] {
+    return this.db.people.map((p) => ({ ...p, website: null, note: null, aliases: [], isStarter: false, firms: [], members: [] }));
+  }
+
+  projects(): ProjectInfo[] {
+    return this.db.projects.map((p) => this.projectInfo(p.id));
+  }
+
+  // ---- writes --------------------------------------------------------------------------------
+  private nextId(prefix: string) {
+    this.seq += 1;
+    return `${prefix}-${this.seq}`;
+  }
+
+  undoState(): UndoState {
+    return {
+      canUndo: this.undoStack.length > 0,
+      canRedo: this.redoStack.length > 0,
+      undoLabel: this.undoStack.at(-1)?.label ?? null,
+      redoLabel: this.redoStack.at(-1)?.label ?? null,
+    };
+  }
+
+  execute(cmd: Command): CommandResult {
+    const before = JSON.stringify(this.db);
+    const created: string[] = [];
+    const changes: ChangeSet = { entities: [] };
+    const touch = (kind: ChangeSet["entities"][number]["kind"], id?: string) => {
+      let e = changes.entities.find((x) => x.kind === kind);
+      if (!e) changes.entities.push((e = { kind, ids: [] }));
+      if (id && !e.ids.includes(id)) e.ids.push(id);
+    };
+    const asset = (id: string) => this.db.assets.find((a) => a.id === id) ?? appError({ kind: "notFound", entity: "image", id });
+    const region = (id: string) => this.db.regions.find((r) => r.id === id) ?? appError({ kind: "notFound", entity: "box", id });
+    let label: string;
+    let destructive = false;
+    switch (cmd.type) {
+      case "addTags":
+      case "removeTags": {
+        label = cmd.type === "addTags" ? "Add tags" : "Remove tags";
+        for (const t of cmd.targets) {
+          const list = t.kind === "asset" ? asset(t.id).tagIds : t.kind === "region" ? region(t.id).tagIds : (this.db.projects.find((p) => p.id === t.id)?.tagIds ?? []);
+          for (const tag of cmd.tagIds) {
+            const i = list.indexOf(tag);
+            if (cmd.type === "addTags" && i < 0) list.push(tag);
+            if (cmd.type === "removeTags" && i >= 0) list.splice(i, 1);
+          }
+          touch(t.kind === "project" ? "project" : t.kind, t.id);
+        }
+        touch("tag");
+        break;
+      }
+      case "setFavorite":
+        label = cmd.favorite ? "Favorite" : "Unfavorite";
+        for (const id of cmd.assetIds) {
+          asset(id).favorite = cmd.favorite;
+          touch("asset", id);
+        }
+        break;
+      case "setBuilding":
+        label = "Set building";
+        for (const id of cmd.assetIds) {
+          asset(id).projectId = cmd.projectId ?? null;
+          touch("asset", id);
+        }
+        touch("project");
+        break;
+      case "updateAsset": {
+        label = "Edit image";
+        const a = asset(cmd.assetId);
+        if (cmd.patch.title !== undefined) a.title = cmd.patch.title;
+        if (cmd.patch.note !== undefined) a.note = cmd.patch.note;
+        touch("asset", a.id);
+        break;
+      }
+      case "createRegion": {
+        label = "Draw box";
+        const id = this.nextId("r");
+        const z = Math.max(0, ...this.db.regions.filter((r) => r.assetId === cmd.assetId).map((r) => r.zIndex)) + 1;
+        this.db.regions.push({ id, assetId: cmd.assetId, rect: finiteRect(cmd.rect), tagIds: [...cmd.tagIds], label: cmd.label ?? null, note: null, zIndex: z, version: 1, needsReview: false });
+        created.push(id);
+        touch("region", id);
+        touch("asset", cmd.assetId);
+        break;
+      }
+      case "updateRegion": {
+        label = "Edit box";
+        const r = region(cmd.regionId);
+        if (cmd.patch.rect) {
+          r.rect = finiteRect(cmd.patch.rect);
+          r.version += 1;
+        }
+        if (cmd.patch.label !== undefined) r.label = cmd.patch.label;
+        if (cmd.patch.note !== undefined) r.note = cmd.patch.note;
+        if (cmd.patch.zIndex != null) r.zIndex = cmd.patch.zIndex;
+        touch("region", r.id);
+        touch("asset", r.assetId);
+        break;
+      }
+      case "duplicateRegion": {
+        label = "Duplicate box";
+        const r = region(cmd.regionId);
+        const id = this.nextId("r");
+        this.db.regions.push({ ...r, id, rect: { ...r.rect, x: Math.min(1 - r.rect.w, r.rect.x + 0.02), y: Math.min(1 - r.rect.h, r.rect.y + 0.02) }, tagIds: [...r.tagIds], zIndex: r.zIndex + 1 });
+        created.push(id);
+        touch("region", id);
+        touch("asset", r.assetId);
+        break;
+      }
+      case "deleteRegions":
+        label = "Delete box";
+        destructive = true;
+        for (const id of cmd.regionIds) {
+          const r = region(id);
+          this.db.regions = this.db.regions.filter((x) => x.id !== id);
+          touch("region", id);
+          touch("asset", r.assetId);
+        }
+        break;
+      case "removeFromLibrary":
+        label = "Remove from library";
+        destructive = true;
+        for (const id of cmd.assetIds) {
+          this.db.assets = this.db.assets.filter((a) => a.id !== id);
+          this.db.regions = this.db.regions.filter((r) => r.assetId !== id);
+          touch("asset", id);
+        }
+        break;
+      case "createTag": {
+        label = "Create tag";
+        const facet = this.db.facets.find((f) => f.id === cmd.facetId) ?? appError({ kind: "notFound", entity: "facet", id: cmd.facetId });
+        if (this.db.tags.some((t) => t.facetKey === facet.key && (t.parentId ?? null) === (cmd.parentId ?? null) && fold(t.name) === fold(cmd.name))) {
+          appError({ kind: "invalid", message: `A tag named "${cmd.name}" already exists here` });
+        }
+        const id = this.nextId("t");
+        this.db.tags.push({ id, facetKey: facet.key, parentId: cmd.parentId ?? null, name: cmd.name.trim(), color: null, aliases: [] });
+        created.push(id);
+        touch("tag", id);
+        break;
+      }
+      case "createPerson": {
+        label = "Add person";
+        const id = this.nextId("p");
+        this.db.people.push({ id, name: cmd.input.name, sortName: cmd.input.name, kind: cmd.input.kind ?? "person", birthYear: cmd.input.birthYear ?? null, deathYear: cmd.input.deathYear ?? null, country: cmd.input.country ?? null, professions: cmd.input.professions ?? ["architect"] });
+        created.push(id);
+        touch("person", id);
+        break;
+      }
+      case "createProject": {
+        label = "Add building";
+        const id = this.nextId("b");
+        this.db.projects.push({ id, name: cmd.input.name, yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).map((c) => c.personId), tagIds: [] });
+        created.push(id);
+        touch("project", id);
+        break;
+      }
+      default:
+        label = cmd.type;
+    }
+    const after = JSON.stringify(this.db);
+    this.undoStack.push({ label, before, after });
+    this.redoStack = [];
+    return { label, created, changes, destructive, undo: this.undoState() };
+  }
+
+  undo(): UndoResult {
+    const e = this.undoStack.pop() ?? appError({ kind: "nothingToUndo" });
+    this.db = JSON.parse(e.before) as MockDb;
+    this.redoStack.push(e);
+    return { label: e.label, changes: allChanges(), undo: this.undoState() };
+  }
+
+  redo(): UndoResult {
+    const e = this.redoStack.pop() ?? appError({ kind: "nothingToUndo" });
+    this.db = JSON.parse(e.after) as MockDb;
+    this.undoStack.push(e);
+    return { label: e.label, changes: allChanges(), undo: this.undoState() };
+  }
+}
+
+function finiteRect(r: { x: number | null; y: number | null; w: number | null; h: number | null }) {
+  return { x: r.x ?? 0, y: r.y ?? 0, w: r.w ?? 0, h: r.h ?? 0 };
+}
+
+function allChanges(): ChangeSet {
+  return { entities: (["asset", "region", "tag", "project", "person", "collection"] as const).map((kind) => ({ kind, ids: [] })) };
+}
+
+function fieldFor(key: string) {
+  return ({ elements: "element", materiality: "material", types: "type", spaces: "space", media: "media", styles: "style", ideas: "idea", locations: "location" } as Record<string, string>)[key] ?? key;
+}
+
+function quote(v: string) {
+  return /[\s,":]/.test(v) ? `"${v}"` : v;
+}
+
+function finish(key: string, name: string, values: FacetValueCount[], keepOrder: boolean): FacetCounts {
+  const totalValues = values.filter((v) => v.count > 0).length;
+  if (!keepOrder) values.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  return { key, name, values, totalValues };
+}

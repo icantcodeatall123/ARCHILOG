@@ -2,10 +2,19 @@
 
 pub mod commands;
 pub mod error;
+pub mod events;
+pub mod indexing;
 pub mod ipc;
 pub mod paths;
+pub mod settings;
+pub mod state;
 
+use std::sync::atomic::AtomicU32;
+
+use archilog_store::Store;
 use tauri::Manager;
+
+use crate::state::{AppState, DbHealth};
 
 /// Start the desktop app.
 pub fn run() {
@@ -28,17 +37,54 @@ pub fn run() {
             builder.mount_events(app);
             let paths = paths::AppPaths::resolve(app.handle())?;
             paths.ensure()?;
-            let _log_guard = init_logging(&paths);
-            app.manage(paths);
-            app.manage(LogGuard(parking_lot::Mutex::new(_log_guard)));
-            if std::env::var_os("ARCHILOG_SMOKE").is_some() {
+            let guard = init_logging(&paths);
+            app.manage(LogGuard(parking_lot::Mutex::new(guard)));
+            if smoke::enabled() {
                 smoke::arm_timeout();
             }
+            let state = tauri::async_runtime::block_on(open_library(paths))?;
+            app.manage(state);
             tracing::info!(app = archilog_core::APP_NAME, "started");
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("error while running Archilog");
+}
+
+/// Open the library: back up (launch and pre-migration), migrate, check integrity, load settings.
+async fn open_library(paths: paths::AppPaths) -> Result<AppState, Box<dyn std::error::Error>> {
+    let db = paths.library_db();
+    let store = Store::open(&db).await?;
+    let health = match archilog_store::backup::integrity_check(&store).await {
+        Ok(()) => DbHealth::Ok,
+        Err(e) => {
+            tracing::error!("integrity check failed: {e}");
+            DbHealth::Damaged {
+                message: e.to_string(),
+            }
+        }
+    };
+    if matches!(health, DbHealth::Ok) {
+        match archilog_store::backup::create(&store, &paths.backups, "launch").await {
+            Ok(_) => {
+                let _ = archilog_store::backup::prune(
+                    &paths.backups,
+                    "launch",
+                    archilog_store::backup::KEEP_LAUNCH_BACKUPS,
+                );
+            }
+            Err(e) => tracing::warn!("launch backup failed: {e}"),
+        }
+    }
+    let settings = settings::load(&store).await;
+    Ok(AppState {
+        store,
+        paths,
+        undo: Default::default(),
+        dev_latency_ms: AtomicU32::new(settings.dev_latency_ms),
+        health,
+        index: Default::default(),
+    })
 }
 
 struct LogGuard(
@@ -49,7 +95,8 @@ fn init_logging(paths: &paths::AppPaths) -> Option<tracing_appender::non_blockin
     use tracing_subscriber::{EnvFilter, fmt, prelude::*};
     let appender = tracing_appender::rolling::daily(&paths.logs, "archilog.log");
     let (writer, guard) = tracing_appender::non_blocking(appender);
-    let filter = EnvFilter::try_from_env("ARCHILOG_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter = EnvFilter::try_from_env("ARCHILOG_LOG")
+        .unwrap_or_else(|_| EnvFilter::new("info,sqlx=warn"));
     let result = tracing_subscriber::registry()
         .with(filter)
         .with(fmt::layer().with_writer(writer).with_ansi(false))

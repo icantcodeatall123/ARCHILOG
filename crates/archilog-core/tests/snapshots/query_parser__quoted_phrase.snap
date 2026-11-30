@@ -1,0 +1,17 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r#\"\"therme vals\"\"#)"
+---
+input: "\"therme vals\""
+sources:
+  - "\"therme vals\""
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: therme vals
+          quoted: true
+      span:
+        start: 0
+        end: 13

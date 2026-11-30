@@ -1,0 +1,15 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"year:..2005\")"
+---
+input: "year:..2005"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: year
+        from: ~
+        to: 2005
+      span:
+        start: 0
+        end: 11

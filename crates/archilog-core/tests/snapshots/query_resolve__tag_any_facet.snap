@@ -1,0 +1,17 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"tag:roof,Canopy\")"
+---
+input: "tag:roof,Canopy"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: tag
+        facet: ~
+        values:
+          - roof
+          - Canopy
+      span:
+        start: 0
+        end: 15

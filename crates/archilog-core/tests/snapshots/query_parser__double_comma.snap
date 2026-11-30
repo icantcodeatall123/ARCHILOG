@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(\"element:beam,,column\")"
+---
+input: "element:beam,,column"
+message: "Missing value between commas in `element:`"
+span:
+  start: 13
+  end: 14
+at: ","

@@ -1,0 +1,42 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"building-type:museum cad_layer:A-WALL\")"
+---
+input: "building-type:museum cad_layer:A-WALL"
+sources:
+  - "building-type:museum"
+  - "cad_layer:A-WALL"
+query:
+  clauses:
+    - negated: false
+      kind:
+        Field:
+          name: building-type
+          name_span:
+            start: 0
+            end: 13
+          values:
+            - text: museum
+              quoted: false
+              span:
+                start: 14
+                end: 20
+      span:
+        start: 0
+        end: 20
+    - negated: false
+      kind:
+        Field:
+          name: cad_layer
+          name_span:
+            start: 21
+            end: 30
+          values:
+            - text: A-WALL
+              quoted: false
+              span:
+                start: 31
+                end: 37
+      span:
+        start: 21
+        end: 37

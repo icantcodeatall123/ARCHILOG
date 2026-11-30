@@ -1,0 +1,17 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r\"D:\\foo\")"
+---
+input: "D:\\foo"
+sources:
+  - "D:\\foo"
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: "D:\\foo"
+          quoted: false
+      span:
+        start: 0
+        end: 6

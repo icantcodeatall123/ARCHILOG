@@ -1,0 +1,63 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"has:boxes has:box has:building has:tags has:tag has:note has:gps has:location\")"
+---
+input: "has:boxes has:box has:building has:tags has:tag has:note has:gps has:location"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: has
+        what: boxes
+      span:
+        start: 0
+        end: 9
+    - negated: false
+      predicate:
+        type: has
+        what: boxes
+      span:
+        start: 10
+        end: 17
+    - negated: false
+      predicate:
+        type: has
+        what: building
+      span:
+        start: 18
+        end: 30
+    - negated: false
+      predicate:
+        type: has
+        what: tags
+      span:
+        start: 31
+        end: 39
+    - negated: false
+      predicate:
+        type: has
+        what: tags
+      span:
+        start: 40
+        end: 47
+    - negated: false
+      predicate:
+        type: has
+        what: note
+      span:
+        start: 48
+        end: 56
+    - negated: false
+      predicate:
+        type: has
+        what: gps
+      span:
+        start: 57
+        end: 64
+    - negated: false
+      predicate:
+        type: has
+        what: gps
+      span:
+        start: 65
+        end: 77

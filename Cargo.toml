@@ -24,6 +24,8 @@ dbg_macro = "warn"
 todo = "warn"
 print_stdout = "warn"
 large_futures = "warn"
+# sqlx row tuples are idiomatic and read better inline than as one-off aliases.
+type_complexity = "allow"
 
 [workspace.dependencies]
 archilog-core = { path = "crates/archilog-core" }

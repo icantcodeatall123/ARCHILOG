@@ -1,0 +1,169 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"element:beam elements:column material:concrete materials:glass \\\n        materiality:timber type:museum types:house space:stair spaces:atrium media:photo \\\n        drawing:section drawings:plan style:brutalism styles:modernism idea:light \\\n        ideas:threshold location:japan locations:alps\")"
+---
+input: "element:beam elements:column material:concrete materials:glass materiality:timber type:museum types:house space:stair spaces:atrium media:photo drawing:section drawings:plan style:brutalism styles:modernism idea:light ideas:threshold location:japan locations:alps"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: tag
+        facet: elements
+        values:
+          - beam
+      span:
+        start: 0
+        end: 12
+    - negated: false
+      predicate:
+        type: tag
+        facet: elements
+        values:
+          - column
+      span:
+        start: 13
+        end: 28
+    - negated: false
+      predicate:
+        type: tag
+        facet: materiality
+        values:
+          - concrete
+      span:
+        start: 29
+        end: 46
+    - negated: false
+      predicate:
+        type: tag
+        facet: materiality
+        values:
+          - glass
+      span:
+        start: 47
+        end: 62
+    - negated: false
+      predicate:
+        type: tag
+        facet: materiality
+        values:
+          - timber
+      span:
+        start: 63
+        end: 81
+    - negated: false
+      predicate:
+        type: tag
+        facet: types
+        values:
+          - museum
+      span:
+        start: 82
+        end: 93
+    - negated: false
+      predicate:
+        type: tag
+        facet: types
+        values:
+          - house
+      span:
+        start: 94
+        end: 105
+    - negated: false
+      predicate:
+        type: tag
+        facet: spaces
+        values:
+          - stair
+      span:
+        start: 106
+        end: 117
+    - negated: false
+      predicate:
+        type: tag
+        facet: spaces
+        values:
+          - atrium
+      span:
+        start: 118
+        end: 131
+    - negated: false
+      predicate:
+        type: tag
+        facet: media
+        values:
+          - photo
+      span:
+        start: 132
+        end: 143
+    - negated: false
+      predicate:
+        type: tag
+        facet: media
+        values:
+          - section
+      span:
+        start: 144
+        end: 159
+    - negated: false
+      predicate:
+        type: tag
+        facet: media
+        values:
+          - plan
+      span:
+        start: 160
+        end: 173
+    - negated: false
+      predicate:
+        type: tag
+        facet: styles
+        values:
+          - brutalism
+      span:
+        start: 174
+        end: 189
+    - negated: false
+      predicate:
+        type: tag
+        facet: styles
+        values:
+          - modernism
+      span:
+        start: 190
+        end: 206
+    - negated: false
+      predicate:
+        type: tag
+        facet: ideas
+        values:
+          - light
+      span:
+        start: 207
+        end: 217
+    - negated: false
+      predicate:
+        type: tag
+        facet: ideas
+        values:
+          - threshold
+      span:
+        start: 218
+        end: 233
+    - negated: false
+      predicate:
+        type: tag
+        facet: locations
+        values:
+          - japan
+      span:
+        start: 234
+        end: 248
+    - negated: false
+      predicate:
+        type: tag
+        facet: locations
+        values:
+          - alps
+      span:
+        start: 249
+        end: 263

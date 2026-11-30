@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"decade:65s\")"
+---
+input: "decade:65s"
+message: "Invalid decade `65s`. Use a decade like `1960s` or `60s`"
+span:
+  start: 7
+  end: 10
+at: 65s
