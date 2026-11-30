@@ -178,3 +178,29 @@ One entry per decision: context, decision, reason. Newest last.
 ## D-042 Index combinations and search suggestions
 - Combination entries pair each drawing or media type with each building type that has images of both (building tags inherited): "Plans of museums" opens `media:Plan type:Museum`. Plurals come from `archilog_core::text::plural_en`.
 - The search field suggests fields and values (from the index counts already loaded) and shows a syntax list when empty. Tab accepts; Enter accepts only a highlighted suggestion.
+
+## D-043 Restore through a restart
+- Decision: restoring a backup writes `restore-pending.txt` in the data folder and restarts the app; before the store opens, the current library is copied to a "before-restore" backup and the chosen backup replaces `library.db`. The database is never swapped while open.
+
+## D-044 Settings are merged, UI preferences persist
+- `set_settings` replaces the stored object, so the frontend always merges into the current settings (`saveSettings`). Theme, motion, grid view and size, captions, crop padding, and interface size live in the UI store for instant feedback and are saved after 400 ms of quiet; they load from settings at start.
+- Interface size uses CSS `zoom` on the root (WebView2 keeps pointer coordinates consistent with it).
+
+## D-045 Shortcut overrides
+- App-wide actions (palette, search, navigation, settings, shortcut sheet, reveal, favorite, tag, building, open with default app, copy path) can be rebound in Settings; overrides are stored by action id and applied when GlobalKeys builds its bindings. Grid, viewer, and annotate keys stay fixed because those screens handle them directly. A combo already in use is refused.
+
+## D-046 Library JSON
+- Format `archilog-library` version 1: people, buildings (credits, tags), images keyed by content hash (title, note, favorite, source, buildings, tags, credits, boxes with tags), collections (items by content hash and box index), keyword mappings. Tags are referenced by facet key and path, so they map across libraries.
+- Import runs ordinary commands (all validation applies), matches people, buildings, tags, and collections by folded name, adds boxes unless one with the same rect (±0.005) exists, and never overwrites or removes. Importing the same file twice adds nothing. A backup is taken first.
+
+## D-047 Phase 6 review fixes
+- Arrange saves keyboard reorders too (Motion reorders from the keyboard without drag callbacks); the local order stays until the stored order matches; notes keep their draft until the saved value arrives; Reorder follows reduced motion.
+- Present mode is a Radix dialog (focus trap, background hidden), owns the keyboard (`presenting` in the UI store), fetches cards in windows of 32 so stepping never dips to black, and shows "unreadable" for missing files.
+- Thumb no longer probes with `new Image()` (it started every fetch at once); decoded URLs are remembered in a module-level set instead.
+- Search: a check result belongs to the text it checked, so a stale error can't block Enter; an open quote at the end isn't flagged while typing; accepting a suggestion replaces a quoted token whole; folded labels are cached.
+- Duplicates: groups are virtualized, the strictness search runs when the slider is released, loading and error states.
+- Index: letters by collation (Ø under O) with each heading once; left/right in the values move to the nearest item in the next column, measured.
+- Smart collection queries are validated in the store (create and update) and in the edit dialog; dialogs start fresh on every open and can't submit twice.
+
+## D-048 Compare
+- 2 to 4 images or snips side by side on black (C, card menu). One view per pane is `{k, cx, cy}`: zoom relative to fit and the image point at the pane's center, so a linked view means the same relative detail in every photo even when sizes differ. Linked by default; L unlinks (each pane keeps its view) or relinks (to the first pane's). Wheel zooms at the cursor, drag pans 1:1, double-click toggles 3× and fit, 0 fits all. Snips open zoomed to their box.

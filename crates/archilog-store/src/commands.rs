@@ -1063,6 +1063,10 @@ async fn run(
             {
                 return Err(invalid("A smart collection needs a search"));
             }
+            // A smart collection must hold a search that runs.
+            if let Some(q) = query.as_deref().filter(|q| !q.trim().is_empty()) {
+                crate::search::compile_text(conn, q).await?;
+            }
             let order: i64 =
                 sqlx::query_scalar("SELECT coalesce(max(sort_order), 0) + 1 FROM collections")
                     .fetch_one(&mut *conn)
@@ -1088,6 +1092,9 @@ async fn run(
             query,
         } => {
             require(conn, "collections", "collection", collection_id).await?;
+            if let Some(Some(q)) = query {
+                crate::search::compile_text(conn, q).await?;
+            }
             if let Some(name) = name {
                 let name = clean_name(name)?;
                 sqlx::query(

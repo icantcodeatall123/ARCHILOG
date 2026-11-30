@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { api, errorMessage } from "./index";
 import { invalidateFor, keys } from "./keys";
-import type { Command, SearchRequest } from "./types";
+import type { AppSettings, Command, SearchRequest } from "./types";
 import { strings } from "@/strings";
 
 export const useAppInfo = () => useQuery({ queryKey: keys.appInfo, queryFn: api.appInfo });
@@ -38,6 +38,14 @@ export function useViewerItem(assetId: string | null) {
 export function usePrefetchViewer() {
   const client = useQueryClient();
   return (assetId: string) => client.prefetchQuery({ queryKey: keys.viewer(assetId), queryFn: () => api.viewerItem(assetId) });
+}
+
+/** Save some settings: merged into the current ones (the backend replaces the whole object). */
+export async function saveSettings(client: ReturnType<typeof useQueryClient>, patch: Partial<AppSettings>): Promise<AppSettings> {
+  const current = await client.fetchQuery({ queryKey: keys.settings, queryFn: api.getSettings });
+  const saved = await api.setSettings({ ...current, ...patch });
+  client.setQueryData(keys.settings, saved);
+  return saved;
 }
 
 /** Run a command; destructive ones show undo in a toast. */

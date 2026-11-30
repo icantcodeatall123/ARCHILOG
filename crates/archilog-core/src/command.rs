@@ -486,6 +486,20 @@ pub struct EntityChange {
 }
 
 impl ChangeSet {
+    /// Every kind touched (an import or a restore): the UI refreshes everything.
+    pub fn everything() -> Self {
+        use EntityKind::*;
+        Self {
+            entities: [
+                Asset, File, Root, Region, Tag, Facet, Person, Project, Collection, FolderRule,
+                Setting,
+            ]
+            .into_iter()
+            .map(|kind| EntityChange { kind, ids: vec![] })
+            .collect(),
+        }
+    }
+
     pub fn add(&mut self, kind: EntityKind, id: impl Into<String>) {
         let id = id.into();
         match self.entities.iter_mut().find(|e| e.kind == kind) {

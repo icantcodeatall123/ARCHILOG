@@ -19,7 +19,8 @@ export function TopBar() {
   const location = useRouterState({ select: (s) => s.location });
   const currentQ = location.pathname === "/browse" ? ((location.search as { q?: string }).q ?? "") : "";
   const [text, setText] = useState(currentQ);
-  const [queryError, setError] = useState<QueryError | null>(null);
+  // The check result belongs to the text it checked (a stale error must not block Enter).
+  const [checked, setChecked] = useState<{ text: string; error: QueryError | null } | null>(null);
   const indexOpen = useUiStore((s) => s.indexOpen);
   const set = useUiStore((s) => s.set);
   const inbox = useSearch({ query: "is:untagged" });
@@ -55,14 +56,20 @@ export function TopBar() {
   useEffect(() => {
     if (!text.trim()) return;
     const t = setTimeout(() => {
-      void api.checkQuery(text).then(setError, () => setError(null));
+      void api.checkQuery(text).then(
+        (error) => setChecked({ text, error }),
+        () => setChecked({ text, error: null }),
+      );
     }, 180);
     return () => clearTimeout(t);
   }, [text]);
-  const error = text.trim() ? queryError : null;
+  const current = text.trim() && checked?.text === text ? checked.error : null;
+  // While typing a quoted phrase, an open quote at the end is not an error yet.
+  const error = current && focused && current.span.end >= text.length && text.split(`"`).length % 2 === 0 ? null : current;
 
   const submit = () => {
-    if (error) return;
+    // Only a confirmed error for this exact text blocks; the results page reports the rest.
+    if (current) return;
     set({ indexOpen: false });
     void navigate({ to: "/browse", search: { q: text.trim(), title: undefined } });
     inputRef.current?.blur();

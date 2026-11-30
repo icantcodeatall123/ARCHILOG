@@ -15,6 +15,7 @@ import { StarterPrompt } from "@/components/shell/StarterPrompt";
 import { DropHandler } from "@/components/shell/DropHandler";
 import { Viewer } from "@/components/viewer/Viewer";
 import { QuickLook } from "@/components/grid/QuickLook";
+import { Compare } from "@/components/compare/Compare";
 import { Tagger } from "@/components/tagging/Tagger";
 import { DragLayer } from "@/components/grid/drag";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,7 @@ export function RootShell() {
       </main>
       <Viewer />
       <QuickLook />
+      <Compare />
       <CommandPalette />
       <ShortcutSheet />
       <Tagger />

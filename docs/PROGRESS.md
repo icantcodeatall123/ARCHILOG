@@ -70,3 +70,13 @@ To test by hand: open an image, press A, draw a box, type "door" and Enter; draw
 - Tests: store tests for collection order and notes, smart collections, exact and near duplicates, combination entries; UI tests for index keyboard navigation, general index and combinations, saving and reopening a smart collection, arranging and presenting a manual collection, query suggestions.
 
 To test by hand: type "bea" in the search field and press Tab; open INDEX › COMBINATIONS; save a search as a collection and press P on it; open Duplicates and change the strictness.
+
+## Phase 7: Settings, data safety, import/export, packaging (done)
+
+- Settings screen with a section index: library folders (status, counts, rescan, remove with a clear explanation, watch mode, cloud reading, skip patterns, add), appearance (theme, motion, interface size, captions), browsing (crop padding, empty index values, index preview, duplicate strictness), keyboard (rebind app-wide actions, conflicts refused, reset), keyword mapping, storage (cache size, limit with trim, clear, open), backups and data (back up now, list, restore through a restart, database check, export/import library JSON, export CSV, open folders), about.
+- UI preferences persist and load at start (D-044); the shortcut sheet shows changed keys.
+- Backend: `backup.rs`, `cache.rs`, library JSON and CSV in `archilog-store::interchange`, export commands; restore marker applied before the store opens (D-043).
+- Tests: JSON round trip into another library (and a second import adds nothing), CSV escaping, settings merge, shortcut recording and conflicts, shortcut conversion.
+- Installer: `pnpm tauri build` produces the NSIS per-user installer with the WebView2 bootstrapper embedded (see below for the path).
+
+To test by hand: Settings › Backups and data › Back up now, then Restore… on it (the app restarts); export the library JSON and import it again (nothing new is added); rebind the command palette and use the new keys.

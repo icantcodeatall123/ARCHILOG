@@ -13,6 +13,8 @@ type UiState = {
   gridSize: number;
   captions: boolean;
   cropPadding: number;
+  /** Interface zoom (0.9–1.25). */
+  uiScale: number;
   sort: SortKey;
   reverse: boolean;
   group: GroupBy;
@@ -32,6 +34,10 @@ type UiState = {
   overlayOn: boolean;
   annotate: boolean;
   quickLook: string | null;
+  /** Present mode or compare is open (it owns the keyboard). */
+  presenting: boolean;
+  /** Images (or snips) side by side in compare. */
+  compare: { assetId: string; regionId: string | null }[] | null;
   hints: boolean;
   facetSidebar: boolean;
   /** The open viewer: an image, optionally zoomed to one of its boxes. */
@@ -52,6 +58,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   gridSize: 220,
   captions: true,
   cropPadding: 0.05,
+  uiScale: 1,
   sort: "added",
   reverse: false,
   group: "none",
@@ -68,6 +75,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   overlayOn: false,
   annotate: false,
   quickLook: null,
+  presenting: false,
+  compare: null,
   hints: false,
   facetSidebar: true,
   viewer: null,

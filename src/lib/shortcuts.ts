@@ -30,6 +30,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "tag", keys: "T", label: "Tag", group: "Grid" },
   { id: "building", keys: "B", label: "Set building", group: "Grid" },
   { id: "favorite", keys: "F", label: "Favorite", group: "Grid" },
+  { id: "compare", keys: "C", label: "Compare selected (2 to 4)", group: "Grid" },
   { id: "info", keys: "I", label: "Info panel", group: "Viewer" },
   { id: "overlay", keys: "O", label: "Box overlay", group: "Viewer" },
   { id: "annotate", keys: "A", label: "Annotate mode", group: "Viewer" },
@@ -46,4 +47,32 @@ export const SHORTCUTS: Shortcut[] = [
 export function typing(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null;
   return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+}
+
+/** Actions whose keys can be changed in Settings (the rest are fixed by their screens). */
+export const EDITABLE = new Set(["compare", "palette", "search2", "goLibrary", "goIndex", "goInbox", "goCollections", "goFavorites", "goMissing", "settings", "sheet", "reveal", "favorite", "tag", "building", "openDefault", "copyPath"]);
+
+/** The keys for an action, with the user's override if any. */
+export function effectiveKeys(id: string, overrides: Record<string, string> | undefined): string {
+  return overrides?.[id] ?? SHORTCUTS.find((s) => s.id === id)?.keys ?? "";
+}
+
+const NAMED: Record<string, string> = { ",": "Comma", "/": "Slash", ".": "Period", ";": "Semicolon", "[": "BracketLeft", "]": "BracketRight", "-": "Minus", "=": "Equal", Space: "Space", Enter: "Enter", Esc: "Escape" };
+
+/** "Ctrl+Shift+C" → "$mod+Shift+KeyC" (tinykeys matches event.code for these). */
+export function toTinykeys(display: string): string {
+  const parts = display.split("+").map((p) => p.trim()).filter(Boolean);
+  const key = parts.pop() ?? "";
+  const mods = parts.map((m) => (m === "Ctrl" ? "$mod" : m));
+  const k = /^[A-Za-z]$/.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : (NAMED[key] ?? key);
+  return [...mods, k].join("+");
+}
+
+/** A key press as a display combo ("Ctrl+Shift+K"), or null for a lone modifier. */
+export function comboFromEvent(e: KeyboardEvent): string | null {
+  if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return null;
+  const code = e.code;
+  const key = code.startsWith("Key") ? code.slice(3) : code.startsWith("Digit") ? code.slice(5) : (Object.entries(NAMED).find(([, v]) => v === code)?.[0] ?? e.key);
+  const mods = [e.ctrlKey || e.metaKey ? "Ctrl" : null, e.altKey ? "Alt" : null, e.shiftKey ? "Shift" : null].filter(Boolean);
+  return [...mods, key].join("+");
 }

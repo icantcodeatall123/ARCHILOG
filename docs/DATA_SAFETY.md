@@ -36,7 +36,9 @@ Your folders are the source of truth for image files. Archilog reads them and ne
 | test code (`tests/`, `#[cfg(test)]`) | fixtures | temp folders |
 
   Changing the allowlist needs a DECISIONS.md entry.
-- Paths written by the allowlisted modules are checked at runtime: `cache` and `store` refuse a target that is inside any registered root.
+- Paths written by the allowlisted modules are checked at runtime: `cache` and `store` refuse a target that is inside any registered root, and `export.rs` refuses an export target inside a root ("Archilog never writes inside your library folders").
+- Import reads the chosen JSON file through `archilog-index::source::read_all` (share flags), takes a backup first, and only adds metadata.
+- Restore never replaces the open database: it writes a marker, restarts, backs up the current library ("before-restore"), then swaps the file before the store opens.
 
 ## 3. File identity
 

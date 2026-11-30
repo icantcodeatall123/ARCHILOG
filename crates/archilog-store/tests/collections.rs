@@ -264,3 +264,35 @@ async fn combination_entries_pair_drawings_with_building_types() {
         .unwrap();
     assert_eq!(r.ids, vec![plan]);
 }
+
+#[tokio::test]
+async fn smart_collections_refuse_broken_searches() {
+    let (s, _dir) = open().await;
+    let bad = s
+        .execute(&Command::CreateCollection {
+            name: "Broken".into(),
+            kind: CollectionKind::Smart,
+            query: Some("element:\"beam".into()),
+        })
+        .await;
+    assert!(bad.is_err());
+    let id = run(
+        &s,
+        Command::CreateCollection {
+            name: "Beams".into(),
+            kind: CollectionKind::Smart,
+            query: Some("element:beam".into()),
+        },
+    )
+    .await[0]
+        .clone();
+    let bad = s
+        .execute(&Command::UpdateCollection {
+            collection_id: id,
+            name: None,
+            note: None,
+            query: Some(Some("nosuchfield:x".into())),
+        })
+        .await;
+    assert!(bad.is_err());
+}
