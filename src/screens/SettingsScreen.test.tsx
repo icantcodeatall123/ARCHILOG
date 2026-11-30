@@ -28,7 +28,7 @@ describe("settings", () => {
     const user = userEvent.setup();
     const section = await screen.findByRole("region", { name: "Keyboard" });
     const row = within(section).getByText("Command palette").closest("li")!;
-    await user.click(within(row).getByRole("button", { name: "Change" }));
+    await user.click(within(row).getByRole("button", { name: "Change keys for Command palette" }));
     await user.keyboard("{Control>}{Shift>}p{/Shift}{/Control}");
     await waitFor(() => expect(ctx.settings.shortcuts).toMatchObject({ palette: "Ctrl+Shift+P" }));
     await user.keyboard("{Control>}{Shift>}p{/Shift}{/Control}");
@@ -43,8 +43,8 @@ describe("settings", () => {
     const user = userEvent.setup();
     const section = await screen.findByRole("region", { name: "Keyboard" });
     const row = within(section).getByText("Command palette").closest("li")!;
-    await user.click(within(row).getByRole("button", { name: "Change" }));
+    await user.click(within(row).getByRole("button", { name: "Change keys for Command palette" }));
     await user.keyboard("{Control>}z{/Control}");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Ctrl+Z is already used for Undo");
+    expect(await within(row).findByText("Ctrl+Z is already used for Undo.")).toBeInTheDocument();
   });
 });

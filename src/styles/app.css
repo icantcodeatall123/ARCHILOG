@@ -182,10 +182,25 @@
 .al-shimmer {
   animation: al-pulse 1.4s ease-in-out infinite;
 }
+/* Reduced motion: Windows' setting (unless the app is set to Full) or the app's Reduce choice.
+   Transitions and keyframes stop; Motion animations follow useReduceMotion. */
 @media (prefers-reduced-motion: reduce) {
-  .al-shimmer {
+  :root:not([data-motion="full"]) .al-shimmer {
     animation: none;
   }
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    transition-duration: 0s !important;
+  }
+}
+:root[data-motion="reduce"] .al-shimmer {
+  animation: none;
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  transition-duration: 0s !important;
 }
 
 @layer utilities {

@@ -71,7 +71,8 @@ export function GlobalKeys() {
         e.preventDefault();
         document.getElementById(searchFieldId)?.focus();
       },
-      "/": grid((e) => {
+      // Shift allowed: some layouts need it to type "/".
+      "[Shift]+/": grid((e) => {
         e.preventDefault();
         document.getElementById(searchFieldId)?.focus();
       }),
@@ -89,17 +90,17 @@ export function GlobalKeys() {
         e.preventDefault();
         set({ shortcutsOpen: !st().shortcutsOpen });
       },
-      "$mod+KeyZ": (e) => {
+      "$mod+z": (e) => {
         if (typing(e)) return;
         e.preventDefault();
         void undo(client);
       },
-      "$mod+KeyY": (e) => {
+      "$mod+y": (e) => {
         if (typing(e)) return;
         e.preventDefault();
         void redo(client);
       },
-      "$mod+Shift+KeyZ": (e) => {
+      "$mod+Shift+z": (e) => {
         if (typing(e)) return;
         e.preventDefault();
         void redo(client);
@@ -150,7 +151,7 @@ export function GlobalKeys() {
         const f = focusedItem();
         if (f) void openWithDefaultApp(f.assetId);
       }),
-      "$mod+KeyC": grid((e) => {
+      "$mod+c": grid((e) => {
         if (window.getSelection()?.toString()) return;
         const f = focusedItem();
         if (f) {

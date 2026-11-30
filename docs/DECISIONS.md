@@ -204,3 +204,19 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-048 Compare
 - 2 to 4 images or snips side by side on black (C, card menu). One view per pane is `{k, cx, cy}`: zoom relative to fit and the image point at the pane's center, so a linked view means the same relative detail in every photo even when sizes differ. Linked by default; L unlinks (each pane keeps its view) or relinks (to the first pane's). Wheel zooms at the cursor, drag pans 1:1, double-click toggles 3× and fit, 0 fits all. Snips open zoomed to their box.
+
+## D-049 Performance at 100k images
+- Measured with `pnpm demo stress` (100,000 synthetic images, 4,000 buildings, 20,000 boxes) and `cargo run --release -p archilog-store --example perf -- <library.db>`.
+- Planner statistics: `Store::optimize` (sampled `ANALYZE`, ~60 ms) runs at open and after any scan that adds over 500 files. Without it SQLite chose the file-status index for card loading (2.5 s for one screen of cards → 5 ms) and drove tag filters from tag indexes per image (4.7 s → 90 ms).
+- Tag filters use set form (`a.id IN (… UNION …)`, built once per statement) instead of three correlated EXISTS per image: an element search went from 74 ms to 9 ms, element plus building type from 92 ms to 2 ms.
+- Entity counts (architects, photographers, buildings, cities, countries) start from the result set, then join the entity list for names and zeros.
+- Whole-library results (the home grid, its sidebar counts, the index menu) are cached in the store, keyed by a library version (change_seq, files not OK, asset count, root statuses), so they are recomputed only after a change.
+- Accepted: the first whole-library search (~300 ms) and counts (~800 ms) after a change exceed the 150 ms target; the UI keeps showing the previous results meanwhile. Filtered searches and counts are within target.
+
+## D-050 Settings and compare review fixes
+- Shortcuts follow the printed letter (`event.key`), so Ctrl+Z is undo on QWERTZ and AZERTY; digits follow the key row; punctuation allows Shift. Recording happens on the focused Change button (dialogs and fields keep their keys); Tab, Enter, arrows, Escape, Ctrl+C/V/X/A and layout keys (AltGr, dead keys, IME) can't be assigned.
+- Settings saves are queued so concurrent saves can't overwrite each other; sliders save on release; the duplicates screen starts from the saved strictness.
+- Keyword mapping shows tags with their facet (Atrium is both a space and an element); the form is above the list and filters it.
+- Backups: manual backups always listed, older automatic ones behind "Show N older"; the restore dialog names the backup; buttons disable while restarting.
+- Accessibility: row-specific labels for repeated buttons, the rail moves focus to the section, segmented choices are one tab stop with arrow keys, Kbd reads "Shift" instead of a glyph, every slider thumb is named. The in-app motion choice also stops CSS transitions.
+- Compare: snips open unlinked on their own box; keyboard zoom (+, -) and pan (arrows, Shift for more); drags end when the button is released elsewhere.
