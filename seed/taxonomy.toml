@@ -1,0 +1,205 @@
+# Archilog default taxonomy. Embedded in the binary at build time.
+#
+# Seed keys are stable: "<facet>.<group-slug>.<tag-slug>" for hierarchical facets and
+# "<facet>.<tag-slug>" for flat ones. A child can override its key with { name, key }.
+# Bump `version` when you change this file. See docs/TAXONOMY.md for the upgrade rules.
+version = 1
+
+[[facet]]
+key = "elements"
+name = "Elements"
+hierarchical = true
+applies_to = "any"
+show_in_index = true
+sort_order = 10
+
+[[facet.group]]
+name = "Structure"
+color = "structure"
+tags = ["Beam", "Girder", "Joist", "Rafter", "Purlin", "Truss", "Space frame", "Column", "Pier", "Pilotis", "Post and beam", "Frame", "Cantilever", "Overhang", "Arch", "Vault", "Dome", "Shell", "Folded plate", "Slab", "Waffle slab", "Coffered slab", "Bearing wall", "Shear wall", "Core", "Bracing", "Diagrid", "Buttress", "Flying buttress", "Tension cable", "Mast", "Exoskeleton", "Transfer structure", "Foundation", "Plinth", "Bracket", "Corbel", "Capital", "Structural connection"]
+
+[[facet.group]]
+name = "Roof"
+color = "roof"
+tags = ["Flat roof", "Sloping roof", "Gable roof", "Hip roof", "Mansard roof", "Butterfly roof", "Sawtooth roof", "Barrel roof", "Curved roof", "Folded roof", "Green roof", "Roof garden", "Roof terrace", "Eave", "Soffit", "Fascia", "Parapet", "Gutter", "Downspout", "Rain chain", "Ridge", "Skylight", "Roof lantern", "Oculus", "Clerestory", "Chimney"]
+
+[[facet.group]]
+name = "Envelope and facade"
+color = "envelope"
+tags = ["Curtain wall", "Glass facade", "Double-skin facade", "Brick facade", "Stone facade", "Concrete facade", "Metal cladding", "Wood cladding", "Terracotta facade", "Rainscreen", "Facade cladding system", "Slat facade", "Louvers", "Brise-soleil", "Perforated screen", "Mashrabiya", "Skin", "Panel joint", "Reveal", "Shadow gap", "Corner", "Cornice", "String course", "Pilaster", "Spandrel", "Mullion", "Transom", "Fin", "Expansion joint"]
+
+[[facet.group]]
+name = "Openings"
+color = "openings"
+tags = ["Window", "Ribbon window", "Punched window", "Corner window", "Round window", "Bay window", "Oriel window", "Picture window", "Window frame", "Window seat", "Sill", "Lintel", "Jamb", "Shutter", "Shop window", "Door", "Pivot door", "Sliding door", "Folding door", "Sliding element", "Entrance", "Portal", "Threshold"]
+
+[[facet.group]]
+name = "Circulation"
+color = "circulation"
+tags = ["Indoor stair", "Outdoor stair", "Spiral stair", "Cantilevered stair", "Stringer", "Tread", "Landing", "Ramp", "Elevator", "Escalator", "Skybridge", "Hanging walkway", "Bridge", "Corridor", "Gallery", "Handrail", "Railing", "Balustrade", "Guardrail"]
+
+[[facet.group]]
+name = "Outdoor spaces"
+color = "outdoor"
+tags = ["Balcony", "Loggia", "Terrace", "Porch", "Patio", "Veranda", "Engawa", "Courtyard", "Atrium", "Colonnade", "Arcade", "Portico", "Pergola", "Deck", "Private pool", "Reflecting pool", "Fountain", "Garden", "Vertical garden", "Planter", "Retaining wall", "External paving", "Seating steps", "Boundary wall", "Gate", "Fence"]
+
+[[facet.group]]
+name = "Interior"
+color = "interior"
+tags = ["Ceiling", "Coffered ceiling", "Exposed ceiling", "Suspended ceiling", "Floor", "Wall finish", "Partition", "Glass partition", "Wooden partition", "Built-in furniture", "Bookcase", "Shelving", "Niche", "Fireplace", "Hearth", "Kitchen", "Kitchen island", "Joinery", "Cabinetry", "Handle", "Hardware", "Bathroom fixture", "Curtain", "Room divider"]
+
+[[facet.group]]
+name = "Light and climate"
+color = "light"
+tags = ["Daylighting", "Light well", "Light shelf", "Light scoop", "Solar shading system", "Interior lighting", "Pendant light", "Cove lighting", "Lamp", "Ventilation stack", "Wind tower"]
+
+[[facet.group]]
+name = "Furniture and objects"
+color = "furniture"
+tags = ["Chair", "Sofa", "Table", "Bench", "Desk", "Bed", "Design object", "Urban furniture", "Signage"]
+
+[[facet.group]]
+name = "Details and junctions"
+color = "details"
+tags = ["Roof edge detail", "Base detail", "Window detail", "Door detail", "Stair detail", "Handrail detail", "Facade detail", "Joint", "Drip edge", "Flashing", "Anchor"]
+
+[[facet]]
+key = "materiality"
+name = "Materiality"
+hierarchical = true
+applies_to = "any"
+show_in_index = true
+sort_order = 50
+
+[[facet.group]]
+name = "Concrete"
+tags = ["Exposed concrete", "Board-formed concrete", "Precast concrete", "Polished concrete", "Concrete block"]
+
+[[facet.group]]
+name = "Masonry and earth"
+tags = ["Brick", "Glazed brick", "Stone", "Limestone", "Sandstone", "Marble", "Granite", "Travertine", "Slate", "Basalt", "Terracotta", "Ceramic tile", "Rammed earth", "Adobe"]
+
+[[facet.group]]
+name = "Timber"
+tags = ["Wood", "Cross-laminated timber", "Glulam", "Plywood", "Charred timber", "Bamboo", "Cork"]
+
+[[facet.group]]
+name = "Metal"
+tags = ["Steel", "Weathering steel", "Stainless steel", "Aluminum", "Copper", "Zinc", "Brass", "Bronze", "Perforated metal", "Expanded metal mesh", "Corrugated metal"]
+
+[[facet.group]]
+name = "Glass and plastics"
+tags = ["Clear glass", "Frosted glass", "Channel glass", "Glass block", "Polycarbonate", "ETFE", "Acrylic"]
+
+[[facet.group]]
+name = "Finishes"
+tags = ["Plaster", "Lime render", "Terrazzo", "Microcement", "Linoleum", "Rubber", "Paint", "Mirror"]
+
+[[facet.group]]
+name = "Soft and natural"
+tags = ["Fabric", "Membrane", "Thatch", "Straw", "Reed", "Planting"]
+
+[[facet]]
+key = "types"
+name = "Types"
+hierarchical = true
+applies_to = "any"
+show_in_index = true
+sort_order = 60
+
+[[facet.group]]
+name = "Residential"
+tags = ["Single-family house", "Villa", "Housing block", "Apartment", "Social housing", "Holiday house", "Cabin"]
+
+[[facet.group]]
+name = "Culture"
+tags = ["Museum", "Gallery", "Library", "Cultural center", "Performing arts center", "Concert hall", "Theater", "Cinema", "Pavilion", "Installation", "Exhibition"]
+
+[[facet.group]]
+name = "Education and research"
+tags = ["Kindergarten", "School", "University", "Research center"]
+
+[[facet.group]]
+name = "Work and commerce"
+tags = ["Office block", "Mixed-use", "Shop", "Showroom", "Market", "Restaurant and bar", "Hotel", "Winery", "Industrial facility", "Workshop"]
+
+[[facet.group]]
+name = "Civic and religious"
+tags = ["Town hall", "Civic building", "Courthouse", "Church", "Chapel", "Mosque", "Temple", "Synagogue", "Monastery", "Memorial", "Cemetery", "Crematorium"]
+
+[[facet.group]]
+name = "Health and sport"
+tags = ["Hospital", "Clinic", "Care home", "Sport venue", "Stadium", "Swimming pool", "Bath and spa"]
+
+[[facet.group]]
+name = "Infrastructure and landscape"
+tags = ["Station", "Airport", "Bridge", "Parking", "Infrastructure", "Landscape", "Public park", "Square", "Street", "Waterfront", "Mountain hut", "Micro architecture", "Urban plan"]
+
+[[facet.group]]
+name = "Interventions"
+tags = ["Conservation", "Adaptive reuse", "Extension", "Renovation"]
+
+[[facet]]
+key = "spaces"
+name = "Spaces"
+hierarchical = true
+applies_to = "any"
+show_in_index = true
+sort_order = 70
+
+[[facet.group]]
+name = "Private"
+tags = ["Living room", "Kitchen", "Dining room", "Bedroom", "Bathroom", "Study", "Entrance hall", "Stair hall", "Home library", "Studio"]
+
+[[facet.group]]
+name = "Public"
+tags = ["Lobby", "Foyer", "Reading room", "Gallery space", "Auditorium", "Classroom", "Worship space", "Cafe", "Restaurant", "Shop interior", "Office space", "Meeting room", "Workshop", "Corridor", "Atrium"]
+
+[[facet]]
+key = "media"
+name = "Drawings and media"
+hierarchical = true
+applies_to = "asset"
+show_in_index = true
+sort_order = 80
+
+[[facet.group]]
+name = "Photograph"
+tags = ["Exterior photo", "Interior photo", "Detail photo", "Aerial photo", "Construction photo", "Model photo", "Historic photo"]
+
+[[facet.group]]
+name = "Drawing"
+tags = ["Site plan", "Plan", "Section", "Elevation", "Detail drawing", "Axonometric", "Isometric", "Perspective", "Sketch", "Diagram", "Render", "Collage", "Montage"]
+
+[[facet.group]]
+name = "Document"
+tags = ["Book scan", "Magazine page", "Screenshot"]
+
+[[facet]]
+key = "styles"
+name = "Styles"
+hierarchical = false
+applies_to = "any"
+show_in_index = true
+sort_order = 90
+tags = ["Vernacular", "Classical", "Gothic", "Renaissance", "Baroque", "Neoclassical", "Arts and Crafts", "Art Nouveau", "Art Deco", "Expressionism", "De Stijl", "Bauhaus", "Modernism", "International Style", "Organic architecture", "Brutalism", "Metabolism", "Critical Regionalism", "Postmodernism", "High-Tech", "Deconstructivism", "Minimalism", "Neo-rationalism", "Parametricism", "Contemporary"]
+
+[[facet]]
+key = "ideas"
+name = "Ideas"
+hierarchical = false
+applies_to = "any"
+show_in_index = true
+sort_order = 100
+tags = ["Threshold", "Light and shadow", "Framing views", "Indoor-outdoor", "Massing", "Tectonics", "Transparency", "Repetition", "Rhythm", "Proportion", "Scale", "Weight", "Lightness", "Topography", "Landscape integration", "The corner", "Roof as landscape", "Section as idea", "Craft", "Ruin and memory", "Reuse", "Color", "Texture", "Void"]
+
+# Manual location tags (country > city) for images with no building. Merged into the
+# CITIES and COUNTRIES entity facets, so it is not listed in the index on its own.
+[[facet]]
+key = "locations"
+name = "Locations"
+hierarchical = true
+applies_to = "asset"
+show_in_index = false
+sort_order = 110
+tags = []

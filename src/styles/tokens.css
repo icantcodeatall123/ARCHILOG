@@ -1,0 +1,217 @@
+/*
+ * Archilog design tokens. The ONLY place for raw colors, radii, shadows, type, and motion values.
+ * Components read these through Tailwind (see app.css) or var(--al-*). No raw values in components.
+ *
+ * Visual language: Orderful (getdesign.md): vivid red #e42b0c on a pure white canvas, a display
+ * face for headlines and a grotesque for body text. Telegraf and Modern Gothic are commercial, so
+ * the bundled open-license stand-ins are Outfit (display) and Inter (text). See DECISIONS.md D-004.
+ * Navigation structure: Divisare-style typographic index (uppercase, gray levels, no icons).
+ *
+ * Light (Orderful) is the default theme. Dark is the alternate. The viewer is always black.
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --al-canvas: #ffffff;          /* page */
+  --al-surface: #f4f3f1;         /* rails, panels: a step darker than the page */
+  --al-surface-2: #ebe9e6;       /* hover on surface */
+  --al-raised: #ffffff;          /* popovers, menus */
+  --al-hover: rgba(0, 0, 0, 0.045);
+  --al-press: rgba(0, 0, 0, 0.08);
+  --al-scrim: rgba(13, 13, 13, 0.4);
+
+  /* Ink */
+  --al-ink: #0d0d0d;
+  --al-ink-2: #4a4a4a;           /* secondary */
+  --al-ink-3: #737373;           /* muted: counts, inherited tags (4.7:1 on white) */
+  --al-ink-4: #a3a3a3;           /* disabled, placeholders */
+  --al-ink-inverse: #ffffff;
+
+  /* Lines: alpha borders, black on light surfaces */
+  --al-line: rgba(0, 0, 0, 0.1);
+  --al-line-strong: rgba(0, 0, 0, 0.2);
+
+  /* Brand accent (Orderful red) */
+  --al-accent: #e42b0c;
+  --al-accent-hover: #c92409;
+  --al-accent-press: #ad1f07;
+  --al-accent-tint: rgba(228, 43, 12, 0.08);
+  --al-accent-tint-strong: rgba(228, 43, 12, 0.16);
+  --al-on-accent: #ffffff;
+  --al-focus: #e42b0c;
+  --al-selection: rgba(228, 43, 12, 0.14);
+
+  /* Status */
+  --al-success: #1f8a4c;
+  --al-warning: #b26a00;
+  --al-danger: #c8200a;
+
+  /* Skeleton */
+  --al-skeleton: #eeedea;
+  --al-skeleton-shine: #f6f5f3;
+
+  /* Shadows: very few */
+  --al-shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.1);
+  --al-shadow-panel: -1px 0 0 rgba(0, 0, 0, 0.08), -12px 0 32px rgba(0, 0, 0, 0.06);
+  --al-shadow-drag: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --al-canvas: #161616;
+  --al-surface: #202020;         /* rail: a little lighter than the page (Divisare) */
+  --al-surface-2: #2a2a2a;
+  --al-raised: #242424;
+  --al-hover: rgba(255, 255, 255, 0.05);
+  --al-press: rgba(255, 255, 255, 0.09);
+  --al-scrim: rgba(0, 0, 0, 0.55);
+
+  --al-ink: #f2f2f2;
+  --al-ink-2: #b4b4b4;
+  --al-ink-3: #8a8a8a;
+  --al-ink-4: #5e5e5e;
+  --al-ink-inverse: #0d0d0d;
+
+  /* Lines: alpha borders, white on dark surfaces */
+  --al-line: rgba(255, 255, 255, 0.12);
+  --al-line-strong: rgba(255, 255, 255, 0.22);
+
+  --al-accent: #f2553a;          /* Orderful red lifted for 5.3:1 on the dark page */
+  --al-accent-hover: #ff6a50;
+  --al-accent-press: #e04a30;
+  --al-accent-tint: rgba(242, 85, 58, 0.12);
+  --al-accent-tint-strong: rgba(242, 85, 58, 0.22);
+  --al-on-accent: #0d0d0d;
+  --al-focus: #f2553a;
+  --al-selection: rgba(242, 85, 58, 0.2);
+
+  --al-success: #45c47a;
+  --al-warning: #e0a03a;
+  --al-danger: #ff6b55;
+
+  --al-skeleton: #222222;
+  --al-skeleton-shine: #2a2a2a;
+
+  --al-shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --al-shadow-panel: -1px 0 0 rgba(255, 255, 255, 0.06), -12px 0 32px rgba(0, 0, 0, 0.4);
+  --al-shadow-drag: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+:root {
+  /* Viewer: always black, whatever the theme */
+  --al-viewer-bg: #000000;
+  --al-viewer-ink: #f2f2f2;
+  --al-viewer-ink-2: #a8a8a8;
+  --al-viewer-line: rgba(255, 255, 255, 0.14);
+  --al-viewer-chrome: rgba(0, 0, 0, 0.72);
+  --al-viewer-dim: rgba(0, 0, 0, 0.35);  /* dims the image around a hovered box */
+
+  /* Element group colors for box outlines. Saturated so they read on any photo. */
+  --al-group-structure: #ff3b30;
+  --al-group-roof: #ff9500;
+  --al-group-envelope: #ffcc00;
+  --al-group-openings: #34c759;
+  --al-group-circulation: #00c7be;
+  --al-group-outdoor: #32ade6;
+  --al-group-interior: #5e5ce6;
+  --al-group-light: #bf5af2;
+  --al-group-furniture: #ff6fb5;
+  --al-group-details: #d4a373;
+  --al-group-other: #ffffff;
+
+  /* Radius: near zero. Use concentric() in components for nested corners. */
+  --al-radius-0: 0px;
+  --al-radius-1: 1px;
+  --al-radius-2: 2px;
+
+  /* Borders */
+  --al-border-w: 1px;
+  --al-outline-w: 1.5px;          /* box outlines in the viewer */
+  --al-outline-w-active: 2px;
+
+  /* Spacing (4 px grid) */
+  --al-space-0: 0px;
+  --al-space-1: 4px;
+  --al-space-2: 8px;
+  --al-space-3: 12px;
+  --al-space-4: 16px;
+  --al-space-5: 20px;
+  --al-space-6: 24px;
+  --al-space-8: 32px;
+  --al-space-10: 40px;
+  --al-space-12: 48px;
+  --al-space-16: 64px;
+
+  /* Typography. Open-license fonts bundled in the app; no network fonts. */
+  --al-font-display: "Outfit Variable", "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  --al-font-sans: "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  --al-font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --al-text-2xs: 10px;
+  --al-text-xs: 11px;
+  --al-text-sm: 12px;
+  --al-text-base: 13px;
+  --al-text-md: 15px;             /* index values */
+  --al-text-lg: 18px;
+  --al-text-xl: 24px;
+  --al-text-2xl: 32px;
+  --al-text-3xl: 44px;
+  --al-text-display: 64px;
+
+  --al-leading-tight: 1.05;
+  --al-leading-snug: 1.25;
+  --al-leading-normal: 1.5;
+  --al-leading-index: 26px;       /* index value rows */
+
+  --al-tracking-caps: 0.06em;     /* small uppercase labels */
+  --al-tracking-caps-wide: 0.1em;
+  --al-tracking-display: -0.02em; /* large display text tightens */
+  --al-tracking-body: 0em;
+
+  --al-weight-regular: 400;
+  --al-weight-medium: 500;
+  --al-weight-semibold: 600;
+
+  /* Layout */
+  --al-titlebar-h: 32px;
+  --al-caption-btn-w: 46px;
+  --al-caption-inset: 138px;      /* 3 caption buttons; content never goes under them */
+  --al-topbar-h: 52px;
+  --al-rail-w: 300px;
+  --al-index-row-h: 48px;
+  --al-panel-w: 360px;
+  --al-card-gap: 6px;
+
+  /*
+   * Motion. Values from the apple-design skill: critically damped springs by default,
+   * bounce only after a gesture with momentum. Durations are for opacity and small UI.
+   * Springs are read in TS by src/lib/motion.ts.
+   */
+  --al-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --al-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --al-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --al-dur-press: 100ms;
+  --al-dur-fast: 140ms;
+  --al-dur-base: 200ms;
+  --al-dur-slow: 320ms;
+  --al-dur-exit: 120ms;           /* exit is faster than enter */
+  --al-spring-default-duration: 0.35;
+  --al-spring-default-bounce: 0;
+  --al-spring-move-duration: 0.4;   /* move / reposition: damping 1.0, response 0.4 */
+  --al-spring-move-bounce: 0;
+  --al-spring-sheet-duration: 0.3;  /* panels and sheets opened by key or click: no overshoot */
+  --al-spring-sheet-bounce: 0;
+  --al-spring-momentum-duration: 0.4; /* after a flick */
+  --al-spring-momentum-bounce: 0.2;
+  --al-popover-scale-from: 0.96;
+  --al-press-scale: 0.97;
+  --al-deceleration: 0.998;
+  --al-skeleton-delay: 150ms;
+  --al-skeleton-min: 300ms;
+  --al-hover-intent: 400ms;
+  --al-hint-delay: 500ms;
+}

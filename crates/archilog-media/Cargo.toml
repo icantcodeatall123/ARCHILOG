@@ -1,0 +1,36 @@
+[package]
+name = "archilog-media"
+description = "Archilog media: decode, EXIF/XMP, orientation, thumbnails, previews, crops, hashes, WIC decoder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+archilog-core.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+image.workspace = true
+fast_image_resize.workspace = true
+kamadak-exif.workspace = true
+quick-xml.workspace = true
+blake3.workspace = true
+image_hasher.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_Graphics_Imaging",
+  "Win32_System_Com_StructuredStorage",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

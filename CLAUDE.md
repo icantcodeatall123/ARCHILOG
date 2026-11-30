@@ -1,0 +1,45 @@
+# Archilog
+
+A local Windows desktop app: a visual database of architecture images, elements, buildings, and architects. Tauri 2 (Rust backend, React in WebView2). No accounts, no server, no network, no telemetry.
+
+## Hard rules (these come first)
+
+1. **Library roots are read-only.** Archilog never writes, renames, moves, or deletes anything inside a root. Only `archilog-index::source` opens files in roots, and only for reading, with share flags (read, write, delete) so other apps are never locked out.
+2. Everything Archilog writes goes to `%APPDATA%\Archilog` (db, backups, settings, logs) or `%LOCALAPPDATA%\Archilog\cache` (thumbnails, previews, crops). Paths come from `src-tauri/src/paths.rs`.
+3. Never re-encode, rotate, or strip metadata of an original. Apply EXIF orientation only when reading or displaying.
+4. "Remove from library" removes the index entry and adds an exclusion. There is no feature that deletes user files.
+5. Files outside Archilog's folders are created only for an explicit export with a save dialog.
+6. Cloud placeholders (OneDrive etc.) are never hydrated during a scan unless the user enables it for that root.
+7. `crates/archilog-index/tests/read_only.rs` scans the source for write calls and fails if one appears outside the allowlist (see docs/DATA_SAFETY.md). Never weaken it.
+8. No network calls in the app. No remote fonts. No analytics.
+
+## Stack
+
+- Rust workspace (edition 2024, MSVC): `crates/archilog-core` (pure domain), `archilog-store` (sqlx + SQLite, FTS5), `archilog-media` (decode, EXIF/XMP, thumbs, crops), `archilog-index` (roots, scan, watch, identity), `src-tauri` (commands, events, URI scheme).
+- Frontend in `src/`: React 19, TypeScript strict (TS 6.0.x, see D-003), Vite, TanStack Router/Query/Virtual, Zustand (UI state only), Tailwind v4 + shadcn/ui restyled by tokens, Motion (`motion/react`) for all animation.
+- Rust owns all data logic (queries, facet counts, hierarchy, inheritance, crop math, file identity). The UI shows data and sends edits.
+- Typed IPC: tauri-specta generates `src/ipc/bindings.ts`. Regenerate with `pnpm bindings` after changing commands, events, or IPC types.
+
+## Commands
+
+- `pnpm tauri dev` run the app
+- `pnpm dev` browser mode (mock IPC + fixtures) at http://localhost:1420
+- `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Must pass before every commit.
+- `pnpm check:fast` same without the smoke start
+- `pnpm bindings` regenerate TypeScript bindings
+
+## Design
+
+- Visual language: Orderful (getdesign.md): red `#e42b0c` on white, display + grotesque type. Navigation structure: Divisare-style typographic index. Light is default, dark is the alternate, the viewer is always black.
+- All visual values are CSS variables in `src/styles/tokens.css`. No raw hex, radius, or shadow in components (ESLint blocks hex literals).
+- Layers: tokens → primitives in `src/components/ui` → screens that compose primitives.
+- Motion values follow `.claude/skills/apple-design/SKILL.md`. Read it before writing motion, gesture, zoom, pan, or skeleton code. After a UI phase, run review-animations on new motion and break-ui on new screens.
+- All UI copy lives in `src/strings.ts`.
+
+## Docs
+
+`docs/PLAN.md` phases and acceptance, `docs/ARCHITECTURE.md`, `docs/DATA_SAFETY.md`, `docs/TAXONOMY.md`, `docs/DECISIONS.md` (add an entry for every decision), `docs/PROGRESS.md` (update at the end of each phase).
+
+## Git
+
+Commit at the end of each slice. Never commit a library database, caches, thumbnails, or user images.

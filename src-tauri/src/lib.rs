@@ -1,0 +1,75 @@
+//! Archilog desktop shell: Tauri setup, commands, events, app state.
+
+pub mod commands;
+pub mod error;
+pub mod ipc;
+pub mod paths;
+
+use tauri::Manager;
+
+/// Start the desktop app.
+pub fn run() {
+    let builder = ipc::specta_builder();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .invoke_handler(builder.invoke_handler())
+        .setup(move |app| {
+            builder.mount_events(app);
+            let paths = paths::AppPaths::resolve(app.handle())?;
+            paths.ensure()?;
+            let _log_guard = init_logging(&paths);
+            app.manage(paths);
+            app.manage(LogGuard(parking_lot::Mutex::new(_log_guard)));
+            if std::env::var_os("ARCHILOG_SMOKE").is_some() {
+                smoke::arm_timeout();
+            }
+            tracing::info!(app = archilog_core::APP_NAME, "started");
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Archilog");
+}
+
+struct LogGuard(
+    #[allow(dead_code)] parking_lot::Mutex<Option<tracing_appender::non_blocking::WorkerGuard>>,
+);
+
+fn init_logging(paths: &paths::AppPaths) -> Option<tracing_appender::non_blocking::WorkerGuard> {
+    use tracing_subscriber::{EnvFilter, fmt, prelude::*};
+    let appender = tracing_appender::rolling::daily(&paths.logs, "archilog.log");
+    let (writer, guard) = tracing_appender::non_blocking(appender);
+    let filter = EnvFilter::try_from_env("ARCHILOG_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    let result = tracing_subscriber::registry()
+        .with(filter)
+        .with(fmt::layer().with_writer(writer).with_ansi(false))
+        .with(fmt::layer().with_writer(std::io::stderr))
+        .try_init();
+    result.ok().map(|()| guard)
+}
+
+/// Smoke mode: `pnpm check` launches the built app with `ARCHILOG_SMOKE=1`. The frontend calls
+/// `app_ready` once it has rendered, which exits with code 0. A timeout exits with code 1.
+pub(crate) mod smoke {
+    pub fn arm_timeout() {
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(90));
+            tracing::error!("smoke: frontend never reported ready");
+            std::process::exit(1);
+        });
+    }
+
+    pub fn enabled() -> bool {
+        std::env::var_os("ARCHILOG_SMOKE").is_some()
+    }
+}
