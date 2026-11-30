@@ -13,6 +13,7 @@ serde.workspace = true
 thiserror.workspace = true
 chrono.workspace = true
 tracing.workspace = true
+parking_lot.workspace = true
 image.workspace = true
 fast_image_resize.workspace = true
 kamadak-exif.workspace = true
