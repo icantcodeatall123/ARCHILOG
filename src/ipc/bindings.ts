@@ -40,6 +40,13 @@ export const commands = {
 	starterCatalog: (load: boolean, options?: InvokeOptions) => typedError<StarterReport, AppError>(__TAURI_INVOKE("starter_catalog", { load }, options)),
 	getSettings: (options?: InvokeOptions) => typedError<AppSettings_Serialize, AppError>(__TAURI_INVOKE("get_settings", undefined, options)),
 	setSettings: (settings: AppSettings_Deserialize, options?: InvokeOptions) => typedError<AppSettings_Serialize, AppError>(__TAURI_INVOKE("set_settings", { settings }, options)),
+	/**  For batch tagging: on all, on some, or on none of the selection. */
+	tagStates: (assetIds: string[], options?: InvokeOptions) => typedError<TagState[], AppError>(__TAURI_INVOKE("tag_states", { assetIds }, options)),
+	folderRules: (options?: InvokeOptions) => typedError<FolderRuleInfo_Serialize[], AppError>(__TAURI_INVOKE("folder_rules", undefined, options)),
+	/**  What a rule would touch, before it is saved or applied. */
+	previewRule: (rootId: string, pathGlob: string, options?: InvokeOptions) => typedError<RulePreview, AppError>(__TAURI_INVOKE("preview_rule", { rootId, pathGlob }, options)),
+	/**  Folders named like a building or an architect. */
+	suggestRules: (options?: InvokeOptions) => typedError<RuleSuggestion_Serialize[], AppError>(__TAURI_INVOKE("suggest_rules", undefined, options)),
 	roots: (options?: InvokeOptions) => typedError<RootInfo_Serialize[], AppError>(__TAURI_INVOKE("roots", undefined, options)),
 	/**  Add a folder to the library and start scanning it. */
 	addRoot: (path: string, options?: InvokeOptions) => typedError<RootInfo_Serialize, AppError>(__TAURI_INVOKE("add_root", { path }, options)),
@@ -58,6 +65,11 @@ export const commands = {
 	copyFilePath: (assetId: string, options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("copy_file_path", { assetId }, options)),
 	/**  Copy an image (or a box's crop) to the clipboard as pixels. */
 	copyImage: (assetId: string, regionId: string | null, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("copy_image", { assetId, regionId }, options)),
+	/**
+	 *  Export a box as a lossless PNG at full resolution, with the given crop padding.
+	 *  Returns the written path, or `None` when the dialog was cancelled.
+	 */
+	exportSnip: (regionId: string, padding: number | null, name: string | null, options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("export_snip", { regionId, padding, name }, options)),
 	missingFiles: (options?: InvokeOptions) => typedError<MissingFile_Serialize[], AppError>(__TAURI_INVOKE("missing_files", undefined, options)),
 	/**
 	 *  Relink: `mode` is "file" (pick a file for one missing file), "search" (search a folder by
@@ -159,6 +171,11 @@ export type AssetCredit = {
 	personId: string,
 	name: string,
 	role: string,
+};
+
+export type AssetCreditInput = {
+	personId: string,
+	role: AssetCreditRole,
 };
 
 /**  A person's role on an image. */
@@ -271,9 +288,13 @@ export type CommandResult_Serialize = {
 	undo: UndoState_Serialize,
 };
 
-export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId?: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Deserialize } | { type: "moveTag"; tagId: string; parentId?: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Deserialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Deserialize } | { type: "updatePerson"; personId: string; input: PersonInput_Deserialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Deserialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Deserialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId?: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId?: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label?: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Deserialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query?: string | null } | { type: "updateCollection"; collectionId: string; name?: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId?: string | null } | { type: "setCollectionItemNote"; itemId: string; note?: string | null } | { type: "removeStarterData" };
+export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId?: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Deserialize } | { type: "moveTag"; tagId: string; parentId?: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Deserialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Deserialize } | { type: "updatePerson"; personId: string; input: PersonInput_Deserialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Deserialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Deserialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId?: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId?: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label?: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Deserialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query?: string | null } | { type: "updateCollection"; collectionId: string; name?: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId?: string | null } | { type: "setCollectionItemNote"; itemId: string; note?: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Deserialize } | { type: "updateFolderRule"; ruleId: string; pathGlob?: string | null; actions?: RuleActions_Deserialize | null; enabled?: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
+/**  Apply a rule to every image it matches now (it also applies to new images on scan). */
+{ type: "applyFolderRule"; ruleId: string } | { type: "setKeywordMapping"; keyword: string; tagId?: string | null } | { type: "removeStarterData" };
 
-export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Serialize } | { type: "moveTag"; tagId: string; parentId: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Serialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Serialize } | { type: "updatePerson"; personId: string; input: PersonInput_Serialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Serialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Serialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Serialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query: string | null } | { type: "updateCollection"; collectionId: string; name: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId: string | null } | { type: "setCollectionItemNote"; itemId: string; note: string | null } | { type: "removeStarterData" };
+export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Serialize } | { type: "moveTag"; tagId: string; parentId: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Serialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Serialize } | { type: "updatePerson"; personId: string; input: PersonInput_Serialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Serialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Serialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Serialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query: string | null } | { type: "updateCollection"; collectionId: string; name: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId: string | null } | { type: "setCollectionItemNote"; itemId: string; note: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Serialize } | { type: "updateFolderRule"; ruleId: string; pathGlob: string | null; actions: RuleActions_Serialize | null; enabled: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
+/**  Apply a rule to every image it matches now (it also applies to new images on scan). */
+{ type: "applyFolderRule"; ruleId: string } | { type: "setKeywordMapping"; keyword: string; tagId: string | null } | { type: "removeStarterData" };
 
 export type CreditInput = {
 	personId: string,
@@ -408,6 +429,28 @@ export type FileLocation = {
 	size: number | null,
 	status: string,
 	isPrimary: boolean,
+};
+
+export type FolderRuleInfo = FolderRuleInfo_Serialize | FolderRuleInfo_Deserialize;
+
+export type FolderRuleInfo_Deserialize = {
+	id: string,
+	rootId: string,
+	rootLabel: string,
+	pathGlob: string,
+	actions: RuleActions_Deserialize,
+	enabled: boolean,
+	sortOrder: number,
+};
+
+export type FolderRuleInfo_Serialize = {
+	id: string,
+	rootId: string,
+	rootLabel: string,
+	pathGlob: string,
+	actions: RuleActions_Serialize,
+	enabled: boolean,
+	sortOrder: number,
 };
 
 export type GroupBy = "none" | "building" | "architect" | "folder" | "decade";
@@ -777,6 +820,60 @@ export type RootPatch_Serialize = {
 	fileTypes: string[] | null,
 };
 
+/**  What a folder rule does to the images under its folder. */
+export type RuleActions = RuleActions_Serialize | RuleActions_Deserialize;
+
+/**  What a folder rule does to the images under its folder. */
+export type RuleActions_Deserialize = {
+	/**  Set this building. */
+	projectId?: string | null,
+	/**  Add these tags (source older_rule). */
+	tagIds?: string[],
+	/**  Add these credits. */
+	credits?: AssetCreditInput[],
+};
+
+/**  What a folder rule does to the images under its folder. */
+export type RuleActions_Serialize = {
+	/**  Set this building. */
+	projectId: string | null,
+	/**  Add these tags (source older_rule). */
+	tagIds: string[],
+	/**  Add these credits. */
+	credits: AssetCreditInput[],
+};
+
+export type RulePreview = {
+	fileCount: number,
+	assetCount: number,
+	/**  Up to 20 matching relative paths. */
+	sample: string[],
+};
+
+export type RuleSuggestion = RuleSuggestion_Serialize | RuleSuggestion_Deserialize;
+
+export type RuleSuggestion_Deserialize = {
+	rootId: string,
+	rootLabel: string,
+	/**  Folder relative to the root, e.g. `Zumthor\Therme Vals`. */
+	folder: string,
+	pathGlob: string,
+	project?: NameRef | null,
+	person?: NameRef | null,
+	fileCount: number,
+};
+
+export type RuleSuggestion_Serialize = {
+	rootId: string,
+	rootLabel: string,
+	/**  Folder relative to the root, e.g. `Zumthor\Therme Vals`. */
+	folder: string,
+	pathGlob: string,
+	project: NameRef | null,
+	person: NameRef | null,
+	fileCount: number,
+};
+
 export type SearchRequest = SearchRequest_Serialize | SearchRequest_Deserialize;
 
 export type SearchRequest_Deserialize = {
@@ -921,6 +1018,12 @@ export type TagSourceRef = {
 	kind: string,
 	id: string,
 	name: string,
+};
+
+export type TagState = {
+	tagId: string,
+	/**  How many of the given images carry the tag directly. */
+	count: number,
 };
 
 /**  Something a tag can be applied to. */
@@ -1080,6 +1183,10 @@ export type MockCommandHandlers = {
     starterCatalog: (args: { load: boolean }) => StarterReport | Promise<StarterReport>,
     getSettings: () => AppSettings_Serialize | Promise<AppSettings_Serialize>,
     setSettings: (args: { settings: AppSettings_Deserialize }) => AppSettings_Serialize | Promise<AppSettings_Serialize>,
+    tagStates: (args: { assetIds: string[] }) => TagState[] | Promise<TagState[]>,
+    folderRules: () => FolderRuleInfo_Serialize[] | Promise<FolderRuleInfo_Serialize[]>,
+    previewRule: (args: { rootId: string; pathGlob: string }) => RulePreview | Promise<RulePreview>,
+    suggestRules: () => RuleSuggestion_Serialize[] | Promise<RuleSuggestion_Serialize[]>,
     roots: () => RootInfo_Serialize[] | Promise<RootInfo_Serialize[]>,
     addRoot: (args: { path: string }) => RootInfo_Serialize | Promise<RootInfo_Serialize>,
     removeRoot: (args: { id: string }) => null | Promise<null>,
@@ -1092,6 +1199,7 @@ export type MockCommandHandlers = {
     openWithDefaultApp: (args: { assetId: string }) => null | Promise<null>,
     copyFilePath: (args: { assetId: string }) => string | Promise<string>,
     copyImage: (args: { assetId: string; regionId: string | null }) => null | Promise<null>,
+    exportSnip: (args: { regionId: string; padding: number | null; name: string | null }) => string | null | Promise<string | null>,
     missingFiles: () => MissingFile_Serialize[] | Promise<MissingFile_Serialize[]>,
     relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
     classifyDrop: (args: { paths: string[] }) => DropResult | Promise<DropResult>,
@@ -1142,6 +1250,10 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "starter_catalog": return mockCommandHandler(mockHandlers.starterCatalog, "starter_catalog", args);
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
+            case "tag_states": return mockCommandHandler(mockHandlers.tagStates, "tag_states", args);
+            case "folder_rules": return mockCommandHandler(mockHandlers.folderRules, "folder_rules", args);
+            case "preview_rule": return mockCommandHandler(mockHandlers.previewRule, "preview_rule", args);
+            case "suggest_rules": return mockCommandHandler(mockHandlers.suggestRules, "suggest_rules", args);
             case "roots": return mockCommandHandler(mockHandlers.roots, "roots", args);
             case "add_root": return mockCommandHandler(mockHandlers.addRoot, "add_root", args);
             case "remove_root": return mockCommandHandler(mockHandlers.removeRoot, "remove_root", args);
@@ -1154,6 +1266,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "open_with_default_app": return mockCommandHandler(mockHandlers.openWithDefaultApp, "open_with_default_app", args);
             case "copy_file_path": return mockCommandHandler(mockHandlers.copyFilePath, "copy_file_path", args);
             case "copy_image": return mockCommandHandler(mockHandlers.copyImage, "copy_image", args);
+            case "export_snip": return mockCommandHandler(mockHandlers.exportSnip, "export_snip", args);
             case "missing_files": return mockCommandHandler(mockHandlers.missingFiles, "missing_files", args);
             case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);
             case "classify_drop": return mockCommandHandler(mockHandlers.classifyDrop, "classify_drop", args);

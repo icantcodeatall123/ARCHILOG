@@ -15,7 +15,8 @@ import { IconChevron, IconClose, IconFolder, IconInfo, IconStar } from "@/compon
 import { BoxOverlay } from "./BoxOverlay";
 import { InfoPanel } from "./InfoPanel";
 import { useZoomPan } from "./useZoomPan";
-import { Annotator } from "@/components/annotate/Annotator";
+import { Annotator, isSpaceHeld, type AnnotatorKeys } from "@/components/annotate/Annotator";
+import { Kbd } from "@/components/ui/kbd";
 
 const PREVIEW_EDGE = 2560;
 
@@ -24,7 +25,7 @@ export function Viewer() {
   return <AnimatePresence>{viewer && <ViewerOverlay key="viewer" assetId={viewer.assetId} regionId={viewer.regionId} from={viewer.from} />}</AnimatePresence>;
 }
 
-function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId: string | null; from: "grid" | "snip" }) {
+function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId: string | null; from: "grid" | "snip" | "step" }) {
   const q = useViewerItem(assetId);
   const set = useUiStore((s) => s.set);
   const infoOpen = useUiStore((s) => s.infoOpen);
@@ -46,7 +47,7 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
       if (!result || index < 0) return;
       const i = index + d;
       if (i < 0 || i >= result.ids.length) return;
-      set({ viewer: { assetId: result.assetIds[i]!, regionId: result.kinds[i] === "r" ? result.ids[i]! : null, from: "grid" } });
+      set({ viewer: { assetId: result.assetIds[i]!, regionId: result.kinds[i] === "r" ? result.ids[i]! : null, from: "step" } });
     },
     [result, index, set],
   );
@@ -87,7 +88,7 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
         animate={{ opacity: 1, transition: { duration: reduce ? 0 : m.durSlow, ease: m.easeOut } }}
       />
       {q.data ? (
-        <Stage key={assetId} item={q.data} regionId={regionId} from={from} onClose={close} onStep={step} index={index} total={result?.ids.length ?? 0} infoOpen={infoOpen} />
+        <Stage key={regionId ?? assetId} item={q.data} regionId={regionId} from={from} onClose={close} onStep={step} index={index} total={result?.ids.length ?? 0} infoOpen={infoOpen} />
       ) : (
         <div className="relative flex flex-1 items-center justify-center text-viewer-ink-2">{q.isError ? strings.errors.notFound("image") : null}</div>
       )}
@@ -95,7 +96,35 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
   );
 }
 
-function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }: { item: ViewerItem; regionId: string | null; from: "grid" | "snip"; onClose: () => void; onStep: (d: number) => void; index: number; total: number; infoOpen: boolean }) {
+/** The annotate mode key strip at the bottom of the stage. */
+function AnnotateHints({ count }: { count: number }) {
+  const a = strings.annotate;
+  const hints: [string, string][] = [
+    [a.keyDrag, a.hintDraw],
+    [a.keyClick, a.hintSelect],
+    ["Enter", a.hintTag],
+    ["Del", a.hintDelete],
+    ["Ctrl+D", a.hintDuplicate],
+    ["[", a.hintBack],
+    ["]", a.hintFront],
+    ["Space", a.hintPan],
+    ["Esc", a.hintDone],
+  ];
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-x-4 gap-y-1 bg-viewer-chrome px-4 py-2 text-xs text-viewer-ink-2" onPointerDown={(e) => e.stopPropagation()}>
+      <span className="caps text-2xs text-viewer-ink">{a.mode}</span>
+      <span className="tabular">{a.boxCount(count)}</span>
+      {hints.map(([k, label]) => (
+        <span key={k} className="inline-flex items-center gap-1.5">
+          <Kbd keys={k} tone="inverse" />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }: { item: ViewerItem; regionId: string | null; from: "grid" | "snip" | "step"; onClose: () => void; onStep: (d: number) => void; index: number; total: number; infoOpen: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const set = useUiStore((s) => s.set);
   const overlayOn = useUiStore((s) => s.overlayOn);
@@ -105,7 +134,9 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   const execute = useExecute();
   const W = Math.max(1, item.width);
   const H = Math.max(1, item.height);
-  const zp = useZoomPan(stageRef, { w: W, h: H }, { panEnabled: () => !useUiStore.getState().annotate, reduce });
+  // In annotate mode a drag draws; hold Space to pan.
+  const zp = useZoomPan(stageRef, { w: W, h: H }, { panEnabled: () => !useUiStore.getState().annotate || isSpaceHeld(), reduce });
+  const annotKeys = useRef<AnnotatorKeys | null>(null);
   const [hoveredBox, setHoveredBox] = useState<string | null>(null);
   const [selectedBox, setSelectedBox] = useState<string | null>(regionId);
   const [original, setOriginal] = useState(false);
@@ -118,7 +149,10 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   useLayoutEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const card = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(regionId ?? item.id)}"]`);
+    const card =
+      from === "step"
+        ? null
+        : ([...document.querySelectorAll<HTMLElement>(`[data-card="${CSS.escape(regionId ?? item.id)}"]`)].find((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().width >= 1) ?? null);
     const sr = stage.getBoundingClientRect();
     const target = () => {
       if (region) {
@@ -177,6 +211,11 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       const k = e.key;
       const st = useUiStore.getState();
+      if (st.annotate && annotKeys.current?.(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (k === "Escape") {
         if (st.annotate) set({ annotate: false });
         else onClose();
@@ -187,8 +226,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true });
       else if (k === "0") zp.fit();
       else if (k === "1") zp.actual();
-      else if (k === "+" || k === "=") zp.zoomBy(1.25);
-      else if (k === "-") zp.zoomBy(0.8);
+      else if (k === "+" || k === "=") zp.zoomBy(1.25, undefined, false);
+      else if (k === "-") zp.zoomBy(0.8, undefined, false);
       else if ((k === "e" || k === "E") && !e.ctrlKey) void revealInExplorer(item.id);
       else if ((k === "f" || k === "F") && !e.ctrlKey) execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite });
       else if (k === "Enter" && e.ctrlKey) void openWithDefaultApp(item.id);
@@ -284,9 +323,10 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
                 }}
               />
             )}
-            {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} />}
+            {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} keyRef={annotKeys} />}
           </motion.div>
           {!previewLoaded && <div className="absolute inset-0 flex items-center justify-center" aria-hidden />}
+          {annotate && <AnnotateHints count={item.regions.length} />}
           {index > 0 && !annotate && (
             <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center text-viewer-ink-2 opacity-60 hover:opacity-100">
               <IconChevron dir="left" />

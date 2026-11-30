@@ -17,11 +17,18 @@ function parseCrop(src: string): { url: string; rect: { x: number; y: number; w:
  * reduced motion). `fit`: cover for justified/snips, contain for uniform tiles.
  */
 export function Thumb({ src, alt, fit = "cover", className, onError }: { src: string | null; alt: string; fit?: "cover" | "contain"; className?: string; onError?: () => void }) {
-  const [loaded, setLoaded] = useState(false);
+  const { url, rect } = parseCrop(src ?? "");
+  // A card remounted by the virtualizer shows its cached image at once (no skeleton, no fade).
+  const [cached] = useState(() => {
+    if (!url || typeof Image === "undefined") return false;
+    const probe = new Image();
+    probe.src = url;
+    return probe.complete && probe.naturalWidth > 0;
+  });
+  const [loaded, setLoaded] = useState(cached);
   const [failed, setFailed] = useState(false);
   const reduce = useReduceMotion();
   const m = motionTokens();
-  const { url, rect } = parseCrop(src ?? "");
   const style: React.CSSProperties = rect
     ? { position: "absolute", width: `${100 / rect.w}%`, height: `${100 / rect.h}%`, left: `${(-rect.x / rect.w) * 100}%`, top: `${(-rect.y / rect.h) * 100}%`, maxWidth: "none" }
     : { width: "100%", height: "100%", objectFit: fit };
@@ -37,7 +44,7 @@ export function Thumb({ src, alt, fit = "cover", className, onError }: { src: st
           decoding="async"
           loading="lazy"
           style={style}
-          initial={{ opacity: 0 }}
+          initial={cached ? false : { opacity: 0 }}
           animate={{ opacity: loaded ? 1 : 0 }}
           transition={{ duration: reduce ? 0 : m.durBase, ease: m.easeOut }}
           onLoad={() => setLoaded(true)}

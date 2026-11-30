@@ -418,3 +418,87 @@ async fn cloud_only_files_are_indexed_without_reading() {
     let r = w.scan(&a).await;
     assert_eq!(r.unchanged, 1, "{r:?}");
 }
+
+#[tokio::test]
+async fn folder_rules_apply_to_new_files() {
+    use archilog_core::command::{PersonInput, ProjectInput, RuleActions};
+    let w = world().await;
+    let a = w.add_root("Refs").await;
+    let ra = PathBuf::from(&a.path);
+    let out = w
+        .store
+        .execute(&Command::CreatePerson {
+            input: PersonInput {
+                name: "Peter Zumthor".into(),
+                ..Default::default()
+            },
+        })
+        .await
+        .unwrap();
+    let _ = out;
+    let b = w
+        .store
+        .execute(&Command::CreateProject {
+            input: ProjectInput {
+                name: "Therme Vals".into(),
+                ..Default::default()
+            },
+            credits: vec![],
+        })
+        .await
+        .unwrap()
+        .created[0]
+        .clone();
+    let stone: String = sqlx::query_scalar(
+        "SELECT id FROM tags WHERE seed_key = 'materiality.masonry-and-earth.stone'",
+    )
+    .fetch_one(&w.store.pool)
+    .await
+    .unwrap();
+    // An absolute glob is stored relative to the root.
+    let glob = format!("{}\\Zumthor\\Therme Vals", a.path);
+    w.store
+        .execute(&Command::CreateFolderRule {
+            root_id: a.id.clone(),
+            path_glob: glob,
+            actions: RuleActions {
+                project_id: Some(b.clone()),
+                tag_ids: vec![stone.clone()],
+                credits: vec![],
+            },
+        })
+        .await
+        .unwrap();
+    write(
+        &ra.join("Zumthor").join("Therme Vals").join("pool.png"),
+        &png(30, 20, 1),
+    );
+    write(
+        &ra.join("Zumthor").join("Kolumba").join("hall.png"),
+        &png(30, 20, 2),
+    );
+    w.scan(&a).await;
+    let r = w
+        .store
+        .search(&archilog_store::search::SearchRequest {
+            query: format!("building:{b} material:stone"),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert_eq!(r.ids.len(), 1);
+    let src: String = sqlx::query_scalar("SELECT source FROM asset_tags")
+        .fetch_one(&w.store.pool)
+        .await
+        .unwrap();
+    assert_eq!(src, "folder_rule");
+    let preview = w.store.preview_rule(&a.id, "Zumthor\\**").await.unwrap();
+    assert_eq!(preview.file_count, 2);
+    let sugg = w.store.suggest_rules().await.unwrap();
+    assert!(
+        sugg.iter().any(|s| s.folder.ends_with("Kolumba")
+            || s.folder.ends_with("Therme Vals")
+            || s.person.is_some()),
+        "{sugg:?}"
+    );
+}

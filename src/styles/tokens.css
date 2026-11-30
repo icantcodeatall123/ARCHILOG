@@ -200,7 +200,7 @@
    */
   --al-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --al-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --al-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --al-ease-exit: cubic-bezier(0.23, 1, 0.32, 1); /* ease-out for exits too (review-animations) */
   --al-dur-press: 100ms;
   --al-dur-fast: 140ms;
   --al-dur-base: 200ms;

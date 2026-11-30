@@ -407,6 +407,8 @@ impl Indexer {
         let mut cs = ChangeSet::default();
         let mut touched_assets: Vec<String> = Vec::new();
         let mut cache_writes: Vec<(String, Box<Analysis>)> = Vec::new();
+        // Brand-new files (not renames or moves) get the root's folder rules.
+        let mut fresh: Vec<(String, String)> = Vec::new();
         let mut tx = self.store.write().await?;
         for o in outcomes {
             inc(&counters.done, 1);
@@ -510,6 +512,9 @@ impl Indexer {
                         format: Some(ext_of(&found.rel)),
                         ..Default::default()
                     };
+                    let is_new = existing.is_none();
+                    let moved_before = moved_rows.len();
+                    let rel = found.rel.clone();
                     let asset = self
                         .place(
                             &mut tx,
@@ -525,6 +530,9 @@ impl Indexer {
                             moved_rows,
                         )
                         .await?;
+                    if is_new && moved_rows.len() == moved_before {
+                        fresh.push((asset.clone(), rel));
+                    }
                     touched_assets.push(asset);
                 }
                 Outcome::Analyzed {
@@ -556,6 +564,9 @@ impl Indexer {
                             .collect(),
                         title: a.xmp.title.clone(),
                     };
+                    let is_new = existing.is_none();
+                    let moved_before = moved_rows.len();
+                    let rel = found.rel.clone();
                     let asset = self
                         .place(
                             &mut tx,
@@ -571,12 +582,16 @@ impl Indexer {
                             moved_rows,
                         )
                         .await?;
+                    if is_new && moved_rows.len() == moved_before {
+                        fresh.push((asset.clone(), rel));
+                    }
                     apply_keyword_mappings(&mut tx, &asset, &facts.xmp_keywords).await?;
                     cache_writes.push((asset.clone(), analysis));
                     touched_assets.push(asset);
                 }
             }
         }
+        archilog_store::rules::apply_to_new(&mut tx, &root.id, &fresh).await?;
         touched_assets.sort();
         touched_assets.dedup();
         for a in &touched_assets {

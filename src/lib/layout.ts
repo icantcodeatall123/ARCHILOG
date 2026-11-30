@@ -99,13 +99,19 @@ export function clampAspect(a: number): number {
   return Math.min(4, Math.max(0.25, Number.isFinite(a) && a > 0 ? a : 1));
 }
 
-/** Row index and item position of every item, for keyboard navigation and marquee selection. */
-export function positions(layout: Layout): Map<number, { row: number; x: number; y: number; w: number; h: number }> {
-  const out = new Map<number, { row: number; x: number; y: number; w: number; h: number }>();
+type Pos = { row: number; x: number; y: number; w: number; h: number };
+const posCache = new WeakMap<Layout, Map<number, Pos>>();
+
+/** Row index and item position of every item, for keyboard navigation. Computed once per layout. */
+export function positions(layout: Layout): Map<number, Pos> {
+  const hit = posCache.get(layout);
+  if (hit) return hit;
+  const out = new Map<number, Pos>();
   layout.rows.forEach((r, row) => {
     if (r.kind !== "items") return;
     for (const it of r.items) out.set(it.index, { row, x: it.x, y: r.top, w: it.w, h: it.h });
   });
+  posCache.set(layout, out);
   return out;
 }
 

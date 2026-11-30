@@ -151,11 +151,14 @@ export function GlobalKeys() {
       clearTimeout(hintTimer);
       set({ hints: false });
     };
+    const pointer = () => clearTimeout(hintTimer);
+    window.addEventListener("pointerdown", pointer, true);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => {
       off();
+      window.removeEventListener("pointerdown", pointer, true);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);

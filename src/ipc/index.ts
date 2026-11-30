@@ -27,7 +27,7 @@ export function describeError(e: AppError): string {
     case "notFound":
       return s.notFound(e.entity);
     case "invalid":
-      return e.message;
+      return e.message === "insideRoot" ? s.insideRoot : e.message;
     case "query":
       return e.message;
     case "fileMissing":
@@ -87,10 +87,15 @@ export const api = {
   openWithDefaultApp: (assetId: string) => unwrap(commands.openWithDefaultApp(assetId)),
   copyFilePath: (assetId: string) => unwrap(commands.copyFilePath(assetId)),
   copyImage: (assetId: string, regionId: string | null = null) => unwrap(commands.copyImage(assetId, regionId)),
+  exportSnip: (regionId: string, padding: number, name: string | null) => unwrap(commands.exportSnip(regionId, padding, name)),
   missingFiles: () => unwrap(commands.missingFiles()),
   relink: (mode: "file" | "search" | "prefix", fileIds: string[], path: string | null, from: string | null, to: string | null) =>
     unwrap(commands.relink(mode, fileIds, path, from, to)),
   classifyDrop: (paths: string[]) => unwrap(commands.classifyDrop(paths)),
+  tagStates: (assetIds: string[]) => unwrap(commands.tagStates(assetIds)),
+  folderRules: () => unwrap(commands.folderRules()),
+  previewRule: (rootId: string, glob: string) => unwrap(commands.previewRule(rootId, glob)),
+  suggestRules: () => unwrap(commands.suggestRules()),
 };
 
 export type Api = typeof api;

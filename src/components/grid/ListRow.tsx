@@ -13,7 +13,7 @@ export function ListRow({ card, selected, focused, onPointerDown, onOpen, paddin
       onPointerDown={onPointerDown}
       onDoubleClick={onOpen}
       className={cn(
-        "grid h-full cursor-default grid-cols-[56px_minmax(160px,2fr)_minmax(120px,2fr)_minmax(120px,1.5fr)_minmax(100px,1.5fr)_minmax(80px,1fr)] items-center gap-4 border-b border-line pr-4 text-base",
+        "grid h-full cursor-default grid-cols-[56px_minmax(140px,2fr)_minmax(0,2fr)_minmax(100px,1.5fr)_minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-4 border-b border-line pr-4 text-base",
         selected ? "bg-brand-tint" : "hover:bg-hover",
         focused && "outline-1 -outline-offset-1 outline-ink",
       )}

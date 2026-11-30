@@ -1214,6 +1214,130 @@ async fn run(
                 .await?;
         }
 
+        Command::CreateFolderRule {
+            root_id,
+            path_glob,
+            actions,
+        } => {
+            require(conn, "roots", "folder", root_id).await?;
+            let root_path: String = sqlx::query_scalar("SELECT path FROM roots WHERE id = ?")
+                .bind(root_id)
+                .fetch_one(&mut *conn)
+                .await?;
+            let glob = crate::rules::relative_glob(&root_path, path_glob.trim());
+            crate::rules::matcher(&glob)?;
+            let order: i64 = sqlx::query_scalar(
+                "SELECT coalesce(max(sort_order), 0) + 1 FROM folder_rules WHERE root_id = ?",
+            )
+            .bind(root_id)
+            .fetch_one(&mut *conn)
+            .await?;
+            let id = new_id();
+            sqlx::query("INSERT INTO folder_rules (id, root_id, path_glob, actions, enabled, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?)")
+                .bind(&id)
+                .bind(root_id)
+                .bind(&glob)
+                .bind(serde_json::to_string(actions)?)
+                .bind(order)
+                .bind(&now)
+                .bind(&now)
+                .execute(&mut *conn)
+                .await?;
+            created.push(id);
+        }
+        Command::UpdateFolderRule {
+            rule_id,
+            path_glob,
+            actions,
+            enabled,
+        } => {
+            require(conn, "folder_rules", "folder rule", rule_id).await?;
+            if let Some(g) = path_glob {
+                crate::rules::matcher(g)?;
+                sqlx::query("UPDATE folder_rules SET path_glob = ?, updated_at = ? WHERE id = ?")
+                    .bind(g.trim())
+                    .bind(&now)
+                    .bind(rule_id)
+                    .execute(&mut *conn)
+                    .await?;
+            }
+            if let Some(a) = actions {
+                sqlx::query("UPDATE folder_rules SET actions = ?, updated_at = ? WHERE id = ?")
+                    .bind(serde_json::to_string(a)?)
+                    .bind(&now)
+                    .bind(rule_id)
+                    .execute(&mut *conn)
+                    .await?;
+            }
+            if let Some(e) = enabled {
+                sqlx::query("UPDATE folder_rules SET enabled = ?, updated_at = ? WHERE id = ?")
+                    .bind(i64::from(*e))
+                    .bind(&now)
+                    .bind(rule_id)
+                    .execute(&mut *conn)
+                    .await?;
+            }
+        }
+        Command::DeleteFolderRule { rule_id } => {
+            sqlx::query("DELETE FROM folder_rules WHERE id = ?")
+                .bind(rule_id)
+                .execute(&mut *conn)
+                .await?;
+        }
+        Command::ApplyFolderRule { rule_id } => {
+            let rule: Option<(String, String, String)> =
+                sqlx::query_as("SELECT root_id, path_glob, actions FROM folder_rules WHERE id = ?")
+                    .bind(rule_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            let (root, glob, actions) =
+                rule.ok_or_else(|| StoreError::not_found("folder rule", rule_id))?;
+            let actions: archilog_core::command::RuleActions = serde_json::from_str(&actions)?;
+            let mut assets: Vec<String> = crate::rules::matching(conn, &root, &glob)
+                .await?
+                .into_iter()
+                .map(|(a, _)| a)
+                .collect();
+            assets.sort();
+            assets.dedup();
+            crate::rules::apply_actions(conn, &assets, &actions).await?;
+        }
+        Command::SetKeywordMapping { keyword, tag_id } => {
+            let kf = fold(keyword);
+            match tag_id {
+                Some(t) => {
+                    tag_info(conn, t).await?;
+                    sqlx::query("INSERT INTO keyword_mappings (id, keyword, keyword_fold, tag_id, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(keyword_fold) DO UPDATE SET tag_id = excluded.tag_id, keyword = excluded.keyword")
+                        .bind(new_id())
+                        .bind(keyword.trim())
+                        .bind(&kf)
+                        .bind(t)
+                        .bind(&now)
+                        .execute(&mut *conn)
+                        .await?;
+                    // Apply to images that already carry the keyword.
+                    let assets: Vec<(String, String)> = sqlx::query_as(
+                        "SELECT id, xmp_keywords FROM assets WHERE xmp_keywords LIKE ?",
+                    )
+                    .bind(format!("%{}%", keyword.trim()))
+                    .fetch_all(&mut *conn)
+                    .await?;
+                    for (a, kws) in assets {
+                        let list: Vec<String> = serde_json::from_str(&kws).unwrap_or_default();
+                        if list.iter().any(|k| fold(k) == kf) {
+                            sqlx::query("INSERT OR IGNORE INTO asset_tags (asset_id, tag_id, source, created_at) VALUES (?, ?, 'xmp_import', ?)").bind(&a).bind(t).bind(&now).execute(&mut *conn).await?;
+                        }
+                    }
+                }
+                None => {
+                    sqlx::query("DELETE FROM keyword_mappings WHERE keyword_fold = ?")
+                        .bind(&kf)
+                        .execute(&mut *conn)
+                        .await?;
+                }
+            }
+        }
+
         Command::RemoveStarterData => {
             sqlx::query("DELETE FROM projects WHERE is_starter = 1")
                 .execute(&mut *conn)

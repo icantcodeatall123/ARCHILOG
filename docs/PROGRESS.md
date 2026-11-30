@@ -37,3 +37,25 @@ Known gaps: full Orderful DESIGN.md not read (sign-in needed); tokens use the pu
 - Command palette, shortcut sheet, hold-Ctrl hints, toasts with undo, welcome screen, starter catalog prompt, `/dev/ui`, `/dev/motion` (live token editing, latency switch).
 
 To test by hand (Phase 2 + 3): `pnpm tauri dev`, add a real folder, watch the jobs indicator, open an image (Enter or double-click), zoom and pan, press E (Show in Explorer), I (info), rename a file in Explorer and see it stay linked.
+## Phase 4: Tagging, buildings, people, inbox, folder rules (done)
+
+- Tagger (T): fuzzy search across facets, tri-state checkboxes for a mixed selection, recents and pins, create a tag in place, keyboard only. Building picker (B) with create.
+- Drag cards onto index values, sidebar facets and buildings to tag them (pointer events, D-034).
+- Entity pages: building (images, credits, tags that every image inherits), person (works and roles), firm.
+- Inbox: untagged and needs-review counts; triage screen with one image at a time, keyboard keys for tags and building, skip and undo.
+- Tag manager: rename, merge (backup first), move in the hierarchy, aliases, hide; facet manager.
+- Folder rules: create per root with a glob, preview the matching files, apply to existing (undoable) or to new files during scans; suggestions from folder names; keyword mapping from XMP.
+- Review fixes (D-036) for animation and layout issues found by review-animations and break-ui.
+- Tests: folder rules in the identity suite, tagger tri-state test, store tests for merge and rules.
+
+To test by hand: select several images, press T, tick a tag, untick it for some; press B and set a building; drag a card onto a value in the index; open Inbox and triage with the keyboard; add a folder rule and check the preview.
+
+## Phase 5: Boxes and snips (done)
+
+- Annotate mode (A in the viewer): drag to draw (Shift for a square), click to select, drag to move, 8 handles to resize, arrows to nudge (Shift ×10), Delete, Ctrl+D duplicate, [ and ] for z-order, Tab to cycle boxes, Enter or T to tag, Space+drag to pan, Esc to deselect then leave. A key strip at the bottom lists them.
+- After drawing, an element popover opens with the last element used first: Enter applies it.
+- Snips in results with a crop padding control (None to 35%) in the toolbar when snips show; snip cards have their own menu (open, open full image, copy, export as PNG, tag, add to collection, edit box, delete box). The selected box in the viewer's info panel can be copied or exported.
+- Export snip as PNG: save dialog in Rust, refused inside library roots (D-038).
+- Tests: box geometry (6), the annotate flow end to end (draw, tag, move, nudge, duplicate, delete, preselected element, Esc), 300 boxes (one outline each, ≤ 2 labels, handles only when selected, hover hit-testing), overlay toggle with O, snips switch.
+
+To test by hand: open an image, press A, draw a box, type "door" and Enter; draw another and press Enter (Door is preselected); drag a handle; right-click a snip card and export it as PNG (try saving inside a library folder: it is refused).

@@ -30,8 +30,8 @@ export function QuickLook() {
             src={src.split("#")[0]}
             alt={card.title ?? card.fileName}
             className="max-h-full max-w-full object-contain shadow-drag"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: m.popoverScaleFrom }}
-            animate={{ opacity: 1, scale: 1, transition: { duration: m.durBase, ease: m.easeOut } }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.1, ease: m.easeOut } }}
           />
         </motion.div>
       )}

@@ -119,8 +119,19 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     openWithDefaultApp: ({ assetId }) => rec("openWithDefaultApp", assetId, () => null),
     copyFilePath: ({ assetId }) => rec("copyFilePath", assetId, () => assetId),
     copyImage: ({ assetId }) => rec("copyImage", assetId, () => null),
+    // Browser mode has no save dialog: behave as if it was cancelled.
+    exportSnip: ({ regionId }) => rec("exportSnip", regionId, () => null),
     missingFiles: () => rec("missingFiles", null, () => []),
     classifyDrop: ({ paths }) => rec("classifyDrop", paths, () => ({ assetIds: [], newFolders: paths })),
+    tagStates: ({ assetIds }) =>
+      rec("tagStates", assetIds, () => {
+        const counts = new Map<string, number>();
+        for (const a of c.engine.db.assets.filter((x) => assetIds.includes(x.id))) for (const t of a.tagIds) counts.set(t, (counts.get(t) ?? 0) + 1);
+        return [...counts].map(([tagId, count]) => ({ tagId, count }));
+      }),
+    folderRules: () => rec("folderRules", null, () => []),
+    previewRule: ({ rootId, pathGlob }) => rec("previewRule", { rootId, pathGlob }, () => ({ fileCount: 0, assetCount: 0, sample: [] })),
+    suggestRules: () => rec("suggestRules", null, () => []),
     getSettings: () => rec("getSettings", null, () => c.settings),
     setSettings: ({ settings }) =>
       rec("setSettings", settings, () => {

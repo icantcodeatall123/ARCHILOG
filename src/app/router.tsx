@@ -30,6 +30,7 @@ const placeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/place/
 const triageRoute = createRoute({ getParentRoute: () => rootRoute, path: "/triage", component: Empty });
 const duplicatesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/duplicates", component: Empty });
 const tagManagerRoute = createRoute({ getParentRoute: () => rootRoute, path: "/tags", component: Empty });
+const rulesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/rules", component: Empty });
 const devUiRoute = createRoute({ getParentRoute: () => rootRoute, path: "/dev/ui", component: Empty });
 const devMotionRoute = createRoute({ getParentRoute: () => rootRoute, path: "/dev/motion", component: Empty });
 
@@ -48,6 +49,7 @@ const routeTree = rootRoute.addChildren([
   triageRoute,
   duplicatesRoute,
   tagManagerRoute,
+  rulesRoute,
   devUiRoute,
   devMotionRoute,
 ]);

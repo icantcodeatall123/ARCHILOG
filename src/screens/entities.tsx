@@ -1,0 +1,262 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useFacetCounts, usePerson, useProject, useProjects, useTags } from "@/ipc/queries";
+import { imageUrls } from "@/ipc/images";
+import type { FacetValueCount, ProjectInfo } from "@/ipc/types";
+import { useCards } from "@/components/grid/useCards";
+import { useSearch } from "@/ipc/queries";
+import { cn } from "@/lib/utils";
+import { useUiStore } from "@/state/ui";
+import { strings } from "@/strings";
+import { Segmented } from "@/components/ui/controls";
+import { BrowseScreen, EmptyState } from "./BrowseScreen";
+
+const quote = (v: string) => (/[\s,":]/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
+
+/** A row of chips: label + count, click to filter. */
+export function Chips({ values, active, onPick, max = 14 }: { values: FacetValueCount[]; active?: string | null; onPick: (v: FacetValueCount | null) => void; max?: number }) {
+  if (!values.length) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5">
+      {values.slice(0, max).map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          aria-pressed={active === v.id}
+          onClick={() => onPick(active === v.id ? null : v)}
+          className={cn(
+            "inline-flex h-7 items-center gap-2 border px-2.5 text-sm transition-colors duration-[var(--al-dur-fast)]",
+            active === v.id ? "border-brand bg-brand-tint text-ink" : "border-line-strong text-ink hover:border-ink",
+          )}
+        >
+          <span className="caps text-xs">{v.label}</span>
+          <span className="tabular text-xs text-ink-3">{v.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Hero({ assetId }: { assetId: string | null }) {
+  const cards = useCards(assetId ? "a" : "", assetId ? [assetId] : []);
+  const c = cards[0];
+  if (!c) return null;
+  return (
+    <button
+      type="button"
+      className="mb-6 block h-[200px] w-full overflow-hidden bg-skeleton"
+      onClick={() => useUiStore.getState().set({ viewer: { assetId: c.assetId, regionId: null, from: "grid" } })}
+      aria-label={c.title ?? c.fileName}
+    >
+      <img src={imageUrls.preview(c.assetId, c.contentHash).split("#")[0]} alt="" className="h-full w-full object-cover" />
+    </button>
+  );
+}
+
+// ---- Building -------------------------------------------------------------------------------
+
+export function BuildingScreen({ id }: { id: string }) {
+  const p = useProject(id);
+  const [tab, setTab] = useState<"all" | "photo" | "drawing">("all");
+  const [element, setElement] = useState<FacetValueCount | null>(null);
+  const base = `building:${id}`;
+  const counts = useFacetCounts(base);
+  const first = useSearch({ query: base, mode: "fullImages" });
+  const elements = counts.data?.find((f) => f.key === "elements")?.values.filter((v) => v.parentId) ?? [];
+  if (p.isError) return <EmptyState title={strings.errors.notFound("building")} />;
+  if (!p.data) return null;
+  const b = p.data;
+  const architects = b.credits.filter((c) => c.role.includes("architect"));
+  const types = b.tags.filter((t) => t.facetKey === "types");
+  const chips = b.tags.filter((t) => t.facetKey === "materiality" || t.facetKey === "styles");
+  const query = [base, tab === "photo" ? "media:photograph" : tab === "drawing" ? "media:drawing" : "", element ? element.clause : ""].filter(Boolean).join(" ");
+  const facts = (
+    <span className="flex flex-wrap gap-x-1">
+      {architects.map((a, i) => (
+        <PersonLink key={a.personId} id={a.personId} name={a.name} last={i === architects.length - 1} />
+      ))}
+      {[b.yearStart && b.yearEnd && b.yearStart !== b.yearEnd ? `${b.yearStart}–${b.yearEnd}` : (b.yearEnd ?? b.yearStart), [b.city, b.country].filter(Boolean).join(", "), types.map((t) => t.name).join(", "), b.status?.replace("_", " ")]
+        .filter(Boolean)
+        .map((x) => (
+          <span key={String(x)}> / {x}</span>
+        ))}
+    </span>
+  );
+  return (
+    <BrowseScreen
+      query={query}
+      title={b.name}
+      facts={facts}
+      sidebar={false}
+      onQueryChange={() => {}}
+      lead={<Hero assetId={b.heroAssetId ?? first.data?.assetIds[0] ?? null} />}
+      below={
+        <>
+          {chips.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {chips.map((t) => (
+                <span key={t.id} className="caps border border-line px-2 py-1 text-2xs text-ink-2">
+                  {t.name}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-6">
+            <Segmented<"all" | "photo" | "drawing">
+              label="Images"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "all", label: strings.entities.all },
+                { value: "photo", label: strings.entities.photographs },
+                { value: "drawing", label: strings.entities.drawings },
+              ]}
+            />
+          </div>
+          <Chips values={elements} active={element?.id} onPick={setElement} />
+          {(b.note || b.website || b.lat) && (
+            <p className="mt-3 max-w-2xl text-sm text-ink-2">
+              {b.note}
+              {b.website && <span className="ml-2 text-ink-3">{b.website}</span>}
+              {b.lat != null && b.lon != null && <span className="tabular ml-2 text-ink-3">{b.lat.toFixed(4)}, {b.lon.toFixed(4)}</span>}
+            </p>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+function PersonLink({ id, name, last }: { id: string; name: string; last: boolean }) {
+  const navigate = useNavigate();
+  return (
+    <button type="button" className="caps hover:text-brand" onClick={() => void navigate({ to: "/person/$id", params: { id } })}>
+      {name}
+      {!last && ","}
+    </button>
+  );
+}
+
+// ---- Person (architect, photographer) -------------------------------------------------------
+
+export function PersonScreen({ id }: { id: string }) {
+  const p = usePerson(id);
+  const projects = useProjects();
+  const navigate = useNavigate();
+  const [element, setElement] = useState<FacetValueCount | null>(null);
+  const photographer = p.data?.professions.includes("photographer") && !p.data.professions.includes("architect");
+  const base = photographer ? `photographer:${id}` : `architect:${id}`;
+  const counts = useFacetCounts(base);
+  const buildings: ProjectInfo[] = useMemo(() => (projects.data ?? []).filter((b) => b.credits.some((c) => c.personId === id || p.data?.firms.some((f) => f.id === c.personId))), [projects.data, id, p.data]);
+  const elements = counts.data?.find((f) => f.key === "elements")?.values.filter((v) => v.parentId) ?? [];
+  const photographers = counts.data?.find((f) => f.key === "photographers")?.values ?? [];
+  if (p.isError) return <EmptyState title={strings.errors.notFound("person")} />;
+  if (!p.data) return null;
+  const person = p.data;
+  const years = person.birthYear ? `${person.birthYear}–${person.deathYear ?? ""}` : null;
+  const facts = [years, person.country, ...person.firms.map((f) => f.name), ...person.members.map((m) => m.name)].filter(Boolean).join(" / ");
+  return (
+    <BrowseScreen
+      query={[base, element?.clause].filter(Boolean).join(" ")}
+      title={person.name}
+      facts={facts}
+      sidebar={false}
+      onQueryChange={() => {}}
+      groupDefault={photographer ? "building" : undefined}
+      below={
+        <>
+          {buildings.length > 0 && (
+            <div className="mt-4">
+              <h2 className="caps mb-2 text-2xs font-semibold text-ink-3">{strings.entities.buildings}</h2>
+              <div className="flex flex-wrap gap-x-5 gap-y-1">
+                {buildings.map((b) => (
+                  <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
+                    {b.name}
+                    <span className="tabular ml-1.5 text-xs text-ink-3">{b.assetCount || ""}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {elements.length > 0 && (
+            <>
+              <h2 className="caps mt-4 text-2xs font-semibold text-ink-3">{strings.entities.snipsByElement}</h2>
+              <Chips values={elements} active={element?.id} onPick={setElement} />
+            </>
+          )}
+          {!photographer && photographers.length > 0 && (
+            <p className="caps mt-3 text-2xs text-ink-3">
+              {strings.entities.photographedBy}: {photographers.map((x) => x.label).join(", ")}
+            </p>
+          )}
+          {person.note && <p className="mt-3 max-w-2xl text-sm text-ink-2">{person.note}</p>}
+        </>
+      }
+    />
+  );
+}
+
+// ---- Tag ------------------------------------------------------------------------------------
+
+export function TagScreen({ id }: { id: string }) {
+  const tags = useTags();
+  const navigate = useNavigate();
+  const tag = tags.data?.find((t) => t.id === id);
+  if (tags.isPending) return null;
+  if (!tag) return <EmptyState title={strings.errors.notFound("tag")} />;
+  const parent = tags.data?.find((t) => t.id === tag.parentId);
+  const children = (tags.data ?? []).filter((t) => t.parentId === id);
+  const go = (tid: string) => void navigate({ to: "/tag/$id", params: { id: tid } });
+  return (
+    <BrowseScreen
+      query={`tag:${id}`}
+      title={tag.name}
+      layoutId={`index-${tag.name}`}
+      facts={[tag.facetKey, ...tag.aliases].join(" / ")}
+      below={
+        <>
+          {tag.description && <p className="mt-3 max-w-2xl text-md text-ink-2">{tag.description}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {parent && (
+              <button type="button" className="caps text-xs text-ink-2 hover:text-brand" onClick={() => go(parent.id)}>
+                ↑ {parent.name}
+              </button>
+            )}
+            {children.map((c) => (
+              <button key={c.id} type="button" className="caps text-xs text-ink hover:text-brand" onClick={() => go(c.id)}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </>
+      }
+    />
+  );
+}
+
+// ---- City, country --------------------------------------------------------------------------
+
+export function PlaceScreen({ kind, name }: { kind: "city" | "country"; name: string }) {
+  const projects = useProjects();
+  const navigate = useNavigate();
+  const here = (projects.data ?? []).filter((p) => (kind === "city" ? p.city : p.country)?.toLowerCase() === name.toLowerCase());
+  return (
+    <BrowseScreen
+      query={`${kind}:${quote(name)}`}
+      title={name}
+      facts={kind === "city" ? here[0]?.country ?? "" : ""}
+      below={
+        here.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1">
+            {here.map((b) => (
+              <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
+                {b.name}
+                <span className="caps ml-1.5 text-2xs text-ink-3">{b.credits[0]?.name}</span>
+              </button>
+            ))}
+          </div>
+        )
+      }
+    />
+  );
+}

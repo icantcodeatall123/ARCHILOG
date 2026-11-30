@@ -12,6 +12,7 @@ export function Dialog({
   children,
   className,
   hideTitle,
+  instant = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -20,6 +21,8 @@ export function Dialog({
   children: React.ReactNode;
   className?: string;
   hideTitle?: boolean;
+  /** Opened from the keyboard many times a day: no animation (palette, shortcut sheet). */
+  instant?: boolean;
 }) {
   const reduce = useReduceMotion();
   const m = motionTokens();
@@ -31,9 +34,9 @@ export function Dialog({
             <D.Overlay forceMount asChild>
               <motion.div
                 className="fixed inset-0 z-40 bg-scrim"
-                initial={{ opacity: 0 }}
+                initial={instant ? false : { opacity: 0 }}
                 animate={{ opacity: 1, transition: { duration: m.durBase, ease: m.easeOut } }}
-                exit={{ opacity: 0, transition: { duration: m.durExit } }}
+                exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: m.durExit } }}
               />
             </D.Overlay>
             <D.Content forceMount asChild aria-describedby={description ? undefined : undefined}>
@@ -42,9 +45,9 @@ export function Dialog({
                   "fixed top-1/2 left-1/2 z-50 w-[min(560px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 rounded-sm border border-line bg-raised p-6 text-ink shadow-popover outline-none",
                   className,
                 )}
-                initial={reduce ? { opacity: 0, x: "-50%", y: "-50%" } : { opacity: 0, scale: m.popoverScaleFrom, x: "-50%", y: "-50%" }}
-                animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%", transition: { duration: m.durBase, ease: m.easeOut } }}
-                exit={{ opacity: 0, scale: reduce ? 1 : m.popoverScaleFrom, x: "-50%", y: "-50%", transition: { duration: m.durExit, ease: m.easeExit } }}
+                initial={instant ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: m.popoverScaleFrom }}
+                animate={{ opacity: 1, scale: 1, transition: { duration: m.durBase, ease: m.easeOut } }}
+                exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: reduce ? 1 : m.popoverScaleFrom, transition: { duration: m.durExit, ease: m.easeExit } }}
               >
                 <D.Title className={cn("display text-xl font-medium", hideTitle && "sr-only")}>{title}</D.Title>
                 {description ? <D.Description className="mt-2 text-md text-ink-2">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}

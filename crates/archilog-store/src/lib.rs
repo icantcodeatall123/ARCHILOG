@@ -16,6 +16,7 @@ pub mod commands;
 pub mod fts;
 pub mod index_db;
 pub mod read;
+pub mod rules;
 pub mod search;
 pub mod seed;
 pub mod triggers;
