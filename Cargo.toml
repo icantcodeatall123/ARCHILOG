@@ -1,0 +1,92 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/archilog-core",
+  "crates/archilog-store",
+  "crates/archilog-media",
+  "crates/archilog-index",
+  "src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "UNLICENSED"
+publish = false
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+print_stdout = "warn"
+large_futures = "warn"
+
+[workspace.dependencies]
+archilog-core = { path = "crates/archilog-core" }
+archilog-store = { path = "crates/archilog-store" }
+archilog-media = { path = "crates/archilog-media" }
+archilog-index = { path = "crates/archilog-index" }
+
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+anyhow = "1.0.105"
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock", "serde"] }
+uuid = { version = "1.29.3", features = ["v7", "serde"] }
+toml = "1.2.3"
+deunicode = "1.6.2"
+unicode-normalization = "0.1.26"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2.5"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+rayon = "1.12.0"
+parking_lot = "0.13.0"
+globset = "0.4.22"
+walkdir = "2.5.1"
+
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros", "json"] }
+
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "tiff", "gif", "bmp"] }
+fast_image_resize = { version = "6.2.0", features = ["image"] }
+kamadak-exif = "0.6.2"
+quick-xml = "0.42.0"
+blake3 = "1.8.8"
+image_hasher = "3.1.1"
+
+notify = "9.0.0"
+notify-debouncer-full = "0.8.0"
+windows = "0.101.0"
+
+specta = { version = "=2.0.0-rc.28", features = ["derive", "serde_json", "uuid", "chrono"] }
+specta-typescript = "=0.0.15"
+tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
+
+tauri = { version = "2.12.6", features = [] }
+tauri-build = { version = "2.7.6", features = [] }
+tauri-plugin-opener = "2.7.1"
+tauri-plugin-dialog = "2.8.3"
+tauri-plugin-window-state = "2.5.0"
+tauri-plugin-single-instance = "2.5.3"
+tauri-plugin-clipboard-manager = "2.4.1"
+
+proptest = "1.12.0"
+insta = { version = "1.49.0", features = ["yaml"] }
+criterion = "0.8.2"
+tempfile = "3.27.0"
+
+[profile.dev]
+# Image decoding is painfully slow without optimizations; keep our own code debuggable.
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "debuginfo"

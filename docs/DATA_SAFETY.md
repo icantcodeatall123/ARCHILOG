@@ -1,0 +1,72 @@
+# Data safety
+
+Your folders are the source of truth for image files. Archilog reads them and never changes them.
+
+## 1. The read-only rules
+
+1. Archilog never writes, renames, moves, or deletes a file or folder inside a root.
+2. Everything Archilog creates lives in its own folders:
+   - `%APPDATA%\Archilog\library.db` (+ `-wal`, `-shm`): the database
+   - `%APPDATA%\Archilog\backups\`: database backups
+   - `%APPDATA%\Archilog\logs\`: rolling logs
+   - `%LOCALAPPDATA%\Archilog\cache\`: thumbnails, previews, crops
+3. Originals are never re-encoded, rotated, or stripped. EXIF orientation is applied in memory when reading or displaying.
+4. "Remove from library" deletes the index rows for that file and writes an `exclusions` row so a rescan does not add it again. Metadata on the asset stays until no location is left and you confirm.
+5. A file outside Archilog's folders is created only by an export you start, at a target you pick in a save dialog (Export snip as PNG, export a collection, export JSON or CSV).
+6. Files in roots are opened for reading with `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`, so Photoshop, Explorer, or a sync client can read, save, rename, or delete them while Archilog has them open. Handles are closed as soon as the read is done.
+7. Cloud placeholders are not downloaded during a scan (section 5).
+
+## 2. Enforcement in code
+
+- `archilog-index::source` is the only module that opens files inside roots. It exposes read-only functions: `metadata`, `read_header`, `read_all`, `open_read` (a reader with share flags). There is no write function in it.
+- `crates/archilog-index/tests/read_only.rs` scans every `.rs` file in `crates/` and `src-tauri/src/` for write calls:
+  `fs::write`, `File::create`, `OpenOptions` with `.write(true)` / `.append(true)` / `.create(true)`, `fs::rename`, `fs::copy`, `remove_file`, `remove_dir`, `remove_dir_all`, `create_dir`, `create_dir_all`, `set_permissions`, `tokio::fs` equivalents, and `std::fs::OpenOptions::new().write`.
+  The test fails if one of them appears in a file outside the allowlist below.
+- Allowlisted modules (each writes only inside Archilog's own folders or to an export target chosen in a save dialog):
+
+| Module | Why it writes | Where |
+| --- | --- | --- |
+| `archilog-store` (`backup.rs`, store setup) | database, backups | `%APPDATA%\Archilog` |
+| `archilog-media::cache` | thumbnails, previews, crops | `%LOCALAPPDATA%\Archilog\cache` |
+| `src-tauri/src/backup.rs` | backup and restore | `%APPDATA%\Archilog\backups` |
+| `src-tauri/src/export.rs` | exports | a path from a save dialog |
+| `src-tauri/src/paths.rs` | creates Archilog's own folders | `%APPDATA%\Archilog`, `%LOCALAPPDATA%\Archilog` |
+| `src-tauri/src/devtools/synthetic.rs` | demo library generator | a temp folder that is never a root |
+| test code (`tests/`, `#[cfg(test)]`) | fixtures | temp folders |
+
+  Changing the allowlist needs a DECISIONS.md entry.
+- Paths written by the allowlisted modules are checked at runtime: `cache` and `store` refuse a target that is inside any registered root.
+
+## 3. File identity
+
+- A **root** is a folder you add: `path`, `volume_serial`, `label`. Files are stored as `(root_id, rel_path)`. If a drive letter changes, remap the root once in Settings; every file stays linked.
+- A **file** is one physical file at one path: size, mtime, Windows file ID (`GetFileInformationByHandleEx(FileIdInfo)`: volume serial + 128-bit ID), attributes, content hash (BLAKE3), status (`ok`, `missing`, `cloud_only`, `unsupported`, `error`).
+- An **asset** is one logical image, keyed by content hash. All metadata belongs to the asset. Two identical files are one asset with two locations; one location is primary.
+
+## 4. Scan, watch, and relink: what happens when
+
+| You do this | Archilog does this |
+| --- | --- |
+| Add a root | Walk it, skip exclusions and default junk folders, read size/mtime/file ID/attributes, then header, EXIF/XMP, hash, thumbnails. Each image shows as its thumbnail is ready. |
+| Rescan | Compare size, mtime, file ID. Hash again only if one changed. |
+| Rename `a.jpg` → `b.jpg` in Explorer | Watcher sees a rename; the file ID matches; the location path updates; the asset and its tags and boxes stay. |
+| Move a file to another folder on the same volume | Same as rename (file ID match). |
+| Move a file to another root on another drive | Delete + create. The new file's hash matches the missing one → treated as a move, metadata kept. |
+| Copy a file | New location of the same asset (same hash). The info panel lists both. |
+| Edit in Photoshop and save | Same path, new hash: asset kept, hash updated, thumbnails and crops rebuilt. If the pixel size or aspect ratio changed, the asset's boxes get "needs review". |
+| Delete a file in Explorer | Status `missing`. Metadata is never deleted automatically. The Missing view offers Relink. |
+| Unplug the drive | Root `offline`. Data kept, offline badge shown. On reconnect, a fast check runs and the watcher resumes. |
+| Change the drive letter | Root shows offline. Settings → Roots → Remap path. All files relink by relative path. |
+| Remove from library | Index rows removed, an exclusion added. The file is untouched. |
+
+Relink options in the Missing view: pick the file; pick a folder to search by hash; replace a path prefix for many files at once (`D:\Old\` → `E:\Refs\`).
+
+At app start, a fast check (size, mtime, file ID) runs per root before the watcher starts.
+
+## 5. Cloud placeholders
+
+Detected from attributes only, without opening content: `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` (0x400000), `FILE_ATTRIBUTE_RECALL_ON_OPEN` (0x40000), `FILE_ATTRIBUTE_OFFLINE` (0x1000). Such files are indexed by name and path with status `cloud_only` and a placeholder thumbnail. They are read only when "Read cloud-only files" is on for that root.
+
+## 6. Paths
+
+Long paths (> 260 chars) use the `\\?\` prefix internally. Unicode names are kept as the OS returns them. Comparisons are case-insensitive. Stored paths are exactly what the OS gave.
