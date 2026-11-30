@@ -1,4 +1,439 @@
-//! Indexing service: roots, scans, the watcher, and background jobs (filled in Phase 2).
+//! Indexing service: roots, scan jobs, the watcher loop, polling, and job events.
+//! Scans run one at a time in the background; IPC never waits on them.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use archilog_core::command::{ChangeSet, EntityKind};
+use archilog_index::jobs::{self, JobControl, ScanReport};
+use archilog_index::watcher::{self, RootWatcher, WatchMessage};
+use archilog_index::{Indexer, ScanError, Scope};
+use archilog_media::cache::DiskCache;
+use archilog_store::Store;
+use archilog_store::index_db::RootInfo;
+use parking_lot::Mutex;
+use tauri::AppHandle;
+use tauri_specta::Event;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+
+use crate::events::{JobProgress, JobsEvent, emit_changed};
+
+/// How often polling roots and offline roots are checked.
+const POLL_EVERY: Duration = Duration::from_secs(60);
+const JOB_EMIT_EVERY: Duration = Duration::from_millis(250);
+const CHANGE_EMIT_EVERY: Duration = Duration::from_millis(600);
 
 #[derive(Default)]
-pub struct IndexHandle {}
+pub struct IndexHandle {
+    inner: OnceLock<Arc<IndexService>>,
+}
+
+impl IndexHandle {
+    pub fn set(&self, s: Arc<IndexService>) {
+        let _ = self.inner.set(s);
+    }
+    pub fn get(&self) -> Option<Arc<IndexService>> {
+        self.inner.get().cloned()
+    }
+}
+
+struct LiveJob {
+    control: JobControl,
+    progress: JobProgress,
+}
+
+pub struct IndexService {
+    app: AppHandle,
+    pub store: Store,
+    pub cache: Arc<DiskCache>,
+    pub indexer: Arc<Indexer>,
+    watchers: Mutex<HashMap<String, RootWatcher>>,
+    watch_tx: UnboundedSender<WatchMessage>,
+    jobs: Mutex<HashMap<String, LiveJob>>,
+    /// One reconcile at a time (scans, watcher batches, polling).
+    lane: tokio::sync::Mutex<()>,
+    pending: Mutex<(ChangeSet, Instant)>,
+    last_jobs_emit: Mutex<Instant>,
+    pub cache_limit_bytes: Mutex<u64>,
+}
+
+impl IndexService {
+    pub fn start(
+        app: AppHandle,
+        store: Store,
+        cache_dir: PathBuf,
+        cache_limit_gb: f32,
+    ) -> Arc<Self> {
+        let cache = Arc::new(DiskCache::new(cache_dir));
+        let pool = Arc::new(archilog_index::build_pool());
+        let indexer = Arc::new(Indexer::new(store.clone(), cache.clone(), pool));
+        let (tx, rx) = unbounded_channel();
+        let svc = Arc::new(Self {
+            app,
+            store,
+            cache,
+            indexer,
+            watchers: Mutex::new(HashMap::new()),
+            watch_tx: tx,
+            jobs: Mutex::new(HashMap::new()),
+            lane: tokio::sync::Mutex::new(()),
+            pending: Mutex::new((ChangeSet::default(), Instant::now())),
+            last_jobs_emit: Mutex::new(Instant::now() - JOB_EMIT_EVERY),
+            cache_limit_bytes: Mutex::new(
+                (f64::from(cache_limit_gb.max(0.25)) * 1_073_741_824.0) as u64,
+            ),
+        });
+        let s = svc.clone();
+        tauri::async_runtime::spawn(async move { s.boot(rx).await });
+        svc
+    }
+
+    async fn boot(self: Arc<Self>, rx: UnboundedReceiver<WatchMessage>) {
+        let roots = self.store.roots().await.unwrap_or_default();
+        self.cache
+            .set_library_roots(roots.iter().map(|r| r.path.clone()).collect());
+        // Resume jobs left unfinished by the last session, then run the start-up fast check.
+        let unfinished = jobs::unfinished_jobs(&self.store).await.unwrap_or_default();
+        for j in &unfinished {
+            let _ = jobs::set_job(
+                &self.store,
+                &j.id,
+                "cancelled",
+                0,
+                0,
+                0,
+                Some("superseded at start-up"),
+            )
+            .await;
+        }
+        for r in &roots {
+            // Fast check before the watcher starts: size, mtime, file ID per file.
+            self.clone().queue_scan(r.id.clone(), "Checking");
+        }
+        let s = self.clone();
+        tauri::async_runtime::spawn(async move { s.watch_loop(rx).await });
+        let s = self.clone();
+        tauri::async_runtime::spawn(async move { s.poll_loop().await });
+    }
+
+    fn start_watcher(&self, root: &RootInfo) {
+        if root.watch_mode != "events" || root.status != "online" {
+            return;
+        }
+        let mut w = self.watchers.lock();
+        if w.contains_key(&root.id) {
+            return;
+        }
+        match watcher::watch_root(
+            &root.id,
+            std::path::Path::new(&root.path),
+            self.watch_tx.clone(),
+        ) {
+            Ok(d) => {
+                w.insert(root.id.clone(), d);
+            }
+            Err(e) => tracing::warn!(root = %root.path, "watcher failed, polling instead: {e}"),
+        }
+    }
+
+    fn stop_watcher(&self, root_id: &str) {
+        if let Some(w) = self.watchers.lock().remove(root_id) {
+            w.stop_nonblocking();
+        }
+    }
+
+    async fn watch_loop(self: Arc<Self>, mut rx: UnboundedReceiver<WatchMessage>) {
+        while let Some(msg) = rx.recv().await {
+            match msg {
+                WatchMessage::Paths { root_id, paths } => {
+                    let Ok(root) = self.store.root(&root_id).await else {
+                        continue;
+                    };
+                    let _lane = self.lane.lock().await;
+                    let res = self
+                        .indexer
+                        .reconcile(
+                            &root,
+                            Scope::Paths(paths),
+                            &JobControl::default(),
+                            |_, cs| self.push_changes(cs),
+                        )
+                        .await;
+                    if let Err(e) = res {
+                        self.handle_scan_error(&root, e);
+                    }
+                    self.flush_changes(true);
+                }
+                WatchMessage::Rescan { root_id, reason } => {
+                    tracing::warn!(%root_id, "watcher error, rescanning: {reason}");
+                    self.stop_watcher(&root_id);
+                    self.clone().queue_scan(root_id, "Rescanning");
+                }
+            }
+        }
+    }
+
+    async fn poll_loop(self: Arc<Self>) {
+        loop {
+            tokio::time::sleep(POLL_EVERY).await;
+            let roots = self.store.roots().await.unwrap_or_default();
+            for r in roots {
+                let back_online = r.status == "offline" && std::path::Path::new(&r.path).exists();
+                let polling = r.watch_mode == "polling"
+                    || (r.status == "online"
+                        && !self.watchers.lock().contains_key(&r.id)
+                        && r.watch_mode == "events");
+                if back_online || polling {
+                    self.clone().queue_scan(
+                        r.id.clone(),
+                        if back_online {
+                            "Reconnecting"
+                        } else {
+                            "Checking"
+                        },
+                    );
+                }
+            }
+        }
+    }
+
+    fn handle_scan_error(&self, root: &RootInfo, e: ScanError) {
+        match e {
+            ScanError::Offline(_) => {
+                self.stop_watcher(&root.id);
+                let mut cs = ChangeSet::default();
+                cs.add(EntityKind::Root, root.id.clone());
+                self.push_changes(cs);
+            }
+            other => tracing::error!(root = %root.path, "scan failed: {other}"),
+        }
+    }
+
+    // ---- change events, throttled -----------------------------------------------------------
+
+    fn push_changes(&self, cs: ChangeSet) {
+        {
+            let mut p = self.pending.lock();
+            p.0.merge(cs);
+        }
+        self.flush_changes(false);
+    }
+
+    fn flush_changes(&self, force: bool) {
+        let cs = {
+            let mut p = self.pending.lock();
+            if p.0.is_empty() || (!force && p.1.elapsed() < CHANGE_EMIT_EVERY) {
+                return;
+            }
+            p.1 = Instant::now();
+            std::mem::take(&mut p.0)
+        };
+        emit_changed(&self.app, cs);
+    }
+
+    fn emit_jobs(&self, force: bool) {
+        {
+            let mut last = self.last_jobs_emit.lock();
+            if !force && last.elapsed() < JOB_EMIT_EVERY {
+                return;
+            }
+            *last = Instant::now();
+        }
+        let jobs = self.job_list();
+        if let Err(e) = (JobsEvent { jobs }).emit(&self.app) {
+            tracing::warn!("emit jobs: {e}");
+        }
+    }
+
+    pub fn job_list(&self) -> Vec<JobProgress> {
+        self.jobs
+            .lock()
+            .values()
+            .map(|j| j.progress.clone())
+            .collect()
+    }
+
+    // ---- scan jobs --------------------------------------------------------------------------
+
+    /// Queue a full reconcile of one root as a background job.
+    pub fn queue_scan(self: Arc<Self>, root_id: String, label: &'static str) {
+        tauri::async_runtime::spawn(async move {
+            let Ok(root) = self.store.root(&root_id).await else {
+                return;
+            };
+            // Don't stack two scans of the same root.
+            if self.jobs.lock().values().any(|j| {
+                j.progress.root_id.as_deref() == Some(root_id.as_str())
+                    && matches!(j.progress.status.as_str(), "queued" | "running" | "paused")
+            }) {
+                return;
+            }
+            let payload = serde_json::json!({ "rootId": root_id });
+            let Ok(job_id) = jobs::create_job(&self.store, "scan", &payload).await else {
+                return;
+            };
+            let control = JobControl::default();
+            self.jobs.lock().insert(
+                job_id.clone(),
+                LiveJob {
+                    control: control.clone(),
+                    progress: JobProgress {
+                        id: job_id.clone(),
+                        kind: "scan".into(),
+                        status: "queued".into(),
+                        label: format!("{label} {}", root.label),
+                        root_id: Some(root_id.clone()),
+                        total: 0,
+                        done: 0,
+                        errors: 0,
+                        cloud_only: 0,
+                        unsupported: 0,
+                        files_per_second: 0.0,
+                        message: None,
+                    },
+                },
+            );
+            self.emit_jobs(true);
+            let _lane = self.lane.lock().await;
+            self.set_progress(&job_id, |p| p.status = "running".into());
+            let _ = jobs::set_job(&self.store, &job_id, "running", 0, 0, 0, None).await;
+            let result = self
+                .indexer
+                .reconcile(&root, Scope::All, &control, |report, cs| {
+                    self.set_progress(&job_id, |p| apply_report(p, report));
+                    self.push_changes(cs);
+                    self.emit_jobs(false);
+                })
+                .await;
+            let (status, report, message) = match result {
+                Ok(r) if r.cancelled => ("cancelled", r, None),
+                Ok(r) => ("done", r, None),
+                Err(ScanError::Offline(p)) => (
+                    "failed",
+                    ScanReport::default(),
+                    Some(format!("{p} is offline")),
+                ),
+                Err(e) => ("failed", ScanReport::default(), Some(e.to_string())),
+            };
+            if status == "done" {
+                tracing::info!(root = %root.path, found = report.found, analyzed = report.new + report.changed, files_per_second = report.files_per_second, elapsed_ms = report.elapsed_ms, "scan finished");
+                self.start_watcher(&self.store.root(&root_id).await.unwrap_or(root.clone()));
+            } else if let Some(m) = &message {
+                tracing::warn!(root = %root.path, "scan {status}: {m}");
+                if m.ends_with("is offline") {
+                    self.handle_scan_error(&root, ScanError::Offline(root.path.clone()));
+                }
+            }
+            let _ = jobs::set_job(
+                &self.store,
+                &job_id,
+                status,
+                report.found,
+                report.done,
+                report.errors,
+                message.as_deref(),
+            )
+            .await;
+            self.set_progress(&job_id, |p| {
+                apply_report(p, &report);
+                p.status = status.into();
+                p.message = message.clone().or_else(|| {
+                    (!report.error_list.is_empty())
+                        .then(|| format!("{} files could not be read", report.error_list.len()))
+                });
+            });
+            self.flush_changes(true);
+            self.emit_jobs(true);
+            let _ = jobs::prune_jobs(&self.store, 50).await;
+            self.evict_cache().await;
+            // Finished jobs stay visible for a while in the jobs panel.
+            let s = self.clone();
+            let id = job_id.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                s.jobs.lock().remove(&id);
+                s.emit_jobs(true);
+            });
+        });
+    }
+
+    fn set_progress(&self, job_id: &str, f: impl FnOnce(&mut JobProgress)) {
+        if let Some(j) = self.jobs.lock().get_mut(job_id) {
+            f(&mut j.progress);
+        }
+    }
+
+    pub fn control_job(&self, job_id: &str, action: &str) -> bool {
+        let mut jobs = self.jobs.lock();
+        let Some(j) = jobs.get_mut(job_id) else {
+            return false;
+        };
+        match action {
+            "pause" => {
+                j.control.pause();
+                j.progress.status = "paused".into();
+            }
+            "resume" => {
+                j.control.resume();
+                j.progress.status = "running".into();
+            }
+            "cancel" => {
+                j.control.cancel();
+                j.progress.status = "cancelled".into();
+            }
+            _ => return false,
+        }
+        drop(jobs);
+        self.emit_jobs(true);
+        true
+    }
+
+    // ---- roots ------------------------------------------------------------------------------
+
+    pub async fn added_root(self: Arc<Self>, root_id: String) {
+        let roots = self.store.roots().await.unwrap_or_default();
+        self.cache
+            .set_library_roots(roots.iter().map(|r| r.path.clone()).collect());
+        self.queue_scan(root_id, "Scanning");
+    }
+
+    pub async fn removed_root(&self, root_id: &str) {
+        self.stop_watcher(root_id);
+        for j in self.jobs.lock().values() {
+            if j.progress.root_id.as_deref() == Some(root_id) {
+                j.control.cancel();
+            }
+        }
+        let roots = self.store.roots().await.unwrap_or_default();
+        self.cache
+            .set_library_roots(roots.iter().map(|r| r.path.clone()).collect());
+    }
+
+    pub fn restart_watcher(&self, root: &RootInfo) {
+        self.stop_watcher(&root.id);
+        self.start_watcher(root);
+    }
+
+    async fn evict_cache(&self) {
+        let limit = *self.cache_limit_bytes.lock();
+        match self.store.cache_evict(limit).await {
+            Ok(paths) => {
+                for p in paths {
+                    let _ = self.cache.remove(std::path::Path::new(&p));
+                }
+            }
+            Err(e) => tracing::warn!("cache eviction: {e}"),
+        }
+    }
+}
+
+fn apply_report(p: &mut JobProgress, r: &ScanReport) {
+    p.total = r.found;
+    p.done = r.done;
+    p.errors = r.errors;
+    p.cloud_only = r.cloud_only;
+    p.unsupported = r.unsupported;
+    p.files_per_second = r.files_per_second;
+}

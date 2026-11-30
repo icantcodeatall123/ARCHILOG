@@ -38,6 +38,11 @@
   --color-viewer-ink-2: var(--al-viewer-ink-2);
   --color-viewer-line: var(--al-viewer-line);
   --color-viewer-chrome: var(--al-viewer-chrome);
+  --color-viewer-hover: var(--al-viewer-hover);
+  --color-viewer-press: var(--al-viewer-press);
+  --color-on-image: var(--al-on-image);
+  --color-on-image-strong: var(--al-on-image-strong);
+  --color-on-image-ink: var(--al-on-image-ink);
 
   /* shadcn vocabulary */
   --color-background: var(--al-canvas);
@@ -158,6 +163,28 @@
     scrollbar-gutter: stable;
     scrollbar-width: thin;
     scrollbar-color: var(--al-line-strong) transparent;
+  }
+}
+
+/*
+ * Skeleton pulse: an opacity-only CSS loop (compositor-only), so hundreds of grid placeholders
+ * cost nothing on the main thread. Off with reduced motion. (DECISIONS.md D-024)
+ */
+@keyframes al-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.al-shimmer {
+  animation: al-pulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-shimmer {
+    animation: none;
   }
 }
 

@@ -163,7 +163,16 @@ mod tests {
         assert!(p.exists());
         assert_eq!(cache.read(&rel).unwrap(), b"x");
         assert!(cache.write(Path::new("..\\escape.jpg"), b"x").is_err());
-        cache.set_library_roots(vec![dir.path().join("cache").join("thumbs").display().to_string()]);
-        assert!(matches!(cache.write(&rel, b"y"), Err(CacheError::InsideRoot(_))));
+        cache.set_library_roots(vec![
+            dir.path()
+                .join("cache")
+                .join("thumbs")
+                .display()
+                .to_string(),
+        ]);
+        assert!(matches!(
+            cache.write(&rel, b"y"),
+            Err(CacheError::InsideRoot(_))
+        ));
     }
 }

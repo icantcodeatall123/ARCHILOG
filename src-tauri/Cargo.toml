@@ -24,6 +24,7 @@ archilog-core.workspace = true
 archilog-store.workspace = true
 archilog-media.workspace = true
 archilog-index.workspace = true
+image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

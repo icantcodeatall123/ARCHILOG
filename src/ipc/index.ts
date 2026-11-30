@@ -55,7 +55,7 @@ export function errorMessage(err: unknown): string {
 
 export const api = {
   appInfo: () => unwrap(commands.appInfo()),
-  appReady: () => commands.appReady(),
+  appReady: (report: string | null = null) => commands.appReady(report),
   execute: (command: Parameters<typeof commands.execute>[0]) => unwrap(commands.execute(command)),
   undo: () => unwrap(commands.undo()),
   redo: () => unwrap(commands.redo()),
@@ -75,6 +75,22 @@ export const api = {
   starterCatalog: (load: boolean) => unwrap(commands.starterCatalog(load)),
   getSettings: () => unwrap(commands.getSettings()),
   setSettings: (s: Parameters<typeof commands.setSettings>[0]) => unwrap(commands.setSettings(s)),
+  roots: () => unwrap(commands.roots()),
+  addRoot: (path: string) => unwrap(commands.addRoot(path)),
+  removeRoot: (id: string) => unwrap(commands.removeRoot(id)),
+  rescanRoot: (id: string) => unwrap(commands.rescanRoot(id)),
+  updateRoot: (id: string, patch: Parameters<typeof commands.updateRoot>[1]) => unwrap(commands.updateRoot(id, patch)),
+  remapRoot: (id: string, path: string) => unwrap(commands.remapRoot(id, path)),
+  jobs: () => commands.jobs(),
+  controlJob: (id: string, action: "pause" | "resume" | "cancel") => commands.controlJob(id, action),
+  revealInExplorer: (assetId: string, fileId: string | null = null) => unwrap(commands.revealInExplorer(assetId, fileId)),
+  openWithDefaultApp: (assetId: string) => unwrap(commands.openWithDefaultApp(assetId)),
+  copyFilePath: (assetId: string) => unwrap(commands.copyFilePath(assetId)),
+  copyImage: (assetId: string, regionId: string | null = null) => unwrap(commands.copyImage(assetId, regionId)),
+  missingFiles: () => unwrap(commands.missingFiles()),
+  relink: (mode: "file" | "search" | "prefix", fileIds: string[], path: string | null, from: string | null, to: string | null) =>
+    unwrap(commands.relink(mode, fileIds, path, from, to)),
+  classifyDrop: (paths: string[]) => unwrap(commands.classifyDrop(paths)),
 };
 
 export type Api = typeof api;

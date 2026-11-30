@@ -1,0 +1,39 @@
+// File actions shared by cards, menus, the viewer, and shortcuts.
+import { toast } from "sonner";
+import { api, errorMessage } from "@/ipc";
+import { strings } from "@/strings";
+
+export async function revealInExplorer(assetId: string, fileId: string | null = null) {
+  try {
+    const r = await api.revealInExplorer(assetId, fileId);
+    if (!r.revealed && r.openedFolder) toast(strings.menu.revealedParent(r.openedFolder));
+  } catch (e) {
+    toast.error(errorMessage(e));
+  }
+}
+
+export async function openWithDefaultApp(assetId: string) {
+  try {
+    await api.openWithDefaultApp(assetId);
+  } catch (e) {
+    toast.error(errorMessage(e));
+  }
+}
+
+export async function copyImage(assetId: string, regionId: string | null = null) {
+  try {
+    await api.copyImage(assetId, regionId);
+    toast(strings.menu.copiedImage, { duration: 1800 });
+  } catch (e) {
+    toast.error(errorMessage(e));
+  }
+}
+
+export async function copyFilePath(assetId: string) {
+  try {
+    await api.copyFilePath(assetId);
+    toast(strings.menu.copiedPath, { duration: 1800 });
+  } catch (e) {
+    toast.error(errorMessage(e));
+  }
+}

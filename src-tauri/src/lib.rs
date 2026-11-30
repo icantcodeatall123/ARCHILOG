@@ -1,11 +1,14 @@
 //! Archilog desktop shell: Tauri setup, commands, events, app state.
 
 pub mod commands;
+pub mod devtools;
 pub mod error;
 pub mod events;
+pub mod files;
 pub mod indexing;
 pub mod ipc;
 pub mod paths;
+pub mod scheme;
 pub mod settings;
 pub mod state;
 
@@ -32,6 +35,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .register_asynchronous_uri_scheme_protocol(scheme::SCHEME, scheme::handle)
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
@@ -43,6 +47,15 @@ pub fn run() {
                 smoke::arm_timeout();
             }
             let state = tauri::async_runtime::block_on(open_library(paths))?;
+            let cache_limit =
+                tauri::async_runtime::block_on(settings::load(&state.store)).cache_limit_gb;
+            let svc = indexing::IndexService::start(
+                app.handle().clone(),
+                state.store.clone(),
+                state.paths.cache.clone(),
+                cache_limit,
+            );
+            state.index.set(svc);
             app.manage(state);
             tracing::info!(app = archilog_core::APP_NAME, "started");
             Ok(())

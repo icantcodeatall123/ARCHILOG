@@ -13,8 +13,11 @@ import { mockIPC as __TAURI_MOCK_IPC } from "@tauri-apps/api/mocks";
 export const commands = {
 	/**  Basic facts about the running app. */
 	appInfo: (options?: InvokeOptions) => typedError<AppInfo, AppError>(__TAURI_INVOKE("app_info", undefined, options)),
-	/**  Called by the frontend once the first screen has rendered. */
-	appReady: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", undefined, options),
+	/**
+	 *  Called by the frontend once the first screen has rendered. In smoke mode the frontend also
+	 *  reports its end-to-end check ("image:ok", "image:none", or "image:fail ..."); a failure exits 3.
+	 */
+	appReady: (report: string | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { report }, options),
 	/**  Run one metadata command in one transaction. It goes on the undo stack. */
 	execute: (command: Command_Deserialize, options?: InvokeOptions) => typedError<CommandResult_Serialize, AppError>(__TAURI_INVOKE("execute", { command }, options)),
 	undo: (options?: InvokeOptions) => typedError<UndoResult_Serialize, AppError>(__TAURI_INVOKE("undo", undefined, options)),
@@ -37,6 +40,31 @@ export const commands = {
 	starterCatalog: (load: boolean, options?: InvokeOptions) => typedError<StarterReport, AppError>(__TAURI_INVOKE("starter_catalog", { load }, options)),
 	getSettings: (options?: InvokeOptions) => typedError<AppSettings_Serialize, AppError>(__TAURI_INVOKE("get_settings", undefined, options)),
 	setSettings: (settings: AppSettings_Deserialize, options?: InvokeOptions) => typedError<AppSettings_Serialize, AppError>(__TAURI_INVOKE("set_settings", { settings }, options)),
+	roots: (options?: InvokeOptions) => typedError<RootInfo_Serialize[], AppError>(__TAURI_INVOKE("roots", undefined, options)),
+	/**  Add a folder to the library and start scanning it. */
+	addRoot: (path: string, options?: InvokeOptions) => typedError<RootInfo_Serialize, AppError>(__TAURI_INVOKE("add_root", { path }, options)),
+	/**  Remove a folder from the library (index only; files are untouched). */
+	removeRoot: (id: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("remove_root", { id }, options)),
+	rescanRoot: (id: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("rescan_root", { id }, options)),
+	updateRoot: (id: string, patch: RootPatch_Deserialize, options?: InvokeOptions) => typedError<RootInfo_Serialize, AppError>(__TAURI_INVOKE("update_root", { id, patch }, options)),
+	/**  The drive letter or path changed: point the root at its new location, then rescan. */
+	remapRoot: (id: string, path: string, options?: InvokeOptions) => typedError<RootInfo_Serialize, AppError>(__TAURI_INVOKE("remap_root", { id, path }, options)),
+	jobs: (options?: InvokeOptions) => __TAURI_INVOKE<JobProgress_Serialize[]>("jobs", undefined, options),
+	/**  "pause", "resume", or "cancel". */
+	controlJob: (id: string, action: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("control_job", { id, action }, options),
+	/**  Open Explorer with the file selected. If the file is gone, open its nearest existing parent. */
+	revealInExplorer: (assetId: string, fileId: string | null, options?: InvokeOptions) => typedError<RevealResult_Serialize, AppError>(__TAURI_INVOKE("reveal_in_explorer", { assetId, fileId }, options)),
+	openWithDefaultApp: (assetId: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("open_with_default_app", { assetId }, options)),
+	copyFilePath: (assetId: string, options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("copy_file_path", { assetId }, options)),
+	/**  Copy an image (or a box's crop) to the clipboard as pixels. */
+	copyImage: (assetId: string, regionId: string | null, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("copy_image", { assetId, regionId }, options)),
+	missingFiles: (options?: InvokeOptions) => typedError<MissingFile_Serialize[], AppError>(__TAURI_INVOKE("missing_files", undefined, options)),
+	/**
+	 *  Relink: `mode` is "file" (pick a file for one missing file), "search" (search a folder by
+	 *  hash), or "prefix" (replace `from` with `to` in every missing path).
+	 */
+	relink: (mode: string, fileIds: string[], path: string | null, from: string | null, to: string | null, options?: InvokeOptions) => typedError<RelinkResult, AppError>(__TAURI_INVOKE("relink", { mode, fileIds, path, from, to }, options)),
+	classifyDrop: (paths: string[], options?: InvokeOptions) => typedError<DropResult, AppError>(__TAURI_INVOKE("classify_drop", { paths }, options)),
 };
 
 /** Events */
@@ -58,6 +86,8 @@ export type AppInfo = {
 	health: DbHealth,
 	/**  "ask", "loaded", or "declined". */
 	starterCatalog: string,
+	/**  Started by the quality gate's smoke start: the frontend runs its end-to-end check. */
+	smoke: boolean,
 };
 
 export type AppSettings = AppSettings_Serialize | AppSettings_Deserialize;
@@ -269,6 +299,13 @@ export type DeleteTagMode =
 /**  Re-tag every item with another tag, then delete. */
 { mode: "replaceWith"; tagId: string };
 
+export type DropResult = {
+	/**  Assets inside existing roots: select them in the grid. */
+	assetIds: string[],
+	/**  Folders outside every root: offer to add them as roots. */
+	newFolders: string[],
+};
+
 export type EntityChange = {
 	kind: EntityKind,
 	ids: string[],
@@ -427,6 +464,22 @@ export type JobsEvent_Deserialize = {
 /**  Progress of background jobs (scan, thumbnails, hashes, relink). */
 export type JobsEvent_Serialize = {
 	jobs: JobProgress_Serialize[],
+};
+
+export type MissingFile = MissingFile_Serialize | MissingFile_Deserialize;
+
+export type MissingFile_Deserialize = {
+	fileId: string,
+	assetId?: string | null,
+	rootLabel: string,
+	path: string,
+};
+
+export type MissingFile_Serialize = {
+	fileId: string,
+	assetId: string | null,
+	rootLabel: string,
+	path: string,
 };
 
 export type NameRef = {
@@ -643,7 +696,86 @@ export type RegionView_Serialize = {
 	color: string | null,
 };
 
+export type RelinkResult = {
+	relinked: number,
+	notFound: number,
+};
+
 export type ResultMode = "snipsAndImages" | "snipsOnly" | "fullImages";
+
+export type RevealResult = RevealResult_Serialize | RevealResult_Deserialize;
+
+export type RevealResult_Deserialize = {
+	/**  The file itself was selected in Explorer. */
+	revealed: boolean,
+	/**  The file is gone: the nearest existing parent folder was opened instead. */
+	openedFolder?: string | null,
+	path: string,
+};
+
+export type RevealResult_Serialize = {
+	/**  The file itself was selected in Explorer. */
+	revealed: boolean,
+	/**  The file is gone: the nearest existing parent folder was opened instead. */
+	openedFolder: string | null,
+	path: string,
+};
+
+export type RootInfo = RootInfo_Serialize | RootInfo_Deserialize;
+
+export type RootInfo_Deserialize = {
+	id: string,
+	path: string,
+	label: string,
+	volumeSerial?: number | null,
+	status: string,
+	watchMode: string,
+	readCloudOnly: boolean,
+	exclusions: string[],
+	fileTypes: string[],
+	lastScanAt?: string | null,
+	fileCount: number,
+	missingCount: number,
+	cloudCount: number,
+	errorCount: number,
+};
+
+export type RootInfo_Serialize = {
+	id: string,
+	path: string,
+	label: string,
+	volumeSerial: number | null,
+	status: string,
+	watchMode: string,
+	readCloudOnly: boolean,
+	exclusions: string[],
+	fileTypes: string[],
+	lastScanAt: string | null,
+	fileCount: number,
+	missingCount: number,
+	cloudCount: number,
+	errorCount: number,
+};
+
+export type RootPatch = RootPatch_Serialize | RootPatch_Deserialize;
+
+export type RootPatch_Deserialize = {
+	label?: string | null,
+	/**  "events", "polling", or "paused". */
+	watchMode?: string | null,
+	readCloudOnly?: boolean | null,
+	exclusions?: string[] | null,
+	fileTypes?: string[] | null,
+};
+
+export type RootPatch_Serialize = {
+	label: string | null,
+	/**  "events", "polling", or "paused". */
+	watchMode: string | null,
+	readCloudOnly: boolean | null,
+	exclusions: string[] | null,
+	fileTypes: string[] | null,
+};
 
 export type SearchRequest = SearchRequest_Serialize | SearchRequest_Deserialize;
 
@@ -928,7 +1060,7 @@ function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload:
 /** A handler for each generated command, keyed by its `commands` accessor. */
 export type MockCommandHandlers = {
     appInfo: () => AppInfo | Promise<AppInfo>,
-    appReady: () => void | Promise<void>,
+    appReady: (args: { report: string | null }) => void | Promise<void>,
     execute: (args: { command: Command_Deserialize }) => CommandResult_Serialize | Promise<CommandResult_Serialize>,
     undo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
     redo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
@@ -948,6 +1080,21 @@ export type MockCommandHandlers = {
     starterCatalog: (args: { load: boolean }) => StarterReport | Promise<StarterReport>,
     getSettings: () => AppSettings_Serialize | Promise<AppSettings_Serialize>,
     setSettings: (args: { settings: AppSettings_Deserialize }) => AppSettings_Serialize | Promise<AppSettings_Serialize>,
+    roots: () => RootInfo_Serialize[] | Promise<RootInfo_Serialize[]>,
+    addRoot: (args: { path: string }) => RootInfo_Serialize | Promise<RootInfo_Serialize>,
+    removeRoot: (args: { id: string }) => null | Promise<null>,
+    rescanRoot: (args: { id: string }) => null | Promise<null>,
+    updateRoot: (args: { id: string; patch: RootPatch_Deserialize }) => RootInfo_Serialize | Promise<RootInfo_Serialize>,
+    remapRoot: (args: { id: string; path: string }) => RootInfo_Serialize | Promise<RootInfo_Serialize>,
+    jobs: () => JobProgress_Serialize[] | Promise<JobProgress_Serialize[]>,
+    controlJob: (args: { id: string; action: string }) => boolean | Promise<boolean>,
+    revealInExplorer: (args: { assetId: string; fileId: string | null }) => RevealResult_Serialize | Promise<RevealResult_Serialize>,
+    openWithDefaultApp: (args: { assetId: string }) => null | Promise<null>,
+    copyFilePath: (args: { assetId: string }) => string | Promise<string>,
+    copyImage: (args: { assetId: string; regionId: string | null }) => null | Promise<null>,
+    missingFiles: () => MissingFile_Serialize[] | Promise<MissingFile_Serialize[]>,
+    relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
+    classifyDrop: (args: { paths: string[] }) => DropResult | Promise<DropResult>,
 };
 
 /**
@@ -995,6 +1142,21 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "starter_catalog": return mockCommandHandler(mockHandlers.starterCatalog, "starter_catalog", args);
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
+            case "roots": return mockCommandHandler(mockHandlers.roots, "roots", args);
+            case "add_root": return mockCommandHandler(mockHandlers.addRoot, "add_root", args);
+            case "remove_root": return mockCommandHandler(mockHandlers.removeRoot, "remove_root", args);
+            case "rescan_root": return mockCommandHandler(mockHandlers.rescanRoot, "rescan_root", args);
+            case "update_root": return mockCommandHandler(mockHandlers.updateRoot, "update_root", args);
+            case "remap_root": return mockCommandHandler(mockHandlers.remapRoot, "remap_root", args);
+            case "jobs": return mockCommandHandler(mockHandlers.jobs, "jobs", args);
+            case "control_job": return mockCommandHandler(mockHandlers.controlJob, "control_job", args);
+            case "reveal_in_explorer": return mockCommandHandler(mockHandlers.revealInExplorer, "reveal_in_explorer", args);
+            case "open_with_default_app": return mockCommandHandler(mockHandlers.openWithDefaultApp, "open_with_default_app", args);
+            case "copy_file_path": return mockCommandHandler(mockHandlers.copyFilePath, "copy_file_path", args);
+            case "copy_image": return mockCommandHandler(mockHandlers.copyImage, "copy_image", args);
+            case "missing_files": return mockCommandHandler(mockHandlers.missingFiles, "missing_files", args);
+            case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);
+            case "classify_drop": return mockCommandHandler(mockHandlers.classifyDrop, "classify_drop", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);
         }
     }, { shouldMockEvents: true });
