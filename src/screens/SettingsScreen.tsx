@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
-import { saveSettings, useAppInfo, useExecute, useRoots, useSettings, useTags } from "@/ipc/queries";
-import type { AppSettings } from "@/ipc/types";
-import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys } from "@/lib/shortcuts";
+import { saveSettings, useAppInfo, useExecute, useFacets, useRoots, useSettings, useTags } from "@/ipc/queries";
+import { keys } from "@/ipc/keys";
+import type { AppSettings, BackupInfo } from "@/ipc/types";
+import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
 import { isTauri } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useUiStore, type MotionPref, type ThemePref } from "@/state/ui";
@@ -64,7 +65,12 @@ export function SettingsScreen() {
             key={sec.id}
             type="button"
             aria-current={active === sec.id || undefined}
-            onClick={() => scrollRef.current?.querySelector(`#settings-${sec.id}`)?.scrollIntoView({ block: "start" })}
+            onClick={() => {
+              const h = scrollRef.current?.querySelector<HTMLElement>(`#settings-${sec.id}-h`);
+              h?.scrollIntoView({ block: "start" });
+              h?.focus({ preventScroll: true });
+              setActive(sec.id);
+            }}
             className={cn("caps flex w-full px-6 text-left text-sm transition-colors duration-[var(--al-dur-fast)]", active === sec.id ? "text-ink underline decoration-brand decoration-2 underline-offset-4" : "text-ink-2 hover:text-ink")}
             style={{ height: "var(--al-index-row-h)" }}
           >
@@ -91,7 +97,7 @@ export function SettingsScreen() {
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section id={`settings-${id}`} className="scroll-mt-6 border-b border-line py-8" aria-labelledby={`settings-${id}-h`}>
-      <h2 id={`settings-${id}-h`} className="caps text-md font-semibold text-ink">
+      <h2 id={`settings-${id}-h`} tabIndex={-1} className="caps scroll-mt-6 text-md font-semibold text-ink focus:outline-none">
         {title}
       </h2>
       {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}
@@ -102,12 +108,12 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 py-2.5">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
+      <div className="min-w-[200px] flex-1">
         <div className="text-base text-ink">{label}</div>
         {hint && <div className="text-sm text-ink-3">{hint}</div>}
       </div>
-      <div className="flex items-center gap-3">{children}</div>
+      <div className="flex flex-wrap items-center gap-3">{children}</div>
     </div>
   );
 }
@@ -143,10 +149,10 @@ function Folders() {
                 </div>
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" size="sm" onClick={() => act(() => api.rescanRoot(r.id))}>
+                <Button variant="ghost" size="sm" aria-label={s.rescanFor(r.path)} onClick={() => act(() => api.rescanRoot(r.id))}>
                   {s.rescan}
                 </Button>
-                <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => setRemoving({ id: r.id, path: r.path })}>
+                <Button variant="ghost" size="sm" aria-label={s.removeFor(r.path)} className="text-danger hover:text-danger" onClick={() => setRemoving({ id: r.id, path: r.path })}>
                   {s.remove}
                 </Button>
               </div>
@@ -165,7 +171,7 @@ function Folders() {
                 </select>
               </label>
               <label className="flex items-center gap-3 text-sm text-ink-2">
-                <Switch checked={r.readCloudOnly} onChange={(v) => act(() => api.updateRoot(r.id, { readCloudOnly: v }))} label={s.readCloud} />
+                <Switch checked={r.readCloudOnly} onChange={(v) => act(() => api.updateRoot(r.id, { readCloudOnly: v }))} label={`${s.readCloud}: ${r.path}`} />
                 {s.readCloud}
               </label>
               <Exclusions value={r.exclusions} onSave={(ex) => act(() => api.updateRoot(r.id, { exclusions: ex }))} />
@@ -276,6 +282,7 @@ function Browsing() {
   const save = useSave();
   const ui = useUiStore();
   const d = settings.data;
+  const [dup, setDup] = useState<number | null>(null);
   return (
     <Section id="browsing" title={s.sections.browsing}>
       <Row label={strings.grid.padding} hint={strings.grid.paddingHint}>
@@ -293,7 +300,7 @@ function Browsing() {
         <Switch checked={d?.indexHoverPreview ?? true} onChange={(v) => void save({ indexHoverPreview: v })} label={s.hoverPreview} />
       </Row>
       <Row label={s.duplicates} hint={s.duplicatesHint}>
-        <Slider label={s.duplicates} min={0} max={16} step={1} value={16 - (d?.duplicateThreshold ?? 8)} onChange={(v) => void save({ duplicateThreshold: 16 - v })} className="w-40" />
+        <Slider label={s.duplicates} min={0} max={16} step={1} value={16 - (dup ?? d?.duplicateThreshold ?? 8)} onChange={(v) => setDup(16 - v)} onCommit={(v) => void save({ duplicateThreshold: 16 - v }).then(() => setDup(null))} className="w-40" />
       </Row>
     </Section>
   );
@@ -306,39 +313,29 @@ function Keyboard() {
   const save = useSave();
   const overrides = useMemo(() => settings.data?.shortcuts ?? {}, [settings.data]);
   const [recording, setRecording] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<string | null>(null);
-  useEffect(() => {
-    if (!recording) return;
-    const onKey = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.key === "Escape") {
-        setRecording(null);
-        return;
-      }
-      const combo = comboFromEvent(e);
-      if (!combo) return;
-      const taken = SHORTCUTS.find((x) => x.id !== recording && effectiveKeys(x.id, overrides).toLowerCase() === combo.toLowerCase());
-      if (taken) {
-        setConflict(s.conflict(combo, taken.label));
-        return;
-      }
-      setConflict(null);
-      setRecording(null);
-      void save({ shortcuts: { ...overrides, [recording]: combo } });
-    };
-    // Capture: the app's own shortcuts must not fire while recording.
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [recording, overrides, save]);
+  const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
+  const stop = () => {
+    setRecording(null);
+    setProblem(null);
+  };
+  // Recording happens on the focused Change button itself, so dialogs and fields elsewhere
+  // keep their keys; stopping the event there also keeps the app's own shortcuts quiet.
+  const record = (id: string, e: React.KeyboardEvent) => {
+    if (e.key === "Tab") return; // moving on cancels (blur)
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === "Escape") return stop();
+    const combo = comboFromEvent(e.nativeEvent);
+    if (!combo) return;
+    if (isReserved(combo)) return setProblem({ id, text: s.reserved(combo) });
+    const taken = SHORTCUTS.find((x) => x.id !== id && effectiveKeys(x.id, overrides).toLowerCase() === combo.toLowerCase());
+    if (taken) return setProblem({ id, text: s.conflict(combo, taken.label) });
+    stop();
+    void save({ shortcuts: { ...overrides, [id]: combo } });
+  };
   const groups = [...new Set(SHORTCUTS.map((x) => x.group))];
   return (
     <Section id="keyboard" title={s.sections.keyboard} intro={s.keyboardIntro}>
-      {conflict && (
-        <p role="alert" className="mb-3 text-sm text-danger">
-          {conflict}
-        </p>
-      )}
       {groups.map((g) => (
         <div key={g} className="mb-5">
           <h3 className="caps mb-1 text-2xs font-semibold text-ink-3">{g}</h3>
@@ -346,32 +343,47 @@ function Keyboard() {
             {SHORTCUTS.filter((x) => x.group === g).map((x) => {
               const keys = effectiveKeys(x.id, overrides);
               const editable = EDITABLE.has(x.id);
+              const active = recording === x.id;
               return (
-                <li key={x.id} className="flex h-9 items-center gap-4 border-b border-line">
-                  <span className="min-w-0 flex-1 truncate text-base text-ink">{x.label}</span>
-                  {recording === x.id ? <span className="caps text-xs text-brand">{s.pressKeys}</span> : <Kbd keys={keys} />}
-                  {editable ? (
-                    <span className="flex w-36 justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => { setConflict(null); setRecording(recording === x.id ? null : x.id); }}>
-                        {recording === x.id ? strings.collections.cancel : s.change}
-                      </Button>
-                      {overrides[x.id] && recording !== x.id && (
+                <li key={x.id} className="border-b border-line">
+                  <div className="flex h-9 items-center gap-4">
+                    <span className="min-w-0 flex-1 truncate text-base text-ink">{x.label}</span>
+                    {active ? <span className="caps text-xs text-brand">{s.pressKeys}</span> : <Kbd keys={keys} />}
+                    {editable ? (
+                      <span className="flex w-36 justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            const next = { ...overrides };
-                            delete next[x.id];
-                            void save({ shortcuts: next });
-                          }}
+                          aria-label={active ? s.recordingFor(x.label) : s.changeFor(x.label)}
+                          aria-pressed={active}
+                          onClick={() => (active ? stop() : (setProblem(null), setRecording(x.id)))}
+                          onKeyDown={active ? (e) => record(x.id, e) : undefined}
+                          onBlur={active ? stop : undefined}
                         >
-                          {s.reset}
+                          {active ? strings.collections.cancel : s.change}
                         </Button>
-                      )}
-                    </span>
-                  ) : (
-                    <span className="w-36" />
-                  )}
+                        {overrides[x.id] && !active && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={s.resetFor(x.label)}
+                            onClick={() => {
+                              const next = { ...overrides };
+                              delete next[x.id];
+                              void save({ shortcuts: next });
+                            }}
+                          >
+                            {s.reset}
+                          </Button>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="w-36" />
+                    )}
+                  </div>
+                  <p role="status" aria-live="polite" className={cn("text-sm text-danger", problem?.id === x.id ? "pb-2" : "sr-only")}>
+                    {problem?.id === x.id ? problem.text : active ? s.pressKeys : ""}
+                  </p>
                 </li>
               );
             })}
@@ -385,56 +397,72 @@ function Keyboard() {
 // ---- Keyword mapping ---------------------------------------------------------------------------
 
 function Keywords() {
-  const mappings = useQuery({ queryKey: ["keywordMappings"], queryFn: api.keywordMappings });
+  const mappings = useQuery({ queryKey: keys.keywordMappings, queryFn: api.keywordMappings });
   const tags = useTags();
+  const facets = useFacets();
   const execute = useExecute();
-  const client = useQueryClient();
   const [keyword, setKeyword] = useState("");
-  const [tagName, setTagName] = useState("");
+  const [tagLabel, setTagLabel] = useState("");
+  // Tag names repeat across facets (Atrium is a space and an element): label them with the facet.
+  const facetName = useMemo(() => new Map((facets.data ?? []).map((f) => [f.id, f.name])), [facets.data]);
+  const labelOf = useCallback((t: { name: string; facetId: string }) => s.tagInFacet(t.name, facetName.get(t.facetId) ?? ""), [facetName]);
   const byId = useMemo(() => new Map((tags.data ?? []).map((t) => [t.id, t])), [tags.data]);
-  const byName = useMemo(() => new Map((tags.data ?? []).map((t) => [t.name.toLowerCase(), t])), [tags.data]);
-  const done = { onSuccess: () => void client.invalidateQueries({ queryKey: ["keywordMappings"] }) };
+  const byLabel = useMemo(() => new Map((tags.data ?? []).filter((t) => !t.hidden).map((t) => [labelOf(t).toLowerCase(), t])), [tags.data, labelOf]);
+  const tag = byLabel.get(tagLabel.trim().toLowerCase());
+  const q = keyword.trim().toLowerCase();
+  const list = (mappings.data ?? []).filter((m) => !q || m.keyword.toLowerCase().includes(q));
+  const existing = (mappings.data ?? []).find((m) => m.keyword.toLowerCase() === q);
   const add = () => {
-    const tag = byName.get(tagName.trim().toLowerCase());
     if (!keyword.trim() || !tag) return;
-    execute.mutate({ type: "setKeywordMapping", keyword: keyword.trim(), tagId: tag.id }, done);
+    execute.mutate({ type: "setKeywordMapping", keyword: keyword.trim(), tagId: tag.id });
     setKeyword("");
-    setTagName("");
+    setTagLabel("");
   };
   return (
     <Section id="keywords" title={s.sections.keywords} intro={s.keywordsIntro}>
-      {(mappings.data ?? []).length > 0 && (
-        <ul className="mb-4 border-t border-line">
-          {mappings.data!.map((m) => (
-            <li key={m.keyword} className="flex h-9 items-center gap-4 border-b border-line">
-              <span className="min-w-0 flex-1 truncate text-base text-ink">{m.keyword}</span>
-              <span className="min-w-0 flex-1 truncate text-sm text-ink-2">→ {m.tagId ? (byId.get(m.tagId)?.name ?? "?") : s.ignored}</span>
-              <Button variant="ghost" size="sm" onClick={() => execute.mutate({ type: "setKeywordMapping", keyword: m.keyword, tagId: null }, done)}>
-                {s.remove}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
       <form
-        className="flex items-center gap-2"
+        className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           add();
         }}
       >
-        <Input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder={s.keyword} aria-label={s.keyword} className="w-48" />
-        <span className="text-ink-3">→</span>
-        <Input value={tagName} onChange={(e) => setTagName(e.target.value)} placeholder={s.tag} aria-label={s.tag} list="settings-tag-names" className="w-56" />
+        <Input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder={s.keyword} aria-label={s.keywordFilter} className="w-48" />
+        <span className="text-ink-3" aria-hidden>
+          →
+        </span>
+        <Input value={tagLabel} onChange={(e) => setTagLabel(e.target.value)} placeholder={s.tag} aria-label={s.tag} list="settings-tag-names" className="w-64" />
         <datalist id="settings-tag-names">
-          {(tags.data ?? []).map((t) => (
-            <option key={t.id} value={t.name} />
+          {[...byLabel.entries()].map(([, t]) => (
+            <option key={t.id} value={labelOf(t)} />
           ))}
         </datalist>
-        <Button type="submit" disabled={!keyword.trim() || !byName.has(tagName.trim().toLowerCase())}>
+        <Button type="submit" disabled={!keyword.trim() || !tag}>
           {s.addMapping}
         </Button>
+        {existing && tag && existing.tagId !== tag.id && <span className="text-sm text-ink-3">{s.replaces(existing.tagId ? labelOf(byId.get(existing.tagId) ?? { name: "?", facetId: "" }) : s.ignored)}</span>}
       </form>
+      {list.length > 0 && (
+        <ul className="mt-4 border-t border-line">
+          {list.map((m) => {
+            const target = m.tagId ? byId.get(m.tagId) : undefined;
+            const to = target ? labelOf(target) : s.ignored;
+            return (
+              <li key={m.keyword} className="flex h-9 items-center gap-4 border-b border-line">
+                <span className="min-w-0 flex-1 truncate text-base text-ink" title={m.keyword}>
+                  {m.keyword}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm text-ink-2" title={to}>
+                  → {to}
+                </span>
+                <Button variant="ghost" size="sm" aria-label={s.removeMapping(m.keyword)} onClick={() => execute.mutate({ type: "setKeywordMapping", keyword: m.keyword, tagId: null })}>
+                  {s.remove}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -442,7 +470,7 @@ function Keywords() {
 // ---- Storage ----------------------------------------------------------------------------------
 
 function Storage() {
-  const info = useQuery({ queryKey: ["cacheInfo"], queryFn: api.cacheInfo });
+  const info = useQuery({ queryKey: keys.cacheInfo, queryFn: api.cacheInfo });
   const client = useQueryClient();
   const save = useSave();
   const [limit, setLimit] = useState<number | null>(null);
@@ -493,9 +521,16 @@ function Storage() {
 // ---- Backups and data --------------------------------------------------------------------------
 
 function Data() {
-  const list = useQuery({ queryKey: ["backups"], queryFn: api.backups });
+  const list = useQuery({ queryKey: keys.backups, queryFn: api.backups });
   const client = useQueryClient();
-  const [restoring, setRestoring] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<BackupInfo | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const all = list.data ?? [];
+  // Manual backups are never rotated: they always show, with the newest automatic ones.
+  const shown = showAll ? all : all.filter((b, i) => i < 15 || b.reason === "manual");
+  const when = (b: BackupInfo) => new Date(b.createdAt).toLocaleString();
+  const why = (b: BackupInfo) => s.reasons[b.reason] ?? b.reason;
   const [integrity, setIntegrity] = useState<string | null>(null);
   const run = async <T,>(f: () => Promise<T>, ok?: (r: T) => string | null) => {
     try {
@@ -509,7 +544,7 @@ function Data() {
   return (
     <Section id="data" title={s.sections.data} intro={s.dataIntro}>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => run(api.createBackup, () => { void client.invalidateQueries({ queryKey: ["backups"] }); return s.backedUp; })}>{s.backupNow}</Button>
+        <Button onClick={() => run(api.createBackup, () => { void client.invalidateQueries({ queryKey: keys.backups }); return s.backedUp; })}>{s.backupNow}</Button>
         <Button variant="ghost" onClick={() => run(api.integrityCheck, (r) => { setIntegrity(r ?? s.integrityOk); return null; })}>
           {s.checkIntegrity}
         </Button>
@@ -521,18 +556,28 @@ function Data() {
       )}
       <h3 className="caps mt-6 mb-1 text-2xs font-semibold text-ink-3">{s.backups}</h3>
       <ul className="border-t border-line">
-        {(list.data ?? []).slice(0, 30).map((b) => (
+        {shown.map((b) => (
           <li key={b.fileName} className="flex h-9 items-center gap-4 border-b border-line text-sm">
-            <span className="tabular w-44 shrink-0 text-ink">{new Date(b.createdAt).toLocaleString()}</span>
-            <span className="min-w-0 flex-1 truncate text-ink-3">{s.reasons[b.reason] ?? b.reason}</span>
+            <span className="tabular w-44 shrink-0 text-ink">{when(b)}</span>
+            <span className="min-w-0 flex-1 truncate text-ink-3">{why(b)}</span>
             <span className="tabular text-ink-3">{bytes(b.bytes)}</span>
-            <Button variant="ghost" size="sm" onClick={() => setRestoring(b.fileName)}>
+            <Button variant="ghost" size="sm" disabled={restarting} aria-label={s.restoreFor(when(b), why(b))} onClick={() => setRestoring(b)}>
               {s.restore}
             </Button>
           </li>
         ))}
         {list.data && list.data.length === 0 && <li className="py-3 text-sm text-ink-3">{s.noBackups}</li>}
       </ul>
+      {!showAll && shown.length < all.length && (
+        <button type="button" className="caps mt-2 text-xs text-ink-2 hover:text-ink" onClick={() => setShowAll(true)}>
+          {s.showOlder(all.length - shown.length)}
+        </button>
+      )}
+      {restarting && (
+        <p role="status" className="mt-2 text-sm text-ink-2">
+          {s.restoring}
+        </p>
+      )}
       <h3 className="caps mt-6 mb-2 text-2xs font-semibold text-ink-3">{s.exchange}</h3>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => run(api.exportLibraryJson, (p) => (p ? strings.menu.exported(p) : null))}>{s.exportJson}</Button>
@@ -558,7 +603,7 @@ function Data() {
           </Button>
         ))}
       </div>
-      <Dialog open={!!restoring} onOpenChange={(o) => !o && setRestoring(null)} title={s.restoreTitle} description={s.restoreBody}>
+      <Dialog open={!!restoring} onOpenChange={(o) => !o && setRestoring(null)} title={s.restoreTitle} description={restoring ? s.restoreBody(when(restoring), why(restoring)) : undefined}>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setRestoring(null)}>
             {strings.collections.cancel}
@@ -566,9 +611,11 @@ function Data() {
           <Button
             variant="primary"
             onClick={() => {
-              const name = restoring!;
+              const name = restoring!.fileName;
               setRestoring(null);
-              void run(() => api.restoreBackup(name));
+              setRestarting(true);
+              // The app restarts when this succeeds; on failure the buttons come back.
+              void run(() => api.restoreBackup(name)).finally(() => setRestarting(false));
             }}
           >
             {s.restoreConfirm}

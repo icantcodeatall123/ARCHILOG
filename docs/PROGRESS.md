@@ -80,3 +80,41 @@ To test by hand: type "bea" in the search field and press Tab; open INDEX › CO
 - Installer: `pnpm tauri build` produces the NSIS per-user installer with the WebView2 bootstrapper embedded (see below for the path).
 
 To test by hand: Settings › Backups and data › Back up now, then Restore… on it (the app restarts); export the library JSON and import it again (nothing new is added); rebind the command palette and use the new keys.
+
+## Phase 8: Polish and handoff (done)
+
+- Reviews: review-animations and break-ui ran after every UI phase (annotate, collections, present, duplicates, search, index, settings); their findings are fixed (D-036, D-039, D-047) or listed below.
+- Compare mode (C with 2 to 4 selected, or the card menu): side by side on black, linked zoom and pan (L), wheel at the cursor, double-click 3×, 0 fits (D-048).
+- Accessibility: modal overlays trap focus and return it; live announcements for result counts, the selected box, and slides; every action reachable by keyboard; visible focus on note fields; label contrast on box colors.
+- Performance pass on the 100k stress library (D-049): planner statistics at open and after scans, set-based tag filters, result-driven entity counts, and a cache for whole-library results. Timings on this PC (best of three; `pnpm demo stress`):
+
+| Query | Before | After |
+| --- | --- | --- |
+| Search: element + building type | 4,590 ms | 1 ms |
+| Search: element (snips) | 77 ms | 5.5 ms |
+| Search: text | 26 ms | 26 ms |
+| Facet counts: filtered | 4,743 ms | 87 ms |
+| Cards for one screen (300) | 2,441 ms | 3.7 ms |
+| Whole library: search / facet counts / index counts (unchanged library) | 298 / 783 / 774 ms | 13 / 2 / 3 ms |
+| Whole library, first time after a change | | ~300 / ~830 / ~810 ms |
+| Start-up check of 100,000 files | | 1.0 s |
+| Scan of 100,000 new images | | 242 s (413 files/s) |
+
+- Settings and compare reviewed (break-ui, review-animations); fixes in D-050.
+- `docs/DESIGN_HANDOFF.md`: tokens, layers, screens and states, motion rules, accessibility, how to change the look.
+
+## Known gaps
+
+- The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
+- Fonts are open-license stand-ins (Outfit, Inter) for Orderful's Telegraf and Modern Gothic.
+- Arrange mode renders every item of a collection (fine up to a few hundred; the grid view is virtualized).
+- Smart collection covers run one search each on the Collections page.
+- Present mode and compare fill the window; they do not switch Windows to full screen.
+- The viewer takes focus and blocks grid keys but does not trap Tab.
+- Exact duplicates show every file but offer no "stop indexing this copy" action yet (remove from library works per image).
+- Only app-wide shortcuts can be rebound; grid, viewer, and annotate keys are fixed.
+- Import never overwrites titles or notes that already exist (by design); there is no merge view.
+- HEIC and AVIF need the Windows codecs (HEIF/AV1 extensions); without them those files show "codec not installed".
+- The installer is not code-signed, so Windows SmartScreen warns on first run.
+- Performance was measured on the synthetic stress library, not on real 100k photo collections. After a change, the first whole-library search and counts take ~0.3 s and ~0.8 s (previous results stay on screen meanwhile).
+- Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.

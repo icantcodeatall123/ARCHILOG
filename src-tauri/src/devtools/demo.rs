@@ -20,6 +20,8 @@ pub struct DemoReport {
     pub scan: ScanReport,
     pub buildings: usize,
     pub boxes: usize,
+    /// Query timings in ms (best of three).
+    pub timings: Vec<(String, f64)>,
 }
 
 pub async fn build(profile: Profile) -> Result<DemoReport, Box<dyn std::error::Error>> {
@@ -52,12 +54,15 @@ pub async fn build(profile: Profile) -> Result<DemoReport, Box<dyn std::error::E
     } else {
         (0, 0)
     };
+    store.optimize().await?;
+    let timings = bench(&store).await?;
     Ok(DemoReport {
         dir,
         written,
         scan,
         buildings,
         boxes,
+        timings,
     })
 }
 
@@ -212,6 +217,13 @@ pub fn print(
         "  buildings: {}, boxes: {}",
         report.buildings, report.boxes
     )?;
+    writeln!(
+        out,
+        "  timings (best of 3, target < 150 ms for search and counts):"
+    )?;
+    for (what, ms) in &report.timings {
+        writeln!(out, "    {ms:>8.1} ms  {what}")?;
+    }
     let data = report.dir.join("data");
     let cache = report.dir.join("cache");
     writeln!(out, "Run the app on it:")?;
@@ -229,4 +241,82 @@ pub fn exists(profile: Profile) -> bool {
         .join("data")
         .join("library.db")
         .exists()
+}
+
+/// Best of three timings (ms) of the queries behind the performance targets (docs/PLAN.md):
+/// search and facet counts under 150 ms at 100k images.
+pub async fn bench(store: &Store) -> Result<Vec<(String, f64)>, Box<dyn std::error::Error>> {
+    use archilog_store::search::{ResultMode, SearchRequest};
+    macro_rules! best_of_3 {
+        ($e:expr) => {{
+            let mut best = f64::MAX;
+            for _ in 0..3 {
+                let t = std::time::Instant::now();
+                let _ = $e.await?;
+                best = best.min(t.elapsed().as_secs_f64() * 1000.0);
+            }
+            best
+        }};
+    }
+    let element: Option<String> = sqlx::query_scalar(
+        "SELECT t.name FROM region_tags rt JOIN tags t ON t.id = rt.tag_id GROUP BY t.id ORDER BY COUNT(*) DESC LIMIT 1",
+    )
+    .fetch_optional(&store.pool)
+    .await?;
+    let el = element
+        .map(|n| format!("element:{}", archilog_core::facets::quote_value(&n)))
+        .unwrap_or_else(|| "element:beam".into());
+    let all = SearchRequest::default();
+    let snips = SearchRequest {
+        query: el.clone(),
+        ..Default::default()
+    };
+    let images = SearchRequest {
+        query: format!("{el} type:museum"),
+        mode: ResultMode::FullImages,
+        ..Default::default()
+    };
+    let words = SearchRequest {
+        query: "concrete".into(),
+        ..Default::default()
+    };
+    let mut out = vec![
+        (
+            "search: whole library".to_string(),
+            best_of_3!(store.search(&all)),
+        ),
+        (
+            format!("search: {el} (snips)"),
+            best_of_3!(store.search(&snips)),
+        ),
+        (
+            format!("search: {el} type:museum (images)"),
+            best_of_3!(store.search(&images)),
+        ),
+        (
+            "search: text \"concrete\"".to_string(),
+            best_of_3!(store.search(&words)),
+        ),
+        (
+            "facet counts: whole library".to_string(),
+            best_of_3!(store.facet_counts("", 40)),
+        ),
+        (
+            format!("facet counts: {el}"),
+            best_of_3!(store.facet_counts(&el, 40)),
+        ),
+        ("index counts".to_string(), best_of_3!(store.index_counts())),
+    ];
+    let first = store.search(&all).await?;
+    let n = first.ids.len().min(300);
+    let kinds: String = first.kinds.chars().take(n).collect();
+    let ids = first.ids[..n].to_vec();
+    out.push((
+        format!("cards: {n} (one screen ahead)"),
+        best_of_3!(store.cards(&kinds, &ids)),
+    ));
+    if let Some(a) = first.asset_ids.first() {
+        out.push(("viewer item".to_string(), best_of_3!(store.viewer_item(a))));
+    }
+    Ok(out)
 }

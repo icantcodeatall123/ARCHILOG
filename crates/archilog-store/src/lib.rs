@@ -97,6 +97,13 @@ pub async fn open_pool(db_path: &Path) -> StoreResult<SqlitePool> {
 pub struct Store {
     pub pool: SqlitePool,
     pub path: PathBuf,
+    /// Whole-library counts (index menu, home sidebar), reused until the library changes.
+    pub(crate) counts_cache: std::sync::Arc<
+        parking_lot::Mutex<std::collections::HashMap<String, (String, Vec<search::FacetCounts>)>>,
+    >,
+    /// The last whole-library search, keyed by request and library version.
+    pub(crate) search_cache:
+        std::sync::Arc<parking_lot::Mutex<Option<(String, search::SearchResult)>>>,
 }
 
 /// Options for [`Store::open`].
@@ -107,6 +114,18 @@ pub struct OpenOptions {
 }
 
 impl Store {
+    /// Refresh the query planner statistics (sampled, so it is quick even at 100k images).
+    /// Without them SQLite can pick an index that scans every file or tag for each row.
+    pub async fn optimize(&self) -> StoreResult<()> {
+        let mut conn = self.pool.acquire().await?;
+        sqlx::query("PRAGMA analysis_limit = 1000")
+            .execute(&mut *conn)
+            .await?;
+        sqlx::query("ANALYZE").execute(&mut *conn).await?;
+        sqlx::query("PRAGMA optimize").execute(&mut *conn).await?;
+        Ok(())
+    }
+
     /// Open a library: migrate, install triggers, seed or upgrade the taxonomy.
     pub async fn open(db_path: &Path) -> StoreResult<Self> {
         Self::open_with(db_path, OpenOptions::default()).await
@@ -118,6 +137,8 @@ impl Store {
         let store = Self {
             pool,
             path: db_path.to_path_buf(),
+            counts_cache: Default::default(),
+            search_cache: Default::default(),
         };
         {
             let mut tx = store.write().await?;
@@ -131,6 +152,8 @@ impl Store {
         if !opts.skip_seed {
             seed::apply_default_taxonomy(&store).await?;
         }
+        // Planner statistics: without them a 100k library can take seconds per query.
+        store.optimize().await?;
         Ok(store)
     }
 

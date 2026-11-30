@@ -467,24 +467,25 @@ fn tags_sql(ids: &[String], scope: Scope) -> Sql {
     if ids.is_empty() {
         return Sql::raw("0");
     }
-    let mut s =
-        Sql::raw("(EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id AND x.tag_id IN ");
+    // Set form, starting from the tag: the images carrying it directly, through their building,
+    // or (image scope) through a box. SQLite builds each set once per statement, so a filter
+    // costs the size of the set, not a probe per image (seconds at 100k images otherwise).
+    let mut s = Sql::raw("(a.id IN (SELECT x.asset_id FROM asset_tags x WHERE x.tag_id IN ");
     s.ids_in(ids);
-    s.push(") OR EXISTS (SELECT 1 FROM asset_projects ap JOIN project_tags pt ON pt.project_id = ap.project_id WHERE ap.asset_id = a.id AND pt.tag_id IN ");
+    s.push(" UNION SELECT ap.asset_id FROM project_tags pt JOIN asset_projects ap ON ap.project_id = pt.project_id WHERE pt.tag_id IN ");
     s.ids_in(ids);
-    s.push(")");
     match scope {
         Scope::Image { via_boxes: true } => {
-            s.push(" OR EXISTS (SELECT 1 FROM regions r2 JOIN region_tags rt ON rt.region_id = r2.id WHERE r2.asset_id = a.id AND rt.tag_id IN ");
+            s.push(" UNION SELECT r2.asset_id FROM region_tags rt JOIN regions r2 ON r2.id = rt.region_id WHERE rt.tag_id IN ");
             s.ids_in(ids);
             s.push(")");
         }
         Scope::Region => {
-            s.push(" OR EXISTS (SELECT 1 FROM region_tags rt WHERE rt.region_id = r.id AND rt.tag_id IN ");
+            s.push(") OR r.id IN (SELECT rt.region_id FROM region_tags rt WHERE rt.tag_id IN ");
             s.ids_in(ids);
             s.push(")");
         }
-        Scope::Image { via_boxes: false } => {}
+        Scope::Image { via_boxes: false } => s.push(")"),
     }
     s.push(")");
     s
@@ -796,6 +797,20 @@ impl Store {
     /// Run a search.
     pub async fn search(&self, req: &SearchRequest) -> StoreResult<SearchResult> {
         let mut conn = self.pool.acquire().await?;
+        // The whole library (the home view) is reused until the library changes.
+        if req.query.trim().is_empty() {
+            let key = serde_json::to_string(req).unwrap_or_default();
+            let version = library_version(&mut conn).await?;
+            if let Some((k, hit)) = self.search_cache.lock().as_ref()
+                && *k == format!("{key}@{version}")
+            {
+                return Ok(hit.clone());
+            }
+            let query = compile_text(&mut conn, "").await?;
+            let fresh = run_search(&mut conn, &query, req).await?;
+            *self.search_cache.lock() = Some((format!("{key}@{version}"), fresh.clone()));
+            return Ok(fresh);
+        }
         let query = compile_text(&mut conn, &req.query).await?;
         run_search(&mut conn, &query, req).await
     }
@@ -807,8 +822,41 @@ impl Store {
         limit: u32,
     ) -> StoreResult<Vec<FacetCounts>> {
         let mut conn = self.pool.acquire().await?;
+        if query_text.trim().is_empty() {
+            let key = format!("facets:{limit}");
+            return self
+                .cached_counts(&mut conn, &key, async |c| {
+                    let query = compile_text(c, "").await?;
+                    facet_counts(c, &query, limit).await
+                })
+                .await;
+        }
         let query = compile_text(&mut conn, query_text).await?;
         facet_counts(&mut conn, &query, limit).await
+    }
+
+    /// Whole-library counts, recomputed only when the library changed: any metadata change
+    /// bumps change_seq; file status and root status cover missing and offline images.
+    async fn cached_counts<F>(
+        &self,
+        conn: &mut SqliteConnection,
+        key: &str,
+        compute: F,
+    ) -> StoreResult<Vec<FacetCounts>>
+    where
+        F: AsyncFnOnce(&mut SqliteConnection) -> StoreResult<Vec<FacetCounts>>,
+    {
+        let version = library_version(conn).await?;
+        if let Some((v, hit)) = self.counts_cache.lock().get(key)
+            && *v == version
+        {
+            return Ok(hit.clone());
+        }
+        let fresh = compute(conn).await?;
+        self.counts_cache
+            .lock()
+            .insert(key.to_string(), (version, fresh.clone()));
+        Ok(fresh)
     }
 }
 
@@ -1048,12 +1096,14 @@ pub(crate) async fn counts_over_res(
 
     // Entity facets
     let architects: Vec<(String, String, i64)> = sqlx::query_as(sqlf!(
-        "SELECT pe.id, pe.name, COUNT(DISTINCT temp.res.id) FROM people pe
-         LEFT JOIN project_credits pc ON pc.person_id = pe.id AND pc.role IN {ARCHITECT_ROLES}
-         LEFT JOIN asset_projects ap ON ap.project_id = pc.project_id
-         LEFT JOIN temp.res ON temp.res.id = ap.asset_id
-         WHERE pc.id IS NOT NULL OR pe.professions LIKE '%architect%'
-         GROUP BY pe.id ORDER BY pe.sort_name"
+        "SELECT pe.id, pe.name, coalesce(c.n, 0) FROM people pe
+         LEFT JOIN (SELECT pc.person_id AS pid, COUNT(DISTINCT ap.asset_id) AS n FROM temp.res
+                    JOIN asset_projects ap ON ap.asset_id = temp.res.id
+                    JOIN project_credits pc ON pc.project_id = ap.project_id AND pc.role IN {ARCHITECT_ROLES}
+                    GROUP BY pc.person_id) c ON c.pid = pe.id
+         WHERE EXISTS (SELECT 1 FROM project_credits pc WHERE pc.person_id = pe.id AND pc.role IN {ARCHITECT_ROLES})
+            OR pe.professions LIKE '%architect%'
+         ORDER BY pe.sort_name"
     ))
     .fetch_all(&mut *conn)
     .await?;
@@ -1065,11 +1115,13 @@ pub(crate) async fn counts_over_res(
     ));
 
     let photographers: Vec<(String, String, i64)> = sqlx::query_as(
-        "SELECT pe.id, pe.name, COUNT(DISTINCT temp.res.id) FROM people pe
-         LEFT JOIN asset_credits ac ON ac.person_id = pe.id AND ac.role = 'photographer'
-         LEFT JOIN temp.res ON temp.res.id = ac.asset_id
-         WHERE ac.asset_id IS NOT NULL OR pe.professions LIKE '%photographer%'
-         GROUP BY pe.id ORDER BY pe.sort_name",
+        "SELECT pe.id, pe.name, coalesce(c.n, 0) FROM people pe
+         LEFT JOIN (SELECT ac.person_id AS pid, COUNT(DISTINCT ac.asset_id) AS n FROM temp.res
+                    JOIN asset_credits ac ON ac.asset_id = temp.res.id AND ac.role = 'photographer'
+                    GROUP BY ac.person_id) c ON c.pid = pe.id
+         WHERE EXISTS (SELECT 1 FROM asset_credits ac WHERE ac.person_id = pe.id AND ac.role = 'photographer')
+            OR pe.professions LIKE '%photographer%'
+         ORDER BY pe.sort_name",
     )
     .fetch_all(&mut *conn)
     .await?;
@@ -1081,10 +1133,11 @@ pub(crate) async fn counts_over_res(
     ));
 
     let buildings: Vec<(String, String, i64)> = sqlx::query_as(
-        "SELECT p.id, p.name, COUNT(DISTINCT temp.res.id) FROM projects p
-         LEFT JOIN asset_projects ap ON ap.project_id = p.id
-         LEFT JOIN temp.res ON temp.res.id = ap.asset_id
-         GROUP BY p.id ORDER BY p.name_fold",
+        "SELECT p.id, p.name, coalesce(c.n, 0) FROM projects p
+         LEFT JOIN (SELECT ap.project_id AS pid, COUNT(DISTINCT ap.asset_id) AS n FROM temp.res
+                    JOIN asset_projects ap ON ap.asset_id = temp.res.id
+                    GROUP BY ap.project_id) c ON c.pid = p.id
+         ORDER BY p.name_fold",
     )
     .fetch_all(&mut *conn)
     .await?;
@@ -1100,11 +1153,14 @@ pub(crate) async fn counts_over_res(
         (FixedFacet::Countries, "country", "country_fold"),
     ] {
         let rows: Vec<(String, String, i64)> = sqlx::query_as(sqlf!(
-            "SELECT p.{fold_col}, min(p.{col}), COUNT(DISTINCT temp.res.id) FROM projects p
-             LEFT JOIN asset_projects ap ON ap.project_id = p.id
-             LEFT JOIN temp.res ON temp.res.id = ap.asset_id
-             WHERE p.{fold_col} IS NOT NULL AND p.{fold_col} <> ''
-             GROUP BY p.{fold_col} ORDER BY p.{fold_col}"
+            "SELECT a.k, a.label, coalesce(c.n, 0) FROM
+               (SELECT p.{fold_col} AS k, min(p.{col}) AS label FROM projects p
+                WHERE p.{fold_col} IS NOT NULL AND p.{fold_col} <> '' GROUP BY p.{fold_col}) a
+             LEFT JOIN (SELECT p.{fold_col} AS k, COUNT(DISTINCT ap.asset_id) AS n FROM temp.res
+                        JOIN asset_projects ap ON ap.asset_id = temp.res.id
+                        JOIN projects p ON p.id = ap.project_id
+                        GROUP BY p.{fold_col}) c ON c.k = a.k
+             ORDER BY a.k"
         ))
         .fetch_all(&mut *conn)
         .await?;
@@ -1302,8 +1358,22 @@ pub async fn index_counts(conn: &mut SqliteConnection) -> StoreResult<Vec<FacetC
 impl Store {
     pub async fn index_counts(&self) -> StoreResult<Vec<FacetCounts>> {
         let mut conn = self.pool.acquire().await?;
-        index_counts(&mut conn).await
+        self.cached_counts(&mut conn, "index", async |c| index_counts(c).await)
+            .await
     }
+}
+
+/// Changes whenever anything a whole-library result depends on changes: any metadata write
+/// bumps change_seq; file and root status cover missing, offline, and newly scanned images.
+async fn library_version(conn: &mut SqliteConnection) -> StoreResult<String> {
+    Ok(sqlx::query_scalar(
+        "SELECT (SELECT value FROM counters WHERE name = 'change_seq') || '/' ||
+                (SELECT COUNT(*) FROM files WHERE status <> 'ok') || '/' ||
+                (SELECT COUNT(*) FROM assets) || '/' ||
+                coalesce((SELECT group_concat(status) FROM roots), '')",
+    )
+    .fetch_one(&mut *conn)
+    .await?)
 }
 
 /// Validation helper for the UI: parse and resolve without running.

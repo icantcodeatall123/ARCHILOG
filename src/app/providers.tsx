@@ -100,6 +100,10 @@ function SettingsSync() {
 function ThemeSync() {
   const theme = useUiStore((s) => s.theme);
   const scale = useUiStore((s) => s.uiScale);
+  const motionPref = useUiStore((s) => s.reducedMotion);
+  useEffect(() => {
+    document.documentElement.dataset.motion = motionPref;
+  }, [motionPref]);
   useEffect(() => {
     // CSS zoom scales the whole interface (WebView2 keeps pointer coordinates consistent).
     document.documentElement.style.zoom = scale === 1 ? "" : String(scale);

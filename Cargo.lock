@@ -185,6 +185,7 @@ dependencies = [
  "archilog-core",
  "chrono",
  "globset",
+ "parking_lot 0.13.0",
  "serde",
  "serde_json",
  "specta",

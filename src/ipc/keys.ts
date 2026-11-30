@@ -13,6 +13,9 @@ export const keys = {
   collections: ["collections"] as const,
   collection: (id: string, padding: number) => ["collection", id, padding] as const,
   duplicates: ["duplicates"] as const,
+  keywordMappings: ["keywordMappings"] as const,
+  cacheInfo: ["cacheInfo"] as const,
+  backups: ["backups"] as const,
   cards: (kinds: string, ids: readonly string[]) => ["cards", kinds, ids] as const,
   viewer: (assetId: string) => ["viewer", assetId] as const,
   facets: ["facets"] as const,
@@ -37,7 +40,8 @@ const AFFECTS: Record<EntityKind, readonly QueryKey[]> = {
   project: [["projects"], ["project"], ["cards"], ["viewer"], ["search"], ["indexCounts"], ["indexCombinations"], ["facetCounts"]],
   collection: [["indexCounts"], ["facetCounts"], ["viewer"], ["collections"], ["collection"], ["search"]],
   folderRule: [["folderRules"]],
-  setting: [["settings"]],
+  // Keyword mappings report as settings; the cache limit lives in settings.
+  setting: [["settings"], ["keywordMappings"], ["cacheInfo"]],
   job: [["jobs"]],
 };
 

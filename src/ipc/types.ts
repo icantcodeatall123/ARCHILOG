@@ -33,6 +33,7 @@ export type CollectionView = B.CollectionView_Serialize;
 export type DuplicateGroup = B.DuplicateGroup;
 export type DuplicateMember = B.DuplicateMember;
 export type ExportReport = B.ExportReport;
+export type BackupInfo = B.BackupInfo;
 export type StarterReport = B.StarterReport;
 export type TagInfo = B.TagInfo_Serialize;
 export type TagRef = B.TagRef_Serialize;

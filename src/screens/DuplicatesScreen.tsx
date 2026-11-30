@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/ipc";
-import { useExecute } from "@/ipc/queries";
+import { useExecute, useSettings } from "@/ipc/queries";
 import { imageUrls } from "@/ipc/images";
 import type { DuplicateGroup, DuplicateMember } from "@/ipc/types";
 import { revealInExplorer } from "@/lib/actions";
@@ -29,7 +29,9 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
   const navigate = useNavigate();
   const [show, setShow] = useState<Show>("all");
   // The slider moves freely; the (expensive) search runs once it is let go.
-  const [threshold, setThreshold] = useState(8);
+  const saved = useSettings().data?.duplicateThreshold;
+  const [chosen, setThreshold] = useState<number | null>(null);
+  const threshold = chosen ?? saved ?? 8;
   const [dragging, setDragging] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const q = useQuery({ queryKey: ["duplicates", threshold], queryFn: () => api.duplicates(threshold), placeholderData: (prev) => prev });

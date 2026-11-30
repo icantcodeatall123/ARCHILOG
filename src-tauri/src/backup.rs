@@ -94,3 +94,49 @@ pub fn apply_pending_restore(paths: &AppPaths) -> Option<String> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn paths(dir: &Path) -> AppPaths {
+        AppPaths {
+            data: dir.join("data"),
+            backups: dir.join("data").join("backups"),
+            logs: dir.join("data").join("logs"),
+            cache: dir.join("cache"),
+        }
+    }
+
+    #[test]
+    fn a_scheduled_restore_replaces_the_library_before_it_opens() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = paths(dir.path());
+        p.ensure().unwrap();
+        std::fs::write(p.library_db(), b"current").unwrap();
+        std::fs::write(
+            p.backups.join("library-20260101-000000.000-manual.db"),
+            b"backup",
+        )
+        .unwrap();
+        std::fs::write(p.data.join(MARKER), "library-20260101-000000.000-manual.db").unwrap();
+        assert_eq!(
+            apply_pending_restore(&p).as_deref(),
+            Some("library-20260101-000000.000-manual.db")
+        );
+        assert_eq!(std::fs::read(p.library_db()).unwrap(), b"backup");
+        assert!(!p.data.join(MARKER).exists(), "the marker is used once");
+        assert_eq!(apply_pending_restore(&p), None);
+    }
+
+    #[test]
+    fn a_marker_cannot_point_outside_the_backups_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = paths(dir.path());
+        p.ensure().unwrap();
+        std::fs::write(p.library_db(), b"current").unwrap();
+        std::fs::write(p.data.join(MARKER), "..\\..\\evil.db").unwrap();
+        assert_eq!(apply_pending_restore(&p), None);
+        assert_eq!(std::fs::read(p.library_db()).unwrap(), b"current");
+    }
+}

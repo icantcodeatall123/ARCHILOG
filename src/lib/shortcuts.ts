@@ -57,22 +57,43 @@ export function effectiveKeys(id: string, overrides: Record<string, string> | un
   return overrides?.[id] ?? SHORTCUTS.find((s) => s.id === id)?.keys ?? "";
 }
 
-const NAMED: Record<string, string> = { ",": "Comma", "/": "Slash", ".": "Period", ";": "Semicolon", "[": "BracketLeft", "]": "BracketRight", "-": "Minus", "=": "Equal", Space: "Space", Enter: "Enter", Esc: "Escape" };
+/** Keys that never start a shortcut on their own (modifiers, layout and IME keys). */
+const NOT_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "ScrollLock", "ContextMenu", "Dead", "Process", "Unidentified", "OS", "Fn", "Hyper", "Super", "Compose"]);
 
-/** "Ctrl+Shift+C" → "$mod+Shift+KeyC" (tinykeys matches event.code for these). */
+/** Combos the app needs for typing and moving around: never assignable. */
+const RESERVED = new Set(["tab", "shift+tab", "enter", "space", "escape", "arrowleft", "arrowright", "arrowup", "arrowdown", "backspace", "delete", "home", "end", "pageup", "pagedown", "ctrl+v", "ctrl+x", "ctrl+a", "ctrl+c"]);
+
+export function isReserved(combo: string): boolean {
+  return RESERVED.has(combo.toLowerCase());
+}
+
+/**
+ * "Ctrl+Shift+C" → "$mod+Shift+c". Letters match the printed key (event.key), so Ctrl+Z is
+ * undo on QWERTZ and AZERTY too; digits match the physical row (event.code); punctuation
+ * matches the printed character and allows Shift, which some layouts need to type it.
+ */
 export function toTinykeys(display: string): string {
   const parts = display.split("+").map((p) => p.trim()).filter(Boolean);
   const key = parts.pop() ?? "";
   const mods = parts.map((m) => (m === "Ctrl" ? "$mod" : m));
-  const k = /^[A-Za-z]$/.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : (NAMED[key] ?? key);
-  return [...mods, k].join("+");
+  if (/^[A-Za-z]$/.test(key)) return [...mods, key.toLowerCase()].join("+");
+  if (/^\d$/.test(key)) return [...mods, `Digit${key}`].join("+");
+  if (key === "Space") return [...mods, "Space"].join("+");
+  if (key === "Esc") return [...mods, "Escape"].join("+");
+  if (key.length === 1 && !mods.includes("Shift")) return ["[Shift]", ...mods, key].join("+");
+  return [...mods, key].join("+");
 }
 
-/** A key press as a display combo ("Ctrl+Shift+K"), or null for a lone modifier. */
+/** A key press as a display combo ("Ctrl+Shift+K"), or null when it cannot be a shortcut. */
 export function comboFromEvent(e: KeyboardEvent): string | null {
-  if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return null;
-  const code = e.code;
-  const key = code.startsWith("Key") ? code.slice(3) : code.startsWith("Digit") ? code.slice(5) : (Object.entries(NAMED).find(([, v]) => v === code)?.[0] ?? e.key);
+  if (NOT_KEYS.has(e.key) || e.isComposing || e.getModifierState?.("AltGraph")) return null;
+  let key: string;
+  if (/^[a-z]$/i.test(e.key)) key = e.key.toUpperCase();
+  else if (/^(Digit|Numpad)\d$/.test(e.code)) key = e.code.slice(-1);
+  else if (e.key === " ") key = "Space";
+  // "+" cannot be written in a combo; other printed characters can.
+  else if (e.key === "+") return null;
+  else key = e.key;
   const mods = [e.ctrlKey || e.metaKey ? "Ctrl" : null, e.altKey ? "Alt" : null, e.shiftKey ? "Shift" : null].filter(Boolean);
   return [...mods, key].join("+");
 }

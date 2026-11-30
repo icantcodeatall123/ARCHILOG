@@ -18,7 +18,21 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
 /** Segmented control: small uppercase options, the active one underlined in the accent. */
 export function Segmented<T extends string>({ value, options, onChange, label, size = "sm" }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; size?: "sm" | "xs" }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-3">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex items-center gap-3"
+      onKeyDown={(e) => {
+        const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const i = options.findIndex((o) => o.value === value);
+        const next = options[(i + d + options.length) % options.length]!;
+        onChange(next.value);
+        (e.currentTarget.querySelector(`[data-value="${CSS.escape(next.value)}"]`) as HTMLElement | null)?.focus();
+      }}
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -26,7 +40,9 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
             key={o.value}
             type="button"
             role="radio"
+            data-value={o.value}
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
               "caps relative py-1 transition-colors duration-[var(--al-dur-fast)]",
@@ -50,7 +66,7 @@ export function Slider({ value, min, max, step = 1, onChange, onCommit, label, c
       <Sl.Track className="relative h-px grow bg-line-strong">
         <Sl.Range className="absolute h-full bg-ink" />
       </Sl.Track>
-      <Sl.Thumb className="block size-3 rounded-full border border-ink bg-canvas focus-visible:outline-2 focus-visible:outline-[var(--al-focus)]" />
+      <Sl.Thumb aria-label={label} className="block size-3 rounded-full border border-ink bg-canvas focus-visible:outline-2 focus-visible:outline-[var(--al-focus)]" />
     </Sl.Root>
   );
 }

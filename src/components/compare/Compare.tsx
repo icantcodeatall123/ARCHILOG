@@ -49,7 +49,7 @@ export function Compare() {
 }
 
 function CompareView({ items, onClose }: { items: { assetId: string; regionId: string | null }[]; onClose: () => void }) {
-  const [linked, setLinked] = useState(true);
+  const [linked, setLinked] = useState(() => !items.some((it) => it.regionId));
   const [shared, setShared] = useState<View>(FIT);
   const [own, setOwn] = useState<View[]>(() => items.map(() => FIT));
   const set = useUiStore((s) => s.set);
@@ -61,6 +61,13 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
     },
     [linked],
   );
+  // A pane's starting view (a snip's box) goes to that pane; the first one also seeds the link.
+  const init = useCallback((i: number, v: View) => {
+    setOwn((o) => o.map((x, j) => (j === i ? v : x)));
+    if (i === 0) setShared(v);
+  }, []);
+  // Keyboard zoom and pan act on every pane when linked, else on the first.
+  const center = (f: (v: View) => View) => (linked ? setShared(f) : setOwn((o) => o.map((v, j) => (j === 0 ? f(v) : v))));
   const fitAll = () => {
     setShared(FIT);
     setOwn(items.map(() => FIT));
@@ -73,7 +80,16 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (typing(e)) return;
-      if (e.key === "l" || e.key === "L") {
+      if (e.repeat && (e.key === "l" || e.key === "L")) return;
+      const k = e.key;
+      const nudge = (e.shiftKey ? 0.5 : 0.1) / 1;
+      if (k === "+" || k === "=") center((v) => clampView({ ...v, k: Math.min(MAX_K, v.k * 1.25) }));
+      else if (k === "-") center((v) => clampView({ ...v, k: v.k / 1.25 }));
+      else if (k === "ArrowLeft") center((v) => clampView({ ...v, cx: v.cx - nudge / v.k }));
+      else if (k === "ArrowRight") center((v) => clampView({ ...v, cx: v.cx + nudge / v.k }));
+      else if (k === "ArrowUp") center((v) => clampView({ ...v, cy: v.cy - nudge / v.k }));
+      else if (k === "ArrowDown") center((v) => clampView({ ...v, cy: v.cy + nudge / v.k }));
+      else if (e.key === "l" || e.key === "L") {
         // Unlinking keeps every pane where it is; linking takes the first pane's view.
         if (linked) setOwn(items.map(() => shared));
         else setShared(own[0] ?? FIT);
@@ -114,7 +130,7 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
           </div>
           <div className="grid min-h-0 flex-1 gap-px bg-viewer-line" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {items.map((it, i) => (
-              <Pane key={`${it.assetId}-${i}`} assetId={it.assetId} regionId={it.regionId} view={viewOf(i)} onView={(f) => update(i, f)} />
+              <Pane key={`${it.assetId}-${i}`} assetId={it.assetId} regionId={it.regionId} view={viewOf(i)} onView={(f) => update(i, f)} onInit={(v) => init(i, v)} />
             ))}
           </div>
         </D.Content>
@@ -123,7 +139,7 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
   );
 }
 
-function Pane({ assetId, regionId, view, onView }: { assetId: string; regionId: string | null; view: View; onView: (f: (v: View) => View) => void }) {
+function Pane({ assetId, regionId, view, onView, onInit }: { assetId: string; regionId: string | null; view: View; onView: (f: (v: View) => View) => void; onInit: (v: View) => void }) {
   const q = useViewerItem(assetId);
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1, h: 1 });
@@ -138,12 +154,12 @@ function Pane({ assetId, regionId, view, onView }: { assetId: string; regionId: 
   const item = q.data;
   return (
     <div ref={ref} className="relative min-h-0 overflow-hidden bg-viewer" data-testid="compare-pane">
-      {item ? <PaneImage item={item} regionId={regionId} size={size} view={view} onView={onView} /> : null}
+      {item ? <PaneImage item={item} regionId={regionId} size={size} view={view} onView={onView} onInit={onInit} /> : null}
     </div>
   );
 }
 
-function PaneImage({ item, regionId, size, view, onView }: { item: ViewerItem; regionId: string | null; size: { w: number; h: number }; view: View; onView: (f: (v: View) => View) => void }) {
+function PaneImage({ item, regionId, size, view, onView, onInit }: { item: ViewerItem; regionId: string | null; size: { w: number; h: number }; view: View; onView: (f: (v: View) => View) => void; onInit: (v: View) => void }) {
   const img = { w: Math.max(1, item.width), h: Math.max(1, item.height) };
   const t = transformFor(view, size, img);
   const area = useRef<HTMLDivElement>(null);
@@ -156,8 +172,8 @@ function PaneImage({ item, regionId, size, view, onView }: { item: ViewerItem; r
     if (!r) return;
     const w = r.rect.w ?? 1;
     const h = r.rect.h ?? 1;
-    onView(() => clampView({ k: Math.min(MAX_K, 0.7 / Math.max(w, h)), cx: (r.rect.x ?? 0) + w / 2, cy: (r.rect.y ?? 0) + h / 2 }));
-  }, [item, regionId, onView]);
+    onInit(clampView({ k: Math.min(MAX_K, 0.7 / Math.max(w, h)), cx: (r.rect.x ?? 0) + w / 2, cy: (r.rect.y ?? 0) + h / 2 }));
+  }, [item, regionId, onInit]);
   // Wheel zooms at the cursor (non-passive so the page doesn't scroll).
   useEffect(() => {
     const el = area.current;
@@ -177,6 +193,7 @@ function PaneImage({ item, regionId, size, view, onView }: { item: ViewerItem; r
     el.setPointerCapture?.(e.pointerId);
     let last = { x: e.clientX, y: e.clientY };
     const move = (ev: PointerEvent) => {
+      if (!(ev.buttons & 1)) return up();
       const dx = ev.clientX - last.x;
       const dy = ev.clientY - last.y;
       last = { x: ev.clientX, y: ev.clientY };
@@ -189,11 +206,14 @@ function PaneImage({ item, regionId, size, view, onView }: { item: ViewerItem; r
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
+      el.removeEventListener("lostpointercapture", up);
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
   };
+  const caption = item.buildings[0]?.name ? `${item.fileName} / ${item.buildings[0].name}` : item.fileName;
   return (
     <div
       ref={area}
@@ -211,7 +231,9 @@ function PaneImage({ item, regionId, size, view, onView }: { item: ViewerItem; r
         className="absolute top-0 left-0 max-w-none select-none"
         style={{ width: img.w, height: img.h, transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "0 0" }}
       />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-viewer-chrome px-3 py-1.5 text-xs text-viewer-ink-2">{item.buildings[0]?.name ? `${item.buildings[0].name} / ${item.fileName}` : item.fileName}</div>
+      <div className="absolute inset-x-0 bottom-0 truncate bg-viewer-chrome px-3 py-1.5 text-xs text-viewer-ink-2" title={caption}>
+        {caption}
+      </div>
     </div>
   );
 }

@@ -40,12 +40,19 @@ export function usePrefetchViewer() {
   return (assetId: string) => client.prefetchQuery({ queryKey: keys.viewer(assetId), queryFn: () => api.viewerItem(assetId) });
 }
 
+// Saves run one after another, each merging into the result of the previous one.
+let settingsQueue: Promise<unknown> = Promise.resolve();
+
 /** Save some settings: merged into the current ones (the backend replaces the whole object). */
-export async function saveSettings(client: ReturnType<typeof useQueryClient>, patch: Partial<AppSettings>): Promise<AppSettings> {
-  const current = await client.fetchQuery({ queryKey: keys.settings, queryFn: api.getSettings });
-  const saved = await api.setSettings({ ...current, ...patch });
-  client.setQueryData(keys.settings, saved);
-  return saved;
+export function saveSettings(client: ReturnType<typeof useQueryClient>, patch: Partial<AppSettings>): Promise<AppSettings> {
+  const run = settingsQueue.then(async () => {
+    const current = client.getQueryData<AppSettings>(keys.settings) ?? (await client.fetchQuery({ queryKey: keys.settings, queryFn: api.getSettings }));
+    const saved = await api.setSettings({ ...current, ...patch });
+    client.setQueryData(keys.settings, saved);
+    return saved;
+  });
+  settingsQueue = run.catch(() => undefined);
+  return run;
 }
 
 /** Run a command; destructive ones show undo in a toast. */

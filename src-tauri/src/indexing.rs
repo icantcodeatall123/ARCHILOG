@@ -320,6 +320,12 @@ impl IndexService {
             if status == "done" {
                 tracing::info!(root = %root.path, found = report.found, analyzed = report.new + report.changed, files_per_second = report.files_per_second, elapsed_ms = report.elapsed_ms, "scan finished");
                 self.start_watcher(&self.store.root(&root_id).await.unwrap_or(root.clone()));
+                // Many new rows change the best query plans: refresh the statistics.
+                if report.new + report.changed > 500
+                    && let Err(e) = self.store.optimize().await
+                {
+                    tracing::warn!("optimize after scan failed: {e}");
+                }
             } else if let Some(m) = &message {
                 tracing::warn!(root = %root.path, "scan {status}: {m}");
                 if m.ends_with("is offline") {
