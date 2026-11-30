@@ -1,9 +1,18 @@
-//! IPC commands. Thin: validate, call into the library crates, shape view models.
+//! IPC commands. Thin: validate, call into the library crates, shape view models, emit events.
 
+use std::sync::atomic::Ordering;
+
+use archilog_core::command::{ChangeSet, Command};
+use archilog_store::read::{CardView, FacetInfo, PersonInfo, ProjectInfo, TagInfo, ViewerItem};
+use archilog_store::search::{FacetCounts, SearchRequest, SearchResult};
 use serde::Serialize;
 use specta::Type;
+use tauri::{AppHandle, State};
 
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use crate::events::emit_changed;
+use crate::settings::AppSettings;
+use crate::state::{AppState, DbHealth, UndoEntry, UndoState};
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -12,27 +21,330 @@ pub struct AppInfo {
     pub version: String,
     pub data_dir: String,
     pub cache_dir: String,
+    pub logs_dir: String,
+    pub library_id: String,
+    pub health: DbHealth,
+    /// "ask", "loaded", or "declined".
+    pub starter_catalog: String,
 }
 
 /// Basic facts about the running app.
 #[tauri::command]
 #[specta::specta]
-pub fn app_info(paths: tauri::State<'_, crate::paths::AppPaths>) -> AppResult<AppInfo> {
+pub async fn app_info(state: State<'_, AppState>) -> AppResult<AppInfo> {
+    state.dev_delay().await;
     Ok(AppInfo {
         name: archilog_core::APP_NAME.to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
-        data_dir: paths.data.display().to_string(),
-        cache_dir: paths.cache.display().to_string(),
+        data_dir: state.paths.data.display().to_string(),
+        cache_dir: state.paths.cache.display().to_string(),
+        logs_dir: state.paths.logs.display().to_string(),
+        library_id: state.store.library_id().await?,
+        health: state.health.clone(),
+        starter_catalog: state
+            .store
+            .get_meta("starter_catalog")
+            .await?
+            .unwrap_or_else(|| "ask".into()),
     })
 }
 
 /// Called by the frontend once the first screen has rendered.
 #[tauri::command]
 #[specta::specta]
-pub fn app_ready(app: tauri::AppHandle) {
+pub fn app_ready(app: AppHandle) {
     tracing::info!("frontend ready");
     if crate::smoke::enabled() {
         tracing::info!("smoke: ok, exiting");
         app.exit(0);
     }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandResult {
+    pub label: String,
+    pub created: Vec<String>,
+    pub changes: ChangeSet,
+    /// Show undo in a toast (remove from library, delete tag, merge tags, delete box, …).
+    pub destructive: bool,
+    pub undo: UndoState,
+}
+
+/// Run one metadata command in one transaction. It goes on the undo stack.
+#[tauri::command]
+#[specta::specta]
+pub async fn execute(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    command: Command,
+) -> AppResult<CommandResult> {
+    state.dev_delay().await;
+    let out = state.store.execute(&command).await?;
+    let label = command.label().to_string();
+    let undo = {
+        let mut stack = state.undo.lock();
+        stack.push(UndoEntry {
+            label: label.clone(),
+            rows: out.rows,
+        });
+        stack.state()
+    };
+    emit_changed(&app, out.changes.clone());
+    Ok(CommandResult {
+        label,
+        created: out.created,
+        changes: out.changes,
+        destructive: command.is_destructive(),
+        undo,
+    })
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UndoResult {
+    pub label: String,
+    pub changes: ChangeSet,
+    pub undo: UndoState,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn undo(app: AppHandle, state: State<'_, AppState>) -> AppResult<UndoResult> {
+    let entry = state
+        .undo
+        .lock()
+        .undo
+        .pop()
+        .ok_or(AppError::NothingToUndo)?;
+    match state.store.undo(&entry.rows).await {
+        Ok(changes) => {
+            let label = entry.label.clone();
+            let undo = {
+                let mut s = state.undo.lock();
+                s.redo.push(entry);
+                s.state()
+            };
+            emit_changed(&app, changes.clone());
+            Ok(UndoResult {
+                label,
+                changes,
+                undo,
+            })
+        }
+        Err(e) => Err(AppError::UndoConflict {
+            message: e.to_string(),
+        }),
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn redo(app: AppHandle, state: State<'_, AppState>) -> AppResult<UndoResult> {
+    let entry = state
+        .undo
+        .lock()
+        .redo
+        .pop()
+        .ok_or(AppError::NothingToUndo)?;
+    match state.store.redo(&entry.rows).await {
+        Ok(changes) => {
+            let label = entry.label.clone();
+            let undo = {
+                let mut s = state.undo.lock();
+                s.undo.push(entry);
+                s.state()
+            };
+            emit_changed(&app, changes.clone());
+            Ok(UndoResult {
+                label,
+                changes,
+                undo,
+            })
+        }
+        Err(e) => Err(AppError::UndoConflict {
+            message: e.to_string(),
+        }),
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn undo_state(state: State<'_, AppState>) -> UndoState {
+    state.undo.lock().state()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reads
+// ---------------------------------------------------------------------------------------------
+
+#[tauri::command]
+#[specta::specta]
+pub async fn search(state: State<'_, AppState>, request: SearchRequest) -> AppResult<SearchResult> {
+    state.dev_delay().await;
+    Ok(state.store.search(&request).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn facet_counts(
+    state: State<'_, AppState>,
+    query: String,
+    limit: u32,
+) -> AppResult<Vec<FacetCounts>> {
+    state.dev_delay().await;
+    Ok(state.store.facet_counts(&query, limit).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn index_counts(state: State<'_, AppState>) -> AppResult<Vec<FacetCounts>> {
+    state.dev_delay().await;
+    Ok(state.store.index_counts().await?)
+}
+
+/// Parse a query without running it. `None` when it is valid.
+#[tauri::command]
+#[specta::specta]
+pub async fn check_query(
+    state: State<'_, AppState>,
+    query: String,
+) -> AppResult<Option<archilog_core::query::QueryError>> {
+    let mut conn = state
+        .store
+        .pool
+        .acquire()
+        .await
+        .map_err(archilog_store::StoreError::from)?;
+    match archilog_store::search::compile_text(&mut conn, &query).await {
+        Ok(_) => Ok(None),
+        Err(archilog_store::StoreError::Query(q)) => Ok(Some(q)),
+        Err(e) => Err(e.into()),
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cards(
+    state: State<'_, AppState>,
+    kinds: String,
+    ids: Vec<String>,
+) -> AppResult<Vec<CardView>> {
+    state.dev_delay().await;
+    Ok(state.store.cards(&kinds, &ids).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn viewer_item(state: State<'_, AppState>, asset_id: String) -> AppResult<ViewerItem> {
+    state.dev_delay().await;
+    Ok(state.store.viewer_item(&asset_id).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn facets(state: State<'_, AppState>) -> AppResult<Vec<FacetInfo>> {
+    state.dev_delay().await;
+    Ok(state.store.facets().await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn tags(state: State<'_, AppState>, facet_id: Option<String>) -> AppResult<Vec<TagInfo>> {
+    state.dev_delay().await;
+    Ok(state.store.tags(facet_id.as_deref()).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn people(state: State<'_, AppState>) -> AppResult<Vec<PersonInfo>> {
+    state.dev_delay().await;
+    Ok(state.store.people().await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn person(state: State<'_, AppState>, id: String) -> AppResult<PersonInfo> {
+    state.dev_delay().await;
+    Ok(state.store.person(&id).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn projects(state: State<'_, AppState>) -> AppResult<Vec<ProjectInfo>> {
+    state.dev_delay().await;
+    Ok(state.store.projects().await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn project(state: State<'_, AppState>, id: String) -> AppResult<ProjectInfo> {
+    state.dev_delay().await;
+    Ok(state.store.project(&id).await?)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Starter catalog, settings, developer switches
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StarterReport {
+    pub people: u32,
+    pub buildings: u32,
+}
+
+/// Answer the first-run question "Load a starter catalog of architects and buildings?".
+#[tauri::command]
+#[specta::specta]
+pub async fn starter_catalog(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    load: bool,
+) -> AppResult<StarterReport> {
+    if !load {
+        state.store.set_meta("starter_catalog", "declined").await?;
+        return Ok(StarterReport {
+            people: 0,
+            buildings: 0,
+        });
+    }
+    let cat = archilog_core::catalog::default_catalog();
+    let r = archilog_store::catalog::load(&state.store, &cat).await?;
+    state.store.set_meta("starter_catalog", "loaded").await?;
+    let mut cs = ChangeSet::default();
+    cs.kind(archilog_core::command::EntityKind::Person);
+    cs.kind(archilog_core::command::EntityKind::Project);
+    emit_changed(&app, cs);
+    Ok(StarterReport {
+        people: r.people as u32,
+        buildings: r.buildings as u32,
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn get_settings(state: State<'_, AppState>) -> AppResult<AppSettings> {
+    Ok(crate::settings::load(&state.store).await)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn set_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    settings: AppSettings,
+) -> AppResult<AppSettings> {
+    let ms = match settings.dev_latency_ms {
+        0 | 300 | 800 | 2000 => settings.dev_latency_ms,
+        _ => 0,
+    };
+    let mut s = settings;
+    s.dev_latency_ms = ms;
+    crate::settings::save(&state.store, &s).await?;
+    state.dev_latency_ms.store(ms, Ordering::Relaxed);
+    let mut cs = ChangeSet::default();
+    cs.kind(archilog_core::command::EntityKind::Setting);
+    emit_changed(&app, cs);
+    Ok(s)
 }

@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"year:2005..1990\")"
+---
+input: "year:2005..1990"
+message: "Year range `2005..1990` starts after it ends"
+span:
+  start: 5
+  end: 15
+at: 2005..1990

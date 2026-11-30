@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(\"glass -\")"
+---
+input: glass -
+message: "Nothing to exclude after `-`"
+span:
+  start: 6
+  end: 7
+at: "-"

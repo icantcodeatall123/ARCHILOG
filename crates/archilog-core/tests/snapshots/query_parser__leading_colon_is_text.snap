@@ -1,0 +1,17 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\":beam\")"
+---
+input: ":beam"
+sources:
+  - ":beam"
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: ":beam"
+          quoted: false
+      span:
+        start: 0
+        end: 5

@@ -1,0 +1,15 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"year:800..1200\")"
+---
+input: "year:800..1200"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: year
+        from: 800
+        to: 1200
+      span:
+        start: 0
+        end: 14

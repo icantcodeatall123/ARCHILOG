@@ -1,0 +1,88 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"architect:zumthor architects:\\\"Álvaro Siza\\\" building:\\\"therme vals\\\" \\\n        buildings:kolumba project:\\\"Bruder Klaus\\\" photographer:binet \\\n        photographers:\\\"Hélène Binet\\\" city:Vals country:Switzerland\")"
+---
+input: "architect:zumthor architects:\"Álvaro Siza\" building:\"therme vals\" buildings:kolumba project:\"Bruder Klaus\" photographer:binet photographers:\"Hélène Binet\" city:Vals country:Switzerland"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: entity
+        entity: architect
+        values:
+          - zumthor
+      span:
+        start: 0
+        end: 17
+    - negated: false
+      predicate:
+        type: entity
+        entity: architect
+        values:
+          - Álvaro Siza
+      span:
+        start: 18
+        end: 43
+    - negated: false
+      predicate:
+        type: entity
+        entity: building
+        values:
+          - therme vals
+      span:
+        start: 44
+        end: 66
+    - negated: false
+      predicate:
+        type: entity
+        entity: building
+        values:
+          - kolumba
+      span:
+        start: 67
+        end: 84
+    - negated: false
+      predicate:
+        type: entity
+        entity: building
+        values:
+          - Bruder Klaus
+      span:
+        start: 85
+        end: 107
+    - negated: false
+      predicate:
+        type: entity
+        entity: photographer
+        values:
+          - binet
+      span:
+        start: 108
+        end: 126
+    - negated: false
+      predicate:
+        type: entity
+        entity: photographer
+        values:
+          - Hélène Binet
+      span:
+        start: 127
+        end: 157
+    - negated: false
+      predicate:
+        type: entity
+        entity: city
+        values:
+          - Vals
+      span:
+        start: 158
+        end: 167
+    - negated: false
+      predicate:
+        type: entity
+        entity: country
+        values:
+          - Switzerland
+      span:
+        start: 168
+        end: 187

@@ -1,0 +1,77 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"is:favorite is:favourite is:fav is:untagged is:missing is:cloud is:duplicate \\\n        is:dupe is:offline is:FAVORITE\")"
+---
+input: "is:favorite is:favourite is:fav is:untagged is:missing is:cloud is:duplicate is:dupe is:offline is:FAVORITE"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: is
+        what: favorite
+      span:
+        start: 0
+        end: 11
+    - negated: false
+      predicate:
+        type: is
+        what: favorite
+      span:
+        start: 12
+        end: 24
+    - negated: false
+      predicate:
+        type: is
+        what: favorite
+      span:
+        start: 25
+        end: 31
+    - negated: false
+      predicate:
+        type: is
+        what: untagged
+      span:
+        start: 32
+        end: 43
+    - negated: false
+      predicate:
+        type: is
+        what: missing
+      span:
+        start: 44
+        end: 54
+    - negated: false
+      predicate:
+        type: is
+        what: cloud
+      span:
+        start: 55
+        end: 63
+    - negated: false
+      predicate:
+        type: is
+        what: duplicate
+      span:
+        start: 64
+        end: 76
+    - negated: false
+      predicate:
+        type: is
+        what: duplicate
+      span:
+        start: 77
+        end: 84
+    - negated: false
+      predicate:
+        type: is
+        what: offline
+      span:
+        start: 85
+        end: 95
+    - negated: false
+      predicate:
+        type: is
+        what: favorite
+      span:
+        start: 96
+        end: 107

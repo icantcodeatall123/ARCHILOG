@@ -1,0 +1,127 @@
+//! Facet catalog: tag facets come from the database; entity and derived facets are fixed.
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+/// A facet that is not backed by tags.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum FixedFacet {
+    Architects,
+    Photographers,
+    Buildings,
+    Cities,
+    Countries,
+    Collections,
+    Decade,
+    Orientation,
+    HasBoxes,
+    Status,
+}
+
+impl FixedFacet {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Architects => "architects",
+            Self::Photographers => "photographers",
+            Self::Buildings => "buildings",
+            Self::Cities => "cities",
+            Self::Countries => "countries",
+            Self::Collections => "collections",
+            Self::Decade => "decade",
+            Self::Orientation => "orientation",
+            Self::HasBoxes => "has-boxes",
+            Self::Status => "status",
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Architects => "Architects",
+            Self::Photographers => "Photographers",
+            Self::Buildings => "Buildings",
+            Self::Cities => "Cities",
+            Self::Countries => "Countries",
+            Self::Collections => "Collections",
+            Self::Decade => "Decade",
+            Self::Orientation => "Orientation",
+            Self::HasBoxes => "Has boxes",
+            Self::Status => "Status",
+        }
+    }
+
+    /// The query field for a value of this facet.
+    pub fn field(self) -> &'static str {
+        match self {
+            Self::Architects => "architect",
+            Self::Photographers => "photographer",
+            Self::Buildings => "building",
+            Self::Cities => "city",
+            Self::Countries => "country",
+            Self::Collections => "collection",
+            Self::Decade => "decade",
+            Self::Orientation => "orientation",
+            Self::HasBoxes => "has",
+            Self::Status => "status",
+        }
+    }
+}
+
+/// The index menu order. Tag facets are referenced by key; the rest are fixed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "type", content = "key", rename_all = "camelCase")]
+pub enum IndexEntry {
+    Tags(String),
+    Fixed(FixedFacet),
+}
+
+pub fn default_index_order() -> Vec<IndexEntry> {
+    vec![
+        IndexEntry::Tags("elements".into()),
+        IndexEntry::Fixed(FixedFacet::Architects),
+        IndexEntry::Fixed(FixedFacet::Buildings),
+        IndexEntry::Fixed(FixedFacet::Cities),
+        IndexEntry::Tags("materiality".into()),
+        IndexEntry::Tags("types".into()),
+        IndexEntry::Tags("spaces".into()),
+        IndexEntry::Tags("media".into()),
+        IndexEntry::Tags("styles".into()),
+        IndexEntry::Tags("ideas".into()),
+        IndexEntry::Fixed(FixedFacet::Collections),
+    ]
+}
+
+/// `decade:1960s` and friends: the decade start for a year.
+pub fn decade_of(year: i32) -> i32 {
+    year.div_euclid(10) * 10
+}
+
+/// Quote a value for the query language when needed.
+pub fn quote_value(v: &str) -> String {
+    if v.is_empty()
+        || v.chars()
+            .any(|c| c.is_whitespace() || c == ',' || c == '"' || c == ':')
+    {
+        format!("\"{}\"", v.replace('"', ""))
+    } else {
+        v.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decades() {
+        assert_eq!(decade_of(1969), 1960);
+        assert_eq!(decade_of(2000), 2000);
+    }
+
+    #[test]
+    fn quoting() {
+        assert_eq!(quote_value("beam"), "beam");
+        assert_eq!(quote_value("therme vals"), "\"therme vals\"");
+        assert_eq!(quote_value("D:\\Refs"), "\"D:\\Refs\"");
+    }
+}

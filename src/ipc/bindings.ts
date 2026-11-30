@@ -6,6 +6,7 @@
 
 import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 import type { InvokeOptions } from "@tauri-apps/api/core";
+import * as __TAURI_EVENT from "@tauri-apps/api/event";
 import { mockIPC as __TAURI_MOCK_IPC } from "@tauri-apps/api/mocks";
 
 /** Commands */
@@ -14,16 +15,877 @@ export const commands = {
 	appInfo: (options?: InvokeOptions) => typedError<AppInfo, AppError>(__TAURI_INVOKE("app_info", undefined, options)),
 	/**  Called by the frontend once the first screen has rendered. */
 	appReady: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", undefined, options),
+	/**  Run one metadata command in one transaction. It goes on the undo stack. */
+	execute: (command: Command_Deserialize, options?: InvokeOptions) => typedError<CommandResult_Serialize, AppError>(__TAURI_INVOKE("execute", { command }, options)),
+	undo: (options?: InvokeOptions) => typedError<UndoResult_Serialize, AppError>(__TAURI_INVOKE("undo", undefined, options)),
+	redo: (options?: InvokeOptions) => typedError<UndoResult_Serialize, AppError>(__TAURI_INVOKE("redo", undefined, options)),
+	undoState: (options?: InvokeOptions) => __TAURI_INVOKE<UndoState_Serialize>("undo_state", undefined, options),
+	search: (request: SearchRequest_Deserialize, options?: InvokeOptions) => typedError<SearchResult, AppError>(__TAURI_INVOKE("search", { request }, options)),
+	facetCounts: (query: string, limit: number, options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("facet_counts", { query, limit }, options)),
+	indexCounts: (options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("index_counts", undefined, options)),
+	/**  Parse a query without running it. `None` when it is valid. */
+	checkQuery: (query: string, options?: InvokeOptions) => typedError<QueryError | null, AppError>(__TAURI_INVOKE("check_query", { query }, options)),
+	cards: (kinds: string, ids: string[], options?: InvokeOptions) => typedError<CardView_Serialize[], AppError>(__TAURI_INVOKE("cards", { kinds, ids }, options)),
+	viewerItem: (assetId: string, options?: InvokeOptions) => typedError<ViewerItem_Serialize, AppError>(__TAURI_INVOKE("viewer_item", { assetId }, options)),
+	facets: (options?: InvokeOptions) => typedError<FacetInfo_Serialize[], AppError>(__TAURI_INVOKE("facets", undefined, options)),
+	tags: (facetId: string | null, options?: InvokeOptions) => typedError<TagInfo_Serialize[], AppError>(__TAURI_INVOKE("tags", { facetId }, options)),
+	people: (options?: InvokeOptions) => typedError<PersonInfo_Serialize[], AppError>(__TAURI_INVOKE("people", undefined, options)),
+	person: (id: string, options?: InvokeOptions) => typedError<PersonInfo_Serialize, AppError>(__TAURI_INVOKE("person", { id }, options)),
+	projects: (options?: InvokeOptions) => typedError<ProjectInfo_Serialize[], AppError>(__TAURI_INVOKE("projects", undefined, options)),
+	project: (id: string, options?: InvokeOptions) => typedError<ProjectInfo_Serialize, AppError>(__TAURI_INVOKE("project", { id }, options)),
+	/**  Answer the first-run question "Load a starter catalog of architects and buildings?". */
+	starterCatalog: (load: boolean, options?: InvokeOptions) => typedError<StarterReport, AppError>(__TAURI_INVOKE("starter_catalog", { load }, options)),
+	getSettings: (options?: InvokeOptions) => typedError<AppSettings_Serialize, AppError>(__TAURI_INVOKE("get_settings", undefined, options)),
+	setSettings: (settings: AppSettings_Deserialize, options?: InvokeOptions) => typedError<AppSettings_Serialize, AppError>(__TAURI_INVOKE("set_settings", { settings }, options)),
+};
+
+/** Events */
+export const events = {
+	archilogChanged: makeEvent<ChangedEvent, ChangedEvent>("archilog://changed"),
+	archilogJobs: makeEvent<JobsEvent_Serialize, JobsEvent_Deserialize>("archilog://jobs"),
 };
 
 /* Types */
-export type AppError = { kind: "notFound"; entity: string; id: string } | { kind: "invalid"; message: string } | { kind: "query"; message: string; start: number; end: number } | { kind: "fileMissing"; path: string } | { kind: "rootOffline"; root: string } | { kind: "database"; message: string } | { kind: "io"; message: string } | { kind: "internal"; message: string };
+export type AppError = { kind: "notFound"; entity: string; id: string } | { kind: "invalid"; message: string } | { kind: "query"; message: string; start: number; end: number } | { kind: "fileMissing"; path: string } | { kind: "rootOffline"; root: string } | { kind: "nothingToUndo" } | { kind: "undoConflict"; message: string } | { kind: "database"; message: string } | { kind: "io"; message: string } | { kind: "internal"; message: string };
 
 export type AppInfo = {
 	name: string,
 	version: string,
 	dataDir: string,
 	cacheDir: string,
+	logsDir: string,
+	libraryId: string,
+	health: DbHealth,
+	/**  "ask", "loaded", or "declined". */
+	starterCatalog: string,
+};
+
+export type AppSettings = AppSettings_Serialize | AppSettings_Deserialize;
+
+export type AppSettings_Deserialize = {
+	/**  "light" (default, Orderful), "dark", or "system". */
+	theme?: string,
+	/**  "system" (follow Windows), "reduce", or "full". */
+	reducedMotion?: string,
+	uiScale?: number | null,
+	captions?: boolean,
+	/**  Crop padding for snips: 0, 0.05, 0.1, or 0.25. */
+	cropPadding?: number | null,
+	thumbSize?: number,
+	previewSize?: number,
+	hideEmptyIndexValues?: boolean,
+	indexHoverPreview?: boolean,
+	cacheLimitGb?: number | null,
+	/**  "justified", "uniform", or "list". */
+	gridView?: string,
+	/**  Target row height or tile size in px. */
+	gridSize?: number,
+	showFolderTree?: boolean,
+	/**  Perceptual hash distance (0..64) for near duplicates. */
+	duplicateThreshold?: number,
+	/**  Shortcut overrides: action id → key combo. */
+	shortcuts?: { [key in string]: string },
+	/**  Pinned tag ids for quick tagging. */
+	pinnedTags?: string[],
+	fileTypes?: string[],
+	/**  Developer: 0, 300, 800, or 2000 ms added to every IPC call and image request. */
+	devLatencyMs?: number,
+};
+
+export type AppSettings_Serialize = {
+	/**  "light" (default, Orderful), "dark", or "system". */
+	theme: string,
+	/**  "system" (follow Windows), "reduce", or "full". */
+	reducedMotion: string,
+	uiScale: number | null,
+	captions: boolean,
+	/**  Crop padding for snips: 0, 0.05, 0.1, or 0.25. */
+	cropPadding: number | null,
+	thumbSize: number,
+	previewSize: number,
+	hideEmptyIndexValues: boolean,
+	indexHoverPreview: boolean,
+	cacheLimitGb: number | null,
+	/**  "justified", "uniform", or "list". */
+	gridView: string,
+	/**  Target row height or tile size in px. */
+	gridSize: number,
+	showFolderTree: boolean,
+	/**  Perceptual hash distance (0..64) for near duplicates. */
+	duplicateThreshold: number,
+	/**  Shortcut overrides: action id → key combo. */
+	shortcuts: { [key in string]: string },
+	/**  Pinned tag ids for quick tagging. */
+	pinnedTags: string[],
+	fileTypes: string[],
+	/**  Developer: 0, 300, 800, or 2000 ms added to every IPC call and image request. */
+	devLatencyMs: number,
+};
+
+/**  What a facet's tags can be applied to. */
+export type AppliesTo = "asset" | "region" | "project" | "any";
+
+export type AssetCredit = {
+	personId: string,
+	name: string,
+	role: string,
+};
+
+/**  A person's role on an image. */
+export type AssetCreditRole = "photographer" | "drawing_author" | "source";
+
+export type AssetPatch = AssetPatch_Serialize | AssetPatch_Deserialize;
+
+export type AssetPatch_Deserialize = {
+	title?: string | null,
+	note?: string | null,
+	sourceUrl?: string | null,
+	sourceNote?: string | null,
+	licenseNote?: string | null,
+};
+
+export type AssetPatch_Serialize = {
+	title?: string | null,
+	note?: string | null,
+	sourceUrl?: string | null,
+	sourceNote?: string | null,
+	licenseNote?: string | null,
+};
+
+/**  A grid card: an image or a snip. */
+export type CardView = CardView_Serialize | CardView_Deserialize;
+
+/**  A grid card: an image or a snip. */
+export type CardView_Deserialize = {
+	id: string,
+	kind: string,
+	assetId: string,
+	regionId?: string | null,
+	fileName: string,
+	folder: string,
+	title?: string | null,
+	width: number,
+	height: number,
+	favorite: boolean,
+	boxCount: number,
+	/**  ok, missing, cloud_only, offline, error, unsupported, pending */
+	status: string,
+	building?: NameRef | null,
+	architect?: NameRef | null,
+	city?: string | null,
+	/**  For snips: the element name (first box tag), the rect, the box version. */
+	element?: string | null,
+	elementColor?: string | null,
+	rect?: NormRect | null,
+	regionVersion?: number | null,
+	contentHash: string,
+};
+
+/**  A grid card: an image or a snip. */
+export type CardView_Serialize = {
+	id: string,
+	kind: string,
+	assetId: string,
+	regionId: string | null,
+	fileName: string,
+	folder: string,
+	title: string | null,
+	width: number,
+	height: number,
+	favorite: boolean,
+	boxCount: number,
+	/**  ok, missing, cloud_only, offline, error, unsupported, pending */
+	status: string,
+	building: NameRef | null,
+	architect: NameRef | null,
+	city: string | null,
+	/**  For snips: the element name (first box tag), the rect, the box version. */
+	element: string | null,
+	elementColor: string | null,
+	rect: NormRect | null,
+	regionVersion: number | null,
+	contentHash: string,
+};
+
+/**  Entities changed by a command or a job, grouped by kind. */
+export type ChangeSet = {
+	entities: EntityChange[],
+};
+
+/**  Emitted after every committed change (commands, undo, redo, scans, jobs). */
+export type ChangedEvent = {
+	changes: ChangeSet,
+};
+
+export type CollectionKind = "manual" | "smart";
+
+export type Command = Command_Serialize | Command_Deserialize;
+
+export type CommandResult = CommandResult_Serialize | CommandResult_Deserialize;
+
+export type CommandResult_Deserialize = {
+	label: string,
+	created: string[],
+	changes: ChangeSet,
+	/**  Show undo in a toast (remove from library, delete tag, merge tags, delete box, …). */
+	destructive: boolean,
+	undo: UndoState_Deserialize,
+};
+
+export type CommandResult_Serialize = {
+	label: string,
+	created: string[],
+	changes: ChangeSet,
+	/**  Show undo in a toast (remove from library, delete tag, merge tags, delete box, …). */
+	destructive: boolean,
+	undo: UndoState_Serialize,
+};
+
+export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId?: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Deserialize } | { type: "moveTag"; tagId: string; parentId?: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Deserialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Deserialize } | { type: "updatePerson"; personId: string; input: PersonInput_Deserialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Deserialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Deserialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId?: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId?: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label?: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Deserialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query?: string | null } | { type: "updateCollection"; collectionId: string; name?: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId?: string | null } | { type: "setCollectionItemNote"; itemId: string; note?: string | null } | { type: "removeStarterData" };
+
+export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Serialize } | { type: "moveTag"; tagId: string; parentId: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Serialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Serialize } | { type: "updatePerson"; personId: string; input: PersonInput_Serialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Serialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Serialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Serialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query: string | null } | { type: "updateCollection"; collectionId: string; name: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId: string | null } | { type: "setCollectionItemNote"; itemId: string; note: string | null } | { type: "removeStarterData" };
+
+export type CreditInput = {
+	personId: string,
+	role: CreditRole,
+};
+
+/**  A person's role on a building. */
+export type CreditRole = "architect" | "design_architect" | "associate_architect" | "landscape_architect" | "interior_designer" | "structural_engineer" | "other";
+
+export type CreditView = {
+	personId: string,
+	name: string,
+	role: string,
+};
+
+/**  Database health found at start. */
+export type DbHealth = { status: "ok" } | { status: "damaged"; message: string };
+
+/**  What to do with tagged items when a tag is deleted. */
+export type DeleteTagMode = 
+/**  Remove the tag from every item (children move up to the deleted tag's parent). */
+{ mode: "untag" } | 
+/**  Re-tag every item with another tag, then delete. */
+{ mode: "replaceWith"; tagId: string };
+
+export type EntityChange = {
+	kind: EntityKind,
+	ids: string[],
+};
+
+/**  Entity kinds the frontend caches; used in change events to invalidate queries. */
+export type EntityKind = "asset" | "file" | "root" | "region" | "tag" | "facet" | "person" | "project" | "collection" | "folderRule" | "setting" | "job";
+
+export type FacetCounts = FacetCounts_Serialize | FacetCounts_Deserialize;
+
+export type FacetCounts_Deserialize = {
+	key: string,
+	name: string,
+	values: FacetValueCount_Deserialize[],
+	/**  Number of distinct values with a count above zero. */
+	totalValues: number,
+};
+
+export type FacetCounts_Serialize = {
+	key: string,
+	name: string,
+	values: FacetValueCount_Serialize[],
+	/**  Number of distinct values with a count above zero. */
+	totalValues: number,
+};
+
+export type FacetInfo = FacetInfo_Serialize | FacetInfo_Deserialize;
+
+export type FacetInfo_Deserialize = {
+	id: string,
+	key: string,
+	name: string,
+	sortOrder: number,
+	isSystem: boolean,
+	hierarchical: boolean,
+	appliesTo: string,
+	showInIndex: boolean,
+	color?: string | null,
+};
+
+export type FacetInfo_Serialize = {
+	id: string,
+	key: string,
+	name: string,
+	sortOrder: number,
+	isSystem: boolean,
+	hierarchical: boolean,
+	appliesTo: string,
+	showInIndex: boolean,
+	color: string | null,
+};
+
+export type FacetPatch = FacetPatch_Serialize | FacetPatch_Deserialize;
+
+export type FacetPatch_Deserialize = {
+	name?: string | null,
+	showInIndex?: boolean | null,
+	appliesTo?: AppliesTo | null,
+	color?: string | null,
+};
+
+export type FacetPatch_Serialize = {
+	name: string | null,
+	showInIndex: boolean | null,
+	appliesTo: AppliesTo | null,
+	color?: string | null,
+};
+
+export type FacetValueCount = FacetValueCount_Serialize | FacetValueCount_Deserialize;
+
+export type FacetValueCount_Deserialize = {
+	/**  Tag id, person id, building id, collection id, or a literal value (city, decade, …). */
+	id: string,
+	label: string,
+	/**  Query clause that selects this value, e.g. `element:beam` or `building:"therme vals"`. */
+	clause: string,
+	count: number,
+	/**  Parent tag id for hierarchical tag facets. */
+	parentId?: string | null,
+};
+
+export type FacetValueCount_Serialize = {
+	/**  Tag id, person id, building id, collection id, or a literal value (city, decade, …). */
+	id: string,
+	label: string,
+	/**  Query clause that selects this value, e.g. `element:beam` or `building:"therme vals"`. */
+	clause: string,
+	count: number,
+	/**  Parent tag id for hierarchical tag facets. */
+	parentId: string | null,
+};
+
+export type FileLocation = {
+	fileId: string,
+	rootId: string,
+	rootLabel: string,
+	rootStatus: string,
+	path: string,
+	relPath: string,
+	size: number | null,
+	status: string,
+	isPrimary: boolean,
+};
+
+export type GroupBy = "none" | "building" | "architect" | "folder" | "decade";
+
+export type GroupRun = {
+	label: string,
+	start: number,
+	count: number,
+};
+
+/**  One collection item: an image or a box. */
+export type ItemRef = { kind: "asset"; id: string } | { kind: "region"; id: string };
+
+export type JobProgress = JobProgress_Serialize | JobProgress_Deserialize;
+
+export type JobProgress_Deserialize = {
+	id: string,
+	kind: string,
+	status: string,
+	label: string,
+	rootId?: string | null,
+	total: number,
+	done: number,
+	errors: number,
+	cloudOnly: number,
+	unsupported: number,
+	filesPerSecond: number | null,
+	message?: string | null,
+};
+
+export type JobProgress_Serialize = {
+	id: string,
+	kind: string,
+	status: string,
+	label: string,
+	rootId: string | null,
+	total: number,
+	done: number,
+	errors: number,
+	cloudOnly: number,
+	unsupported: number,
+	filesPerSecond: number | null,
+	message: string | null,
+};
+
+/**  Progress of background jobs (scan, thumbnails, hashes, relink). */
+export type JobsEvent = JobsEvent_Serialize | JobsEvent_Deserialize;
+
+/**  Progress of background jobs (scan, thumbnails, hashes, relink). */
+export type JobsEvent_Deserialize = {
+	jobs: JobProgress_Deserialize[],
+};
+
+/**  Progress of background jobs (scan, thumbnails, hashes, relink). */
+export type JobsEvent_Serialize = {
+	jobs: JobProgress_Serialize[],
+};
+
+export type NameRef = {
+	id: string,
+	name: string,
+};
+
+/**  A normalized rectangle: top-left corner and size, each in 0..=1 of the oriented image. */
+export type NormRect = {
+	x: number | null,
+	y: number | null,
+	w: number | null,
+	h: number | null,
+};
+
+export type PersonInfo = PersonInfo_Serialize | PersonInfo_Deserialize;
+
+export type PersonInfo_Deserialize = {
+	id: string,
+	name: string,
+	sortName: string,
+	kind: string,
+	birthYear?: number | null,
+	deathYear?: number | null,
+	country?: string | null,
+	website?: string | null,
+	note?: string | null,
+	aliases: string[],
+	professions: string[],
+	isStarter: boolean,
+	firms: NameRef[],
+	members: NameRef[],
+};
+
+export type PersonInfo_Serialize = {
+	id: string,
+	name: string,
+	sortName: string,
+	kind: string,
+	birthYear: number | null,
+	deathYear: number | null,
+	country: string | null,
+	website: string | null,
+	note: string | null,
+	aliases: string[],
+	professions: string[],
+	isStarter: boolean,
+	firms: NameRef[],
+	members: NameRef[],
+};
+
+export type PersonInput = PersonInput_Serialize | PersonInput_Deserialize;
+
+export type PersonInput_Deserialize = {
+	name: string,
+	kind?: PersonKind | null,
+	sortName?: string | null,
+	birthYear?: number | null,
+	deathYear?: number | null,
+	country?: string | null,
+	website?: string | null,
+	note?: string | null,
+	aliases?: string[] | null,
+	professions?: Profession[] | null,
+};
+
+export type PersonInput_Serialize = {
+	name: string,
+	kind: PersonKind | null,
+	sortName: string | null,
+	birthYear: number | null,
+	deathYear: number | null,
+	country: string | null,
+	website: string | null,
+	note: string | null,
+	aliases: string[] | null,
+	professions: Profession[] | null,
+};
+
+export type PersonKind = "person" | "firm";
+
+export type Profession = "architect" | "photographer";
+
+export type ProjectInfo = ProjectInfo_Serialize | ProjectInfo_Deserialize;
+
+export type ProjectInfo_Deserialize = {
+	id: string,
+	name: string,
+	aliases: string[],
+	yearStart?: number | null,
+	yearEnd?: number | null,
+	status?: string | null,
+	city?: string | null,
+	region?: string | null,
+	country?: string | null,
+	address?: string | null,
+	lat?: number | null,
+	lon?: number | null,
+	website?: string | null,
+	note?: string | null,
+	heroAssetId?: string | null,
+	isStarter: boolean,
+	credits: CreditView[],
+	tags: TagRef_Deserialize[],
+	assetCount: number,
+};
+
+export type ProjectInfo_Serialize = {
+	id: string,
+	name: string,
+	aliases: string[],
+	yearStart: number | null,
+	yearEnd: number | null,
+	status: string | null,
+	city: string | null,
+	region: string | null,
+	country: string | null,
+	address: string | null,
+	lat: number | null,
+	lon: number | null,
+	website: string | null,
+	note: string | null,
+	heroAssetId: string | null,
+	isStarter: boolean,
+	credits: CreditView[],
+	tags: TagRef_Serialize[],
+	assetCount: number,
+};
+
+export type ProjectInput = ProjectInput_Serialize | ProjectInput_Deserialize;
+
+export type ProjectInput_Deserialize = {
+	name: string,
+	aliases?: string[] | null,
+	yearStart?: number | null,
+	yearEnd?: number | null,
+	status?: ProjectStatus | null,
+	city?: string | null,
+	region?: string | null,
+	country?: string | null,
+	address?: string | null,
+	lat?: number | null,
+	lon?: number | null,
+	website?: string | null,
+	note?: string | null,
+};
+
+export type ProjectInput_Serialize = {
+	name: string,
+	aliases: string[] | null,
+	yearStart: number | null,
+	yearEnd: number | null,
+	status: ProjectStatus | null,
+	city: string | null,
+	region: string | null,
+	country: string | null,
+	address: string | null,
+	lat: number | null,
+	lon: number | null,
+	website: string | null,
+	note: string | null,
+};
+
+/**  A building's status. */
+export type ProjectStatus = "built" | "unbuilt" | "competition" | "under_construction" | "demolished" | "renovated";
+
+/**  A parse or resolve error that points at the bad token. */
+export type QueryError = {
+	message: string,
+	span: Span,
+};
+
+export type RegionPatch = RegionPatch_Serialize | RegionPatch_Deserialize;
+
+export type RegionPatch_Deserialize = {
+	rect?: NormRect | null,
+	label?: string | null,
+	note?: string | null,
+	zIndex?: number | null,
+};
+
+export type RegionPatch_Serialize = {
+	rect: NormRect | null,
+	label?: string | null,
+	note?: string | null,
+	zIndex: number | null,
+};
+
+export type RegionView = RegionView_Serialize | RegionView_Deserialize;
+
+export type RegionView_Deserialize = {
+	id: string,
+	rect: NormRect,
+	label?: string | null,
+	note?: string | null,
+	zIndex: number,
+	version: number,
+	needsReview: boolean,
+	tags: TagRef_Deserialize[],
+	/**  Color token of the element group of the first element tag, for the outline. */
+	color?: string | null,
+};
+
+export type RegionView_Serialize = {
+	id: string,
+	rect: NormRect,
+	label: string | null,
+	note: string | null,
+	zIndex: number,
+	version: number,
+	needsReview: boolean,
+	tags: TagRef_Serialize[],
+	/**  Color token of the element group of the first element tag, for the outline. */
+	color: string | null,
+};
+
+export type ResultMode = "snipsAndImages" | "snipsOnly" | "fullImages";
+
+export type SearchRequest = SearchRequest_Serialize | SearchRequest_Deserialize;
+
+export type SearchRequest_Deserialize = {
+	query: string,
+	mode?: ResultMode,
+	sort?: SortKey,
+	/**  Reverse the natural order of the sort key. */
+	reverse?: boolean,
+	group?: GroupBy,
+	/**  Seed for the stable random sort. */
+	seed?: number,
+	/**  Crop padding for snip aspect ratios (0, 0.05, 0.1, 0.25). */
+	padding?: number | null,
+};
+
+export type SearchRequest_Serialize = {
+	query: string,
+	mode: ResultMode,
+	sort: SortKey,
+	/**  Reverse the natural order of the sort key. */
+	reverse: boolean,
+	group: GroupBy,
+	/**  Seed for the stable random sort. */
+	seed: number,
+	/**  Crop padding for snip aspect ratios (0, 0.05, 0.1, 0.25). */
+	padding: number | null,
+};
+
+/**  Results in a compact column layout: index i of every vector describes item i. */
+export type SearchResult = {
+	/**  "a" for an image, "r" for a snip (box). */
+	kinds: string,
+	ids: string[],
+	/**  The image id (equal to the id for images; the parent image for snips). */
+	assetIds: string[],
+	/**  Width / height of the card image (oriented; padded crop for snips). */
+	aspects: (number | null)[],
+	groups: GroupRun[],
+	imageCount: number,
+	snipCount: number,
+	/**  True when the query selects boxes (a positive tag clause and a mode other than FULL IMAGES). */
+	snipsActive: boolean,
+};
+
+export type SortKey = "added" | "taken" | "buildingYear" | "buildingName" | "architect" | "fileName" | "folder" | "random";
+
+/**  Byte offsets into the original query string, `start..end`. */
+export type Span = {
+	start: number,
+	end: number,
+};
+
+export type StarterReport = {
+	people: number,
+	buildings: number,
+};
+
+export type TagInfo = TagInfo_Serialize | TagInfo_Deserialize;
+
+export type TagInfo_Deserialize = {
+	id: string,
+	facetId: string,
+	facetKey: string,
+	parentId?: string | null,
+	name: string,
+	slug: string,
+	aliases: string[],
+	description?: string | null,
+	/**  Own color token, or the color of the nearest ancestor that has one (element groups). */
+	color?: string | null,
+	seedKey?: string | null,
+	isSystem: boolean,
+	hidden: boolean,
+	sortOrder: number,
+};
+
+export type TagInfo_Serialize = {
+	id: string,
+	facetId: string,
+	facetKey: string,
+	parentId: string | null,
+	name: string,
+	slug: string,
+	aliases: string[],
+	description: string | null,
+	/**  Own color token, or the color of the nearest ancestor that has one (element groups). */
+	color: string | null,
+	seedKey: string | null,
+	isSystem: boolean,
+	hidden: boolean,
+	sortOrder: number,
+};
+
+export type TagPatch = TagPatch_Serialize | TagPatch_Deserialize;
+
+export type TagPatch_Deserialize = {
+	name?: string | null,
+	aliases?: string[] | null,
+	description?: string | null,
+	color?: string | null,
+	hidden?: boolean | null,
+};
+
+export type TagPatch_Serialize = {
+	name: string | null,
+	aliases: string[] | null,
+	description?: string | null,
+	color?: string | null,
+	hidden: boolean | null,
+};
+
+/**  A tag as shown on an item, with where it came from. */
+export type TagRef = TagRef_Serialize | TagRef_Deserialize;
+
+/**  A tag as shown on an item, with where it came from. */
+export type TagRef_Deserialize = {
+	id: string,
+	name: string,
+	facetKey: string,
+	facetName: string,
+	color?: string | null,
+	/**  For inherited tags: "building" with the building's id and name. */
+	source?: TagSourceRef | null,
+	/**  manual, folder_rule, xmp_import (direct tags only). */
+	origin?: string | null,
+};
+
+/**  A tag as shown on an item, with where it came from. */
+export type TagRef_Serialize = {
+	id: string,
+	name: string,
+	facetKey: string,
+	facetName: string,
+	color: string | null,
+	/**  For inherited tags: "building" with the building's id and name. */
+	source: TagSourceRef | null,
+	/**  manual, folder_rule, xmp_import (direct tags only). */
+	origin: string | null,
+};
+
+export type TagSourceRef = {
+	kind: string,
+	id: string,
+	name: string,
+};
+
+/**  Something a tag can be applied to. */
+export type Target = { kind: "asset"; id: string } | { kind: "region"; id: string } | { kind: "project"; id: string };
+
+export type UndoResult = UndoResult_Serialize | UndoResult_Deserialize;
+
+export type UndoResult_Deserialize = {
+	label: string,
+	changes: ChangeSet,
+	undo: UndoState_Deserialize,
+};
+
+export type UndoResult_Serialize = {
+	label: string,
+	changes: ChangeSet,
+	undo: UndoState_Serialize,
+};
+
+export type UndoState = UndoState_Serialize | UndoState_Deserialize;
+
+export type UndoState_Deserialize = {
+	canUndo: boolean,
+	canRedo: boolean,
+	undoLabel?: string | null,
+	redoLabel?: string | null,
+};
+
+export type UndoState_Serialize = {
+	canUndo: boolean,
+	canRedo: boolean,
+	undoLabel: string | null,
+	redoLabel: string | null,
+};
+
+export type ViewerItem = ViewerItem_Serialize | ViewerItem_Deserialize;
+
+export type ViewerItem_Deserialize = {
+	id: string,
+	contentHash: string,
+	width: number,
+	height: number,
+	orientation: number,
+	format?: string | null,
+	takenAt?: string | null,
+	camera?: string | null,
+	lens?: string | null,
+	gpsLat?: number | null,
+	gpsLon?: number | null,
+	title?: string | null,
+	note?: string | null,
+	favorite: boolean,
+	sourceUrl?: string | null,
+	sourceNote?: string | null,
+	licenseNote?: string | null,
+	needsReview: boolean,
+	addedAt: string,
+	fileName: string,
+	locations: FileLocation[],
+	buildings: ProjectInfo_Deserialize[],
+	credits: AssetCredit[],
+	directTags: TagRef_Deserialize[],
+	inheritedTags: TagRef_Deserialize[],
+	regions: RegionView_Deserialize[],
+	collections: NameRef[],
+	dominantColors: string[],
+};
+
+export type ViewerItem_Serialize = {
+	id: string,
+	contentHash: string,
+	width: number,
+	height: number,
+	orientation: number,
+	format: string | null,
+	takenAt: string | null,
+	camera: string | null,
+	lens: string | null,
+	gpsLat: number | null,
+	gpsLon: number | null,
+	title: string | null,
+	note: string | null,
+	favorite: boolean,
+	sourceUrl: string | null,
+	sourceNote: string | null,
+	licenseNote: string | null,
+	needsReview: boolean,
+	addedAt: string,
+	fileName: string,
+	locations: FileLocation[],
+	buildings: ProjectInfo_Serialize[],
+	credits: AssetCredit[],
+	directTags: TagRef_Serialize[],
+	inheritedTags: TagRef_Serialize[],
+	regions: RegionView_Serialize[],
+	collections: NameRef[],
+	dominantColors: string[],
 };
 
 /* Tauri Specta runtime */
@@ -36,12 +898,56 @@ async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; dat
     }
 }
 
+type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
+
+type EventEmitTo<T> = [T] extends [null] ? (target: __TAURI_EVENT.EventTarget | string) => Promise<void> : (target: __TAURI_EVENT.EventTarget | string, payload: T) => Promise<void>;
+
+function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload: TEmit) => unknown, deserialize?: (payload: any) => TListen) {
+    const mapEvent = (cb: __TAURI_EVENT.EventCallback<TListen>) => (event: __TAURI_EVENT.Event<any>) => cb({ ...event, payload: deserialize ? deserialize(event.payload) : event.payload });
+    const mapPayload = (payload: TEmit) => serialize ? serialize(payload) : payload;
+
+    const base = {
+        listen: (cb: __TAURI_EVENT.EventCallback<TListen>) => __TAURI_EVENT.listen(name, mapEvent(cb)),
+        once: (cb: __TAURI_EVENT.EventCallback<TListen>) => __TAURI_EVENT.once(name, mapEvent(cb)),
+        emit: ((payload: TEmit) => __TAURI_EVENT.emit(name, mapPayload(payload)) as unknown) as EventEmit<TEmit>,
+        emitTo: ((to: __TAURI_EVENT.EventTarget | string, payload: TEmit) => __TAURI_EVENT.emitTo(to, name, mapPayload(payload)) as unknown) as EventEmitTo<TEmit>
+    };
+
+    const fn = (target: import("@tauri-apps/api/webview").Webview | import("@tauri-apps/api/window").Window) => ({
+        listen: (cb: __TAURI_EVENT.EventCallback<TListen>) => target.listen(name, mapEvent(cb)),
+        once: (cb: __TAURI_EVENT.EventCallback<TListen>) => target.once(name, mapEvent(cb)),
+        emit: ((payload: TEmit) => target.emit(name, mapPayload(payload)) as unknown) as EventEmit<TEmit>,
+        emitTo: ((to: __TAURI_EVENT.EventTarget | string, payload: TEmit) => target.emitTo(to, name, mapPayload(payload)) as unknown) as EventEmitTo<TEmit>
+    });
+
+    return Object.assign(fn, base);
+}
+
 /* Tauri Specta mocks */
 
 /** A handler for each generated command, keyed by its `commands` accessor. */
 export type MockCommandHandlers = {
     appInfo: () => AppInfo | Promise<AppInfo>,
     appReady: () => void | Promise<void>,
+    execute: (args: { command: Command_Deserialize }) => CommandResult_Serialize | Promise<CommandResult_Serialize>,
+    undo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
+    redo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
+    undoState: () => UndoState_Serialize | Promise<UndoState_Serialize>,
+    search: (args: { request: SearchRequest_Deserialize }) => SearchResult | Promise<SearchResult>,
+    facetCounts: (args: { query: string; limit: number }) => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
+    indexCounts: () => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
+    checkQuery: (args: { query: string }) => QueryError | null | Promise<QueryError | null>,
+    cards: (args: { kinds: string; ids: string[] }) => CardView_Serialize[] | Promise<CardView_Serialize[]>,
+    viewerItem: (args: { assetId: string }) => ViewerItem_Serialize | Promise<ViewerItem_Serialize>,
+    facets: () => FacetInfo_Serialize[] | Promise<FacetInfo_Serialize[]>,
+    tags: (args: { facetId: string | null }) => TagInfo_Serialize[] | Promise<TagInfo_Serialize[]>,
+    people: () => PersonInfo_Serialize[] | Promise<PersonInfo_Serialize[]>,
+    person: (args: { id: string }) => PersonInfo_Serialize | Promise<PersonInfo_Serialize>,
+    projects: () => ProjectInfo_Serialize[] | Promise<ProjectInfo_Serialize[]>,
+    project: (args: { id: string }) => ProjectInfo_Serialize | Promise<ProjectInfo_Serialize>,
+    starterCatalog: (args: { load: boolean }) => StarterReport | Promise<StarterReport>,
+    getSettings: () => AppSettings_Serialize | Promise<AppSettings_Serialize>,
+    setSettings: (args: { settings: AppSettings_Deserialize }) => AppSettings_Serialize | Promise<AppSettings_Serialize>,
 };
 
 /**
@@ -70,6 +976,25 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
         switch (cmd) {
             case "app_info": return mockCommandHandler(mockHandlers.appInfo, "app_info", args);
             case "app_ready": return mockCommandHandler(mockHandlers.appReady, "app_ready", args);
+            case "execute": return mockCommandHandler(mockHandlers.execute, "execute", args);
+            case "undo": return mockCommandHandler(mockHandlers.undo, "undo", args);
+            case "redo": return mockCommandHandler(mockHandlers.redo, "redo", args);
+            case "undo_state": return mockCommandHandler(mockHandlers.undoState, "undo_state", args);
+            case "search": return mockCommandHandler(mockHandlers.search, "search", args);
+            case "facet_counts": return mockCommandHandler(mockHandlers.facetCounts, "facet_counts", args);
+            case "index_counts": return mockCommandHandler(mockHandlers.indexCounts, "index_counts", args);
+            case "check_query": return mockCommandHandler(mockHandlers.checkQuery, "check_query", args);
+            case "cards": return mockCommandHandler(mockHandlers.cards, "cards", args);
+            case "viewer_item": return mockCommandHandler(mockHandlers.viewerItem, "viewer_item", args);
+            case "facets": return mockCommandHandler(mockHandlers.facets, "facets", args);
+            case "tags": return mockCommandHandler(mockHandlers.tags, "tags", args);
+            case "people": return mockCommandHandler(mockHandlers.people, "people", args);
+            case "person": return mockCommandHandler(mockHandlers.person, "person", args);
+            case "projects": return mockCommandHandler(mockHandlers.projects, "projects", args);
+            case "project": return mockCommandHandler(mockHandlers.project, "project", args);
+            case "starter_catalog": return mockCommandHandler(mockHandlers.starterCatalog, "starter_catalog", args);
+            case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
+            case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);
         }
     }, { shouldMockEvents: true });

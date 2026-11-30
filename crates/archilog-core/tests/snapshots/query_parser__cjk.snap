@@ -1,0 +1,43 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r#\"安藤忠雄 architect:安藤忠雄 \"光の教会\"\"#)"
+---
+input: "安藤忠雄 architect:安藤忠雄 \"光の教会\""
+sources:
+  - 安藤忠雄
+  - "architect:安藤忠雄"
+  - "\"光の教会\""
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: 安藤忠雄
+          quoted: false
+      span:
+        start: 0
+        end: 12
+    - negated: false
+      kind:
+        Field:
+          name: architect
+          name_span:
+            start: 13
+            end: 22
+          values:
+            - text: 安藤忠雄
+              quoted: false
+              span:
+                start: 23
+                end: 35
+      span:
+        start: 13
+        end: 35
+    - negated: false
+      kind:
+        Text:
+          text: 光の教会
+          quoted: true
+      span:
+        start: 36
+        end: 50

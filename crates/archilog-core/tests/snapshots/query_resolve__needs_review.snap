@@ -1,0 +1,19 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"needs:review -needs:Review\")"
+---
+input: "needs:review -needs:Review"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: needsReview
+      span:
+        start: 0
+        end: 12
+    - negated: true
+      predicate:
+        type: needsReview
+      span:
+        start: 13
+        end: 26

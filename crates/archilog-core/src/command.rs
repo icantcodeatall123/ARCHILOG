@@ -1,0 +1,483 @@
+//! Every metadata change is a [`Command`]. The store runs each in one transaction, records the
+//! row-level changeset (its inverse), and returns the affected entities. Undo applies the
+//! changeset backward; redo applies it forward (see DECISIONS.md D-014).
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use crate::geometry::NormRect;
+use crate::model::{
+    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, PersonKind, Profession, ProjectStatus,
+};
+
+/// Something a tag can be applied to.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", content = "id", rename_all = "camelCase")]
+pub enum Target {
+    Asset(String),
+    Region(String),
+    Project(String),
+}
+
+/// What to do with tagged items when a tag is deleted.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(
+    tag = "mode",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DeleteTagMode {
+    /// Remove the tag from every item (children move up to the deleted tag's parent).
+    Untag,
+    /// Re-tag every item with another tag, then delete.
+    ReplaceWith { tag_id: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonInput {
+    pub name: String,
+    pub kind: Option<PersonKind>,
+    pub sort_name: Option<String>,
+    pub birth_year: Option<i32>,
+    pub death_year: Option<i32>,
+    pub country: Option<String>,
+    pub website: Option<String>,
+    pub note: Option<String>,
+    pub aliases: Option<Vec<String>>,
+    pub professions: Option<Vec<Profession>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectInput {
+    pub name: String,
+    pub aliases: Option<Vec<String>>,
+    pub year_start: Option<i32>,
+    pub year_end: Option<i32>,
+    pub status: Option<ProjectStatus>,
+    pub city: Option<String>,
+    pub region: Option<String>,
+    pub country: Option<String>,
+    pub address: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub website: Option<String>,
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CreditInput {
+    pub person_id: String,
+    pub role: CreditRole,
+}
+
+/// Optional field update: `None` = leave alone, `Some(None)` = clear, `Some(Some(v))` = set.
+/// Over JSON: a missing field leaves alone, `null` clears, a value sets (see `double_option`).
+pub type Patch<T> = Option<Option<T>>;
+
+/// Deserialize a [`Patch`]: present (even `null`) becomes `Some(..)`; missing stays `None`
+/// through `#[serde(default)]`.
+fn double_option<'de, T, D>(d: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Option::<T>::deserialize(d).map(Some)
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AssetPatch {
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub title: Patch<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub note: Patch<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub source_url: Patch<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub source_note: Patch<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub license_note: Patch<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TagPatch {
+    pub name: Option<String>,
+    pub aliases: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub description: Patch<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub color: Patch<String>,
+    pub hidden: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct FacetPatch {
+    pub name: Option<String>,
+    pub show_in_index: Option<bool>,
+    pub applies_to: Option<AppliesTo>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub color: Patch<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionPatch {
+    pub rect: Option<NormRect>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub label: Patch<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    #[specta(optional, type = Option<String>)]
+    pub note: Patch<String>,
+    pub z_index: Option<i64>,
+}
+
+/// One collection item: an image or a box.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", content = "id", rename_all = "camelCase")]
+pub enum ItemRef {
+    Asset(String),
+    Region(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Command {
+    // Tags on items
+    AddTags {
+        targets: Vec<Target>,
+        tag_ids: Vec<String>,
+    },
+    RemoveTags {
+        targets: Vec<Target>,
+        tag_ids: Vec<String>,
+    },
+
+    // Tag tree
+    CreateTag {
+        facet_id: String,
+        parent_id: Option<String>,
+        name: String,
+    },
+    UpdateTag {
+        tag_id: String,
+        patch: TagPatch,
+    },
+    MoveTag {
+        tag_id: String,
+        parent_id: Option<String>,
+    },
+    MergeTags {
+        from_ids: Vec<String>,
+        into_id: String,
+    },
+    DeleteTag {
+        tag_id: String,
+        mode: DeleteTagMode,
+    },
+
+    // Facets
+    CreateFacet {
+        name: String,
+        hierarchical: bool,
+        applies_to: AppliesTo,
+    },
+    UpdateFacet {
+        facet_id: String,
+        patch: FacetPatch,
+    },
+    ReorderFacets {
+        facet_ids: Vec<String>,
+    },
+    DeleteFacet {
+        facet_id: String,
+    },
+
+    // People
+    CreatePerson {
+        input: PersonInput,
+    },
+    UpdatePerson {
+        person_id: String,
+        input: PersonInput,
+    },
+    DeletePerson {
+        person_id: String,
+    },
+    SetFirmMembers {
+        firm_id: String,
+        person_ids: Vec<String>,
+    },
+
+    // Buildings (projects)
+    CreateProject {
+        input: ProjectInput,
+        credits: Vec<CreditInput>,
+    },
+    UpdateProject {
+        project_id: String,
+        input: ProjectInput,
+    },
+    SetProjectCredits {
+        project_id: String,
+        credits: Vec<CreditInput>,
+    },
+    SetHeroAsset {
+        project_id: String,
+        asset_id: Option<String>,
+    },
+    DeleteProject {
+        project_id: String,
+    },
+
+    // Assets
+    SetBuilding {
+        asset_ids: Vec<String>,
+        project_id: Option<String>,
+    },
+    AddAssetCredit {
+        asset_ids: Vec<String>,
+        person_id: String,
+        role: AssetCreditRole,
+    },
+    RemoveAssetCredit {
+        asset_ids: Vec<String>,
+        person_id: String,
+        role: AssetCreditRole,
+    },
+    SetFavorite {
+        asset_ids: Vec<String>,
+        favorite: bool,
+    },
+    UpdateAsset {
+        asset_id: String,
+        patch: AssetPatch,
+    },
+    RemoveFromLibrary {
+        asset_ids: Vec<String>,
+    },
+
+    // Boxes
+    CreateRegion {
+        asset_id: String,
+        rect: NormRect,
+        tag_ids: Vec<String>,
+        label: Option<String>,
+    },
+    UpdateRegion {
+        region_id: String,
+        patch: RegionPatch,
+    },
+    DuplicateRegion {
+        region_id: String,
+    },
+    DeleteRegions {
+        region_ids: Vec<String>,
+    },
+
+    // Collections
+    CreateCollection {
+        name: String,
+        kind: CollectionKind,
+        query: Option<String>,
+    },
+    UpdateCollection {
+        collection_id: String,
+        name: Option<String>,
+        #[serde(default, deserialize_with = "double_option")]
+        #[specta(optional, type = Option<String>)]
+        note: Patch<String>,
+        #[serde(default, deserialize_with = "double_option")]
+        #[specta(optional, type = Option<String>)]
+        query: Patch<String>,
+    },
+    DeleteCollection {
+        collection_id: String,
+    },
+    AddToCollection {
+        collection_id: String,
+        items: Vec<ItemRef>,
+    },
+    RemoveFromCollection {
+        collection_id: String,
+        item_ids: Vec<String>,
+    },
+    MoveCollectionItem {
+        item_id: String,
+        before_item_id: Option<String>,
+    },
+    SetCollectionItemNote {
+        item_id: String,
+        note: Option<String>,
+    },
+
+    // Starter data
+    RemoveStarterData,
+}
+
+impl Command {
+    /// Short label for undo menus and toasts.
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::AddTags { .. } => "Add tags",
+            Self::RemoveTags { .. } => "Remove tags",
+            Self::CreateTag { .. } => "Create tag",
+            Self::UpdateTag { .. } => "Edit tag",
+            Self::MoveTag { .. } => "Move tag",
+            Self::MergeTags { .. } => "Merge tags",
+            Self::DeleteTag { .. } => "Delete tag",
+            Self::CreateFacet { .. } => "Create facet",
+            Self::UpdateFacet { .. } => "Edit facet",
+            Self::ReorderFacets { .. } => "Reorder facets",
+            Self::DeleteFacet { .. } => "Delete facet",
+            Self::CreatePerson { .. } => "Add person",
+            Self::UpdatePerson { .. } => "Edit person",
+            Self::DeletePerson { .. } => "Delete person",
+            Self::SetFirmMembers { .. } => "Edit firm members",
+            Self::CreateProject { .. } => "Add building",
+            Self::UpdateProject { .. } => "Edit building",
+            Self::SetProjectCredits { .. } => "Edit credits",
+            Self::SetHeroAsset { .. } => "Set hero image",
+            Self::DeleteProject { .. } => "Delete building",
+            Self::SetBuilding { .. } => "Set building",
+            Self::AddAssetCredit { .. } => "Add credit",
+            Self::RemoveAssetCredit { .. } => "Remove credit",
+            Self::SetFavorite { favorite: true, .. } => "Favorite",
+            Self::SetFavorite {
+                favorite: false, ..
+            } => "Unfavorite",
+            Self::UpdateAsset { .. } => "Edit image",
+            Self::RemoveFromLibrary { .. } => "Remove from library",
+            Self::CreateRegion { .. } => "Draw box",
+            Self::UpdateRegion { .. } => "Edit box",
+            Self::DuplicateRegion { .. } => "Duplicate box",
+            Self::DeleteRegions { .. } => "Delete box",
+            Self::CreateCollection { .. } => "Create collection",
+            Self::UpdateCollection { .. } => "Edit collection",
+            Self::DeleteCollection { .. } => "Delete collection",
+            Self::AddToCollection { .. } => "Add to collection",
+            Self::RemoveFromCollection { .. } => "Remove from collection",
+            Self::MoveCollectionItem { .. } => "Reorder collection",
+            Self::SetCollectionItemNote { .. } => "Edit note",
+            Self::RemoveStarterData => "Remove starter data",
+        }
+    }
+
+    /// Destructive commands also show undo in a toast.
+    pub fn is_destructive(&self) -> bool {
+        matches!(
+            self,
+            Self::RemoveFromLibrary { .. }
+                | Self::DeleteTag { .. }
+                | Self::MergeTags { .. }
+                | Self::DeleteRegions { .. }
+                | Self::DeleteFacet { .. }
+                | Self::DeletePerson { .. }
+                | Self::DeleteProject { .. }
+                | Self::DeleteCollection { .. }
+                | Self::RemoveStarterData
+        )
+    }
+}
+
+/// Entity kinds the frontend caches; used in change events to invalidate queries.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Type,
+)]
+#[serde(rename_all = "camelCase")]
+pub enum EntityKind {
+    Asset,
+    File,
+    Root,
+    Region,
+    Tag,
+    Facet,
+    Person,
+    Project,
+    Collection,
+    FolderRule,
+    Setting,
+    Job,
+}
+
+/// Entities changed by a command or a job, grouped by kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ChangeSet {
+    pub entities: Vec<EntityChange>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EntityChange {
+    pub kind: EntityKind,
+    pub ids: Vec<String>,
+}
+
+impl ChangeSet {
+    pub fn add(&mut self, kind: EntityKind, id: impl Into<String>) {
+        let id = id.into();
+        match self.entities.iter_mut().find(|e| e.kind == kind) {
+            Some(e) => {
+                if !e.ids.contains(&id) {
+                    e.ids.push(id);
+                }
+            }
+            None => self.entities.push(EntityChange {
+                kind,
+                ids: vec![id],
+            }),
+        }
+    }
+
+    pub fn kind(&mut self, kind: EntityKind) {
+        if !self.entities.iter().any(|e| e.kind == kind) {
+            self.entities.push(EntityChange { kind, ids: vec![] });
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entities.is_empty()
+    }
+
+    pub fn merge(&mut self, other: ChangeSet) {
+        for e in other.entities {
+            if e.ids.is_empty() {
+                self.kind(e.kind);
+            }
+            for id in e.ids {
+                self.add(e.kind, id);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn patch_distinguishes_missing_null_and_value() {
+        let p: AssetPatch = serde_json::from_str(r#"{"note": null, "title": "Stair"}"#).unwrap();
+        assert_eq!(p.title, Some(Some("Stair".into())));
+        assert_eq!(p.note, Some(None));
+        assert_eq!(p.source_url, None);
+    }
+}

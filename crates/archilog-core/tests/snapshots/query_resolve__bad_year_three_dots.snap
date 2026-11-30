@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"year:1990...2005\")"
+---
+input: "year:1990...2005"
+message: "Invalid year `1990...2005`. Use a year like `1990` or a range like `1990..2005`"
+span:
+  start: 5
+  end: 16
+at: 1990...2005

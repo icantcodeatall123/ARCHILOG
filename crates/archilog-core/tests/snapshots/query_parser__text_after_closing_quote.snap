@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(r#\"\"therme vals\"x\"#)"
+---
+input: "\"therme vals\"x"
+message: "Expected a space after the closing quote, found `x`"
+span:
+  start: 13
+  end: 14
+at: x

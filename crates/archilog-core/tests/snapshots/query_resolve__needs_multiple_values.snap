@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"needs:review,review\")"
+---
+input: "needs:review,review"
+message: "Use one value for `needs:`"
+span:
+  start: 13
+  end: 19
+at: review

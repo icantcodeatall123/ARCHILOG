@@ -1,0 +1,107 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r#\"architect:zumthor element:beam,column -media:render year:1990..2005 \"therme vals\" is:favorite\"#)"
+---
+input: "architect:zumthor element:beam,column -media:render year:1990..2005 \"therme vals\" is:favorite"
+sources:
+  - "architect:zumthor"
+  - "element:beam,column"
+  - "-media:render"
+  - "year:1990..2005"
+  - "\"therme vals\""
+  - "is:favorite"
+query:
+  clauses:
+    - negated: false
+      kind:
+        Field:
+          name: architect
+          name_span:
+            start: 0
+            end: 9
+          values:
+            - text: zumthor
+              quoted: false
+              span:
+                start: 10
+                end: 17
+      span:
+        start: 0
+        end: 17
+    - negated: false
+      kind:
+        Field:
+          name: element
+          name_span:
+            start: 18
+            end: 25
+          values:
+            - text: beam
+              quoted: false
+              span:
+                start: 26
+                end: 30
+            - text: column
+              quoted: false
+              span:
+                start: 31
+                end: 37
+      span:
+        start: 18
+        end: 37
+    - negated: true
+      kind:
+        Field:
+          name: media
+          name_span:
+            start: 39
+            end: 44
+          values:
+            - text: render
+              quoted: false
+              span:
+                start: 45
+                end: 51
+      span:
+        start: 38
+        end: 51
+    - negated: false
+      kind:
+        Field:
+          name: year
+          name_span:
+            start: 52
+            end: 56
+          values:
+            - text: 1990..2005
+              quoted: false
+              span:
+                start: 57
+                end: 67
+      span:
+        start: 52
+        end: 67
+    - negated: false
+      kind:
+        Text:
+          text: therme vals
+          quoted: true
+      span:
+        start: 68
+        end: 81
+    - negated: false
+      kind:
+        Field:
+          name: is
+          name_span:
+            start: 82
+            end: 84
+          values:
+            - text: favorite
+              quoted: false
+              span:
+                start: 85
+                end: 93
+      span:
+        start: 82
+        end: 93

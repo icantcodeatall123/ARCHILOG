@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"zumthor colour:red\")"
+---
+input: "zumthor colour:red"
+message: "Unknown field `colour`. Try element, material, type, architect, building, year, decade, folder, tag, is or has"
+span:
+  start: 8
+  end: 14
+at: colour

@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(r#\"Álvaro 安藤 element:,beam\"#)"
+---
+input: "Álvaro 安藤 element:,beam"
+message: "Missing value before the comma in `element:`"
+span:
+  start: 23
+  end: 24
+at: ","

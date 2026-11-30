@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"is:favorite,cloud\")"
+---
+input: "is:favorite,cloud"
+message: "Use one value for `is:`"
+span:
+  start: 12
+  end: 17
+at: cloud

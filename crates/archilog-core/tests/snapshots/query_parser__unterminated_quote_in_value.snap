@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(r#\"folder:\"D:\\Refs\"#)"
+---
+input: "folder:\"D:\\Refs"
+message: "Missing closing quote `\"`"
+span:
+  start: 7
+  end: 15
+at: "\"D:\\Refs"

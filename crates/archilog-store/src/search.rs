@@ -1,0 +1,1312 @@
+//! Query execution: resolved query → SQL over assets and regions, with inheritance
+//! (asset ← building, box ← asset), the tag hierarchy, snip results, sorting, grouping, and
+//! facet counts. All data logic lives here; the UI only renders the result.
+
+use std::collections::{BTreeMap, HashMap};
+
+use archilog_core::facets::{FixedFacet, decade_of};
+use archilog_core::geometry::NormRect;
+use archilog_core::query::{
+    BuiltinFacets, Clause, EntityField, FacetLookup, HasWhat, IsWhat, Orientation, Predicate,
+    Query, QueryError,
+};
+use archilog_core::text::{fold, slug};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use sqlx::SqliteConnection;
+
+use crate::util::{like_escape, placeholders};
+use crate::{Store, StoreError, StoreResult, fts};
+
+// ---------------------------------------------------------------------------------------------
+// Request and result types
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ResultMode {
+    #[default]
+    SnipsAndImages,
+    SnipsOnly,
+    FullImages,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum SortKey {
+    #[default]
+    Added,
+    Taken,
+    BuildingYear,
+    BuildingName,
+    Architect,
+    FileName,
+    Folder,
+    Random,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum GroupBy {
+    #[default]
+    None,
+    Building,
+    Architect,
+    Folder,
+    Decade,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchRequest {
+    pub query: String,
+    #[serde(default)]
+    pub mode: ResultMode,
+    #[serde(default)]
+    pub sort: SortKey,
+    /// Reverse the natural order of the sort key.
+    #[serde(default)]
+    pub reverse: bool,
+    #[serde(default)]
+    pub group: GroupBy,
+    /// Seed for the stable random sort.
+    #[serde(default)]
+    pub seed: u32,
+    /// Crop padding for snip aspect ratios (0, 0.05, 0.1, 0.25).
+    #[serde(default)]
+    pub padding: f64,
+}
+
+/// Results in a compact column layout: index i of every vector describes item i.
+#[derive(Debug, Clone, Serialize, Type, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResult {
+    /// "a" for an image, "r" for a snip (box).
+    pub kinds: String,
+    pub ids: Vec<String>,
+    /// The image id (equal to the id for images; the parent image for snips).
+    pub asset_ids: Vec<String>,
+    /// Width / height of the card image (oriented; padded crop for snips).
+    pub aspects: Vec<f32>,
+    pub groups: Vec<GroupRun>,
+    pub image_count: u32,
+    pub snip_count: u32,
+    /// True when the query selects boxes (a positive tag clause and a mode other than FULL IMAGES).
+    pub snips_active: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupRun {
+    pub label: String,
+    pub start: u32,
+    pub count: u32,
+}
+
+impl SearchResult {
+    pub fn len(&self) -> usize {
+        self.ids.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.ids.is_empty()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// SQL builder
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+enum P {
+    T(String),
+    I(i64),
+}
+
+#[derive(Debug, Default, Clone)]
+struct Sql {
+    s: String,
+    p: Vec<P>,
+}
+
+impl Sql {
+    fn raw(s: impl Into<String>) -> Self {
+        Self {
+            s: s.into(),
+            p: vec![],
+        }
+    }
+    fn push(&mut self, s: &str) {
+        self.s.push_str(s);
+    }
+    fn ids_in(&mut self, ids: &[String]) {
+        self.s.push('(');
+        self.s.push_str(&placeholders(ids.len()));
+        self.s.push(')');
+        self.p.extend(ids.iter().cloned().map(P::T));
+    }
+    fn text(&mut self, t: impl Into<String>) {
+        self.s.push('?');
+        self.p.push(P::T(t.into()));
+    }
+    fn append(&mut self, other: Sql) {
+        self.s.push_str(&other.s);
+        self.p.extend(other.p);
+    }
+}
+
+fn bind_all<'q, O>(
+    mut q: sqlx::query::QueryAs<'q, sqlx::Sqlite, O, sqlx::sqlite::SqliteArguments>,
+    params: &'q [P],
+) -> sqlx::query::QueryAs<'q, sqlx::Sqlite, O, sqlx::sqlite::SqliteArguments> {
+    for p in params {
+        q = match p {
+            P::T(s) => q.bind(s.as_str()),
+            P::I(i) => q.bind(*i),
+        };
+    }
+    q
+}
+
+fn bind_exec<'q>(
+    mut q: sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments>,
+    params: &'q [P],
+) -> sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments> {
+    for p in params {
+        q = match p {
+            P::T(s) => q.bind(s.as_str()),
+            P::I(i) => q.bind(*i),
+        };
+    }
+    q
+}
+
+// ---------------------------------------------------------------------------------------------
+// Resolution: names → ids
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+enum RKind {
+    Text(String),
+    /// Expanded tag ids (tag + descendants). Empty matches nothing.
+    Tags(Vec<String>),
+    Architects(Vec<String>),
+    Buildings(Vec<String>),
+    Photographers(Vec<String>),
+    Place {
+        city: bool,
+        folds: Vec<String>,
+        tag_ids: Vec<String>,
+    },
+    Year(Option<i32>, Option<i32>),
+    Decades(Vec<i32>),
+    Orient(Vec<Orientation>),
+    Folder(Vec<String>),
+    Collections(Vec<String>),
+    Status(Vec<String>),
+    Has(HasWhat),
+    Is(IsWhat),
+    NeedsReview,
+}
+
+#[derive(Debug, Clone)]
+struct Resolved {
+    negated: bool,
+    kind: RKind,
+}
+
+/// Facet lookup backed by the facets table (custom facets by key or folded name).
+pub struct DbFacets(pub HashMap<String, String>);
+
+impl FacetLookup for DbFacets {
+    fn tag_facet_key(&self, field: &str) -> Option<String> {
+        self.0.get(field).cloned()
+    }
+}
+
+pub async fn db_facets(conn: &mut SqliteConnection) -> StoreResult<DbFacets> {
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT key, name FROM facets")
+        .fetch_all(&mut *conn)
+        .await?;
+    let mut map = HashMap::new();
+    for (key, name) in rows {
+        map.insert(key.clone(), key.clone());
+        map.insert(slug(&name), key.clone());
+        map.insert(fold(&name).replace(' ', "-"), key);
+    }
+    Ok(DbFacets(map))
+}
+
+async fn tag_ids_for(
+    conn: &mut SqliteConnection,
+    facet: Option<&str>,
+    value: &str,
+) -> StoreResult<Vec<String>> {
+    let v = fold(value);
+    let s = slug(value);
+    let exact: Vec<String> = sqlx::query_scalar(
+        "SELECT t.id FROM tags t JOIN facets f ON f.id = t.facet_id
+         WHERE (?1 IS NULL OR f.key = ?1)
+           AND (t.name_fold = ?2 OR t.slug = ?3 OR (' | ' || t.aliases_fold || ' | ') LIKE '% | ' || ?2 || ' | %' OR t.id = ?4)",
+    )
+    .bind(facet)
+    .bind(&v)
+    .bind(&s)
+    .bind(value)
+    .fetch_all(&mut *conn)
+    .await?;
+    if !exact.is_empty() {
+        return Ok(exact);
+    }
+    // Plural ("beams") and prefix ("bea") fallbacks.
+    if let Some(singular) = v.strip_suffix('s') {
+        let r: Vec<String> = sqlx::query_scalar(
+            "SELECT t.id FROM tags t JOIN facets f ON f.id = t.facet_id WHERE (?1 IS NULL OR f.key = ?1) AND t.name_fold = ?2",
+        )
+        .bind(facet)
+        .bind(singular)
+        .fetch_all(&mut *conn)
+        .await?;
+        if !r.is_empty() {
+            return Ok(r);
+        }
+    }
+    Ok(sqlx::query_scalar(
+        "SELECT t.id FROM tags t JOIN facets f ON f.id = t.facet_id WHERE (?1 IS NULL OR f.key = ?1) AND t.name_fold LIKE ?2 ESCAPE '\\'",
+    )
+    .bind(facet)
+    .bind(format!("{}%", like_escape(&v)))
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
+async fn expand_tags(conn: &mut SqliteConnection, ids: &[String]) -> StoreResult<Vec<String>> {
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    let sql = format!(
+        "SELECT DISTINCT descendant_id FROM tag_closure WHERE ancestor_id IN ({})",
+        placeholders(ids.len())
+    );
+    let mut q = sqlx::query_scalar::<_, String>(::sqlx::AssertSqlSafe(sql.clone()));
+    for id in ids {
+        q = q.bind(id);
+    }
+    Ok(q.fetch_all(&mut *conn).await?)
+}
+
+/// Match a name: exact, prefix, word prefix, or alias; ids also match directly.
+async fn names(
+    conn: &mut SqliteConnection,
+    table: &str,
+    extra: &str,
+    value: &str,
+) -> StoreResult<Vec<String>> {
+    let v = fold(value);
+    let like = like_escape(&v);
+    let sql = format!(
+        "SELECT id FROM {table} WHERE ({extra}) AND (id = ?1 OR name_fold = ?2 OR name_fold LIKE ?3 ESCAPE '\\' OR name_fold LIKE ?4 ESCAPE '\\' OR aliases_fold LIKE ?5 ESCAPE '\\')"
+    );
+    Ok(sqlx::query_scalar(::sqlx::AssertSqlSafe(sql.clone()))
+        .bind(value)
+        .bind(&v)
+        .bind(format!("{like}%"))
+        .bind(format!("% {like}%"))
+        .bind(format!("%{like}%"))
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+async fn people_with_firms(
+    conn: &mut SqliteConnection,
+    ids: Vec<String>,
+) -> StoreResult<Vec<String>> {
+    if ids.is_empty() {
+        return Ok(ids);
+    }
+    let sql = format!(
+        "SELECT firm_id FROM firm_members WHERE person_id IN ({})",
+        placeholders(ids.len())
+    );
+    let mut q = sqlx::query_scalar::<_, String>(::sqlx::AssertSqlSafe(sql.clone()));
+    for id in &ids {
+        q = q.bind(id);
+    }
+    let firms = q.fetch_all(&mut *conn).await?;
+    let mut out = ids;
+    for f in firms {
+        if !out.contains(&f) {
+            out.push(f);
+        }
+    }
+    Ok(out)
+}
+
+async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<Resolved> {
+    let kind = match &c.predicate {
+        Predicate::Text { text, prefix } => RKind::Text(fts::match_expr(text, *prefix)),
+        Predicate::Tag { facet, values } => {
+            let mut ids = Vec::new();
+            for v in values {
+                ids.extend(tag_ids_for(conn, facet.as_deref(), v).await?);
+            }
+            RKind::Tags(expand_tags(conn, &ids).await?)
+        }
+        Predicate::Entity { entity, values } => {
+            let mut ids = Vec::new();
+            match entity {
+                EntityField::Architect | EntityField::Photographer => {
+                    for v in values {
+                        ids.extend(names(conn, "people", "1", v).await?);
+                    }
+                    if *entity == EntityField::Architect {
+                        RKind::Architects(people_with_firms(conn, ids).await?)
+                    } else {
+                        RKind::Photographers(ids)
+                    }
+                }
+                EntityField::Building => {
+                    for v in values {
+                        ids.extend(names(conn, "projects", "1", v).await?);
+                    }
+                    RKind::Buildings(ids)
+                }
+                EntityField::City | EntityField::Country => {
+                    let folds: Vec<String> = values.iter().map(|v| fold(v)).collect();
+                    let mut tag_ids = Vec::new();
+                    for v in values {
+                        tag_ids.extend(tag_ids_for(conn, Some("locations"), v).await?);
+                    }
+                    RKind::Place {
+                        city: *entity == EntityField::City,
+                        folds,
+                        tag_ids: expand_tags(conn, &tag_ids).await?,
+                    }
+                }
+            }
+        }
+        Predicate::Year { from, to } => RKind::Year(*from, *to),
+        Predicate::Decade { decades } => RKind::Decades(decades.clone()),
+        Predicate::Orientation { values } => RKind::Orient(values.clone()),
+        Predicate::Folder { paths } => RKind::Folder(
+            paths
+                .iter()
+                .map(|p| {
+                    let mut p = p.replace('/', "\\").to_lowercase();
+                    while p.ends_with('\\') {
+                        p.pop();
+                    }
+                    // An escaped backslash (the folder separator), then the wildcard.
+                    format!("{}\\\\%", like_escape(&p))
+                })
+                .collect(),
+        ),
+        Predicate::Collection { names: ns } => {
+            let mut ids = Vec::new();
+            for n in ns {
+                let v = fold(n);
+                let r: Vec<String> = sqlx::query_scalar(
+                    "SELECT id FROM collections WHERE id = ?1 OR name_fold = ?2 OR name_fold LIKE ?3 ESCAPE '\\'",
+                )
+                .bind(n)
+                .bind(&v)
+                .bind(format!("{}%", like_escape(&v)))
+                .fetch_all(&mut *conn)
+                .await?;
+                ids.extend(r);
+            }
+            RKind::Collections(ids)
+        }
+        Predicate::Status { values } => {
+            RKind::Status(values.iter().map(|s| s.as_str().to_string()).collect())
+        }
+        Predicate::Has { what } => RKind::Has(*what),
+        Predicate::Is { what } => RKind::Is(*what),
+        Predicate::NeedsReview => RKind::NeedsReview,
+    };
+    Ok(Resolved {
+        negated: c.negated,
+        kind,
+    })
+}
+
+async fn resolve_query(conn: &mut SqliteConnection, q: &Query) -> StoreResult<Vec<Resolved>> {
+    let mut out = Vec::with_capacity(q.clauses.len());
+    for c in &q.clauses {
+        out.push(resolve_clause(conn, c).await?);
+    }
+    Ok(out)
+}
+
+/// Parse and resolve query text against this library's facets.
+pub async fn compile_text(conn: &mut SqliteConnection, text: &str) -> StoreResult<Query> {
+    let facets = db_facets(conn).await?;
+    Ok(archilog_core::query::compile(text, &facets)?)
+}
+
+pub fn compile_builtin(text: &str) -> Result<Query, QueryError> {
+    archilog_core::query::compile(text, &BuiltinFacets)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Predicate SQL
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scope {
+    /// Image-level. `via_boxes`: tag clauses also match through the image's boxes.
+    Image { via_boxes: bool },
+    /// Box-level (alias `r`, its image `a`): tag clauses match the box's own tags or the
+    /// image's direct and building tags (a box inherits from its image).
+    Region,
+}
+
+const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','landscape_architect','interior_designer')";
+const BUILDING_YEAR: &str = "coalesce(p.year_end, p.year_start)";
+
+fn tags_sql(ids: &[String], scope: Scope) -> Sql {
+    if ids.is_empty() {
+        return Sql::raw("0");
+    }
+    let mut s =
+        Sql::raw("(EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id AND x.tag_id IN ");
+    s.ids_in(ids);
+    s.push(") OR EXISTS (SELECT 1 FROM asset_projects ap JOIN project_tags pt ON pt.project_id = ap.project_id WHERE ap.asset_id = a.id AND pt.tag_id IN ");
+    s.ids_in(ids);
+    s.push(")");
+    match scope {
+        Scope::Image { via_boxes: true } => {
+            s.push(" OR EXISTS (SELECT 1 FROM regions r2 JOIN region_tags rt ON rt.region_id = r2.id WHERE r2.asset_id = a.id AND rt.tag_id IN ");
+            s.ids_in(ids);
+            s.push(")");
+        }
+        Scope::Region => {
+            s.push(" OR EXISTS (SELECT 1 FROM region_tags rt WHERE rt.region_id = r.id AND rt.tag_id IN ");
+            s.ids_in(ids);
+            s.push(")");
+        }
+        Scope::Image { via_boxes: false } => {}
+    }
+    s.push(")");
+    s
+}
+
+fn own_region_tags_sql(ids: &[String]) -> Sql {
+    if ids.is_empty() {
+        return Sql::raw("0");
+    }
+    let mut s = Sql::raw(
+        "EXISTS (SELECT 1 FROM region_tags rt WHERE rt.region_id = r.id AND rt.tag_id IN ",
+    );
+    s.ids_in(ids);
+    s.push(")");
+    s
+}
+
+fn exists_project(cond: &str) -> String {
+    format!(
+        "EXISTS (SELECT 1 FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id AND {cond})"
+    )
+}
+
+fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
+    // Negated tag clauses always look through boxes: "not beam" excludes images with beam boxes.
+    let scope = match (r.negated, scope) {
+        (true, Scope::Image { .. }) => Scope::Image { via_boxes: true },
+        (_, s) => s,
+    };
+    let mut s = match &r.kind {
+        RKind::Text(expr) => {
+            let mut s =
+                Sql::raw("a.id IN (SELECT asset_id FROM assets_fts WHERE assets_fts MATCH ");
+            s.text(expr.clone());
+            s.push(")");
+            s
+        }
+        RKind::Tags(ids) => tags_sql(ids, scope),
+        RKind::Architects(ids) => {
+            if ids.is_empty() {
+                Sql::raw("0")
+            } else {
+                let mut s = Sql::raw(format!(
+                    "EXISTS (SELECT 1 FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} AND pc.person_id IN "
+                ));
+                s.ids_in(ids);
+                s.push(")");
+                s
+            }
+        }
+        RKind::Buildings(ids) => {
+            if ids.is_empty() {
+                Sql::raw("0")
+            } else {
+                let mut s = Sql::raw(
+                    "EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id AND ap.project_id IN ",
+                );
+                s.ids_in(ids);
+                s.push(")");
+                s
+            }
+        }
+        RKind::Photographers(ids) => {
+            if ids.is_empty() {
+                Sql::raw("0")
+            } else {
+                let mut s = Sql::raw(
+                    "EXISTS (SELECT 1 FROM asset_credits ac WHERE ac.asset_id = a.id AND ac.role = 'photographer' AND ac.person_id IN ",
+                );
+                s.ids_in(ids);
+                s.push(")");
+                s
+            }
+        }
+        RKind::Place {
+            city,
+            folds,
+            tag_ids,
+        } => {
+            let col = if *city {
+                "p.city_fold"
+            } else {
+                "p.country_fold"
+            };
+            let mut s = Sql::raw("(");
+            let mut first = true;
+            for f in folds {
+                if !first {
+                    s.push(" OR ");
+                }
+                first = false;
+                s.push(&exists_project(&format!(
+                    "({col} = ? OR {col} LIKE ? ESCAPE '\\')"
+                )));
+                s.p.push(P::T(f.clone()));
+                s.p.push(P::T(format!("{}%", like_escape(f))));
+            }
+            if !tag_ids.is_empty() {
+                if !first {
+                    s.push(" OR ");
+                }
+                first = false;
+                s.push(
+                    "EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id AND x.tag_id IN ",
+                );
+                s.ids_in(tag_ids);
+                s.push(")");
+            }
+            if first {
+                s.push("0");
+            }
+            s.push(")");
+            s
+        }
+        RKind::Year(from, to) => {
+            let mut s = Sql::raw(exists_project(&format!(
+                "{BUILDING_YEAR} IS NOT NULL AND {BUILDING_YEAR} >= ? AND {BUILDING_YEAR} <= ?"
+            )));
+            s.p.push(P::I(from.map(i64::from).unwrap_or(i64::MIN)));
+            s.p.push(P::I(to.map(i64::from).unwrap_or(i64::MAX)));
+            s
+        }
+        RKind::Decades(ds) => {
+            let list = ds
+                .iter()
+                .map(|d| d.to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            Sql::raw(exists_project(&format!(
+                "{BUILDING_YEAR} IS NOT NULL AND ({BUILDING_YEAR} / 10) * 10 IN ({list})"
+            )))
+        }
+        RKind::Orient(os) => {
+            let parts: Vec<&str> = os
+                .iter()
+                .map(|o| match o {
+                    Orientation::Panorama => "(a.width >= 2 * a.height AND a.height > 0)",
+                    Orientation::Square => "(abs(a.width - a.height) <= 0.05 * a.height)",
+                    Orientation::Landscape => {
+                        "(a.width > a.height AND a.width < 2 * a.height AND abs(a.width - a.height) > 0.05 * a.height)"
+                    }
+                    Orientation::Portrait => {
+                        "(a.width < a.height AND abs(a.width - a.height) > 0.05 * a.height)"
+                    }
+                })
+                .collect();
+            Sql::raw(format!("({})", parts.join(" OR ")))
+        }
+        RKind::Folder(patterns) => {
+            let mut s = Sql::raw("(");
+            for (i, pat) in patterns.iter().enumerate() {
+                if i > 0 {
+                    s.push(" OR ");
+                }
+                s.push("EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND (ro.path_lower || '\\' || f.rel_path_lower) LIKE ");
+                s.text(pat.clone());
+                s.push(" ESCAPE '\\')");
+            }
+            if patterns.is_empty() {
+                s.push("0");
+            }
+            s.push(")");
+            s
+        }
+        RKind::Collections(ids) => {
+            if ids.is_empty() {
+                Sql::raw("0")
+            } else {
+                let mut s = Sql::raw(
+                    "(EXISTS (SELECT 1 FROM collection_items ci WHERE ci.asset_id = a.id AND ci.collection_id IN ",
+                );
+                s.ids_in(ids);
+                s.push(") OR EXISTS (SELECT 1 FROM collection_items ci JOIN regions r3 ON r3.id = ci.region_id WHERE r3.asset_id = a.id AND ci.collection_id IN ");
+                s.ids_in(ids);
+                s.push("))");
+                s
+            }
+        }
+        RKind::Status(values) => {
+            let mut s = Sql::raw(
+                "EXISTS (SELECT 1 FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id AND p.status IN ",
+            );
+            s.ids_in(values);
+            s.push(")");
+            s
+        }
+        RKind::Has(w) => Sql::raw(match w {
+            HasWhat::Boxes => "EXISTS (SELECT 1 FROM regions r4 WHERE r4.asset_id = a.id)",
+            HasWhat::Building => {
+                "EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id)"
+            }
+            HasWhat::Tags => "EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id)",
+            HasWhat::Note => "(a.note IS NOT NULL AND a.note <> '')",
+            HasWhat::Gps => "(a.gps_lat IS NOT NULL AND a.gps_lon IS NOT NULL)",
+        }),
+        RKind::Is(w) => Sql::raw(match w {
+            IsWhat::Favorite => "a.favorite = 1",
+            IsWhat::Untagged => {
+                "(NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id))"
+            }
+            IsWhat::Missing => {
+                "(EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id AND f.status <> 'missing'))"
+            }
+            IsWhat::Cloud => {
+                "EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id AND f.status = 'cloud_only')"
+            }
+            IsWhat::Duplicate => "(SELECT COUNT(*) FROM files f WHERE f.asset_id = a.id) > 1",
+            IsWhat::Offline => {
+                "EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND ro.status = 'offline')"
+            }
+        }),
+        RKind::NeedsReview => Sql::raw(
+            "(a.needs_review = 1 OR EXISTS (SELECT 1 FROM regions r5 WHERE r5.asset_id = a.id AND r5.needs_review = 1))",
+        ),
+    };
+    if r.negated {
+        let mut n = Sql::raw("NOT (");
+        n.append(std::mem::take(&mut s));
+        n.push(")");
+        n
+    } else {
+        s
+    }
+}
+
+fn where_sql(clauses: &[Resolved], scope: Scope) -> Sql {
+    let mut s = Sql::raw("1");
+    for c in clauses {
+        s.push(" AND ");
+        s.append(clause_sql(c, scope));
+    }
+    s
+}
+
+/// The "driving" condition for snips: a box's OWN tags satisfy at least one positive tag clause.
+fn driving_sql(clauses: &[Resolved]) -> Option<Sql> {
+    let positive: Vec<&Vec<String>> = clauses
+        .iter()
+        .filter(|c| !c.negated)
+        .filter_map(|c| match &c.kind {
+            RKind::Tags(ids) => Some(ids),
+            _ => None,
+        })
+        .collect();
+    if positive.is_empty() {
+        return None;
+    }
+    let mut s = Sql::raw("(");
+    for (i, ids) in positive.iter().enumerate() {
+        if i > 0 {
+            s.push(" OR ");
+        }
+        s.append(own_region_tags_sql(ids));
+    }
+    s.push(")");
+    Some(s)
+}
+
+fn sort_expr(key: SortKey, seed: u32) -> String {
+    match key {
+        SortKey::Added => "a.added_at".into(),
+        SortKey::Taken => "a.taken_at".into(),
+        SortKey::BuildingYear => format!(
+            "(SELECT {BUILDING_YEAR} FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)"
+        ),
+        SortKey::BuildingName => "(SELECT p.name_fold FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)".into(),
+        SortKey::Architect => format!(
+            "(SELECT lower(pe.sort_name) FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1)"
+        ),
+        SortKey::FileName => "a.sort_file_name".into(),
+        SortKey::Folder => "(a.sort_folder || char(1) || a.sort_file_name)".into(),
+        SortKey::Random => format!("((a.rowid * 2654435761 + {seed}) % 4294967296)"),
+    }
+}
+
+/// Natural direction: newest first for dates, A to Z for names, oldest first for years.
+fn natural_desc(key: SortKey) -> bool {
+    matches!(key, SortKey::Added | SortKey::Taken)
+}
+
+fn group_expr(g: GroupBy) -> String {
+    match g {
+        GroupBy::None => "NULL".into(),
+        GroupBy::Building => "(SELECT p.name FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)".into(),
+        GroupBy::Architect => format!(
+            "(SELECT pe.name FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1)"
+        ),
+        GroupBy::Folder => "nullif(a.sort_folder, '')".into(),
+        GroupBy::Decade => format!(
+            "(SELECT ({BUILDING_YEAR} / 10) * 10 FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)"
+        ),
+    }
+}
+
+type Row = (
+    String,
+    String,
+    String,
+    i64,
+    i64,
+    f64,
+    f64,
+    f64,
+    f64,
+    Option<String>,
+);
+
+impl Store {
+    /// Run a search.
+    pub async fn search(&self, req: &SearchRequest) -> StoreResult<SearchResult> {
+        let mut conn = self.pool.acquire().await?;
+        let query = compile_text(&mut conn, &req.query).await?;
+        run_search(&mut conn, &query, req).await
+    }
+
+    /// Facet counts for the images matching a query text.
+    pub async fn facet_counts(
+        &self,
+        query_text: &str,
+        limit: u32,
+    ) -> StoreResult<Vec<FacetCounts>> {
+        let mut conn = self.pool.acquire().await?;
+        let query = compile_text(&mut conn, query_text).await?;
+        facet_counts(&mut conn, &query, limit).await
+    }
+}
+
+pub async fn run_search(
+    conn: &mut SqliteConnection,
+    query: &Query,
+    req: &SearchRequest,
+) -> StoreResult<SearchResult> {
+    let clauses = resolve_query(conn, query).await?;
+    let driving = if req.mode == ResultMode::FullImages {
+        None
+    } else {
+        driving_sql(&clauses)
+    };
+    let snips_active = driving.is_some();
+
+    let sort = sort_expr(req.sort, req.seed);
+    let grp = group_expr(req.group);
+
+    let mut sql = Sql::raw("SELECT kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp FROM (");
+    let want_images = !(snips_active && req.mode == ResultMode::SnipsOnly);
+    if want_images {
+        let scope = Scope::Image {
+            via_boxes: !snips_active,
+        };
+        sql.push(&format!(
+            "SELECT 'a' AS kind, a.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, 0.0 AS rx, 0.0 AS ry, 1.0 AS rw, 1.0 AS rh, 0 AS z, {grp} AS grp, {sort} AS s FROM assets a WHERE "
+        ));
+        sql.append(where_sql(&clauses, scope));
+    }
+    if let Some(drive) = driving {
+        if want_images {
+            sql.push(" UNION ALL ");
+        }
+        sql.push(&format!(
+            "SELECT 'r' AS kind, r.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, r.x AS rx, r.y AS ry, r.w AS rw, r.h AS rh, r.z_index AS z, {grp} AS grp, {sort} AS s FROM regions r JOIN assets a ON a.id = r.asset_id WHERE "
+        ));
+        sql.append(drive);
+        sql.push(" AND ");
+        sql.append(where_sql(&clauses, Scope::Region));
+    }
+    let desc = natural_desc(req.sort) != req.reverse;
+    sql.push(&format!(
+        ") ORDER BY grp IS NULL, grp, s IS NULL, s {}, asset_id, kind, z",
+        if desc { "DESC" } else { "ASC" }
+    ));
+
+    let rows: Vec<Row> = bind_all(
+        sqlx::query_as::<_, Row>(::sqlx::AssertSqlSafe(sql.s.clone())),
+        &sql.p,
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mut out = SearchResult {
+        snips_active,
+        ..Default::default()
+    };
+    let padding = req.padding.clamp(0.0, 0.5);
+    let mut last_group: Option<Option<String>> = None;
+    for (i, (kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp)) in rows.into_iter().enumerate() {
+        let (w, h) = (aw.max(1) as u32, ah.max(1) as u32);
+        let aspect = if kind == "r" {
+            out.snip_count += 1;
+            out.kinds.push('r');
+            NormRect {
+                x: rx,
+                y: ry,
+                w: rw,
+                h: rh,
+            }
+            .padded(padding)
+            .aspect(w, h)
+        } else {
+            out.image_count += 1;
+            out.kinds.push('a');
+            if aw <= 0 || ah <= 0 {
+                1.5
+            } else {
+                aw as f64 / ah as f64
+            }
+        };
+        if req.group != GroupBy::None {
+            let label = grp.clone().map(|g| {
+                if req.group == GroupBy::Decade {
+                    format!("{g}s")
+                } else {
+                    g
+                }
+            });
+            if last_group.as_ref() != Some(&label) {
+                out.groups.push(GroupRun {
+                    label: label.clone().unwrap_or_default(),
+                    start: i as u32,
+                    count: 0,
+                });
+                last_group = Some(label);
+            }
+            if let Some(g) = out.groups.last_mut() {
+                g.count += 1;
+            }
+        }
+        out.ids.push(id);
+        out.asset_ids.push(asset_id);
+        out.aspects.push(aspect.clamp(0.05, 20.0) as f32);
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Facet counts
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FacetValueCount {
+    /// Tag id, person id, building id, collection id, or a literal value (city, decade, …).
+    pub id: String,
+    pub label: String,
+    /// Query clause that selects this value, e.g. `element:beam` or `building:"therme vals"`.
+    pub clause: String,
+    pub count: u32,
+    /// Parent tag id for hierarchical tag facets.
+    pub parent_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FacetCounts {
+    pub key: String,
+    pub name: String,
+    pub values: Vec<FacetValueCount>,
+    /// Number of distinct values with a count above zero.
+    pub total_values: u32,
+}
+
+async fn fill_result_table(conn: &mut SqliteConnection, query: &Query) -> StoreResult<()> {
+    let clauses = resolve_query(conn, query).await?;
+    sqlx::query("CREATE TEMP TABLE IF NOT EXISTS res (id TEXT PRIMARY KEY) WITHOUT ROWID")
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query("DELETE FROM temp.res")
+        .execute(&mut *conn)
+        .await?;
+    let mut sql = Sql::raw("INSERT INTO temp.res (id) SELECT a.id FROM assets a WHERE ");
+    sql.append(where_sql(&clauses, Scope::Image { via_boxes: true }));
+    bind_exec(sqlx::query(::sqlx::AssertSqlSafe(sql.s.clone())), &sql.p)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
+fn tag_clause(field: &str, name: &str) -> String {
+    format!("{field}:{}", archilog_core::facets::quote_value(name))
+}
+
+/// Facet field name for a tag facet key in query syntax.
+pub fn field_for_facet_key(key: &str) -> &str {
+    match key {
+        "elements" => "element",
+        "materiality" => "material",
+        "types" => "type",
+        "spaces" => "space",
+        "media" => "media",
+        "styles" => "style",
+        "ideas" => "idea",
+        "locations" => "location",
+        other => other,
+    }
+}
+
+pub async fn facet_counts(
+    conn: &mut SqliteConnection,
+    query: &Query,
+    limit: u32,
+) -> StoreResult<Vec<FacetCounts>> {
+    fill_result_table(conn, query).await?;
+    counts_over_res(conn, limit, false).await
+}
+
+/// Counts over `temp.res`. With `all_values`, values with a zero count are included too
+/// (index menu); otherwise only values present in the results (search sidebar).
+pub(crate) async fn counts_over_res(
+    conn: &mut SqliteConnection,
+    limit: u32,
+    all_values: bool,
+) -> StoreResult<Vec<FacetCounts>> {
+    let limit = if limit == 0 { u32::MAX } else { limit } as usize;
+    let mut out = Vec::new();
+
+    // Tag facets: images count once per tag and per ancestor (hierarchy roll-up).
+    let facets: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT id, key, name FROM facets ORDER BY sort_order, name")
+            .fetch_all(&mut *conn)
+            .await?;
+    let tag_counts: Vec<(String, i64)> = sqlx::query_as(
+        "WITH hits AS (
+            SELECT x.asset_id AS aid, x.tag_id AS tid FROM asset_tags x JOIN temp.res ON temp.res.id = x.asset_id
+            UNION SELECT ap.asset_id, pt.tag_id FROM asset_projects ap JOIN temp.res ON temp.res.id = ap.asset_id JOIN project_tags pt ON pt.project_id = ap.project_id
+            UNION SELECT r.asset_id, rt.tag_id FROM regions r JOIN temp.res ON temp.res.id = r.asset_id JOIN region_tags rt ON rt.region_id = r.id
+         )
+         SELECT tc.ancestor_id, COUNT(DISTINCT h.aid) FROM hits h JOIN tag_closure tc ON tc.descendant_id = h.tid GROUP BY tc.ancestor_id",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let counts: HashMap<String, i64> = tag_counts.into_iter().collect();
+    let tags: Vec<(String, String, Option<String>, String)> = sqlx::query_as(
+        "SELECT id, facet_id, parent_id, name FROM tags WHERE hidden = 0 ORDER BY sort_order, name_fold",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut by_facet: BTreeMap<&str, Vec<FacetValueCount>> = BTreeMap::new();
+    for (id, facet_id, parent_id, name) in &tags {
+        let c = counts.get(id).copied().unwrap_or(0);
+        if c == 0 && !all_values {
+            continue;
+        }
+        by_facet
+            .entry(facet_id.as_str())
+            .or_default()
+            .push(FacetValueCount {
+                id: id.clone(),
+                label: name.clone(),
+                clause: String::new(),
+                count: c as u32,
+                parent_id: parent_id.clone(),
+            });
+    }
+    for (fid, key, name) in &facets {
+        let field = field_for_facet_key(key);
+        let mut values = by_facet.remove(fid.as_str()).unwrap_or_default();
+        for v in &mut values {
+            v.clause = tag_clause(field, &v.label);
+        }
+        out.push(finish(key, name, values, limit, all_values));
+    }
+
+    // Entity facets
+    let architects: Vec<(String, String, i64)> = sqlx::query_as(sqlf!(
+        "SELECT pe.id, pe.name, COUNT(DISTINCT temp.res.id) FROM people pe
+         LEFT JOIN project_credits pc ON pc.person_id = pe.id AND pc.role IN {ARCHITECT_ROLES}
+         LEFT JOIN asset_projects ap ON ap.project_id = pc.project_id
+         LEFT JOIN temp.res ON temp.res.id = ap.asset_id
+         WHERE pc.id IS NOT NULL OR pe.professions LIKE '%architect%'
+         GROUP BY pe.id ORDER BY pe.sort_name"
+    ))
+    .fetch_all(&mut *conn)
+    .await?;
+    out.push(entity_counts(
+        FixedFacet::Architects,
+        architects,
+        limit,
+        all_values,
+    ));
+
+    let photographers: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT pe.id, pe.name, COUNT(DISTINCT temp.res.id) FROM people pe
+         LEFT JOIN asset_credits ac ON ac.person_id = pe.id AND ac.role = 'photographer'
+         LEFT JOIN temp.res ON temp.res.id = ac.asset_id
+         WHERE ac.asset_id IS NOT NULL OR pe.professions LIKE '%photographer%'
+         GROUP BY pe.id ORDER BY pe.sort_name",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    out.push(entity_counts(
+        FixedFacet::Photographers,
+        photographers,
+        limit,
+        all_values,
+    ));
+
+    let buildings: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT p.id, p.name, COUNT(DISTINCT temp.res.id) FROM projects p
+         LEFT JOIN asset_projects ap ON ap.project_id = p.id
+         LEFT JOIN temp.res ON temp.res.id = ap.asset_id
+         GROUP BY p.id ORDER BY p.name_fold",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    out.push(entity_counts(
+        FixedFacet::Buildings,
+        buildings,
+        limit,
+        all_values,
+    ));
+
+    for (facet, col, fold_col) in [
+        (FixedFacet::Cities, "city", "city_fold"),
+        (FixedFacet::Countries, "country", "country_fold"),
+    ] {
+        let rows: Vec<(String, String, i64)> = sqlx::query_as(sqlf!(
+            "SELECT p.{fold_col}, min(p.{col}), COUNT(DISTINCT temp.res.id) FROM projects p
+             LEFT JOIN asset_projects ap ON ap.project_id = p.id
+             LEFT JOIN temp.res ON temp.res.id = ap.asset_id
+             WHERE p.{fold_col} IS NOT NULL AND p.{fold_col} <> ''
+             GROUP BY p.{fold_col} ORDER BY p.{fold_col}"
+        ))
+        .fetch_all(&mut *conn)
+        .await?;
+        out.push(entity_counts(facet, rows, limit, all_values));
+    }
+
+    let collections: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT c.id, c.name, COUNT(DISTINCT temp.res.id) FROM collections c
+         LEFT JOIN collection_items ci ON ci.collection_id = c.id
+         LEFT JOIN regions r ON r.id = ci.region_id
+         LEFT JOIN temp.res ON temp.res.id = coalesce(ci.asset_id, r.asset_id)
+         GROUP BY c.id ORDER BY c.sort_order, c.name_fold",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    out.push(entity_counts(
+        FixedFacet::Collections,
+        collections,
+        limit,
+        all_values,
+    ));
+
+    // Derived facets
+    let decades: Vec<(i64, i64)> = sqlx::query_as(sqlf!(
+        "SELECT ({BUILDING_YEAR} / 10) * 10 AS d, COUNT(DISTINCT temp.res.id) FROM temp.res
+         JOIN asset_projects ap ON ap.asset_id = temp.res.id JOIN projects p ON p.id = ap.project_id
+         WHERE {BUILDING_YEAR} IS NOT NULL GROUP BY d ORDER BY d"
+    ))
+    .fetch_all(&mut *conn)
+    .await?;
+    let values = decades
+        .into_iter()
+        .map(|(d, c)| FacetValueCount {
+            id: d.to_string(),
+            label: format!("{}s", decade_of(d as i32)),
+            clause: format!("decade:{d}s"),
+            count: c as u32,
+            parent_id: None,
+        })
+        .collect();
+    out.push(finish(
+        FixedFacet::Decade.key(),
+        FixedFacet::Decade.name(),
+        values,
+        limit,
+        false,
+    ));
+
+    let orient: (i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT
+           coalesce(sum(a.width >= 2 * a.height AND a.height > 0), 0),
+           coalesce(sum(abs(a.width - a.height) <= 0.05 * a.height), 0),
+           coalesce(sum(a.width > a.height AND a.width < 2 * a.height AND abs(a.width - a.height) > 0.05 * a.height), 0),
+           coalesce(sum(a.width < a.height AND abs(a.width - a.height) > 0.05 * a.height), 0)
+         FROM assets a JOIN temp.res ON temp.res.id = a.id",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    let values = [
+        ("landscape", "Landscape", orient.2),
+        ("portrait", "Portrait", orient.3),
+        ("square", "Square", orient.1),
+        ("panorama", "Panorama", orient.0),
+    ]
+    .into_iter()
+    .filter(|(_, _, c)| *c > 0)
+    .map(|(k, l, c)| FacetValueCount {
+        id: k.into(),
+        label: l.into(),
+        clause: format!("orientation:{k}"),
+        count: c as u32,
+        parent_id: None,
+    })
+    .collect();
+    out.push(finish(
+        FixedFacet::Orientation.key(),
+        FixedFacet::Orientation.name(),
+        values,
+        limit,
+        false,
+    ));
+
+    let boxes: (i64, i64) = sqlx::query_as(
+        "SELECT coalesce(sum(EXISTS (SELECT 1 FROM regions r WHERE r.asset_id = temp.res.id)), 0),
+                coalesce(sum(NOT EXISTS (SELECT 1 FROM regions r WHERE r.asset_id = temp.res.id)), 0)
+         FROM temp.res",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    let values = [
+        ("yes", "With boxes", "has:boxes", boxes.0),
+        ("no", "Without boxes", "-has:boxes", boxes.1),
+    ]
+    .into_iter()
+    .filter(|v| v.3 > 0)
+    .map(|(k, l, q, c)| FacetValueCount {
+        id: k.into(),
+        label: l.into(),
+        clause: q.into(),
+        count: c as u32,
+        parent_id: None,
+    })
+    .collect();
+    out.push(finish(
+        FixedFacet::HasBoxes.key(),
+        FixedFacet::HasBoxes.name(),
+        values,
+        limit,
+        false,
+    ));
+
+    let status: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT p.status, COUNT(DISTINCT temp.res.id) FROM temp.res
+         JOIN asset_projects ap ON ap.asset_id = temp.res.id JOIN projects p ON p.id = ap.project_id
+         WHERE p.status IS NOT NULL GROUP BY p.status ORDER BY 2 DESC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let values = status
+        .into_iter()
+        .map(|(s, c)| FacetValueCount {
+            label: s.replace('_', " "),
+            clause: format!("status:{s}"),
+            id: s,
+            count: c as u32,
+            parent_id: None,
+        })
+        .collect();
+    out.push(finish(
+        FixedFacet::Status.key(),
+        FixedFacet::Status.name(),
+        values,
+        limit,
+        false,
+    ));
+
+    Ok(out)
+}
+
+fn entity_counts(
+    facet: FixedFacet,
+    rows: Vec<(String, String, i64)>,
+    limit: usize,
+    all_values: bool,
+) -> FacetCounts {
+    let field = facet.field();
+    let values = rows
+        .into_iter()
+        .filter(|(_, _, c)| all_values || *c > 0)
+        .map(|(id, label, c)| FacetValueCount {
+            clause: format!("{field}:{}", archilog_core::facets::quote_value(&label)),
+            id,
+            label,
+            count: c as u32,
+            parent_id: None,
+        })
+        .collect();
+    finish(facet.key(), facet.name(), values, limit, all_values)
+}
+
+fn finish(
+    key: &str,
+    name: &str,
+    mut values: Vec<FacetValueCount>,
+    limit: usize,
+    keep_order: bool,
+) -> FacetCounts {
+    let total = values.iter().filter(|v| v.count > 0).count() as u32;
+    if !keep_order {
+        values.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.label.cmp(&b.label)));
+        values.truncate(limit);
+    }
+    FacetCounts {
+        key: key.into(),
+        name: name.into(),
+        values,
+        total_values: total,
+    }
+}
+
+/// Every value of every facet with its library-wide count (index menu, general index).
+pub async fn index_counts(conn: &mut SqliteConnection) -> StoreResult<Vec<FacetCounts>> {
+    sqlx::query("CREATE TEMP TABLE IF NOT EXISTS res (id TEXT PRIMARY KEY) WITHOUT ROWID")
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query("DELETE FROM temp.res")
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query("INSERT INTO temp.res (id) SELECT id FROM assets")
+        .execute(&mut *conn)
+        .await?;
+    counts_over_res(conn, 0, true).await
+}
+
+impl Store {
+    pub async fn index_counts(&self) -> StoreResult<Vec<FacetCounts>> {
+        let mut conn = self.pool.acquire().await?;
+        index_counts(&mut conn).await
+    }
+}
+
+/// Validation helper for the UI: parse and resolve without running.
+pub fn check_query(text: &str) -> Result<(), StoreError> {
+    compile_builtin(text).map(|_| ()).map_err(StoreError::from)
+}

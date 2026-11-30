@@ -1,0 +1,48 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r#\"Álvaro architect:Siza,\"Álvaro Siza\" Fundação\"#)"
+---
+input: "Álvaro architect:Siza,\"Álvaro Siza\" Fundação"
+sources:
+  - Álvaro
+  - "architect:Siza,\"Álvaro Siza\""
+  - Fundação
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: Álvaro
+          quoted: false
+      span:
+        start: 0
+        end: 7
+    - negated: false
+      kind:
+        Field:
+          name: architect
+          name_span:
+            start: 8
+            end: 17
+          values:
+            - text: Siza
+              quoted: false
+              span:
+                start: 18
+                end: 22
+            - text: Álvaro Siza
+              quoted: true
+              span:
+                start: 23
+                end: 37
+      span:
+        start: 8
+        end: 37
+    - negated: false
+      kind:
+        Text:
+          text: Fundação
+          quoted: false
+      span:
+        start: 38
+        end: 48

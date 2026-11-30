@@ -1,5 +1,6 @@
 import { mockCommands } from "@/ipc/bindings";
-import { createMockHandlers } from "./handlers";
+import { setImageResolver } from "@/ipc/images";
+import { createMockHandlers, type MockContext } from "./handlers";
 
 declare global {
   interface Window {
@@ -7,8 +8,20 @@ declare global {
   }
 }
 
-/** Browser mode: install the mock IPC adapter backed by fixture data. */
-export function installBrowserMocks() {
+/** Browser mode: install the mock IPC adapter backed by fixture data. Returns its context. */
+export function installBrowserMocks(partial?: Partial<MockContext>): MockContext {
   window.__ARCHILOG_MOCK__ = true;
-  mockCommands(createMockHandlers());
+  const { handlers, ctx } = createMockHandlers(partial);
+  mockCommands(handlers);
+  const fileFor = (assetId: string) => ctx.engine.db.assets.find((a) => a.id === assetId)?.file ?? "";
+  setImageResolver({
+    thumb: (id) => fileFor(id),
+    preview: (id) => fileFor(id),
+    original: (id) => fileFor(id),
+    crop: (regionId) => {
+      const r = ctx.engine.db.regions.find((x) => x.id === regionId);
+      return r ? `${fileFor(r.assetId)}#crop=${r.rect.x},${r.rect.y},${r.rect.w},${r.rect.h}` : "";
+    },
+  });
+  return ctx;
 }

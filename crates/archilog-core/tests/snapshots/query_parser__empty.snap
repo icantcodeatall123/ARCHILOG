@@ -1,0 +1,8 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"\")"
+---
+input: ""
+sources: []
+query:
+  clauses: []

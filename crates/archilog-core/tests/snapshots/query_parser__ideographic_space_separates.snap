@@ -1,0 +1,26 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"安藤\\u{3000}光の教会\")"
+---
+input: 安藤　光の教会
+sources:
+  - 安藤
+  - 光の教会
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: 安藤
+          quoted: false
+      span:
+        start: 0
+        end: 6
+    - negated: false
+      kind:
+        Text:
+          text: 光の教会
+          quoted: false
+      span:
+        start: 9
+        end: 21

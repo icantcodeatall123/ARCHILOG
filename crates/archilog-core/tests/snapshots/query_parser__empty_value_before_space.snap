@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(\"element: beam\")"
+---
+input: "element: beam"
+message: "Missing value after `element:`"
+span:
+  start: 8
+  end: 8
+at: ""

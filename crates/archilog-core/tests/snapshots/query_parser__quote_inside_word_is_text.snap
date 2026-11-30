@@ -1,0 +1,26 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r#\"5'10\" 12\"x\"#)"
+---
+input: "5'10\" 12\"x"
+sources:
+  - "5'10\""
+  - "12\"x"
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: "5'10\""
+          quoted: false
+      span:
+        start: 0
+        end: 5
+    - negated: false
+      kind:
+        Text:
+          text: "12\"x"
+          quoted: false
+      span:
+        start: 6
+        end: 10

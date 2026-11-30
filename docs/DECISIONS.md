@@ -61,3 +61,38 @@ One entry per decision: context, decision, reason. Newest last.
 - Context: the starter catalog lists photographers with no images. The PHOTOGRAPHERS facet is derived from asset credits, so they would not appear.
 - Decision: add `professions` (JSON array: `architect`, `photographer`) to `people`. Entity facets include people with a matching profession or a matching credit.
 - Reason: starter people show up in the index before they have images.
+
+## D-014 Undo and redo through captured row changesets
+- Context: every metadata change must be undoable (≥ 100 steps), including merges and cascading deletes.
+- Decision: while a command runs, generated SQLite triggers (`cap_*`, rebuilt from `pragma_table_info` at every open) log each insert, update, and delete on metadata tables (plus `files` and `seed_tombstones`) as JSON row images. That log is the command's inverse: undo applies it backward, redo forward, with `defer_foreign_keys` so row order doesn't matter. Updates only touch the columns the command changed, so a scanner update in between is not reverted. Derived data (tag closure, FTS rows) is refreshed in the same transaction. A conflicting undo (the library changed since) fails as a whole and rolls back.
+- Reason: one mechanism covers every command, and a test proves undo/redo for each `Command` variant byte-for-byte.
+
+## D-015 Tag hierarchy as a closure table
+- Decision: `tag_closure(ancestor_id, descendant_id, depth)`, rebuilt after any change that touches `tags` (a full rebuild of a few thousand rows takes milliseconds).
+- Reason: facet counts and filters join through it with plain indexed lookups; recursive CTEs per query would be slower at 100k assets.
+
+## D-016 Hard deletes plus a tombstone feed instead of deleted_at columns
+- Context: the brief asks for `deleted_at` where soft delete makes sense, for future sync.
+- Decision: metadata rows are deleted for real (undo restores them). Triggers write `sync_tombstones(tbl, pk, change_seq, deleted_at)` on every delete and bump a global `change_seq` on every insert and update (`cs_*`, `ts_*` triggers).
+- Reason: the same information for sync, without filtering `deleted_at IS NULL` in every query.
+
+## D-017 Image URLs
+- Decision: images are requested from the `archilog` custom URI scheme, which WebView2 serves as `http://archilog.localhost/<kind>/<id>`. URLs carry ids and a short content-hash or box-version suffix for cache busting, never paths. Browser mode swaps in a resolver backed by fixtures.
+
+## D-018 64-bit integers as TypeScript numbers
+- Decision: `dangerously_cast_bigints_to_number()` in the tauri-specta builder.
+- Reason: every `i64` that crosses IPC is a count, sort order, z-index, or version, all far below 2^53.
+
+## D-019 Floats stay `number | null` in TypeScript
+- Context: specta exports `f64` as `number | null` (NaN serializes as null). Its lossless-float mode needs its semantic runtime, which tauri-specta cannot combine with the generated mocks.
+- Decision: keep the generated types; the store never emits non-finite floats (geometry clamps), and the UI normalizes rects with a helper.
+
+## D-020 Dynamic SQL under sqlx 0.9
+- Context: sqlx 0.9 rejects non-`'static` SQL strings unless wrapped in `AssertSqlSafe`.
+- Decision: a `sqlf!` macro wraps `format!` in `AssertSqlSafe`. Only identifiers from constants and `?` placeholders are interpolated; every user value is bound.
+
+## D-021 Patch fields over JSON
+- Decision: `Patch<T>` (`Option<Option<T>>`) uses a custom deserializer: a missing field leaves the value alone, `null` clears it, a value sets it. Exported to TypeScript as `field?: T | null`.
+
+## D-022 Starter catalog facts
+- Decision: `seed/catalog.toml` was compiled from sources and checked; fields that could not be verified, or where sources disagree, are left empty (listed in the catalog agent's report in PROGRESS.md). Gehry's death year (2025) was checked against news reports.

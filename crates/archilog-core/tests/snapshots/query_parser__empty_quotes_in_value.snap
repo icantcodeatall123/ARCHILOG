@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(r#\"building:\"\"\"#)"
+---
+input: "building:\"\""
+message: "Empty quotes `\"\"`"
+span:
+  start: 9
+  end: 11
+at: "\"\""

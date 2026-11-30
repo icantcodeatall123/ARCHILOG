@@ -1,0 +1,2530 @@
+# Archilog starter catalog. Facts only where verified; empty fields were not verified.
+version = 1
+
+# ---------------------------------------------------------------------------
+# Architects and firms
+# ---------------------------------------------------------------------------
+
+[[person]]
+key = "alvar-aalto"
+name = "Alvar Aalto"
+sort_name = "Aalto, Alvar"
+kind = "person"
+professions = ["architect"]
+birth_year = 1898
+death_year = 1976
+country = "Finland"
+aliases = ["Hugo Alvar Henrik Aalto"]
+members = []
+
+[[person]]
+key = "tadao-ando"
+name = "Tadao Ando"
+sort_name = "Ando, Tadao"
+kind = "person"
+professions = ["architect"]
+birth_year = 1941
+country = "Japan"
+aliases = []
+members = []
+
+[[person]]
+key = "gunnar-asplund"
+name = "Gunnar Asplund"
+sort_name = "Asplund, Gunnar"
+kind = "person"
+professions = ["architect"]
+birth_year = 1885
+death_year = 1940
+country = "Sweden"
+aliases = ["Erik Gunnar Asplund"]
+members = []
+
+[[person]]
+key = "sigurd-lewerentz"
+name = "Sigurd Lewerentz"
+sort_name = "Lewerentz, Sigurd"
+kind = "person"
+professions = ["architect"]
+birth_year = 1885
+death_year = 1975
+country = "Sweden"
+aliases = []
+members = []
+
+[[person]]
+key = "luis-barragan"
+name = "Luis Barragán"
+sort_name = "Barragán, Luis"
+kind = "person"
+professions = ["architect"]
+birth_year = 1902
+death_year = 1988
+country = "Mexico"
+aliases = ["Luis Ramiro Barragán Morfín"]
+members = []
+
+[[person]]
+key = "geoffrey-bawa"
+name = "Geoffrey Bawa"
+sort_name = "Bawa, Geoffrey"
+kind = "person"
+professions = ["architect"]
+birth_year = 1919
+death_year = 2003
+country = "Sri Lanka"
+aliases = ["Geoffrey Manning Bawa"]
+members = []
+
+[[person]]
+key = "lina-bo-bardi"
+name = "Lina Bo Bardi"
+sort_name = "Bo Bardi, Lina"
+kind = "person"
+professions = ["architect"]
+birth_year = 1914
+death_year = 1992
+country = "Brazil"
+aliases = ["Achillina Bo"]
+members = []
+
+[[person]]
+key = "gottfried-bohm"
+name = "Gottfried Böhm"
+sort_name = "Böhm, Gottfried"
+kind = "person"
+professions = ["architect"]
+birth_year = 1920
+death_year = 2021
+country = "Germany"
+aliases = []
+members = []
+
+[[person]]
+key = "alberto-campo-baeza"
+name = "Alberto Campo Baeza"
+sort_name = "Campo Baeza, Alberto"
+kind = "person"
+professions = ["architect"]
+birth_year = 1946
+country = "Spain"
+aliases = []
+members = []
+
+[[person]]
+key = "pierre-chareau"
+name = "Pierre Chareau"
+sort_name = "Chareau, Pierre"
+kind = "person"
+professions = ["architect"]
+birth_year = 1883
+death_year = 1950
+country = "France"
+aliases = []
+members = []
+
+[[person]]
+key = "bernard-bijvoet"
+name = "Bernard Bijvoet"
+sort_name = "Bijvoet, Bernard"
+kind = "person"
+professions = ["architect"]
+birth_year = 1889
+death_year = 1979
+country = "Netherlands"
+aliases = []
+members = []
+
+[[person]]
+key = "david-chipperfield"
+name = "David Chipperfield"
+sort_name = "Chipperfield, David"
+kind = "person"
+professions = ["architect"]
+birth_year = 1953
+country = "United Kingdom"
+aliases = []
+members = []
+
+[[person]]
+key = "balkrishna-doshi"
+name = "Balkrishna Doshi"
+sort_name = "Doshi, Balkrishna"
+kind = "person"
+professions = ["architect"]
+birth_year = 1927
+death_year = 2023
+country = "India"
+aliases = ["B. V. Doshi", "Balkrishna Vithaldas Doshi"]
+members = []
+
+[[person]]
+key = "charles-eames"
+name = "Charles Eames"
+sort_name = "Eames, Charles"
+kind = "person"
+professions = ["architect"]
+birth_year = 1907
+death_year = 1978
+country = "United States"
+aliases = ["Charles Ormond Eames Jr."]
+members = []
+
+[[person]]
+key = "ray-eames"
+name = "Ray Eames"
+sort_name = "Eames, Ray"
+kind = "person"
+professions = ["architect"]
+birth_year = 1912
+death_year = 1988
+country = "United States"
+aliases = ["Ray-Bernice Alexandra Kaiser Eames", "Ray Kaiser"]
+members = []
+
+[[person]]
+key = "sverre-fehn"
+name = "Sverre Fehn"
+sort_name = "Fehn, Sverre"
+kind = "person"
+professions = ["architect"]
+birth_year = 1924
+death_year = 2009
+country = "Norway"
+aliases = []
+members = []
+
+[[person]]
+key = "norman-foster"
+name = "Norman Foster"
+sort_name = "Foster, Norman"
+kind = "person"
+professions = ["architect"]
+birth_year = 1935
+country = "United Kingdom"
+aliases = ["Norman Robert Foster"]
+members = []
+
+[[person]]
+key = "sou-fujimoto"
+name = "Sou Fujimoto"
+sort_name = "Fujimoto, Sou"
+kind = "person"
+professions = ["architect"]
+birth_year = 1971
+country = "Japan"
+aliases = []
+members = []
+
+[[person]]
+key = "frank-gehry"
+name = "Frank Gehry"
+sort_name = "Gehry, Frank"
+kind = "person"
+professions = ["architect"]
+birth_year = 1929
+death_year = 2025
+country = "United States"
+aliases = ["Frank Owen Gehry"]
+members = []
+
+[[person]]
+key = "eileen-gray"
+name = "Eileen Gray"
+sort_name = "Gray, Eileen"
+kind = "person"
+professions = ["architect"]
+birth_year = 1878
+death_year = 1976
+country = "France"
+aliases = []
+members = []
+
+[[person]]
+key = "walter-gropius"
+name = "Walter Gropius"
+sort_name = "Gropius, Walter"
+kind = "person"
+professions = ["architect"]
+birth_year = 1883
+death_year = 1969
+country = "Germany"
+aliases = ["Walter Adolph Georg Gropius"]
+members = []
+
+[[person]]
+key = "zaha-hadid"
+name = "Zaha Hadid"
+sort_name = "Hadid, Zaha"
+kind = "person"
+professions = ["architect"]
+birth_year = 1950
+death_year = 2016
+country = "United Kingdom"
+aliases = []
+members = []
+
+[[person]]
+key = "herzog-de-meuron"
+name = "Herzog & de Meuron"
+sort_name = "Herzog & de Meuron"
+kind = "firm"
+professions = ["architect"]
+country = "Switzerland"
+aliases = []
+members = ["jacques-herzog", "pierre-de-meuron"]
+
+[[person]]
+key = "jacques-herzog"
+name = "Jacques Herzog"
+sort_name = "Herzog, Jacques"
+kind = "person"
+professions = ["architect"]
+birth_year = 1950
+country = "Switzerland"
+aliases = []
+members = []
+
+[[person]]
+key = "pierre-de-meuron"
+name = "Pierre de Meuron"
+sort_name = "de Meuron, Pierre"
+kind = "person"
+professions = ["architect"]
+birth_year = 1950
+country = "Switzerland"
+aliases = []
+members = []
+
+[[person]]
+key = "steven-holl"
+name = "Steven Holl"
+sort_name = "Holl, Steven"
+kind = "person"
+professions = ["architect"]
+birth_year = 1947
+country = "United States"
+aliases = []
+members = []
+
+[[person]]
+key = "junya-ishigami"
+name = "Junya Ishigami"
+sort_name = "Ishigami, Junya"
+kind = "person"
+professions = ["architect"]
+birth_year = 1974
+country = "Japan"
+aliases = ["Jun'ya Ishigami"]
+members = []
+
+[[person]]
+key = "toyo-ito"
+name = "Toyo Ito"
+sort_name = "Ito, Toyo"
+kind = "person"
+professions = ["architect"]
+birth_year = 1941
+country = "Japan"
+aliases = []
+members = []
+
+[[person]]
+key = "arne-jacobsen"
+name = "Arne Jacobsen"
+sort_name = "Jacobsen, Arne"
+kind = "person"
+professions = ["architect"]
+birth_year = 1902
+death_year = 1971
+country = "Denmark"
+aliases = ["Arne Emil Jacobsen"]
+members = []
+
+[[person]]
+key = "philip-johnson"
+name = "Philip Johnson"
+sort_name = "Johnson, Philip"
+kind = "person"
+professions = ["architect"]
+birth_year = 1906
+death_year = 2005
+country = "United States"
+aliases = ["Philip Cortelyou Johnson"]
+members = []
+
+[[person]]
+key = "louis-kahn"
+name = "Louis Kahn"
+sort_name = "Kahn, Louis"
+kind = "person"
+professions = ["architect"]
+birth_year = 1901
+death_year = 1974
+country = "United States"
+aliases = ["Louis I. Kahn", "Louis Isadore Kahn"]
+members = []
+
+[[person]]
+key = "francis-kere"
+name = "Francis Kéré"
+sort_name = "Kéré, Francis"
+kind = "person"
+professions = ["architect"]
+birth_year = 1965
+country = "Burkina Faso"
+aliases = ["Diébédo Francis Kéré"]
+members = []
+
+[[person]]
+key = "lacaton-vassal"
+name = "Lacaton & Vassal"
+sort_name = "Lacaton & Vassal"
+kind = "firm"
+professions = ["architect"]
+country = "France"
+aliases = []
+members = ["anne-lacaton", "jean-philippe-vassal"]
+
+[[person]]
+key = "anne-lacaton"
+name = "Anne Lacaton"
+sort_name = "Lacaton, Anne"
+kind = "person"
+professions = ["architect"]
+birth_year = 1955
+country = "France"
+aliases = []
+members = []
+
+[[person]]
+key = "jean-philippe-vassal"
+name = "Jean-Philippe Vassal"
+sort_name = "Vassal, Jean-Philippe"
+kind = "person"
+professions = ["architect"]
+birth_year = 1954
+country = "France"
+aliases = []
+members = []
+
+[[person]]
+key = "le-corbusier"
+name = "Le Corbusier"
+sort_name = "Le Corbusier"
+kind = "person"
+professions = ["architect"]
+birth_year = 1887
+death_year = 1965
+country = "France"
+aliases = ["Charles-Édouard Jeanneret"]
+members = []
+
+[[person]]
+key = "paulo-mendes-da-rocha"
+name = "Paulo Mendes da Rocha"
+sort_name = "Mendes da Rocha, Paulo"
+kind = "person"
+professions = ["architect"]
+birth_year = 1928
+death_year = 2021
+country = "Brazil"
+aliases = []
+members = []
+
+[[person]]
+key = "ludwig-mies-van-der-rohe"
+name = "Ludwig Mies van der Rohe"
+sort_name = "Mies van der Rohe, Ludwig"
+kind = "person"
+professions = ["architect"]
+birth_year = 1886
+death_year = 1969
+aliases = ["Mies", "Maria Ludwig Michael Mies"]
+members = []
+
+[[person]]
+key = "rafael-moneo"
+name = "Rafael Moneo"
+sort_name = "Moneo, Rafael"
+kind = "person"
+professions = ["architect"]
+birth_year = 1937
+country = "Spain"
+aliases = ["José Rafael Moneo Vallés"]
+members = []
+
+[[person]]
+key = "glenn-murcutt"
+name = "Glenn Murcutt"
+sort_name = "Murcutt, Glenn"
+kind = "person"
+professions = ["architect"]
+birth_year = 1936
+country = "Australia"
+aliases = ["Glenn Marcus Murcutt"]
+members = []
+
+[[person]]
+key = "richard-neutra"
+name = "Richard Neutra"
+sort_name = "Neutra, Richard"
+kind = "person"
+professions = ["architect"]
+birth_year = 1892
+death_year = 1970
+country = "United States"
+aliases = ["Richard Joseph Neutra"]
+members = []
+
+[[person]]
+key = "oscar-niemeyer"
+name = "Oscar Niemeyer"
+sort_name = "Niemeyer, Oscar"
+kind = "person"
+professions = ["architect"]
+birth_year = 1907
+death_year = 2012
+country = "Brazil"
+aliases = ["Oscar Ribeiro de Almeida Niemeyer Soares Filho"]
+members = []
+
+[[person]]
+key = "valerio-olgiati"
+name = "Valerio Olgiati"
+sort_name = "Olgiati, Valerio"
+kind = "person"
+professions = ["architect"]
+birth_year = 1958
+country = "Switzerland"
+aliases = []
+members = []
+
+[[person]]
+key = "oma"
+name = "OMA"
+sort_name = "OMA"
+kind = "firm"
+professions = ["architect"]
+country = "Netherlands"
+aliases = ["Office for Metropolitan Architecture"]
+members = ["rem-koolhaas"]
+
+[[person]]
+key = "rem-koolhaas"
+name = "Rem Koolhaas"
+sort_name = "Koolhaas, Rem"
+kind = "person"
+professions = ["architect"]
+birth_year = 1944
+country = "Netherlands"
+aliases = ["Remment Lucas Koolhaas"]
+members = []
+
+[[person]]
+key = "i-m-pei"
+name = "I. M. Pei"
+sort_name = "Pei, I. M."
+kind = "person"
+professions = ["architect"]
+birth_year = 1917
+death_year = 2019
+country = "United States"
+aliases = ["Ieoh Ming Pei"]
+members = []
+
+[[person]]
+key = "pezo-von-ellrichshausen"
+name = "Pezo von Ellrichshausen"
+sort_name = "Pezo von Ellrichshausen"
+kind = "firm"
+professions = ["architect"]
+country = "Chile"
+aliases = []
+members = ["mauricio-pezo", "sofia-von-ellrichshausen"]
+
+[[person]]
+key = "mauricio-pezo"
+name = "Mauricio Pezo"
+sort_name = "Pezo, Mauricio"
+kind = "person"
+professions = ["architect"]
+birth_year = 1973
+country = "Chile"
+aliases = []
+members = []
+
+[[person]]
+key = "sofia-von-ellrichshausen"
+name = "Sofía von Ellrichshausen"
+sort_name = "von Ellrichshausen, Sofía"
+kind = "person"
+professions = ["architect"]
+birth_year = 1976
+country = "Chile"
+aliases = []
+members = []
+
+[[person]]
+key = "renzo-piano"
+name = "Renzo Piano"
+sort_name = "Piano, Renzo"
+kind = "person"
+professions = ["architect"]
+birth_year = 1937
+country = "Italy"
+aliases = []
+members = []
+
+[[person]]
+key = "richard-rogers"
+name = "Richard Rogers"
+sort_name = "Rogers, Richard"
+kind = "person"
+professions = ["architect"]
+birth_year = 1933
+death_year = 2021
+country = "United Kingdom"
+aliases = ["Richard George Rogers"]
+members = []
+
+[[person]]
+key = "gianfranco-franchini"
+name = "Gianfranco Franchini"
+sort_name = "Franchini, Gianfranco"
+kind = "person"
+professions = ["architect"]
+birth_year = 1938
+death_year = 2009
+country = "Italy"
+aliases = []
+members = []
+
+[[person]]
+key = "rcr-arquitectes"
+name = "RCR Arquitectes"
+sort_name = "RCR Arquitectes"
+kind = "firm"
+professions = ["architect"]
+country = "Spain"
+aliases = []
+members = ["rafael-aranda", "carme-pigem", "ramon-vilalta"]
+
+[[person]]
+key = "rafael-aranda"
+name = "Rafael Aranda"
+sort_name = "Aranda, Rafael"
+kind = "person"
+professions = ["architect"]
+birth_year = 1961
+country = "Spain"
+aliases = []
+members = []
+
+[[person]]
+key = "carme-pigem"
+name = "Carme Pigem"
+sort_name = "Pigem, Carme"
+kind = "person"
+professions = ["architect"]
+birth_year = 1962
+country = "Spain"
+aliases = []
+members = []
+
+[[person]]
+key = "ramon-vilalta"
+name = "Ramon Vilalta"
+sort_name = "Vilalta, Ramon"
+kind = "person"
+professions = ["architect"]
+birth_year = 1960
+country = "Spain"
+aliases = ["Ramón Vilalta"]
+members = []
+
+[[person]]
+key = "smiljan-radic"
+name = "Smiljan Radić"
+sort_name = "Radić, Smiljan"
+kind = "person"
+professions = ["architect"]
+birth_year = 1965
+country = "Chile"
+aliases = ["Smiljan Radić Clarke"]
+members = []
+
+[[person]]
+key = "paul-rudolph"
+name = "Paul Rudolph"
+sort_name = "Rudolph, Paul"
+kind = "person"
+professions = ["architect"]
+birth_year = 1918
+death_year = 1997
+country = "United States"
+aliases = ["Paul Marvin Rudolph"]
+members = []
+
+[[person]]
+key = "eero-saarinen"
+name = "Eero Saarinen"
+sort_name = "Saarinen, Eero"
+kind = "person"
+professions = ["architect"]
+birth_year = 1910
+death_year = 1961
+country = "United States"
+aliases = []
+members = []
+
+[[person]]
+key = "sanaa"
+name = "SANAA"
+sort_name = "SANAA"
+kind = "firm"
+professions = ["architect"]
+country = "Japan"
+aliases = ["Sejima and Nishizawa and Associates"]
+members = ["kazuyo-sejima", "ryue-nishizawa"]
+
+[[person]]
+key = "kazuyo-sejima"
+name = "Kazuyo Sejima"
+sort_name = "Sejima, Kazuyo"
+kind = "person"
+professions = ["architect"]
+birth_year = 1956
+country = "Japan"
+aliases = []
+members = []
+
+[[person]]
+key = "ryue-nishizawa"
+name = "Ryue Nishizawa"
+sort_name = "Nishizawa, Ryue"
+kind = "person"
+professions = ["architect"]
+birth_year = 1966
+country = "Japan"
+aliases = []
+members = []
+
+[[person]]
+key = "carlo-scarpa"
+name = "Carlo Scarpa"
+sort_name = "Scarpa, Carlo"
+kind = "person"
+professions = ["architect"]
+birth_year = 1906
+death_year = 1978
+country = "Italy"
+aliases = []
+members = []
+
+[[person]]
+key = "hans-scharoun"
+name = "Hans Scharoun"
+sort_name = "Scharoun, Hans"
+kind = "person"
+professions = ["architect"]
+birth_year = 1893
+death_year = 1972
+country = "Germany"
+aliases = ["Bernhard Hans Henry Scharoun"]
+members = []
+
+[[person]]
+key = "alvaro-siza"
+name = "Álvaro Siza"
+sort_name = "Siza, Álvaro"
+kind = "person"
+professions = ["architect"]
+birth_year = 1933
+country = "Portugal"
+aliases = ["Álvaro Siza Vieira", "Álvaro Joaquim de Melo Siza Vieira"]
+members = []
+
+[[person]]
+key = "eduardo-souto-de-moura"
+name = "Eduardo Souto de Moura"
+sort_name = "Souto de Moura, Eduardo"
+kind = "person"
+professions = ["architect"]
+birth_year = 1952
+country = "Portugal"
+aliases = ["Eduardo Elísio Machado Souto de Moura"]
+members = []
+
+[[person]]
+key = "kenzo-tange"
+name = "Kenzo Tange"
+sort_name = "Tange, Kenzo"
+kind = "person"
+professions = ["architect"]
+birth_year = 1913
+death_year = 2005
+country = "Japan"
+aliases = ["Kenzō Tange"]
+members = []
+
+[[person]]
+key = "jorn-utzon"
+name = "Jørn Utzon"
+sort_name = "Utzon, Jørn"
+kind = "person"
+professions = ["architect"]
+birth_year = 1918
+death_year = 2008
+country = "Denmark"
+aliases = ["Jørn Oberg Utzon"]
+members = []
+
+[[person]]
+key = "amateur-architecture-studio"
+name = "Amateur Architecture Studio"
+sort_name = "Amateur Architecture Studio"
+kind = "firm"
+professions = ["architect"]
+country = "China"
+aliases = []
+members = ["wang-shu"]
+
+[[person]]
+key = "wang-shu"
+name = "Wang Shu"
+sort_name = "Wang, Shu"
+kind = "person"
+professions = ["architect"]
+birth_year = 1963
+country = "China"
+aliases = []
+members = []
+
+[[person]]
+key = "frank-lloyd-wright"
+name = "Frank Lloyd Wright"
+sort_name = "Wright, Frank Lloyd"
+kind = "person"
+professions = ["architect"]
+birth_year = 1867
+death_year = 1959
+country = "United States"
+aliases = []
+members = []
+
+[[person]]
+key = "peter-zumthor"
+name = "Peter Zumthor"
+sort_name = "Zumthor, Peter"
+kind = "person"
+professions = ["architect"]
+birth_year = 1943
+country = "Switzerland"
+aliases = []
+members = []
+
+# ---------------------------------------------------------------------------
+# Photographers
+# ---------------------------------------------------------------------------
+
+[[person]]
+key = "iwan-baan"
+name = "Iwan Baan"
+sort_name = "Baan, Iwan"
+kind = "person"
+professions = ["photographer"]
+birth_year = 1975
+country = "Netherlands"
+aliases = []
+members = []
+
+[[person]]
+key = "helene-binet"
+name = "Hélène Binet"
+sort_name = "Binet, Hélène"
+kind = "person"
+professions = ["photographer"]
+birth_year = 1959
+country = "United Kingdom"
+aliases = []
+members = []
+
+[[person]]
+key = "fernando-guerra"
+name = "Fernando Guerra"
+sort_name = "Guerra, Fernando"
+kind = "person"
+professions = ["photographer"]
+country = "Portugal"
+aliases = []
+members = []
+
+[[person]]
+key = "lucien-herve"
+name = "Lucien Hervé"
+sort_name = "Hervé, Lucien"
+kind = "person"
+professions = ["photographer"]
+birth_year = 1910
+death_year = 2007
+country = "France"
+aliases = ["László Elkán"]
+members = []
+
+[[person]]
+key = "julius-shulman"
+name = "Julius Shulman"
+sort_name = "Shulman, Julius"
+kind = "person"
+professions = ["photographer"]
+birth_year = 1910
+death_year = 2009
+country = "United States"
+aliases = []
+members = []
+
+[[person]]
+key = "ezra-stoller"
+name = "Ezra Stoller"
+sort_name = "Stoller, Ezra"
+kind = "person"
+professions = ["photographer"]
+birth_year = 1915
+death_year = 2004
+country = "United States"
+aliases = []
+members = []
+
+[[person]]
+key = "hisao-suzuki"
+name = "Hisao Suzuki"
+sort_name = "Suzuki, Hisao"
+kind = "person"
+professions = ["photographer"]
+country = "Spain"
+aliases = []
+members = []
+
+# ---------------------------------------------------------------------------
+# Buildings
+# ---------------------------------------------------------------------------
+
+# Alvar Aalto
+
+[[building]]
+key = "villa-mairea"
+name = "Villa Mairea"
+aliases = []
+year_start = 1938
+year_end = 1939
+status = "built"
+city = "Noormarkku"
+country = "Finland"
+credits = [ { person = "alvar-aalto", role = "architect" } ]
+types = ["types.residential.villa"]
+styles = ["styles.modernism"]
+materials = ["materiality.timber.wood"]
+
+[[building]]
+key = "paimio-sanatorium"
+name = "Paimio Sanatorium"
+aliases = ["Paimion parantola"]
+year_start = 1929
+year_end = 1933
+status = "built"
+city = "Paimio"
+country = "Finland"
+credits = [ { person = "alvar-aalto", role = "architect" } ]
+types = ["types.health-and-sport.hospital"]
+styles = ["styles.modernism"]
+materials = []
+
+[[building]]
+key = "saynatsalo-town-hall"
+name = "Säynätsalo Town Hall"
+aliases = ["Säynätsalon kunnantalo"]
+year_start = 1949
+year_end = 1951
+status = "built"
+city = "Jyväskylä"
+country = "Finland"
+credits = [ { person = "alvar-aalto", role = "architect" } ]
+types = ["types.civic-and-religious.town-hall"]
+styles = ["styles.modernism"]
+materials = ["materiality.masonry-and-earth.brick"]
+
+# Tadao Ando
+
+[[building]]
+key = "church-of-the-light"
+name = "Church of the Light"
+aliases = ["Church with Light", "Ibaraki Kasugaoka Church"]
+year_end = 1989
+status = "built"
+city = "Ibaraki"
+region = "Osaka Prefecture"
+country = "Japan"
+credits = [ { person = "tadao-ando", role = "architect" } ]
+types = ["types.civic-and-religious.church"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "row-house-in-sumiyoshi"
+name = "Row House in Sumiyoshi"
+aliases = ["Azuma House", "Sumiyoshi no Nagaya"]
+year_end = 1976
+status = "built"
+city = "Osaka"
+country = "Japan"
+credits = [ { person = "tadao-ando", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "chichu-art-museum"
+name = "Chichu Art Museum"
+aliases = ["Chichū Bijutsukan"]
+year_end = 2004
+status = "built"
+city = "Naoshima"
+region = "Kagawa Prefecture"
+country = "Japan"
+credits = [ { person = "tadao-ando", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "pulitzer-arts-foundation"
+name = "Pulitzer Arts Foundation"
+aliases = ["Pulitzer Foundation for the Arts"]
+year_end = 2001
+status = "built"
+city = "St. Louis"
+region = "Missouri"
+country = "United States"
+credits = [ { person = "tadao-ando", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Gunnar Asplund
+
+[[building]]
+key = "stockholm-public-library"
+name = "Stockholm Public Library"
+aliases = ["Stockholms stadsbibliotek", "Stadsbiblioteket"]
+year_start = 1924
+year_end = 1928
+status = "built"
+city = "Stockholm"
+country = "Sweden"
+credits = [ { person = "gunnar-asplund", role = "architect" } ]
+types = ["types.culture.library"]
+styles = []
+materials = []
+
+[[building]]
+key = "woodland-cemetery"
+name = "Woodland Cemetery"
+aliases = ["Skogskyrkogården"]
+year_start = 1917
+year_end = 1920
+status = "built"
+city = "Stockholm"
+country = "Sweden"
+credits = [ { person = "gunnar-asplund", role = "architect" }, { person = "sigurd-lewerentz", role = "architect" } ]
+types = ["types.civic-and-religious.cemetery"]
+styles = []
+materials = []
+
+# Luis Barragán
+
+[[building]]
+key = "casa-luis-barragan"
+name = "Casa Luis Barragán"
+aliases = ["Luis Barragán House and Studio"]
+status = "built"
+city = "Mexico City"
+country = "Mexico"
+credits = [ { person = "luis-barragan", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = []
+
+[[building]]
+key = "cuadra-san-cristobal"
+name = "Cuadra San Cristóbal"
+aliases = ["San Cristóbal Stables", "San Cristóbal Estates"]
+year_start = 1966
+year_end = 1968
+status = "built"
+city = "Atizapán de Zaragoza"
+region = "State of Mexico"
+country = "Mexico"
+credits = [ { person = "luis-barragan", role = "architect" } ]
+types = []
+styles = []
+materials = []
+
+# Geoffrey Bawa
+
+[[building]]
+key = "lunuganga"
+name = "Lunuganga"
+aliases = []
+status = "built"
+city = "Bentota"
+country = "Sri Lanka"
+credits = [ { person = "geoffrey-bawa", role = "architect" } ]
+types = ["types.infrastructure-and-landscape.landscape"]
+styles = []
+materials = []
+
+[[building]]
+key = "heritance-kandalama"
+name = "Heritance Kandalama"
+aliases = ["Kandalama Hotel"]
+status = "built"
+city = "Dambulla"
+country = "Sri Lanka"
+credits = [ { person = "geoffrey-bawa", role = "architect" } ]
+types = ["types.work-and-commerce.hotel"]
+styles = []
+materials = []
+
+# Lina Bo Bardi
+
+[[building]]
+key = "sesc-pompeia"
+name = "SESC Pompéia"
+aliases = ["Sesc Pompeia"]
+year_start = 1977
+year_end = 1986
+status = "built"
+city = "São Paulo"
+country = "Brazil"
+credits = [ { person = "lina-bo-bardi", role = "architect" } ]
+types = ["types.culture.cultural-center", "types.health-and-sport.sport-venue", "types.interventions.adaptive-reuse"]
+styles = ["styles.brutalism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "masp"
+name = "São Paulo Museum of Art"
+aliases = ["MASP", "Museu de Arte de São Paulo"]
+year_end = 1968
+status = "built"
+city = "São Paulo"
+country = "Brazil"
+credits = [ { person = "lina-bo-bardi", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete", "materiality.glass-and-plastics.clear-glass"]
+
+[[building]]
+key = "casa-de-vidro"
+name = "Casa de Vidro"
+aliases = ["Glass House"]
+year_start = 1950
+year_end = 1951
+status = "built"
+city = "São Paulo"
+country = "Brazil"
+credits = [ { person = "lina-bo-bardi", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.modernism"]
+materials = ["materiality.glass-and-plastics.clear-glass"]
+
+# Gottfried Böhm
+
+[[building]]
+key = "neviges-pilgrimage-church"
+name = "Neviges Pilgrimage Church"
+aliases = ["Mariendom", "Maria, Königin des Friedens"]
+year_start = 1966
+year_end = 1968
+status = "built"
+city = "Velbert"
+region = "North Rhine-Westphalia"
+country = "Germany"
+credits = [ { person = "gottfried-bohm", role = "architect" } ]
+types = ["types.civic-and-religious.church"]
+styles = ["styles.brutalism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Alberto Campo Baeza
+
+[[building]]
+key = "casa-gaspar"
+name = "Casa Gaspar"
+aliases = ["Gaspar House"]
+year_start = 1990
+year_end = 1992
+status = "built"
+region = "Andalusia"
+country = "Spain"
+credits = [ { person = "alberto-campo-baeza", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = []
+
+[[building]]
+key = "casa-de-blas"
+name = "Casa de Blas"
+aliases = ["De Blas House"]
+year_start = 1998
+year_end = 2000
+status = "built"
+city = "Sevilla la Nueva"
+region = "Community of Madrid"
+country = "Spain"
+credits = [ { person = "alberto-campo-baeza", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = []
+
+[[building]]
+key = "caja-general-de-ahorros-de-granada"
+name = "Caja General de Ahorros de Granada"
+aliases = ["Caja Granada Headquarters", "Caja Granada Savings Bank"]
+year_end = 2001
+status = "built"
+city = "Granada"
+country = "Spain"
+credits = [ { person = "alberto-campo-baeza", role = "architect" } ]
+types = ["types.work-and-commerce.office-block"]
+styles = []
+materials = []
+
+# Pierre Chareau
+
+[[building]]
+key = "maison-de-verre"
+name = "Maison de Verre"
+aliases = ["House of Glass"]
+year_start = 1928
+year_end = 1932
+status = "built"
+city = "Paris"
+country = "France"
+credits = [ { person = "pierre-chareau", role = "architect" }, { person = "bernard-bijvoet", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.modernism"]
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.glass-block"]
+
+# David Chipperfield
+
+[[building]]
+key = "neues-museum"
+name = "Neues Museum"
+aliases = []
+year_start = 1999
+year_end = 2009
+status = "renovated"
+city = "Berlin"
+country = "Germany"
+credits = [ { person = "david-chipperfield", role = "architect" } ]
+types = ["types.culture.museum", "types.interventions.renovation"]
+styles = []
+materials = []
+
+[[building]]
+key = "hepworth-wakefield"
+name = "The Hepworth Wakefield"
+aliases = []
+year_end = 2011
+status = "built"
+city = "Wakefield"
+country = "United Kingdom"
+credits = [ { person = "david-chipperfield", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Balkrishna Doshi
+
+[[building]]
+key = "sangath"
+name = "Sangath"
+aliases = []
+status = "built"
+city = "Ahmedabad"
+country = "India"
+credits = [ { person = "balkrishna-doshi", role = "architect" } ]
+types = []
+styles = []
+materials = ["materiality.masonry-and-earth.ceramic-tile"]
+
+[[building]]
+key = "iim-bangalore"
+name = "Indian Institute of Management Bangalore"
+aliases = ["IIM Bangalore", "IIMB"]
+status = "built"
+city = "Bengaluru"
+country = "India"
+credits = [ { person = "balkrishna-doshi", role = "architect" } ]
+types = ["types.education-and-research.university"]
+styles = []
+materials = ["materiality.masonry-and-earth.granite"]
+
+# Charles and Ray Eames
+
+[[building]]
+key = "eames-house"
+name = "Eames House"
+aliases = ["Case Study House No. 8"]
+year_end = 1949
+status = "built"
+city = "Los Angeles"
+region = "California"
+country = "United States"
+credits = [ { person = "charles-eames", role = "architect" }, { person = "ray-eames", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.modernism"]
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass"]
+
+# Sverre Fehn
+
+[[building]]
+key = "nordic-pavilion-venice"
+name = "Nordic Pavilion"
+aliases = []
+year_end = 1962
+status = "built"
+city = "Venice"
+country = "Italy"
+credits = [ { person = "sverre-fehn", role = "architect" } ]
+types = ["types.culture.pavilion"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "hedmark-museum"
+name = "Hedmark Museum"
+aliases = ["Storhamarlåven", "Domkirkeodden"]
+year_start = 1967
+year_end = 1979
+status = "built"
+city = "Hamar"
+country = "Norway"
+credits = [ { person = "sverre-fehn", role = "architect" } ]
+types = ["types.culture.museum", "types.interventions.adaptive-reuse"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete", "materiality.timber.wood", "materiality.glass-and-plastics.clear-glass"]
+
+# Norman Foster
+
+[[building]]
+key = "hsbc-main-building"
+name = "HSBC Main Building"
+aliases = ["HSBC Building (Hong Kong)"]
+year_start = 1981
+year_end = 1985
+status = "built"
+city = "Hong Kong"
+country = "China"
+credits = [ { person = "norman-foster", role = "architect" } ]
+types = ["types.work-and-commerce.office-block"]
+styles = ["styles.high-tech"]
+materials = ["materiality.metal.steel"]
+
+[[building]]
+key = "sainsbury-centre"
+name = "Sainsbury Centre for Visual Arts"
+aliases = ["Sainsbury Centre"]
+year_start = 1974
+year_end = 1978
+status = "built"
+city = "Norwich"
+country = "United Kingdom"
+credits = [ { person = "norman-foster", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = ["styles.high-tech"]
+materials = ["materiality.metal.aluminum", "materiality.metal.steel"]
+
+# Sou Fujimoto
+
+[[building]]
+key = "house-na"
+name = "House NA"
+aliases = []
+status = "built"
+city = "Tokyo"
+country = "Japan"
+credits = [ { person = "sou-fujimoto", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass"]
+
+# Frank Gehry
+
+[[building]]
+key = "guggenheim-museum-bilbao"
+name = "Guggenheim Museum Bilbao"
+aliases = []
+year_end = 1997
+status = "built"
+city = "Bilbao"
+country = "Spain"
+credits = [ { person = "frank-gehry", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = ["styles.deconstructivism"]
+materials = []
+
+[[building]]
+key = "gehry-residence"
+name = "Gehry Residence"
+aliases = []
+year_end = 1978
+status = "built"
+city = "Santa Monica"
+region = "California"
+country = "United States"
+credits = [ { person = "frank-gehry", role = "architect" } ]
+types = ["types.residential.single-family-house", "types.interventions.extension"]
+styles = ["styles.deconstructivism"]
+materials = ["materiality.metal.corrugated-metal", "materiality.timber.plywood"]
+
+# Eileen Gray
+
+[[building]]
+key = "e-1027"
+name = "E-1027"
+aliases = []
+year_start = 1926
+year_end = 1929
+status = "built"
+city = "Roquebrune-Cap-Martin"
+country = "France"
+credits = [ { person = "eileen-gray", role = "architect" } ]
+types = ["types.residential.villa"]
+styles = ["styles.modernism"]
+materials = []
+
+# Walter Gropius
+
+[[building]]
+key = "bauhaus-building-dessau"
+name = "Bauhaus Building"
+aliases = ["Bauhaus Dessau", "Bauhausgebäude"]
+year_start = 1925
+year_end = 1926
+status = "built"
+city = "Dessau-Roßlau"
+country = "Germany"
+credits = [ { person = "walter-gropius", role = "architect" } ]
+types = ["types.education-and-research.school"]
+styles = ["styles.bauhaus"]
+materials = ["materiality.glass-and-plastics.clear-glass"]
+
+[[building]]
+key = "gropius-house"
+name = "Gropius House"
+aliases = []
+year_end = 1938
+status = "built"
+city = "Lincoln"
+region = "Massachusetts"
+country = "United States"
+credits = [ { person = "walter-gropius", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.modernism"]
+materials = ["materiality.timber.wood"]
+
+# Zaha Hadid
+
+[[building]]
+key = "vitra-fire-station"
+name = "Vitra Fire Station"
+aliases = []
+year_end = 1993
+status = "built"
+city = "Weil am Rhein"
+country = "Germany"
+credits = [ { person = "zaha-hadid", role = "architect" } ]
+types = []
+styles = ["styles.deconstructivism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "maxxi"
+name = "MAXXI"
+aliases = ["Museo nazionale delle arti del XXI secolo", "National Museum of 21st Century Arts"]
+year_start = 1998
+year_end = 2010
+status = "built"
+city = "Rome"
+country = "Italy"
+credits = [ { person = "zaha-hadid", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Herzog & de Meuron
+
+[[building]]
+key = "dominus-winery"
+name = "Dominus Winery"
+aliases = []
+year_start = 1995
+status = "built"
+city = "Yountville"
+region = "California"
+country = "United States"
+credits = [ { person = "herzog-de-meuron", role = "architect" } ]
+types = ["types.work-and-commerce.winery"]
+styles = []
+materials = ["materiality.masonry-and-earth.basalt"]
+
+[[building]]
+key = "tate-modern"
+name = "Tate Modern"
+aliases = []
+year_start = 1995
+year_end = 2000
+status = "built"
+city = "London"
+country = "United Kingdom"
+credits = [ { person = "herzog-de-meuron", role = "architect" } ]
+types = ["types.culture.museum", "types.interventions.adaptive-reuse"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+[[building]]
+key = "signal-box-auf-dem-wolf"
+name = "Signal Box auf dem Wolf"
+aliases = ["Signal Box 4", "Stellwerk 4 auf dem Wolf"]
+year_end = 1994
+status = "built"
+city = "Basel"
+country = "Switzerland"
+credits = [ { person = "herzog-de-meuron", role = "architect" } ]
+types = ["types.infrastructure-and-landscape.infrastructure"]
+styles = []
+materials = ["materiality.metal.copper"]
+
+# Steven Holl
+
+[[building]]
+key = "chapel-of-st-ignatius"
+name = "Chapel of St. Ignatius"
+aliases = []
+year_end = 1997
+status = "built"
+city = "Seattle"
+region = "Washington"
+country = "United States"
+credits = [ { person = "steven-holl", role = "architect" } ]
+types = ["types.civic-and-religious.chapel"]
+styles = []
+materials = ["materiality.concrete.precast-concrete"]
+
+[[building]]
+key = "bloch-building"
+name = "Bloch Building"
+aliases = ["Nelson-Atkins Museum of Art, Bloch Building"]
+year_start = 1999
+year_end = 2007
+status = "built"
+city = "Kansas City"
+region = "Missouri"
+country = "United States"
+credits = [ { person = "steven-holl", role = "architect" } ]
+types = ["types.culture.museum", "types.interventions.extension"]
+styles = []
+materials = ["materiality.glass-and-plastics.channel-glass"]
+
+# Junya Ishigami
+
+[[building]]
+key = "kait-workshop"
+name = "KAIT Workshop"
+aliases = ["Kanagawa Institute of Technology Workshop"]
+year_end = 2008
+status = "built"
+city = "Atsugi"
+region = "Kanagawa Prefecture"
+country = "Japan"
+credits = [ { person = "junya-ishigami", role = "architect" } ]
+types = ["types.education-and-research.university", "types.work-and-commerce.workshop"]
+styles = []
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass"]
+
+# Toyo Ito
+
+[[building]]
+key = "sendai-mediatheque"
+name = "Sendai Mediatheque"
+aliases = []
+year_start = 1995
+year_end = 2001
+status = "built"
+city = "Sendai"
+country = "Japan"
+credits = [ { person = "toyo-ito", role = "architect" } ]
+types = ["types.culture.library"]
+styles = []
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass"]
+
+# Arne Jacobsen
+
+[[building]]
+key = "st-catherines-college-oxford"
+name = "St Catherine's College, Oxford"
+aliases = []
+status = "built"
+city = "Oxford"
+country = "United Kingdom"
+credits = [ { person = "arne-jacobsen", role = "architect" } ]
+types = ["types.education-and-research.university"]
+styles = ["styles.modernism"]
+materials = ["materiality.masonry-and-earth.brick"]
+
+# Philip Johnson
+
+[[building]]
+key = "glass-house"
+name = "Glass House"
+aliases = ["Johnson House"]
+year_end = 1949
+status = "built"
+city = "New Canaan"
+region = "Connecticut"
+country = "United States"
+credits = [ { person = "philip-johnson", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.international-style"]
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass"]
+
+# Louis Kahn
+
+[[building]]
+key = "salk-institute"
+name = "Salk Institute for Biological Studies"
+aliases = ["Salk Institute"]
+year_start = 1962
+year_end = 1965
+status = "built"
+city = "San Diego"
+region = "California"
+country = "United States"
+credits = [ { person = "louis-kahn", role = "architect" } ]
+types = ["types.education-and-research.research-center"]
+styles = ["styles.modernism"]
+materials = ["materiality.concrete.exposed-concrete", "materiality.masonry-and-earth.travertine", "materiality.timber.wood"]
+
+[[building]]
+key = "kimbell-art-museum"
+name = "Kimbell Art Museum"
+aliases = []
+year_end = 1972
+status = "built"
+city = "Fort Worth"
+region = "Texas"
+country = "United States"
+credits = [ { person = "louis-kahn", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = ["styles.modernism"]
+materials = ["materiality.concrete.exposed-concrete", "materiality.masonry-and-earth.travertine"]
+
+[[building]]
+key = "phillips-exeter-academy-library"
+name = "Phillips Exeter Academy Library"
+aliases = []
+year_start = 1965
+year_end = 1971
+status = "built"
+city = "Exeter"
+region = "New Hampshire"
+country = "United States"
+credits = [ { person = "louis-kahn", role = "architect" } ]
+types = ["types.culture.library"]
+styles = ["styles.modernism"]
+materials = ["materiality.masonry-and-earth.brick", "materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "national-assembly-of-bangladesh"
+name = "National Assembly Building of Bangladesh"
+aliases = ["Jatiya Sangsad Bhaban"]
+year_start = 1961
+year_end = 1982
+status = "built"
+city = "Dhaka"
+country = "Bangladesh"
+credits = [ { person = "louis-kahn", role = "architect" } ]
+types = ["types.civic-and-religious.civic-building"]
+styles = ["styles.modernism"]
+materials = ["materiality.concrete.exposed-concrete", "materiality.masonry-and-earth.marble"]
+
+# Francis Kéré
+
+[[building]]
+key = "gando-primary-school"
+name = "Gando Primary School"
+aliases = []
+year_end = 2001
+status = "built"
+city = "Gando"
+country = "Burkina Faso"
+credits = [ { person = "francis-kere", role = "architect" } ]
+types = ["types.education-and-research.school"]
+styles = []
+materials = []
+
+# Lacaton & Vassal
+
+[[building]]
+key = "latapie-house"
+name = "Latapie House"
+aliases = ["Maison Latapie"]
+year_end = 1993
+status = "built"
+city = "Floirac"
+country = "France"
+credits = [ { person = "lacaton-vassal", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = ["materiality.glass-and-plastics.polycarbonate"]
+
+# Le Corbusier
+
+[[building]]
+key = "villa-savoye"
+name = "Villa Savoye"
+aliases = []
+year_end = 1931
+status = "built"
+city = "Poissy"
+country = "France"
+credits = [ { person = "le-corbusier", role = "architect" } ]
+types = ["types.residential.villa"]
+styles = ["styles.modernism", "styles.international-style"]
+materials = []
+
+[[building]]
+key = "notre-dame-du-haut"
+name = "Notre-Dame du Haut"
+aliases = ["Chapelle Notre-Dame du Haut", "Ronchamp Chapel"]
+year_end = 1955
+status = "built"
+city = "Ronchamp"
+country = "France"
+credits = [ { person = "le-corbusier", role = "architect" } ]
+types = ["types.civic-and-religious.chapel"]
+styles = []
+materials = []
+
+[[building]]
+key = "unite-d-habitation-marseille"
+name = "Unité d'Habitation of Marseille"
+aliases = ["Cité radieuse", "La Maison du fada"]
+year_start = 1947
+year_end = 1952
+status = "built"
+city = "Marseille"
+country = "France"
+credits = [ { person = "le-corbusier", role = "architect" } ]
+types = ["types.residential.housing-block"]
+styles = ["styles.brutalism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "sainte-marie-de-la-tourette"
+name = "Sainte-Marie de La Tourette"
+aliases = ["Couvent de La Tourette", "La Tourette"]
+year_start = 1956
+year_end = 1960
+status = "built"
+city = "Éveux"
+country = "France"
+credits = [ { person = "le-corbusier", role = "architect" } ]
+types = ["types.civic-and-religious.monastery"]
+styles = ["styles.brutalism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Sigurd Lewerentz
+
+[[building]]
+key = "st-peters-church-klippan"
+name = "St. Peter's Church, Klippan"
+aliases = ["Sankt Petri kyrka"]
+year_start = 1962
+year_end = 1966
+status = "built"
+city = "Klippan"
+country = "Sweden"
+credits = [ { person = "sigurd-lewerentz", role = "architect" } ]
+types = ["types.civic-and-religious.church"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+[[building]]
+key = "st-marks-church-bjorkhagen"
+name = "St. Mark's Church, Björkhagen"
+aliases = ["Markuskyrkan"]
+status = "built"
+city = "Stockholm"
+country = "Sweden"
+credits = [ { person = "sigurd-lewerentz", role = "architect" } ]
+types = ["types.civic-and-religious.church"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+# Paulo Mendes da Rocha
+
+[[building]]
+key = "mube"
+name = "Brazilian Museum of Sculpture"
+aliases = ["MuBE", "Museu Brasileiro da Escultura e Ecologia"]
+year_start = 1988
+year_end = 1995
+status = "built"
+city = "São Paulo"
+country = "Brazil"
+credits = [ { person = "paulo-mendes-da-rocha", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = ["styles.brutalism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Ludwig Mies van der Rohe
+
+[[building]]
+key = "barcelona-pavilion"
+name = "Barcelona Pavilion"
+aliases = ["German Pavilion", "Pabellón alemán"]
+year_end = 1929
+status = "built"
+city = "Barcelona"
+country = "Spain"
+credits = [ { person = "ludwig-mies-van-der-rohe", role = "architect" } ]
+types = ["types.culture.pavilion"]
+styles = ["styles.modernism"]
+materials = ["materiality.masonry-and-earth.travertine", "materiality.masonry-and-earth.marble", "materiality.glass-and-plastics.clear-glass"]
+
+[[building]]
+key = "farnsworth-house"
+name = "Farnsworth House"
+aliases = ["Edith Farnsworth House"]
+year_end = 1951
+status = "built"
+city = "Plano"
+region = "Illinois"
+country = "United States"
+credits = [ { person = "ludwig-mies-van-der-rohe", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.international-style"]
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass", "materiality.masonry-and-earth.travertine"]
+
+[[building]]
+key = "seagram-building"
+name = "Seagram Building"
+aliases = []
+year_end = 1958
+status = "built"
+city = "New York City"
+region = "New York"
+country = "United States"
+credits = [ { person = "ludwig-mies-van-der-rohe", role = "architect" }, { person = "philip-johnson", role = "architect" } ]
+types = ["types.work-and-commerce.office-block"]
+styles = ["styles.international-style"]
+materials = ["materiality.metal.bronze"]
+
+[[building]]
+key = "neue-nationalgalerie"
+name = "Neue Nationalgalerie"
+aliases = ["New National Gallery"]
+year_end = 1968
+status = "built"
+city = "Berlin"
+country = "Germany"
+credits = [ { person = "ludwig-mies-van-der-rohe", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = ["styles.modernism"]
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass", "materiality.masonry-and-earth.granite"]
+
+[[building]]
+key = "sr-crown-hall"
+name = "S. R. Crown Hall"
+aliases = ["Crown Hall"]
+year_start = 1950
+year_end = 1956
+status = "built"
+city = "Chicago"
+region = "Illinois"
+country = "United States"
+credits = [ { person = "ludwig-mies-van-der-rohe", role = "architect" } ]
+types = ["types.education-and-research.university"]
+styles = ["styles.international-style"]
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass"]
+
+# Rafael Moneo
+
+[[building]]
+key = "national-museum-of-roman-art"
+name = "National Museum of Roman Art"
+aliases = ["Museo Nacional de Arte Romano"]
+year_start = 1981
+year_end = 1986
+status = "built"
+city = "Mérida"
+country = "Spain"
+credits = [ { person = "rafael-moneo", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+# Glenn Murcutt
+
+[[building]]
+key = "magney-house"
+name = "Magney House"
+aliases = []
+year_start = 1982
+year_end = 1984
+status = "built"
+region = "New South Wales"
+country = "Australia"
+credits = [ { person = "glenn-murcutt", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = ["materiality.metal.corrugated-metal"]
+
+[[building]]
+key = "marie-short-house"
+name = "Marie Short House"
+aliases = ["Kempsey Farmhouse"]
+year_start = 1974
+year_end = 1975
+status = "built"
+city = "Kempsey"
+region = "New South Wales"
+country = "Australia"
+credits = [ { person = "glenn-murcutt", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = ["materiality.metal.corrugated-metal", "materiality.timber.wood"]
+
+# Richard Neutra
+
+[[building]]
+key = "kaufmann-desert-house"
+name = "Kaufmann Desert House"
+aliases = ["Kaufmann House"]
+year_end = 1946
+status = "built"
+city = "Palm Springs"
+region = "California"
+country = "United States"
+credits = [ { person = "richard-neutra", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.modernism"]
+materials = []
+
+# Oscar Niemeyer
+
+[[building]]
+key = "cathedral-of-brasilia"
+name = "Cathedral of Brasília"
+aliases = ["Catedral Metropolitana de Brasília"]
+year_end = 1970
+status = "built"
+city = "Brasília"
+country = "Brazil"
+credits = [ { person = "oscar-niemeyer", role = "architect" } ]
+types = ["types.civic-and-religious.church"]
+styles = ["styles.modernism"]
+materials = []
+
+[[building]]
+key = "church-of-saint-francis-of-assisi-pampulha"
+name = "Church of Saint Francis of Assisi, Pampulha"
+aliases = ["Igreja de São Francisco de Assis"]
+status = "built"
+city = "Belo Horizonte"
+country = "Brazil"
+credits = [ { person = "oscar-niemeyer", role = "architect" } ]
+types = ["types.civic-and-religious.church"]
+styles = ["styles.modernism"]
+materials = ["materiality.masonry-and-earth.ceramic-tile"]
+
+# Valerio Olgiati
+
+[[building]]
+key = "atelier-bardill"
+name = "Atelier Bardill"
+aliases = []
+year_end = 2007
+status = "built"
+city = "Scharans"
+region = "Graubünden"
+country = "Switzerland"
+credits = [ { person = "valerio-olgiati", role = "architect" } ]
+types = ["types.work-and-commerce.workshop"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+# OMA / Rem Koolhaas
+
+[[building]]
+key = "seattle-central-library"
+name = "Seattle Central Library"
+aliases = []
+year_start = 2002
+year_end = 2004
+status = "built"
+city = "Seattle"
+region = "Washington"
+country = "United States"
+credits = [ { person = "oma", role = "architect" }, { person = "rem-koolhaas", role = "architect" } ]
+types = ["types.culture.library"]
+styles = []
+materials = ["materiality.metal.steel", "materiality.glass-and-plastics.clear-glass"]
+
+[[building]]
+key = "casa-da-musica"
+name = "Casa da Música"
+aliases = []
+year_start = 1999
+year_end = 2005
+status = "built"
+city = "Porto"
+country = "Portugal"
+credits = [ { person = "oma", role = "architect" }, { person = "rem-koolhaas", role = "architect" } ]
+types = ["types.culture.concert-hall"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "villa-dall-ava"
+name = "Villa dall'Ava"
+aliases = []
+year_start = 1984
+year_end = 1991
+status = "built"
+city = "Saint-Cloud"
+country = "France"
+credits = [ { person = "oma", role = "architect" }, { person = "rem-koolhaas", role = "architect" } ]
+types = ["types.residential.villa"]
+styles = []
+materials = []
+
+# I. M. Pei
+
+[[building]]
+key = "louvre-pyramid"
+name = "Louvre Pyramid"
+aliases = ["Pyramide du Louvre"]
+year_end = 1989
+status = "built"
+city = "Paris"
+country = "France"
+credits = [ { person = "i-m-pei", role = "architect" } ]
+types = ["types.culture.museum", "types.interventions.extension"]
+styles = []
+materials = ["materiality.glass-and-plastics.clear-glass", "materiality.metal.steel"]
+
+# Pezo von Ellrichshausen
+
+[[building]]
+key = "poli-house"
+name = "Poli House"
+aliases = ["Casa Poli"]
+year_start = 2003
+year_end = 2005
+status = "built"
+city = "Tomé"
+country = "Chile"
+credits = [ { person = "pezo-von-ellrichshausen", role = "architect" } ]
+types = ["types.residential.holiday-house"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Renzo Piano
+
+[[building]]
+key = "menil-collection"
+name = "Menil Collection"
+aliases = []
+year_end = 1987
+status = "built"
+city = "Houston"
+region = "Texas"
+country = "United States"
+credits = [ { person = "renzo-piano", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = []
+
+[[building]]
+key = "fondation-beyeler"
+name = "Fondation Beyeler"
+aliases = ["Beyeler Foundation"]
+year_start = 1994
+year_end = 1997
+status = "built"
+city = "Riehen"
+country = "Switzerland"
+credits = [ { person = "renzo-piano", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.masonry-and-earth.stone"]
+
+[[building]]
+key = "centre-pompidou"
+name = "Centre Pompidou"
+aliases = ["Centre Georges Pompidou", "Pompidou Centre", "Beaubourg"]
+year_start = 1971
+year_end = 1977
+status = "built"
+city = "Paris"
+country = "France"
+credits = [ { person = "renzo-piano", role = "architect" }, { person = "richard-rogers", role = "architect" }, { person = "gianfranco-franchini", role = "architect" } ]
+types = ["types.culture.cultural-center", "types.culture.museum"]
+styles = ["styles.high-tech"]
+materials = ["materiality.metal.steel"]
+
+# RCR Arquitectes
+
+[[building]]
+key = "les-cols-pavilions"
+name = "Les Cols Pavilions"
+aliases = ["Les Cols Pavellons"]
+year_start = 2002
+year_end = 2005
+status = "built"
+city = "Olot"
+region = "Catalonia"
+country = "Spain"
+credits = [ { person = "rcr-arquitectes", role = "architect" } ]
+types = ["types.work-and-commerce.hotel"]
+styles = []
+materials = ["materiality.glass-and-plastics.clear-glass"]
+
+# Smiljan Radić
+
+[[building]]
+key = "serpentine-pavilion-2014"
+name = "Serpentine Pavilion 2014"
+aliases = ["Serpentine Gallery Pavilion 2014"]
+year_end = 2014
+status = "built"
+city = "London"
+country = "United Kingdom"
+credits = [ { person = "smiljan-radic", role = "architect" } ]
+types = ["types.culture.pavilion"]
+styles = []
+materials = []
+
+# Paul Rudolph
+
+[[building]]
+key = "yale-art-and-architecture-building"
+name = "Yale Art and Architecture Building"
+aliases = ["Rudolph Hall", "A&A Building"]
+year_end = 1963
+status = "built"
+city = "New Haven"
+region = "Connecticut"
+country = "United States"
+credits = [ { person = "paul-rudolph", role = "architect" } ]
+types = ["types.education-and-research.university"]
+styles = ["styles.brutalism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Eero Saarinen
+
+[[building]]
+key = "gateway-arch"
+name = "Gateway Arch"
+aliases = []
+year_start = 1963
+year_end = 1965
+status = "built"
+city = "St. Louis"
+region = "Missouri"
+country = "United States"
+credits = [ { person = "eero-saarinen", role = "architect" } ]
+types = ["types.civic-and-religious.memorial"]
+styles = []
+materials = ["materiality.metal.stainless-steel"]
+
+[[building]]
+key = "twa-flight-center"
+name = "TWA Flight Center"
+aliases = ["TWA Terminal", "Trans World Flight Center"]
+year_end = 1962
+status = "built"
+city = "New York City"
+region = "New York"
+country = "United States"
+credits = [ { person = "eero-saarinen", role = "architect" } ]
+types = ["types.infrastructure-and-landscape.airport"]
+styles = []
+materials = []
+
+# SANAA
+
+[[building]]
+key = "rolex-learning-center"
+name = "Rolex Learning Center"
+aliases = []
+year_end = 2010
+status = "built"
+city = "Lausanne"
+country = "Switzerland"
+credits = [ { person = "sanaa", role = "architect" }, { person = "kazuyo-sejima", role = "architect" }, { person = "ryue-nishizawa", role = "architect" } ]
+types = ["types.education-and-research.university", "types.culture.library"]
+styles = []
+materials = []
+
+[[building]]
+key = "21st-century-museum-kanazawa"
+name = "21st Century Museum of Contemporary Art, Kanazawa"
+aliases = []
+year_end = 2004
+status = "built"
+city = "Kanazawa"
+region = "Ishikawa Prefecture"
+country = "Japan"
+credits = [ { person = "sanaa", role = "architect" }, { person = "kazuyo-sejima", role = "architect" }, { person = "ryue-nishizawa", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.glass-and-plastics.clear-glass"]
+
+# Carlo Scarpa
+
+[[building]]
+key = "brion-tomb"
+name = "Brion Tomb"
+aliases = ["Tomba Brion", "Memoriale Brion"]
+year_start = 1969
+status = "built"
+city = "Altivole"
+country = "Italy"
+credits = [ { person = "carlo-scarpa", role = "architect" } ]
+types = ["types.civic-and-religious.cemetery"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "museo-di-castelvecchio"
+name = "Museo di Castelvecchio"
+aliases = ["Castelvecchio Museum"]
+status = "renovated"
+city = "Verona"
+country = "Italy"
+credits = [ { person = "carlo-scarpa", role = "architect" } ]
+types = ["types.culture.museum", "types.interventions.renovation"]
+styles = []
+materials = []
+
+[[building]]
+key = "fondazione-querini-stampalia"
+name = "Fondazione Querini Stampalia"
+aliases = []
+year_start = 1961
+year_end = 1963
+status = "renovated"
+city = "Venice"
+country = "Italy"
+credits = [ { person = "carlo-scarpa", role = "architect" } ]
+types = ["types.culture.museum", "types.interventions.renovation"]
+styles = []
+materials = []
+
+[[building]]
+key = "olivetti-showroom-venice"
+name = "Olivetti Showroom"
+aliases = ["Negozio Olivetti"]
+year_start = 1957
+year_end = 1958
+status = "built"
+city = "Venice"
+country = "Italy"
+credits = [ { person = "carlo-scarpa", role = "architect" } ]
+types = ["types.work-and-commerce.showroom"]
+styles = []
+materials = []
+
+# Hans Scharoun
+
+[[building]]
+key = "berlin-philharmonie"
+name = "Berlin Philharmonie"
+aliases = ["Berliner Philharmonie"]
+year_start = 1960
+year_end = 1963
+status = "built"
+city = "Berlin"
+country = "Germany"
+credits = [ { person = "hans-scharoun", role = "architect" } ]
+types = ["types.culture.concert-hall"]
+styles = []
+materials = []
+
+# Álvaro Siza
+
+[[building]]
+key = "leca-swimming-pools"
+name = "Leça Swimming Pools"
+aliases = ["Piscinas de Marés", "Leça da Palmeira Tidal Pools"]
+year_start = 1961
+year_end = 1966
+status = "built"
+city = "Matosinhos"
+country = "Portugal"
+credits = [ { person = "alvaro-siza", role = "architect" } ]
+types = ["types.health-and-sport.swimming-pool"]
+styles = ["styles.modernism"]
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "boa-nova-tea-house"
+name = "Boa Nova Tea House"
+aliases = ["Casa de Chá da Boa Nova"]
+year_start = 1958
+year_end = 1963
+status = "built"
+city = "Matosinhos"
+country = "Portugal"
+credits = [ { person = "alvaro-siza", role = "architect" } ]
+types = ["types.work-and-commerce.restaurant-and-bar"]
+styles = ["styles.modernism"]
+materials = []
+
+[[building]]
+key = "serralves-museum"
+name = "Serralves Museum of Contemporary Art"
+aliases = ["Museu de Arte Contemporânea de Serralves"]
+year_end = 1999
+status = "built"
+city = "Porto"
+country = "Portugal"
+credits = [ { person = "alvaro-siza", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = []
+
+# Eduardo Souto de Moura
+
+[[building]]
+key = "braga-municipal-stadium"
+name = "Braga Municipal Stadium"
+aliases = ["Estádio Municipal de Braga", "A Pedreira"]
+year_end = 2003
+status = "built"
+city = "Braga"
+country = "Portugal"
+credits = [ { person = "eduardo-souto-de-moura", role = "architect" } ]
+types = ["types.health-and-sport.stadium"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "casa-das-historias-paula-rego"
+name = "Casa das Histórias Paula Rego"
+aliases = ["House of Stories Paula Rego"]
+year_end = 2009
+status = "built"
+city = "Cascais"
+country = "Portugal"
+credits = [ { person = "eduardo-souto-de-moura", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+# Kenzo Tange
+
+[[building]]
+key = "yoyogi-national-gymnasium"
+name = "Yoyogi National Gymnasium"
+aliases = ["Yoyogi National Stadium"]
+year_end = 1964
+status = "built"
+city = "Tokyo"
+country = "Japan"
+credits = [ { person = "kenzo-tange", role = "architect" } ]
+types = ["types.health-and-sport.sport-venue"]
+styles = []
+materials = []
+
+# Jørn Utzon
+
+[[building]]
+key = "sydney-opera-house"
+name = "Sydney Opera House"
+aliases = []
+year_start = 1959
+year_end = 1973
+status = "built"
+city = "Sydney"
+region = "New South Wales"
+country = "Australia"
+credits = [ { person = "jorn-utzon", role = "architect" } ]
+types = ["types.culture.performing-arts-center"]
+styles = ["styles.expressionism"]
+materials = ["materiality.concrete.precast-concrete", "materiality.masonry-and-earth.ceramic-tile"]
+
+[[building]]
+key = "bagsvaerd-church"
+name = "Bagsværd Church"
+aliases = ["Bagsværd Kirke"]
+year_start = 1968
+year_end = 1976
+status = "built"
+city = "Bagsværd"
+country = "Denmark"
+credits = [ { person = "jorn-utzon", role = "architect" } ]
+types = ["types.civic-and-religious.church"]
+styles = []
+materials = []
+
+[[building]]
+key = "can-lis"
+name = "Can Lis"
+aliases = []
+status = "built"
+region = "Mallorca"
+country = "Spain"
+credits = [ { person = "jorn-utzon", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = ["materiality.masonry-and-earth.sandstone"]
+
+# Wang Shu / Amateur Architecture Studio
+
+[[building]]
+key = "ningbo-museum"
+name = "Ningbo Museum"
+aliases = ["Ningbo History Museum"]
+year_end = 2008
+status = "built"
+city = "Ningbo"
+country = "China"
+credits = [ { person = "amateur-architecture-studio", role = "architect" }, { person = "wang-shu", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+# Frank Lloyd Wright
+
+[[building]]
+key = "fallingwater"
+name = "Fallingwater"
+aliases = ["Kaufmann Residence"]
+year_start = 1936
+year_end = 1937
+status = "built"
+region = "Pennsylvania"
+country = "United States"
+credits = [ { person = "frank-lloyd-wright", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = ["styles.organic-architecture"]
+materials = ["materiality.masonry-and-earth.sandstone"]
+
+[[building]]
+key = "solomon-r-guggenheim-museum"
+name = "Solomon R. Guggenheim Museum"
+aliases = ["Guggenheim Museum"]
+year_start = 1956
+year_end = 1959
+status = "built"
+city = "New York City"
+region = "New York"
+country = "United States"
+credits = [ { person = "frank-lloyd-wright", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = []
+
+[[building]]
+key = "robie-house"
+name = "Robie House"
+aliases = ["Frederick C. Robie House"]
+year_start = 1909
+year_end = 1910
+status = "built"
+city = "Chicago"
+region = "Illinois"
+country = "United States"
+credits = [ { person = "frank-lloyd-wright", role = "architect" } ]
+types = ["types.residential.single-family-house"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+[[building]]
+key = "johnson-wax-headquarters"
+name = "Johnson Wax Headquarters"
+aliases = []
+year_end = 1939
+status = "built"
+city = "Racine"
+region = "Wisconsin"
+country = "United States"
+credits = [ { person = "frank-lloyd-wright", role = "architect" } ]
+types = ["types.work-and-commerce.office-block"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+# Peter Zumthor
+
+[[building]]
+key = "therme-vals"
+name = "Therme Vals"
+aliases = ["7132 Thermal Baths"]
+year_end = 1996
+status = "built"
+city = "Vals"
+region = "Graubünden"
+country = "Switzerland"
+credits = [ { person = "peter-zumthor", role = "architect" } ]
+types = ["types.health-and-sport.bath-and-spa"]
+styles = []
+materials = ["materiality.masonry-and-earth.stone"]
+
+[[building]]
+key = "kolumba"
+name = "Kolumba"
+aliases = ["Kolumba Museum"]
+year_start = 2003
+year_end = 2007
+status = "built"
+city = "Cologne"
+country = "Germany"
+credits = [ { person = "peter-zumthor", role = "architect" } ]
+types = ["types.culture.museum"]
+styles = []
+materials = ["materiality.masonry-and-earth.brick"]
+
+[[building]]
+key = "bruder-klaus-field-chapel"
+name = "Bruder Klaus Field Chapel"
+aliases = ["Bruder-Klaus-Feldkapelle"]
+year_start = 2005
+year_end = 2007
+status = "built"
+city = "Mechernich"
+region = "North Rhine-Westphalia"
+country = "Germany"
+credits = [ { person = "peter-zumthor", role = "architect" } ]
+types = ["types.civic-and-religious.chapel"]
+styles = []
+materials = ["materiality.concrete.exposed-concrete"]
+
+[[building]]
+key = "saint-benedict-chapel"
+name = "Saint Benedict Chapel"
+aliases = ["Sogn Benedetg", "Caplutta Sogn Benedetg"]
+year_start = 1985
+status = "built"
+city = "Sumvitg"
+region = "Graubünden"
+country = "Switzerland"
+credits = [ { person = "peter-zumthor", role = "architect" } ]
+types = ["types.civic-and-religious.chapel"]
+styles = []
+materials = ["materiality.timber.wood"]

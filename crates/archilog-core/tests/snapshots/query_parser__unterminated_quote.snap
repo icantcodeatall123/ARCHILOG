@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "failed(r#\"zumthor \"therme vals\"#)"
+---
+input: "zumthor \"therme vals"
+message: "Missing closing quote `\"`"
+span:
+  start: 8
+  end: 20
+at: "\"therme vals"

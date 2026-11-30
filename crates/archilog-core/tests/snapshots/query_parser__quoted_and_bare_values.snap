@@ -1,0 +1,35 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r#\"building:\"therme vals\",kolumba,\"Bruder Klaus\"\"#)"
+---
+input: "building:\"therme vals\",kolumba,\"Bruder Klaus\""
+sources:
+  - "building:\"therme vals\",kolumba,\"Bruder Klaus\""
+query:
+  clauses:
+    - negated: false
+      kind:
+        Field:
+          name: building
+          name_span:
+            start: 0
+            end: 8
+          values:
+            - text: therme vals
+              quoted: true
+              span:
+                start: 9
+                end: 22
+            - text: kolumba
+              quoted: false
+              span:
+                start: 23
+                end: 30
+            - text: Bruder Klaus
+              quoted: true
+              span:
+                start: 31
+                end: 45
+      span:
+        start: 0
+        end: 45

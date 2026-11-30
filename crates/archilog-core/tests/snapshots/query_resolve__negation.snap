@@ -1,0 +1,47 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(r#\"-zumthor -\"therme vals\" -element:beam -year:..1950 -is:cloud\"#)"
+---
+input: "-zumthor -\"therme vals\" -element:beam -year:..1950 -is:cloud"
+query:
+  clauses:
+    - negated: true
+      predicate:
+        type: text
+        text: zumthor
+        prefix: true
+      span:
+        start: 0
+        end: 8
+    - negated: true
+      predicate:
+        type: text
+        text: therme vals
+        prefix: false
+      span:
+        start: 9
+        end: 23
+    - negated: true
+      predicate:
+        type: tag
+        facet: elements
+        values:
+          - beam
+      span:
+        start: 24
+        end: 37
+    - negated: true
+      predicate:
+        type: year
+        from: ~
+        to: 1950
+      span:
+        start: 38
+        end: 50
+    - negated: true
+      predicate:
+        type: is
+        what: cloud
+      span:
+        start: 51
+        end: 60

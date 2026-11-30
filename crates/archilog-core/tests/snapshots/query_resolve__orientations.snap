@@ -1,0 +1,19 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(\"orientation:landscape,Portrait,SQUARE,panorama,pano\")"
+---
+input: "orientation:landscape,Portrait,SQUARE,panorama,pano"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: orientation
+        values:
+          - landscape
+          - portrait
+          - square
+          - panorama
+          - panorama
+      span:
+        start: 0
+        end: 51

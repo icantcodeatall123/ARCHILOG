@@ -1,0 +1,35 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"zumthor  stair\\tconcrete\")"
+---
+input: "zumthor  stair\tconcrete"
+sources:
+  - zumthor
+  - stair
+  - concrete
+query:
+  clauses:
+    - negated: false
+      kind:
+        Text:
+          text: zumthor
+          quoted: false
+      span:
+        start: 0
+        end: 7
+    - negated: false
+      kind:
+        Text:
+          text: stair
+          quoted: false
+      span:
+        start: 9
+        end: 14
+    - negated: false
+      kind:
+        Text:
+          text: concrete
+          quoted: false
+      span:
+        start: 15
+        end: 23

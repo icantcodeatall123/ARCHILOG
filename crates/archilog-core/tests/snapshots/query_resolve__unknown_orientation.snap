@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"orientation:landscape,diagonal\")"
+---
+input: "orientation:landscape,diagonal"
+message: "Unknown value `diagonal` for `orientation:`. Use landscape, portrait, square or panorama"
+span:
+  start: 22
+  end: 30
+at: diagonal

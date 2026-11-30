@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"Álvaro 安藤 is:精選\")"
+---
+input: "Álvaro 安藤 is:精選"
+message: "Unknown value `精選` for `is:`. Use favorite, untagged, missing, cloud, duplicate or offline"
+span:
+  start: 18
+  end: 24
+at: 精選

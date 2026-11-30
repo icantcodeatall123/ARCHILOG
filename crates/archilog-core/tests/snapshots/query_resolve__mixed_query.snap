@@ -1,0 +1,58 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "resolved(r#\"architect:zumthor element:beam,column -media:render year:1990..2005 \"therme vals\" is:favorite\"#)"
+---
+input: "architect:zumthor element:beam,column -media:render year:1990..2005 \"therme vals\" is:favorite"
+query:
+  clauses:
+    - negated: false
+      predicate:
+        type: entity
+        entity: architect
+        values:
+          - zumthor
+      span:
+        start: 0
+        end: 17
+    - negated: false
+      predicate:
+        type: tag
+        facet: elements
+        values:
+          - beam
+          - column
+      span:
+        start: 18
+        end: 37
+    - negated: true
+      predicate:
+        type: tag
+        facet: media
+        values:
+          - render
+      span:
+        start: 38
+        end: 51
+    - negated: false
+      predicate:
+        type: year
+        from: 1990
+        to: 2005
+      span:
+        start: 52
+        end: 67
+    - negated: false
+      predicate:
+        type: text
+        text: therme vals
+        prefix: false
+      span:
+        start: 68
+        end: 81
+    - negated: false
+      predicate:
+        type: is
+        what: favorite
+      span:
+        start: 82
+        end: 93

@@ -1,0 +1,10 @@
+---
+source: crates/archilog-core/tests/query_resolve.rs
+expression: "failed(\"needs:love\")"
+---
+input: "needs:love"
+message: "Unknown value `love` for `needs:`. Use review"
+span:
+  start: 6
+  end: 10
+at: love
