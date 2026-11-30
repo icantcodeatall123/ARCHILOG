@@ -138,6 +138,23 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     folderRules: () => rec("folderRules", null, () => []),
     previewRule: ({ rootId, pathGlob }) => rec("previewRule", { rootId, pathGlob }, () => ({ fileCount: 0, assetCount: 0, sample: [] })),
     suggestRules: () => rec("suggestRules", null, () => []),
+    backups: () =>
+      rec("backups", null, () => [
+        { fileName: "library-20261130-090000.000-launch.db", path: "C:\\Users\\you\\AppData\\Roaming\\Archilog\\backups\\library-20261130-090000.000-launch.db", reason: "launch", createdAt: "2026-11-30T09:00:00.000Z", bytes: 2_400_000 },
+        { fileName: "library-20261129-180000.000-bulk.db", path: "C:\\Users\\you\\AppData\\Roaming\\Archilog\\backups\\library-20261129-180000.000-bulk.db", reason: "bulk", createdAt: "2026-11-29T18:00:00.000Z", bytes: 2_350_000 },
+      ]),
+    createBackup: () => rec("createBackup", null, () => ({ fileName: "library-now-manual.db", path: "library-now-manual.db", reason: "manual", createdAt: new Date().toISOString(), bytes: 2_400_000 })),
+    integrityCheck: () => rec("integrityCheck", null, () => null),
+    restoreBackup: ({ fileName }) => rec("restoreBackup", fileName, () => null),
+    cacheInfo: () => rec("cacheInfo", null, () => ({ bytes: 182_000_000, entries: 1240, limitGb: c.settings.cacheLimitGb ?? 5, folder: "C:\\Users\\you\\AppData\\Local\\Archilog\\cache" })),
+    clearCache: () => rec("clearCache", null, () => null),
+    trimCache: () => rec("trimCache", null, () => 0),
+    openAppFolder: ({ which }) => rec("openAppFolder", which, () => null),
+    keywordMappings: () => rec("keywordMappings", null, () => []),
+    // Browser mode has no file dialogs: behave as if they were cancelled.
+    exportLibraryJson: () => rec("exportLibraryJson", null, () => null),
+    importLibraryJson: () => rec("importLibraryJson", null, () => null),
+    exportCsv: ({ query }) => rec("exportCsv", query, () => null),
     getSettings: () => rec("getSettings", null, () => c.settings),
     setSettings: ({ settings }) =>
       rec("setSettings", settings, () => {

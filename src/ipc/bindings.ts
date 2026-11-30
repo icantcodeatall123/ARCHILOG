@@ -83,6 +83,34 @@ export const commands = {
 	 *  every item with its building, architects, tags, and note.
 	 */
 	exportCollection: (collectionId: string, padding: number | null, options?: InvokeOptions) => typedError<ExportReport | null, AppError>(__TAURI_INVOKE("export_collection", { collectionId, padding }, options)),
+	/**  Export the library's metadata as JSON (tags, buildings, people, boxes, collections). */
+	exportLibraryJson: (options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("export_library_json", undefined, options)),
+	/**
+	 *  Import an Archilog JSON export: images are matched by content hash; nothing is removed.
+	 *  A backup is taken first ("before-import").
+	 */
+	importLibraryJson: (options?: InvokeOptions) => typedError<ImportReport | null, AppError>(__TAURI_INVOKE("import_library_json", undefined, options)),
+	/**  Export a CSV of the images matching a search (all images for an empty search). */
+	exportCsv: (query: string, options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("export_csv", { query }, options)),
+	backups: (options?: InvokeOptions) => typedError<BackupInfo[], AppError>(__TAURI_INVOKE("backups", undefined, options)),
+	/**  Back up now (kept until deleted by hand; launch and bulk backups rotate). */
+	createBackup: (options?: InvokeOptions) => typedError<BackupInfo, AppError>(__TAURI_INVOKE("create_backup", undefined, options)),
+	/**  PRAGMA integrity_check. `None` when the database is sound, else the problems found. */
+	integrityCheck: (options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("integrity_check", undefined, options)),
+	/**
+	 *  Restore a backup: Archilog restarts and replaces the library before opening it. The current
+	 *  library is backed up first ("before-restore").
+	 */
+	restoreBackup: (fileName: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("restore_backup", { fileName }, options)),
+	cacheInfo: (options?: InvokeOptions) => typedError<CacheInfo, AppError>(__TAURI_INVOKE("cache_info", undefined, options)),
+	/**  Delete every cached file and its index row. */
+	clearCache: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("clear_cache", undefined, options)),
+	/**  Remove the least recently used entries until the cache is under its limit. Returns how many. */
+	trimCache: (options?: InvokeOptions) => typedError<number, AppError>(__TAURI_INVOKE("trim_cache", undefined, options)),
+	/**  Open one of Archilog's own folders in Explorer: "data", "backups", "logs", or "cache". */
+	openAppFolder: (which: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("open_app_folder", { which }, options)),
+	/**  XMP keyword → tag mappings used during scans. */
+	keywordMappings: (options?: InvokeOptions) => typedError<KeywordMapping_Serialize[], AppError>(__TAURI_INVOKE("keyword_mappings", undefined, options)),
 	missingFiles: (options?: InvokeOptions) => typedError<MissingFile_Serialize[], AppError>(__TAURI_INVOKE("missing_files", undefined, options)),
 	/**
 	 *  Relink: `mode` is "file" (pick a file for one missing file), "search" (search a folder by
@@ -210,6 +238,21 @@ export type AssetPatch_Serialize = {
 	sourceUrl?: string | null,
 	sourceNote?: string | null,
 	licenseNote?: string | null,
+};
+
+export type BackupInfo = {
+	fileName: string,
+	path: string,
+	reason: string,
+	createdAt: string,
+	bytes: number | null,
+};
+
+export type CacheInfo = {
+	bytes: number | null,
+	entries: number,
+	limitGb: number | null,
+	folder: string,
 };
 
 /**  A grid card: an image or a snip. */
@@ -569,6 +612,17 @@ export type GroupRun = {
 	count: number,
 };
 
+export type ImportReport = {
+	imagesMatched: number,
+	imagesNotFound: number,
+	tagsCreated: number,
+	peopleCreated: number,
+	buildingsCreated: number,
+	boxesAdded: number,
+	collectionsCreated: number,
+	skipped: number,
+};
+
 /**  One collection item: an image or a box. */
 export type ItemRef = { kind: "asset"; id: string } | { kind: "region"; id: string };
 
@@ -615,6 +669,20 @@ export type JobsEvent_Deserialize = {
 /**  Progress of background jobs (scan, thumbnails, hashes, relink). */
 export type JobsEvent_Serialize = {
 	jobs: JobProgress_Serialize[],
+};
+
+export type KeywordMapping = KeywordMapping_Serialize | KeywordMapping_Deserialize;
+
+export type KeywordMapping_Deserialize = {
+	keyword: string,
+	/**  `None`: the keyword is ignored. */
+	tagId?: string | null,
+};
+
+export type KeywordMapping_Serialize = {
+	keyword: string,
+	/**  `None`: the keyword is ignored. */
+	tagId: string | null,
 };
 
 export type MissingFile = MissingFile_Serialize | MissingFile_Deserialize;
@@ -1313,6 +1381,18 @@ export type MockCommandHandlers = {
     copyImage: (args: { assetId: string; regionId: string | null; padding: number | null }) => null | Promise<null>,
     exportSnip: (args: { regionId: string; padding: number | null; name: string | null }) => string | null | Promise<string | null>,
     exportCollection: (args: { collectionId: string; padding: number | null }) => ExportReport | null | Promise<ExportReport | null>,
+    exportLibraryJson: () => string | null | Promise<string | null>,
+    importLibraryJson: () => ImportReport | null | Promise<ImportReport | null>,
+    exportCsv: (args: { query: string }) => string | null | Promise<string | null>,
+    backups: () => BackupInfo[] | Promise<BackupInfo[]>,
+    createBackup: () => BackupInfo | Promise<BackupInfo>,
+    integrityCheck: () => string | null | Promise<string | null>,
+    restoreBackup: (args: { fileName: string }) => null | Promise<null>,
+    cacheInfo: () => CacheInfo | Promise<CacheInfo>,
+    clearCache: () => null | Promise<null>,
+    trimCache: () => number | Promise<number>,
+    openAppFolder: (args: { which: string }) => null | Promise<null>,
+    keywordMappings: () => KeywordMapping_Serialize[] | Promise<KeywordMapping_Serialize[]>,
     missingFiles: () => MissingFile_Serialize[] | Promise<MissingFile_Serialize[]>,
     relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
     classifyDrop: (args: { paths: string[] }) => DropResult | Promise<DropResult>,
@@ -1385,6 +1465,18 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "copy_image": return mockCommandHandler(mockHandlers.copyImage, "copy_image", args);
             case "export_snip": return mockCommandHandler(mockHandlers.exportSnip, "export_snip", args);
             case "export_collection": return mockCommandHandler(mockHandlers.exportCollection, "export_collection", args);
+            case "export_library_json": return mockCommandHandler(mockHandlers.exportLibraryJson, "export_library_json", args);
+            case "import_library_json": return mockCommandHandler(mockHandlers.importLibraryJson, "import_library_json", args);
+            case "export_csv": return mockCommandHandler(mockHandlers.exportCsv, "export_csv", args);
+            case "backups": return mockCommandHandler(mockHandlers.backups, "backups", args);
+            case "create_backup": return mockCommandHandler(mockHandlers.createBackup, "create_backup", args);
+            case "integrity_check": return mockCommandHandler(mockHandlers.integrityCheck, "integrity_check", args);
+            case "restore_backup": return mockCommandHandler(mockHandlers.restoreBackup, "restore_backup", args);
+            case "cache_info": return mockCommandHandler(mockHandlers.cacheInfo, "cache_info", args);
+            case "clear_cache": return mockCommandHandler(mockHandlers.clearCache, "clear_cache", args);
+            case "trim_cache": return mockCommandHandler(mockHandlers.trimCache, "trim_cache", args);
+            case "open_app_folder": return mockCommandHandler(mockHandlers.openAppFolder, "open_app_folder", args);
+            case "keyword_mappings": return mockCommandHandler(mockHandlers.keywordMappings, "keyword_mappings", args);
             case "missing_files": return mockCommandHandler(mockHandlers.missingFiles, "missing_files", args);
             case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);
             case "classify_drop": return mockCommandHandler(mockHandlers.classifyDrop, "classify_drop", args);

@@ -40,6 +40,12 @@ describe("query suggestions", () => {
     expect(suggest("is:fa", 5, counts)[0]?.insert).toBe("is:favorite ");
   });
 
+  it("replaces a quoted token whole, even with the caret inside it", () => {
+    const text = 'architect:"pe zumthor" year:1990';
+    const s = suggest(text, 13, counts)[0]!;
+    expect(apply(text, 13, s).text).toBe('architect:"Peter Zumthor" year:1990');
+  });
+
   it("replaces the whole token and moves the caret after it", () => {
     const s = suggest("type:museum bea", 15, counts)[0]!;
     expect(apply("type:museum bea", 15, s)).toEqual({ text: "type:museum element:Beam ", caret: 25 });

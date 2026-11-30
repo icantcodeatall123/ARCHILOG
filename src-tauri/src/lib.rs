@@ -1,5 +1,7 @@
 //! Archilog desktop shell: Tauri setup, commands, events, app state.
 
+pub mod backup;
+pub mod cache;
 pub mod commands;
 pub mod devtools;
 pub mod error;
@@ -68,6 +70,10 @@ pub fn run() {
 /// Open the library: back up (launch and pre-migration), migrate, check integrity, load settings.
 async fn open_library(paths: paths::AppPaths) -> Result<AppState, Box<dyn std::error::Error>> {
     let db = paths.library_db();
+    // A restore chosen in Settings is applied here, before the database opens.
+    if let Some(name) = backup::apply_pending_restore(&paths) {
+        tracing::info!("library restored from {name}");
+    }
     let store = Store::open(&db).await?;
     let health = match archilog_store::backup::integrity_check(&store).await {
         Ok(()) => DbHealth::Ok,

@@ -84,12 +84,25 @@ export function tokenAt(text: string, caret: number): { start: number; token: st
   return { start, token: text.slice(start, caret) };
 }
 
-function rank(label: string, q: string): number {
-  const l = fold(label);
+// Folded labels are computed once per index-counts result (the field asks on every key press).
+type Value = FacetCounts["values"][number];
+const folded = new WeakMap<Value, { l: string; words: string[] }>();
+function prep(v: Value) {
+  let f = folded.get(v);
+  if (!f) {
+    const l = fold(v.label);
+    f = { l, words: l.split(/[\s-]+/) };
+    folded.set(v, f);
+  }
+  return f;
+}
+
+function rank(v: Value, q: string): number {
+  const { l, words } = prep(v);
   if (!q) return 1;
   if (l === q) return 4;
   if (l.startsWith(q)) return 3;
-  if (l.split(/[\s-]+/).some((w) => w.startsWith(q))) return 2;
+  if (words.some((w) => w.startsWith(q))) return 2;
   return l.includes(q) ? 1 : 0;
 }
 
@@ -112,7 +125,7 @@ export function suggest(text: string, caret: number, counts: FacetCounts[], limi
     const facet = byKey.get(FIELD_FACET[field] ?? field);
     if (!facet) return [];
     return facet.values
-      .map((v) => ({ v, r: rank(v.label, q) }))
+      .map((v) => ({ v, r: rank(v, q) }))
       .filter((x) => x.r > 0)
       .sort((a, b) => b.r - a.r || b.v.count - a.v.count || a.v.label.localeCompare(b.v.label))
       .slice(0, limit)
@@ -128,7 +141,7 @@ export function suggest(text: string, caret: number, counts: FacetCounts[], limi
     const facet = byKey.get(key);
     if (!facet || ["decade", "orientation", "status"].includes(key)) continue;
     for (const v of facet.values) {
-      const r = rank(v.label, q);
+      const r = rank(v, q);
       if (r >= 2 && v.count > 0) values.push({ label: v.label, detail: facet.name, insert: `${neg}${field}:${quoteValue(v.label)} `, count: v.count, r });
     }
   }
@@ -139,9 +152,15 @@ export function suggest(text: string, caret: number, counts: FacetCounts[], limi
 /** Replace the token under the caret with a suggestion; returns the new text and caret. */
 export function apply(text: string, caret: number, s: Suggestion): { text: string; caret: number } {
   const { start } = tokenAt(text, caret);
-  // Drop the rest of the token after the caret too.
-  let end = caret;
-  while (end < text.length && !/\s/.test(text[end] ?? "")) end++;
+  // Drop the rest of the token after the caret too, keeping quoted phrases whole.
+  let end = start;
+  let quoted = false;
+  for (; end < text.length; end++) {
+    const c = text[end];
+    if (c === '"') quoted = !quoted;
+    else if (!quoted && /\s/.test(c ?? "")) break;
+  }
+  end = Math.max(end, caret);
   const next = text.slice(0, start) + s.insert + text.slice(end).replace(/^\s+/, "");
   return { text: next, caret: start + s.insert.length };
 }

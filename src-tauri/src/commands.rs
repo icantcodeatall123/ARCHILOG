@@ -475,3 +475,54 @@ pub async fn duplicates(
     };
     Ok(state.store.duplicates(t).await?)
 }
+
+/// Open one of Archilog's own folders in Explorer: "data", "backups", "logs", or "cache".
+#[tauri::command]
+#[specta::specta]
+pub async fn open_app_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    which: String,
+) -> AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let p = &state.paths;
+    let dir = match which.as_str() {
+        "data" => &p.data,
+        "backups" => &p.backups,
+        "logs" => &p.logs,
+        "cache" => &p.cache,
+        _ => {
+            return Err(AppError::Invalid {
+                message: format!("unknown folder {which}"),
+            });
+        }
+    };
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| AppError::Io {
+            message: e.to_string(),
+        })
+}
+
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct KeywordMapping {
+    pub keyword: String,
+    /// `None`: the keyword is ignored.
+    pub tag_id: Option<String>,
+}
+
+/// XMP keyword → tag mappings used during scans.
+#[tauri::command]
+#[specta::specta]
+pub async fn keyword_mappings(state: State<'_, AppState>) -> AppResult<Vec<KeywordMapping>> {
+    let rows: Vec<(String, Option<String>)> =
+        sqlx::query_as("SELECT keyword, tag_id FROM keyword_mappings ORDER BY keyword_fold")
+            .fetch_all(&state.store.pool)
+            .await
+            .map_err(archilog_store::StoreError::from)?;
+    Ok(rows
+        .into_iter()
+        .map(|(keyword, tag_id)| KeywordMapping { keyword, tag_id })
+        .collect())
+}

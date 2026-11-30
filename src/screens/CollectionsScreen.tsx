@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Reorder } from "motion/react";
+import { MotionConfig, Reorder } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
@@ -8,6 +8,7 @@ import { imageUrls } from "@/ipc/images";
 import type { CollectionInfo, CollectionView } from "@/ipc/types";
 import { typing } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
+import { useReduceMotion } from "@/lib/motion";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -111,7 +112,10 @@ function useExport(id: string) {
 function usePresentKey(onPresent: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !typing(e) && !useUiStore.getState().viewer) {
+      const st = useUiStore.getState();
+      const overlay = st.viewer || st.indexOpen || st.paletteOpen || st.shortcutsOpen || st.presenting;
+      const inPopup = e.target instanceof Element && e.target.closest('[role="dialog"],[role="menu"]');
+      if ((e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.defaultPrevented && !typing(e) && !overlay && !inPopup) {
         e.preventDefault();
         onPresent();
       }
@@ -121,14 +125,14 @@ function usePresentKey(onPresent: () => void) {
   }, [onPresent]);
 }
 
-function CollectionActions({ info, onPresent, extra }: { info: CollectionInfo; onPresent: () => void; extra?: React.ReactNode }) {
+function CollectionActions({ info, onPresent, extra, empty }: { info: CollectionInfo; onPresent: () => void; extra?: React.ReactNode; empty?: boolean }) {
   const execute = useExecute();
   const navigate = useNavigate();
   const exportIt = useExport(info.id);
   const [renaming, setRenaming] = useState(false);
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <Button variant="primary" onClick={onPresent} title={`${s.present} (P)`}>
+      <Button variant="primary" onClick={onPresent} disabled={empty} title={`${s.present} (P)`}>
         {s.present}
       </Button>
       {extra}
@@ -150,33 +154,58 @@ function CollectionActions({ info, onPresent, extra }: { info: CollectionInfo; o
   );
 }
 
-function TextDialog({ open, onOpenChange, title, label, initial, onSave, hint }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; label: string; initial: string; onSave: (v: string) => void; hint?: string }) {
-  const [value, setValue] = useState(initial);
+type TextDialogProps = { open: boolean; onOpenChange: (o: boolean) => void; title: string; label: string; initial: string; onSave: (v: string) => void; hint?: string; validate?: (v: string) => Promise<string | null> };
+
+function TextDialog(p: TextDialogProps) {
+  // The form is a child of the dialog, so it starts from `initial` every time it opens.
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={title}>
+    <Dialog open={p.open} onOpenChange={p.onOpenChange} title={p.title}>
+      <TextForm {...p} />
+    </Dialog>
+  );
+}
+
+function TextForm({ onOpenChange, label, initial, onSave, hint, validate }: TextDialogProps) {
+  const [value, setValue] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (!value.trim()) return;
-          onSave(value.trim());
+          const v = value.trim();
+          if (!v || busy) return;
+          setBusy(true);
+          const problem = validate ? await validate(v).catch(() => null) : null;
+          setBusy(false);
+          if (problem) return setError(problem);
+          onSave(v);
           onOpenChange(false);
         }}
       >
         <label className="block">
           <span className="caps text-2xs text-ink-3">{label}</span>
-          <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} className="mt-1" />
-          {hint && <span className="mt-1 block text-sm text-ink-3">{hint}</span>}
+          <Input
+            autoFocus
+            value={value}
+            aria-invalid={!!error}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setError(null);
+            }}
+            className="mt-1"
+          />
+          {error ? <span className="mt-1 block text-sm text-danger">{error}</span> : hint && <span className="mt-1 block text-sm text-ink-3">{hint}</span>}
         </label>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {s.cancel}
           </Button>
-          <Button variant="primary" type="submit" disabled={!value.trim()}>
+          <Button variant="primary" type="submit" disabled={!value.trim() || busy}>
             {s.save}
           </Button>
         </div>
       </form>
-    </Dialog>
   );
 }
 
@@ -184,19 +213,27 @@ function TextDialog({ open, onOpenChange, title, label, initial, onSave, hint }:
 function NoteEditor({ info }: { info: CollectionInfo }) {
   const execute = useExecute();
   const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // The draft stays on screen until the saved note comes back (no flash of the old text).
+  if (saving && draft !== null && (info.note ?? "") === draft.trim()) {
+    setSaving(false);
+    setDraft(null);
+  }
   const value = draft ?? info.note ?? "";
   return (
     <textarea
       value={value}
       placeholder={s.notePlaceholder}
       aria-label={s.note}
-      rows={Math.min(4, Math.max(1, value.split("\n").length))}
+      rows={1}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
-        if (draft !== null && draft !== (info.note ?? "")) execute.mutate({ type: "updateCollection", collectionId: info.id, note: draft.trim() || null });
-        setDraft(null);
+        if (draft === null) return;
+        if (draft.trim() === (info.note ?? "")) return setDraft(null);
+        setSaving(true);
+        execute.mutateAsync({ type: "updateCollection", collectionId: info.id, note: draft.trim() || null }).catch(() => setSaving(false));
       }}
-      className="mt-3 block w-full max-w-2xl resize-none bg-transparent text-md text-ink-2 placeholder:text-ink-4 focus:text-ink focus:outline-none"
+      className="mt-3 block max-h-[6lh] w-full max-w-2xl resize-none overflow-y-auto bg-transparent text-md text-ink-2 [field-sizing:content] placeholder:text-ink-4 focus:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--al-focus)]"
     />
   );
 }
@@ -210,14 +247,14 @@ function SmartCollection({ view }: { view: CollectionView }) {
   const query = info.query ?? "";
   // Same request as the grid below, so the result is shared from the cache.
   const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.cropPadding });
-  usePresentKey(() => setPresenting(true));
+  usePresentKey(() => result.data?.ids.length && setPresenting(true));
   return (
     <>
       <BrowseScreen
         query={query}
         title={info.name}
         sidebar={false}
-        onQueryChange={() => {}}
+        onQueryChange={() => setEditing(true)}
         facts={
           <span>
             <span className="text-brand">{s.smart}</span> <span className="normal-case">{query}</span>
@@ -227,6 +264,7 @@ function SmartCollection({ view }: { view: CollectionView }) {
       >
         <CollectionActions
           info={info}
+          empty={!result.data?.ids.length}
           onPresent={() => setPresenting(true)}
           extra={
             <Button variant="ghost" onClick={() => setEditing(true)}>
@@ -235,7 +273,7 @@ function SmartCollection({ view }: { view: CollectionView }) {
           }
         />
       </BrowseScreen>
-      <TextDialog open={editing} onOpenChange={setEditing} title={s.editQuery} label={s.query} initial={query} hint={s.smartHint} onSave={(q) => execute.mutate({ type: "updateCollection", collectionId: info.id, query: q })} />
+      <TextDialog open={editing} onOpenChange={setEditing} title={s.editQuery} label={s.query} initial={query} hint={s.smartHint} validate={async (q) => (await api.checkQuery(q))?.message ?? null} onSave={(q) => execute.mutate({ type: "updateCollection", collectionId: info.id, query: q })} />
       {presenting && result.data && <PresentMode result={result.data} title={info.name} onClose={() => setPresenting(false)} />}
     </>
   );
@@ -247,7 +285,7 @@ function ManualCollection({ view }: { view: CollectionView }) {
   const [presenting, setPresenting] = useState<number | null>(null);
   const [arranging, setArranging] = useState(false);
   const r = view.result;
-  usePresentKey(() => setPresenting(0));
+  usePresentKey(() => r.ids.length && setPresenting(0));
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 px-6 pt-7 pb-4">
@@ -262,6 +300,7 @@ function ManualCollection({ view }: { view: CollectionView }) {
           </div>
           <CollectionActions
             info={info}
+            empty={r.ids.length === 0}
             onPresent={() => setPresenting(0)}
             extra={
               <Button variant="ghost" aria-pressed={arranging} className={cn(arranging && "text-ink underline decoration-brand decoration-2 underline-offset-4")} onClick={() => setArranging((a) => !a)}>
@@ -299,18 +338,24 @@ function ArrangeList({ view }: { view: CollectionView }) {
   const cards = useCards(r.kinds, r.ids);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const index = useMemo(() => new Map(view.itemIds.map((id, i) => [id, i])), [view.itemIds]);
-  const [local, setLocal] = useState<{ base: string[]; order: string[] } | null>(null);
-  const order = local && local.base === view.itemIds ? local.order : view.itemIds;
+  const reduce = useReduceMotion();
+  // The local order shows while moves are being saved, until the stored order matches it.
+  const [local, setLocal] = useState<{ base: string[]; order: string[]; waiting: boolean } | null>(null);
+  if (local?.waiting && local.order.join() === view.itemIds.join()) setLocal(null);
+  const order = local && (local.base === view.itemIds || local.waiting) ? local.order : view.itemIds;
   const orderRef = useRef(order);
+  const dragging = useRef(false);
   useEffect(() => {
     orderRef.current = order;
   });
+  const save = (itemId: string, now: string[]) => {
+    setLocal({ base: view.itemIds, order: now, waiting: true });
+    execute.mutateAsync({ type: "moveCollectionItem", itemId, beforeItemId: now[now.indexOf(itemId) + 1] ?? null }).catch(() => setLocal(null));
+  };
   const commit = (itemId: string) => {
     const now = orderRef.current;
-    const at = now.indexOf(itemId);
-    const was = view.itemIds.indexOf(itemId);
-    if (at === was) return;
-    execute.mutate({ type: "moveCollectionItem", itemId, beforeItemId: now[at + 1] ?? null });
+    if (now.indexOf(itemId) === view.itemIds.indexOf(itemId)) return;
+    save(itemId, now);
   };
   const move = (itemId: string, d: number) => {
     const at = order.indexOf(itemId);
@@ -319,13 +364,21 @@ function ArrangeList({ view }: { view: CollectionView }) {
     const next = [...order];
     next.splice(at, 1);
     next.splice(to, 0, itemId);
-    setLocal({ base: view.itemIds, order: next });
-    execute.mutate({ type: "moveCollectionItem", itemId, beforeItemId: next[to + 1] ?? null });
+    save(itemId, next);
+  };
+  const onReorder = (o: string[]) => {
+    setLocal({ base: view.itemIds, order: o, waiting: local?.waiting ?? false });
+    // Motion also reorders from the keyboard (Space, then arrows) without drag callbacks.
+    if (!dragging.current) {
+      const moved = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-item]")?.dataset.item;
+      if (moved) save(moved, o);
+    }
   };
   return (
     <div className="al-scroll h-full px-6 pb-12">
       <p className="caps py-3 text-2xs text-ink-3">{s.dragHint}</p>
-      <Reorder.Group axis="y" values={order} onReorder={(o) => setLocal({ base: view.itemIds, order: o })} className="max-w-4xl">
+      <MotionConfig reducedMotion={reduce ? "always" : "never"}>
+      <Reorder.Group axis="y" values={order} onReorder={onReorder} className="max-w-4xl">
         {order.map((itemId, pos) => {
           const i = index.get(itemId) ?? 0;
           const card = byId.get(r.ids[i]!);
@@ -334,7 +387,12 @@ function ArrangeList({ view }: { view: CollectionView }) {
             <Reorder.Item
               key={itemId}
               value={itemId}
-              onDragEnd={() => commit(itemId)}
+              data-item={itemId}
+              onDragStart={() => (dragging.current = true)}
+              onDragEnd={() => {
+                dragging.current = false;
+                commit(itemId);
+              }}
               className="flex cursor-grab items-center gap-4 border-b border-line bg-canvas py-2 active:cursor-grabbing"
               whileDrag={{ scale: 1.01, boxShadow: "var(--al-shadow-drag)" }}
             >
@@ -361,6 +419,7 @@ function ArrangeList({ view }: { view: CollectionView }) {
           );
         })}
       </Reorder.Group>
+      </MotionConfig>
     </div>
   );
 }
@@ -368,6 +427,11 @@ function ArrangeList({ view }: { view: CollectionView }) {
 function ItemNote({ itemId, note }: { itemId: string; note: string | null }) {
   const execute = useExecute();
   const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  if (saving && draft !== null && (note ?? "") === draft.trim()) {
+    setSaving(false);
+    setDraft(null);
+  }
   return (
     <input
       value={draft ?? note ?? ""}
@@ -376,13 +440,15 @@ function ItemNote({ itemId, note }: { itemId: string; note: string | null }) {
       onPointerDown={(e) => e.stopPropagation()}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
-        if (draft !== null && draft !== (note ?? "")) execute.mutate({ type: "setCollectionItemNote", itemId, note: draft.trim() || null });
-        setDraft(null);
+        if (draft === null) return;
+        if (draft.trim() === (note ?? "")) return setDraft(null);
+        setSaving(true);
+        execute.mutateAsync({ type: "setCollectionItemNote", itemId, note: draft.trim() || null }).catch(() => setSaving(false));
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
       }}
-      className="mt-0.5 block w-full bg-transparent text-sm text-ink-2 placeholder:text-ink-4 focus:text-ink focus:outline-none"
+      className="mt-0.5 block w-full bg-transparent text-sm text-ink-2 placeholder:text-ink-4 focus:text-ink focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)]"
     />
   );
 }

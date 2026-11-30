@@ -6,6 +6,7 @@ import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { ContextMenu, type MenuItem } from "@/components/ui/menu";
 import { openTagger } from "@/components/tagging/bus";
+import { compareItems } from "@/components/shell/GlobalKeys";
 
 /** The right-click menu for a card. Acts on the selection when the card is part of it. */
 export function CardMenu({ card, assetId, id, children }: { card: CardView | undefined; assetId: string; id: string; children: React.ReactNode }) {
@@ -54,6 +55,7 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
     { label: s.setBuilding, shortcut: "B", onSelect: () => openTagger({ kind: "building", assetIds: targets() }) },
     { label: s.addCredit, onSelect: () => openTagger({ kind: "credit", assetIds: targets() }) },
     { label: s.addToCollection, onSelect: () => openTagger({ kind: "collection", assetIds: targets() }) },
+    ...(compareItems() ? [{ label: strings.compare.action, shortcut: "C", onSelect: () => useUiStore.getState().set({ compare: compareItems() }) }] : []),
     { label: s.annotate, shortcut: "A", onSelect: () => useUiStore.getState().set({ viewer: { assetId, regionId: null, from: "grid" }, annotate: true }) },
     { label: s.duplicates, onSelect: () => void navigate({ to: "/duplicates", search: { q: assetId } as never }) },
     { type: "separator" },

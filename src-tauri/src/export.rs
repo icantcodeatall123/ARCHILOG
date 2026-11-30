@@ -435,3 +435,92 @@ mod csv_tests {
         assert_eq!(csv_field("the \"box\""), "\"the \"\"box\"\"\"");
     }
 }
+
+// ---- Library JSON and CSV ---------------------------------------------------------------------
+
+/// Export the library's metadata as JSON (tags, buildings, people, boxes, collections).
+#[tauri::command]
+#[specta::specta]
+pub async fn export_library_json(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<String>> {
+    let data = state.store.export_json().await?;
+    let name = format!(
+        "Archilog library {}.json",
+        chrono::Local::now().format("%Y-%m-%d")
+    );
+    let Some(target) = pick_target(&app, &name, ("Archilog library", &["json"])).await? else {
+        return Ok(None);
+    };
+    let text = serde_json::to_vec_pretty(&data).map_err(|e| AppError::Internal {
+        message: e.to_string(),
+    })?;
+    write_target(&state, &target, text).await?;
+    tracing::info!(target: "export", images = data.images.len(), "library exported");
+    Ok(Some(target.to_string_lossy().to_string()))
+}
+
+/// Export a CSV of the images matching a search (all images for an empty search).
+#[tauri::command]
+#[specta::specta]
+pub async fn export_csv(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    query: String,
+) -> AppResult<Option<String>> {
+    let req = archilog_store::search::SearchRequest {
+        query: query.clone(),
+        mode: archilog_store::search::ResultMode::FullImages,
+        ..Default::default()
+    };
+    let result = state.store.search(&req).await?;
+    let name = format!("Archilog {}.csv", chrono::Local::now().format("%Y-%m-%d"));
+    let Some(target) = pick_target(&app, &name, ("CSV", &["csv"])).await? else {
+        return Ok(None);
+    };
+    let csv = state.store.export_csv(&result.asset_ids).await?;
+    write_target(&state, &target, csv.into_bytes()).await?;
+    Ok(Some(target.to_string_lossy().to_string()))
+}
+
+/// Import an Archilog JSON export: images are matched by content hash; nothing is removed.
+/// A backup is taken first ("before-import").
+#[tauri::command]
+#[specta::specta]
+pub async fn import_library_json(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<archilog_store::interchange::ImportReport>> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter("Archilog library", &["json"])
+        .pick_file(move |p| {
+            let _ = tx.send(p);
+        });
+    let picked = rx.await.map_err(|e| AppError::Internal {
+        message: e.to_string(),
+    })?;
+    let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    // Read with share flags, like every file Archilog opens.
+    let bytes = tokio::task::spawn_blocking(move || archilog_index::source::read_all(&path, false))
+        .await
+        .map_err(|e| AppError::Internal {
+            message: e.to_string(),
+        })?
+        .map_err(|e| AppError::Io {
+            message: e.to_string(),
+        })?;
+    let data: archilog_store::interchange::LibraryJson =
+        serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid {
+            message: format!("not an Archilog library file: {e}"),
+        })?;
+    archilog_store::backup::create(&state.store, &state.paths.backups, "before-import").await?;
+    let report = state.store.import_json(&data).await?;
+    tracing::info!(target: "export", ?report, "library imported");
+    crate::events::emit_changed(&app, archilog_core::command::ChangeSet::everything());
+    Ok(Some(report))
+}

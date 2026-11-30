@@ -12,6 +12,7 @@ import { strings } from "@/strings";
 import { InboxScreen } from "@/screens/InboxScreen";
 import { CollectionScreen, CollectionsScreen } from "@/screens/CollectionsScreen";
 import { DuplicatesScreen } from "@/screens/DuplicatesScreen";
+import { SettingsScreen } from "@/screens/SettingsScreen";
 
 /** Map a location to its screen. Params come from the path; search from the router. */
 export function renderScreen(pathname: string, search: Record<string, unknown>): React.ReactNode {
@@ -31,6 +32,7 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   const place = pathname.match(/^\/place\/(city|country)\/(.+)$/);
   if (place) return <PlaceScreen kind={place[1] as "city" | "country"} name={decodeURIComponent(place[2]!)} />;
   if (pathname === "/collections") return <CollectionsScreen />;
+  if (pathname === "/settings") return <SettingsScreen />;
   if (pathname === "/duplicates") return <DuplicatesScreen assetId={q || undefined} />;
   const coll = pathname.match(/^\/collection\/([^/]+)$/);
   if (coll) return <CollectionScreen id={decodeURIComponent(coll[1]!)} />;

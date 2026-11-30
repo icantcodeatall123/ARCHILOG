@@ -1,5 +1,8 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { api } from "@/ipc";
+import { saveSettings } from "@/ipc/queries";
+import type { AppSettings } from "@/ipc/types";
 import { Toaster } from "sonner";
 import { events } from "@/ipc/bindings";
 import { invalidateFor, keys } from "@/ipc/keys";
@@ -53,9 +56,54 @@ function ChangeEvents() {
   return null;
 }
 
+/** Preferences the UI changes in place, saved to settings (and loaded from them at start). */
+const SYNCED = ["theme", "reducedMotion", "gridView", "gridSize", "captions", "cropPadding", "uiScale"] as const;
+
+function SettingsSync() {
+  const client = useQueryClient();
+  const loaded = useRef(false);
+  useEffect(() => {
+    let cancelled = false;
+    void client.fetchQuery({ queryKey: keys.settings, queryFn: api.getSettings }).then((s: AppSettings) => {
+      if (cancelled) return;
+      useUiStore.getState().set({
+        theme: (s.theme as never) ?? "light",
+        reducedMotion: (s.reducedMotion as never) ?? "system",
+        gridView: (s.gridView as never) ?? "justified",
+        gridSize: s.gridSize ?? 220,
+        captions: s.captions ?? true,
+        cropPadding: s.cropPadding ?? 0.05,
+        uiScale: s.uiScale ?? 1,
+      });
+      loaded.current = true;
+    }, () => (loaded.current = true));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = useUiStore.subscribe((now, prev) => {
+      if (!loaded.current || !SYNCED.some((k) => now[k] !== prev[k])) return;
+      clearTimeout(timer);
+      // Sliders change many times a second: save once they settle.
+      timer = setTimeout(() => {
+        const st = useUiStore.getState();
+        void saveSettings(client, { theme: st.theme, reducedMotion: st.reducedMotion, gridView: st.gridView, gridSize: st.gridSize, captions: st.captions, cropPadding: st.cropPadding, uiScale: st.uiScale }).catch(() => {});
+      }, 400);
+    });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      off();
+    };
+  }, [client]);
+  return null;
+}
+
 /** Apply the theme and UI scale to the document. */
 function ThemeSync() {
   const theme = useUiStore((s) => s.theme);
+  const scale = useUiStore((s) => s.uiScale);
+  useEffect(() => {
+    // CSS zoom scales the whole interface (WebView2 keeps pointer coordinates consistent).
+    document.documentElement.style.zoom = scale === 1 ? "" : String(scale);
+  }, [scale]);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -76,6 +124,7 @@ export function Providers({ client, children }: { client: QueryClient; children:
       <TooltipProvider>
         {isTauri() || typeof window !== "undefined" ? <ChangeEvents /> : null}
         <ThemeSync />
+        <SettingsSync />
         {children}
         <Toaster
           position="bottom-left"

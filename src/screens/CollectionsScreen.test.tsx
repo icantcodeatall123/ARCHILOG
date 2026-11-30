@@ -45,12 +45,12 @@ describe("collections", () => {
     await waitFor(() => expect(ctx.engine.db.collections[0]!.items.map((i) => i.id)).toEqual(["ci-2", "ci-1"]));
 
     await user.click(screen.getByRole("button", { name: /present/i }));
-    const show = await screen.findByRole("dialog", { name: "Present" });
+    const show = await screen.findByRole("dialog", { name: /present/i });
     expect(within(show).getByText("1 / 2")).toBeInTheDocument();
     expect(within(show).getByText("Second")).toBeInTheDocument();
     await user.keyboard("{ArrowRight}");
     expect(within(show).getByText("2 / 2")).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Present" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /present/i })).toBeNull());
   });
 });

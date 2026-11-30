@@ -17,13 +17,22 @@ type RailEntry = { key: string; label: string; kind: "facet" } | { key: string; 
 const FACET_ORDER = ["elements", "architects", "buildings", "cities", "materiality", "types", "spaces", "media", "styles", "ideas", "collections"];
 const HIERARCHICAL = new Set(["elements", "materiality", "types", "spaces", "media"]);
 
-/** Letter headings for an A–Z list (digits and symbols under #). */
+const collator = new Intl.Collator(undefined, { sensitivity: "base" });
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+/** The index letter of a label: Ø under O, Ł under L; digits and other scripts under #. */
+export function letterOf(label: string): string {
+  const ch = label.trim().charAt(0);
+  return LETTERS.find((l) => collator.compare(ch, l) === 0) ?? "#";
+}
+
+/** Letter headings for an A–Z list: # first, then A to Z, each heading exactly once. */
 export function withLetters<T extends { id: string; label: string; heading?: boolean }>(vs: T[]): (T | (T & { heading: true }))[] {
+  const keyed = vs.map((v) => ({ v, letter: letterOf(v.label) }));
+  keyed.sort((a, b) => (a.letter === b.letter ? collator.compare(a.v.label, b.v.label) : a.letter === "#" ? -1 : b.letter === "#" ? 1 : a.letter.localeCompare(b.letter)));
   const out: (T | (T & { heading: true }))[] = [];
   let last = "";
-  for (const v of vs) {
-    const ch = v.label.normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase();
-    const letter = /[A-Z]/.test(ch) ? ch : "#";
+  for (const { v, letter } of keyed) {
     if (letter !== last) {
       out.push({ ...v, id: `letter-${letter}`, label: letter, heading: true });
       last = letter;
@@ -36,6 +45,21 @@ export function withLetters<T extends { id: string; label: string; heading?: boo
 /** Value label → the result-page title (plural-ish uppercase handled by CSS). */
 export function titleFor(v: FacetValueCount): string {
   return v.label;
+}
+
+/** The item nearest in height in the next (or previous) column of a CSS-columns list. */
+function columnNeighbor(root: HTMLElement | null, from: number, dir: 1 | -1): number | null {
+  if (!root) return null;
+  const items = [...root.querySelectorAll<HTMLElement>("[data-vi]")];
+  const cur = items.find((el) => Number(el.dataset.vi) === from);
+  if (!cur) return null;
+  const x = cur.offsetLeft;
+  const others = items.filter((el) => (dir > 0 ? el.offsetLeft > x + 4 : el.offsetLeft < x - 4));
+  if (!others.length) return null;
+  const colX = dir > 0 ? Math.min(...others.map((el) => el.offsetLeft)) : Math.max(...others.map((el) => el.offsetLeft));
+  const col = others.filter((el) => Math.abs(el.offsetLeft - colX) < 4);
+  const best = col.reduce((a, b) => (Math.abs(b.offsetTop - cur.offsetTop) < Math.abs(a.offsetTop - cur.offsetTop) ? b : a));
+  return Number(best.dataset.vi);
 }
 
 export function IndexMenu() {
@@ -121,7 +145,8 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
     else if (active === "general") vs = withLetters(vs);
     return vs;
   }, [active, facet, grouped, hideEmpty, filter, counts.data, combos.data]);
-  const selectable = values.filter((v) => !v.heading);
+  const selectable = useMemo(() => values.filter((v) => !v.heading), [values]);
+  const viOf = useMemo(() => new Map(selectable.map((v, i) => [v, i])), [selectable]);
 
   const openValue = useCallback(
     (v: FacetValueCount & { facetName?: string }) => {
@@ -184,8 +209,6 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
 
   // Keyboard
   const railIdx = rail.findIndex((r) => r.key === active);
-  const cols = typeof window !== "undefined" ? (window.innerWidth >= 1800 ? 4 : window.innerWidth >= 1024 ? 3 : 2) : 3;
-  const rowsPerCol = Math.max(1, Math.ceil(selectable.length / cols));
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -214,13 +237,11 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setFocusIdx((i) => Math.max(0, i - 1));
-      } else if (e.key === "ArrowRight") {
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        setFocusIdx((i) => Math.min(selectable.length - 1, i + rowsPerCol));
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        if (focusIdx < rowsPerCol) setZone("rail");
-        else setFocusIdx((i) => Math.max(0, i - rowsPerCol));
+        const next = columnNeighbor(valuesRef.current, focusIdx, e.key === "ArrowRight" ? 1 : -1);
+        if (next !== null) setFocusIdx(next);
+        else if (e.key === "ArrowLeft") setZone("rail");
       } else if (e.key === "Enter" && selectable[focusIdx]) {
         e.preventDefault();
         openValue(selectable[focusIdx]!);
@@ -315,7 +336,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
                     </li>
                   );
                 }
-                const vi = selectable.indexOf(v);
+                const vi = viOf.get(v) ?? -1;
                 const focused = zone === "values" && vi === focusIdx;
                 return (
                   <li key={`${v.id}-${v.facetName ?? ""}`} className="break-inside-avoid">

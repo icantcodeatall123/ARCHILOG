@@ -16,6 +16,7 @@ pub mod collections;
 pub mod commands;
 pub mod fts;
 pub mod index_db;
+pub mod interchange;
 pub mod read;
 pub mod rules;
 pub mod search;

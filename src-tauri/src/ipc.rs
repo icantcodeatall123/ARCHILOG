@@ -3,7 +3,7 @@
 
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::{commands, events, export, files};
+use crate::{backup, cache, commands, events, export, files};
 
 pub const BINDINGS_PATH: &str = "src/ipc/bindings.ts";
 
@@ -54,6 +54,18 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             files::copy_image,
             export::export_snip,
             export::export_collection,
+            export::export_library_json,
+            export::import_library_json,
+            export::export_csv,
+            backup::backups,
+            backup::create_backup,
+            backup::integrity_check,
+            backup::restore_backup,
+            cache::cache_info,
+            cache::clear_cache,
+            cache::trim_cache,
+            commands::open_app_folder,
+            commands::keyword_mappings,
             files::missing_files,
             files::relink,
             files::classify_drop,
