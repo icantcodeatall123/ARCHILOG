@@ -45,13 +45,15 @@ function useCards(result: SearchResult, from: number, to: number): Map<string, C
 
 export type GridHandle = { layout: Layout | null };
 
-export function Grid({ result, onOpen, label }: { result: SearchResult; onOpen: (index: number) => void; label: string }) {
+export function Grid({ result, onOpen, label, padding: shownPadding }: { result: SearchResult; onOpen: (index: number) => void; label: string; padding?: number }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const view = useUiStore((s) => s.gridView);
   const size = useUiStore((s) => s.gridSize);
   const captions = useUiStore((s) => s.captions);
-  const padding = useUiStore((s) => s.cropPadding);
+  // Crop URLs follow the padding the layout was computed with (no swap before the reflow).
+  const storePadding = useUiStore((s) => s.cropPadding);
+  const padding = shownPadding ?? storePadding;
   const selection = useUiStore((s) => s.selection);
   const focus = useUiStore((s) => s.focus);
   const set = useUiStore((s) => s.set);

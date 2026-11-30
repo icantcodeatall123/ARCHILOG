@@ -26,6 +26,13 @@ export const commands = {
 	search: (request: SearchRequest_Deserialize, options?: InvokeOptions) => typedError<SearchResult, AppError>(__TAURI_INVOKE("search", { request }, options)),
 	facetCounts: (query: string, limit: number, options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("facet_counts", { query, limit }, options)),
 	indexCounts: (options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("index_counts", undefined, options)),
+	/**  "Plans of museums" and other media × building type entries for the index. */
+	indexCombinations: (options?: InvokeOptions) => typedError<FacetValueCount_Serialize[], AppError>(__TAURI_INVOKE("index_combinations", undefined, options)),
+	collections: (options?: InvokeOptions) => typedError<CollectionInfo_Serialize[], AppError>(__TAURI_INVOKE("collections", undefined, options)),
+	/**  A collection with its items in order (manual collections; smart ones run their query). */
+	collection: (id: string, padding: number | null, options?: InvokeOptions) => typedError<CollectionView_Serialize, AppError>(__TAURI_INVOKE("collection", { id, padding }, options)),
+	/**  Exact and near duplicate groups. `threshold` defaults to the setting. */
+	duplicates: (threshold: number | null, options?: InvokeOptions) => typedError<DuplicateGroup[], AppError>(__TAURI_INVOKE("duplicates", { threshold }, options)),
 	/**  Parse a query without running it. `None` when it is valid. */
 	checkQuery: (query: string, options?: InvokeOptions) => typedError<QueryError | null, AppError>(__TAURI_INVOKE("check_query", { query }, options)),
 	cards: (kinds: string, ids: string[], options?: InvokeOptions) => typedError<CardView_Serialize[], AppError>(__TAURI_INVOKE("cards", { kinds, ids }, options)),
@@ -64,12 +71,18 @@ export const commands = {
 	openWithDefaultApp: (assetId: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("open_with_default_app", { assetId }, options)),
 	copyFilePath: (assetId: string, options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("copy_file_path", { assetId }, options)),
 	/**  Copy an image (or a box's crop) to the clipboard as pixels. */
-	copyImage: (assetId: string, regionId: string | null, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("copy_image", { assetId, regionId }, options)),
+	copyImage: (assetId: string, regionId: string | null, padding: number | null, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("copy_image", { assetId, regionId, padding }, options)),
 	/**
 	 *  Export a box as a lossless PNG at full resolution, with the given crop padding.
 	 *  Returns the written path, or `None` when the dialog was cancelled.
 	 */
 	exportSnip: (regionId: string, padding: number | null, name: string | null, options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("export_snip", { regionId, padding, name }, options)),
+	/**
+	 *  Export a collection to a new folder (picked in a dialog, never inside a library root):
+	 *  originals are copied byte for byte, snips are rendered as PNG, and `collection.csv` lists
+	 *  every item with its building, architects, tags, and note.
+	 */
+	exportCollection: (collectionId: string, padding: number | null, options?: InvokeOptions) => typedError<ExportReport | null, AppError>(__TAURI_INVOKE("export_collection", { collectionId, padding }, options)),
 	missingFiles: (options?: InvokeOptions) => typedError<MissingFile_Serialize[], AppError>(__TAURI_INVOKE("missing_files", undefined, options)),
 	/**
 	 *  Relink: `mode` is "file" (pick a file for one missing file), "search" (search a folder by
@@ -264,7 +277,74 @@ export type ChangedEvent = {
 	changes: ChangeSet,
 };
 
+export type CollectionCover = CollectionCover_Serialize | CollectionCover_Deserialize;
+
+export type CollectionCover_Deserialize = {
+	assetId: string,
+	contentHash: string,
+	regionId?: string | null,
+	regionVersion?: number | null,
+};
+
+export type CollectionCover_Serialize = {
+	assetId: string,
+	contentHash: string,
+	regionId: string | null,
+	regionVersion: number | null,
+};
+
+export type CollectionInfo = CollectionInfo_Serialize | CollectionInfo_Deserialize;
+
+export type CollectionInfo_Deserialize = {
+	id: string,
+	name: string,
+	/**  "manual" or "smart". */
+	kind: string,
+	/**  The saved query of a smart collection. */
+	query?: string | null,
+	note?: string | null,
+	/**  Items in a manual collection (smart collections are counted by running their query). */
+	itemCount: number,
+	cover?: CollectionCover_Deserialize | null,
+	updatedAt: string,
+};
+
+export type CollectionInfo_Serialize = {
+	id: string,
+	name: string,
+	/**  "manual" or "smart". */
+	kind: string,
+	/**  The saved query of a smart collection. */
+	query: string | null,
+	note: string | null,
+	/**  Items in a manual collection (smart collections are counted by running their query). */
+	itemCount: number,
+	cover: CollectionCover_Serialize | null,
+	updatedAt: string,
+};
+
 export type CollectionKind = "manual" | "smart";
+
+/**  A manual collection's items in their order, in the same column layout as search results. */
+export type CollectionView = CollectionView_Serialize | CollectionView_Deserialize;
+
+/**  A manual collection's items in their order, in the same column layout as search results. */
+export type CollectionView_Deserialize = {
+	info: CollectionInfo_Deserialize,
+	result: SearchResult,
+	/**  The collection item id of each result entry (for reorder, notes, removal). */
+	itemIds: string[],
+	notes: (string | null)[],
+};
+
+/**  A manual collection's items in their order, in the same column layout as search results. */
+export type CollectionView_Serialize = {
+	info: CollectionInfo_Serialize,
+	result: SearchResult,
+	/**  The collection item id of each result entry (for reorder, notes, removal). */
+	itemIds: string[],
+	notes: (string | null)[],
+};
 
 export type Command = Command_Serialize | Command_Deserialize;
 
@@ -327,6 +407,28 @@ export type DropResult = {
 	newFolders: string[],
 };
 
+export type DuplicateFile = {
+	fileId: string,
+	path: string,
+	status: string,
+};
+
+export type DuplicateGroup = {
+	/**  "exact": one image stored in several files. "near": visually similar images. */
+	kind: string,
+	members: DuplicateMember[],
+};
+
+export type DuplicateMember = {
+	assetId: string,
+	contentHash: string,
+	width: number,
+	height: number,
+	files: DuplicateFile[],
+	/**  Hash distance to the first member (0 for identical files). */
+	distance: number,
+};
+
 export type EntityChange = {
 	kind: EntityKind,
 	ids: string[],
@@ -334,6 +436,12 @@ export type EntityChange = {
 
 /**  Entity kinds the frontend caches; used in change events to invalidate queries. */
 export type EntityKind = "asset" | "file" | "root" | "region" | "tag" | "facet" | "person" | "project" | "collection" | "folderRule" | "setting" | "job";
+
+export type ExportReport = {
+	folder: string,
+	written: number,
+	failed: number,
+};
 
 export type FacetCounts = FacetCounts_Serialize | FacetCounts_Deserialize;
 
@@ -1171,6 +1279,10 @@ export type MockCommandHandlers = {
     search: (args: { request: SearchRequest_Deserialize }) => SearchResult | Promise<SearchResult>,
     facetCounts: (args: { query: string; limit: number }) => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
     indexCounts: () => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
+    indexCombinations: () => FacetValueCount_Serialize[] | Promise<FacetValueCount_Serialize[]>,
+    collections: () => CollectionInfo_Serialize[] | Promise<CollectionInfo_Serialize[]>,
+    collection: (args: { id: string; padding: number | null }) => CollectionView_Serialize | Promise<CollectionView_Serialize>,
+    duplicates: (args: { threshold: number | null }) => DuplicateGroup[] | Promise<DuplicateGroup[]>,
     checkQuery: (args: { query: string }) => QueryError | null | Promise<QueryError | null>,
     cards: (args: { kinds: string; ids: string[] }) => CardView_Serialize[] | Promise<CardView_Serialize[]>,
     viewerItem: (args: { assetId: string }) => ViewerItem_Serialize | Promise<ViewerItem_Serialize>,
@@ -1198,8 +1310,9 @@ export type MockCommandHandlers = {
     revealInExplorer: (args: { assetId: string; fileId: string | null }) => RevealResult_Serialize | Promise<RevealResult_Serialize>,
     openWithDefaultApp: (args: { assetId: string }) => null | Promise<null>,
     copyFilePath: (args: { assetId: string }) => string | Promise<string>,
-    copyImage: (args: { assetId: string; regionId: string | null }) => null | Promise<null>,
+    copyImage: (args: { assetId: string; regionId: string | null; padding: number | null }) => null | Promise<null>,
     exportSnip: (args: { regionId: string; padding: number | null; name: string | null }) => string | null | Promise<string | null>,
+    exportCollection: (args: { collectionId: string; padding: number | null }) => ExportReport | null | Promise<ExportReport | null>,
     missingFiles: () => MissingFile_Serialize[] | Promise<MissingFile_Serialize[]>,
     relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
     classifyDrop: (args: { paths: string[] }) => DropResult | Promise<DropResult>,
@@ -1238,6 +1351,10 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "search": return mockCommandHandler(mockHandlers.search, "search", args);
             case "facet_counts": return mockCommandHandler(mockHandlers.facetCounts, "facet_counts", args);
             case "index_counts": return mockCommandHandler(mockHandlers.indexCounts, "index_counts", args);
+            case "index_combinations": return mockCommandHandler(mockHandlers.indexCombinations, "index_combinations", args);
+            case "collections": return mockCommandHandler(mockHandlers.collections, "collections", args);
+            case "collection": return mockCommandHandler(mockHandlers.collection, "collection", args);
+            case "duplicates": return mockCommandHandler(mockHandlers.duplicates, "duplicates", args);
             case "check_query": return mockCommandHandler(mockHandlers.checkQuery, "check_query", args);
             case "cards": return mockCommandHandler(mockHandlers.cards, "cards", args);
             case "viewer_item": return mockCommandHandler(mockHandlers.viewerItem, "viewer_item", args);
@@ -1267,6 +1384,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "copy_file_path": return mockCommandHandler(mockHandlers.copyFilePath, "copy_file_path", args);
             case "copy_image": return mockCommandHandler(mockHandlers.copyImage, "copy_image", args);
             case "export_snip": return mockCommandHandler(mockHandlers.exportSnip, "export_snip", args);
+            case "export_collection": return mockCommandHandler(mockHandlers.exportCollection, "export_collection", args);
             case "missing_files": return mockCommandHandler(mockHandlers.missingFiles, "missing_files", args);
             case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);
             case "classify_drop": return mockCommandHandler(mockHandlers.classifyDrop, "classify_drop", args);

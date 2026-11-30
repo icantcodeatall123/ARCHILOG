@@ -107,8 +107,20 @@ export function GlobalKeys() {
       }),
       t: grid((e) => {
         e.preventDefault();
+        // A focused snip on its own: tag the box, as its menu says.
+        const f = focusedItem();
+        if (f?.regionId && st().selection.size <= 1) {
+          openTagger({ kind: "tags", assetIds: [f.assetId], regionId: f.regionId });
+          return;
+        }
         const ids = selectedAssets();
         if (ids.length) openTagger({ kind: "tags", assetIds: ids });
+      }),
+      a: grid((e) => {
+        const f = focusedItem();
+        if (!f) return;
+        e.preventDefault();
+        set({ viewer: { assetId: f.assetId, regionId: f.regionId, from: f.regionId ? "snip" : "grid" }, annotate: true, overlayOn: true });
       }),
       b: grid((e) => {
         e.preventDefault();
@@ -124,7 +136,7 @@ export function GlobalKeys() {
         const f = focusedItem();
         if (f) {
           e.preventDefault();
-          void copyImage(f.assetId, f.regionId);
+          void copyImage(f.assetId, f.regionId, useUiStore.getState().cropPadding);
         }
       }),
       "$mod+Shift+KeyC": grid((e) => {

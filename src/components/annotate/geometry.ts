@@ -31,6 +31,12 @@ export const HANDLE_CURSOR: Record<Handle, string> = {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Mirrors archilog_core::geometry::min_norm_size: at least 8 px at preview resolution (2560). */
+export function minNormSize(width: number, height: number): { w: number; h: number } {
+  const s = Math.min(1, 2560 / Math.max(1, width, height));
+  return { w: Math.min(1, 8 / Math.max(1, width * s)), h: Math.min(1, 8 / Math.max(1, height * s)) };
+}
+
 /** The box spanned by two points, inside the image. `aspect` (w/h in pixels) forces a square on screen. */
 export function fromPoints(a: Pt, b: Pt, aspect: number | null = null): R {
   const ax = clamp(a.x, 0, 1);

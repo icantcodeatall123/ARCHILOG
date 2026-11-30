@@ -59,3 +59,14 @@ To test by hand: select several images, press T, tick a tag, untick it for some;
 - Tests: box geometry (6), the annotate flow end to end (draw, tag, move, nudge, duplicate, delete, preselected element, Esc), 300 boxes (one outline each, ≤ 2 labels, handles only when selected, hover hit-testing), overlay toggle with O, snips switch.
 
 To test by hand: open an image, press A, draw a box, type "door" and Enter; draw another and press Enter (Door is preselected); drag a handle; right-click a snip card and export it as PNG (try saving inside a library folder: it is refused).
+
+## Phase 6: Search, collections, duplicates, index (done)
+
+- Search field: suggestions for fields and values as you type (Tab to accept), a syntax list when empty, live query errors.
+- Collections: a page of covers; manual collections (order, notes per item, arrange mode, remove), smart collections (a saved search; edit the search), "Save search as collection" from any result page, rename, delete with undo, present mode (P; arrows, Space, Home/End, Esc), export to a folder with originals, snips as PNG and a CSV.
+- Duplicates: exact (one image in several files) and similar (perceptual hash, strictness slider), Show in Explorer for each file, remove an extra image from the library; "Show duplicates" from a card filters to one image.
+- Index: Combinations (Plans of museums…), the general index with letter headings, collections open their page.
+- Annotate review fixes (D-039).
+- Tests: store tests for collection order and notes, smart collections, exact and near duplicates, combination entries; UI tests for index keyboard navigation, general index and combinations, saving and reopening a smart collection, arranging and presenting a manual collection, query suggestions.
+
+To test by hand: type "bea" in the search field and press Tab; open INDEX › COMBINATIONS; save a search as a collection and press P on it; open Duplicates and change the strictness.

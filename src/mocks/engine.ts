@@ -5,6 +5,9 @@ import type {
   AppError,
   CardView,
   ChangeSet,
+  CollectionInfo,
+  CollectionView,
+  DuplicateGroup,
   Command,
   CommandResult,
   FacetCounts,
@@ -273,6 +276,79 @@ export class MockEngine {
     return this.counts(this.db.assets, true);
   }
 
+  /** Media × building type pairs with images ("Plans of museums"). */
+  indexCombinations(): FacetValueCount[] {
+    const leaves = (facetKey: string) => this.db.tags.filter((t) => t.facetKey === facetKey && t.parentId);
+    const out: FacetValueCount[] = [];
+    for (const m of leaves("media")) {
+      if (this.resultAssets(`media:${quote(m.name)}`).length === 0) continue;
+      for (const t of leaves("types")) {
+        const n = this.resultAssets(`media:${quote(m.name)} type:${quote(t.name)}`).length;
+        if (n > 0) out.push({ id: `${m.id}+${t.id}`, label: `${pluralEn(m.name)} of ${pluralEn(t.name).toLowerCase()}`, clause: `media:${quote(m.name)} type:${quote(t.name)}`, count: n, parentId: null });
+      }
+    }
+    return out.sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  private collectionInfo(c: MockDb["collections"][number]): CollectionInfo {
+    const first = c.items[0];
+    const region = first?.regionId ? this.db.regions.find((r) => r.id === first.regionId) : undefined;
+    const assetId = first?.assetId ?? region?.assetId ?? null;
+    return {
+      id: c.id, name: c.name, kind: c.kind, query: c.query, note: c.note, itemCount: c.items.length, updatedAt: c.updatedAt,
+      cover: assetId ? { assetId, contentHash: `mock${assetId}`, regionId: region?.id ?? null, regionVersion: region?.version ?? null } : null,
+    };
+  }
+
+  collections(): CollectionInfo[] {
+    return this.db.collections.map((c) => this.collectionInfo(c)).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  collection(id: string, padding: number): CollectionView {
+    const c = this.db.collections.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "collection", id });
+    const result: SearchResult = { kinds: "", ids: [], assetIds: [], aspects: [], groups: [], imageCount: 0, snipCount: 0, snipsActive: false };
+    const itemIds: string[] = [];
+    const notes: (string | null)[] = [];
+    for (const it of c.items) {
+      const region = it.regionId ? this.db.regions.find((r) => r.id === it.regionId) : undefined;
+      const a = this.db.assets.find((x) => x.id === (region ? region.assetId : it.assetId));
+      if (!a) continue;
+      if (region) {
+        const p = padding;
+        const w = Math.min(1, region.rect.w * (1 + 2 * p)) * a.width;
+        const h = Math.min(1, region.rect.h * (1 + 2 * p)) * a.height;
+        result.kinds += "r";
+        result.ids.push(region.id);
+        result.aspects.push(w / Math.max(1, h));
+        result.snipCount++;
+      } else {
+        result.kinds += "a";
+        result.ids.push(a.id);
+        result.aspects.push(a.width / Math.max(1, a.height));
+        result.imageCount++;
+      }
+      result.assetIds.push(a.id);
+      itemIds.push(it.id);
+      notes.push(it.note);
+    }
+    return { info: this.collectionInfo(c), result, itemIds, notes };
+  }
+
+  /** Browse mode has no hashes: fixture images that share a picture count as near duplicates. */
+  duplicates(): DuplicateGroup[] {
+    const byFile = new Map<string, MockAsset[]>();
+    for (const a of this.db.assets) byFile.set(a.file, [...(byFile.get(a.file) ?? []), a]);
+    const member = (a: MockAsset, distance: number, copies = 1) => ({
+      assetId: a.id, contentHash: `mock${a.id}`, width: a.width, height: a.height, distance,
+      files: Array.from({ length: copies }, (_, i) => ({ fileId: `${a.id}-f${i}`, path: `D:\\Architecture\\${i ? "Copies\\" : ""}${a.folder}\\${a.fileName}`, status: "ok" })),
+    });
+    const out: DuplicateGroup[] = [];
+    const first = this.db.assets[2];
+    if (first) out.push({ kind: "exact", members: [member(first, 0, 2)] });
+    for (const group of byFile.values()) if (group.length > 1) out.push({ kind: "near", members: group.map((a, i) => member(a, i === 0 ? 0 : 3)) });
+    return out;
+  }
+
   private tagRef(id: string, source: TagRef["source"] = null): TagRef | null {
     const t = this.db.tags.find((x) => x.id === id);
     if (!t) return null;
@@ -464,7 +540,8 @@ export class MockEngine {
         label = "Duplicate box";
         const r = region(cmd.regionId);
         const id = this.nextId("r");
-        this.db.regions.push({ ...r, id, rect: { ...r.rect, x: Math.min(1 - r.rect.w, r.rect.x + 0.02), y: Math.min(1 - r.rect.h, r.rect.y + 0.02) }, tagIds: [...r.tagIds], zIndex: r.zIndex + 1 });
+        const shift = (p: number, size: number) => (p + 0.02 + size <= 1 ? p + 0.02 : Math.max(0, p - 0.02));
+        this.db.regions.push({ ...r, id, rect: { ...r.rect, x: shift(r.rect.x, r.rect.w), y: shift(r.rect.y, r.rect.h) }, tagIds: [...r.tagIds], zIndex: r.zIndex + 1 });
         created.push(id);
         touch("region", id);
         touch("asset", r.assetId);
@@ -517,6 +594,68 @@ export class MockEngine {
         touch("project", id);
         break;
       }
+      case "createCollection": {
+        label = "Create collection";
+        const id = this.nextId("c");
+        this.db.collections.push({ id, name: cmd.name, kind: cmd.kind, query: cmd.query ?? null, note: null, updatedAt: new Date().toISOString(), items: [] });
+        created.push(id);
+        touch("collection", id);
+        break;
+      }
+      case "updateCollection": {
+        label = "Edit collection";
+        const c = this.db.collections.find((x) => x.id === cmd.collectionId) ?? appError({ kind: "notFound", entity: "collection", id: cmd.collectionId });
+        if (cmd.name) c.name = cmd.name;
+        if (cmd.note !== undefined) c.note = cmd.note;
+        if (cmd.query !== undefined) c.query = cmd.query;
+        touch("collection", c.id);
+        break;
+      }
+      case "deleteCollection":
+        label = "Delete collection";
+        destructive = true;
+        this.db.collections = this.db.collections.filter((x) => x.id !== cmd.collectionId);
+        touch("collection", cmd.collectionId);
+        break;
+      case "addToCollection": {
+        label = "Add to collection";
+        const c = this.db.collections.find((x) => x.id === cmd.collectionId) ?? appError({ kind: "notFound", entity: "collection", id: cmd.collectionId });
+        for (const it of cmd.items) {
+          const assetId = it.kind === "asset" ? it.id : null;
+          const regionId = it.kind === "region" ? it.id : null;
+          if (c.items.some((x) => x.assetId === assetId && x.regionId === regionId)) continue;
+          const id = this.nextId("ci");
+          c.items.push({ id, assetId, regionId, note: null });
+          created.push(id);
+        }
+        touch("collection", c.id);
+        break;
+      }
+      case "removeFromCollection": {
+        label = "Remove from collection";
+        const c = this.db.collections.find((x) => x.id === cmd.collectionId) ?? appError({ kind: "notFound", entity: "collection", id: cmd.collectionId });
+        c.items = c.items.filter((x) => !cmd.itemIds.includes(x.id));
+        touch("collection", c.id);
+        break;
+      }
+      case "moveCollectionItem": {
+        label = "Reorder collection";
+        const c = this.db.collections.find((x) => x.items.some((i) => i.id === cmd.itemId)) ?? appError({ kind: "notFound", entity: "item", id: cmd.itemId });
+        const item = c.items.find((i) => i.id === cmd.itemId)!;
+        c.items = c.items.filter((i) => i.id !== cmd.itemId);
+        const at = cmd.beforeItemId ? c.items.findIndex((i) => i.id === cmd.beforeItemId) : -1;
+        if (at < 0) c.items.push(item);
+        else c.items.splice(at, 0, item);
+        touch("collection", c.id);
+        break;
+      }
+      case "setCollectionItemNote": {
+        label = "Edit note";
+        const c = this.db.collections.find((x) => x.items.some((i) => i.id === cmd.itemId)) ?? appError({ kind: "notFound", entity: "item", id: cmd.itemId });
+        c.items.find((i) => i.id === cmd.itemId)!.note = cmd.note ?? null;
+        touch("collection", c.id);
+        break;
+      }
       default:
         label = cmd.type;
     }
@@ -551,6 +690,23 @@ function allChanges(): ChangeSet {
 
 function fieldFor(key: string) {
   return ({ elements: "element", materiality: "material", types: "type", spaces: "space", media: "media", styles: "style", ideas: "idea", locations: "location" } as Record<string, string>)[key] ?? key;
+}
+
+/** Mirrors archilog_core::text::plural_en. */
+export function pluralEn(name: string): string {
+  const and = name.indexOf(" and ");
+  if (and > 0) return `${pluralEn(name.slice(0, and))} and ${pluralEn(name.slice(and + 5))}`;
+  const lower = name.toLowerCase();
+  const irregular: Record<string, string> = { "mixed-use": "mixed-use buildings" };
+  if (irregular[lower]) return name[0] === name[0]?.toUpperCase() ? irregular[lower]![0]!.toUpperCase() + irregular[lower]!.slice(1) : irregular[lower]!;
+  const i = Math.max(name.lastIndexOf(" "), name.lastIndexOf("-"));
+  const head = name.slice(0, i + 1);
+  const last = name.slice(i + 1);
+  const l = last.toLowerCase();
+  if (!l || ["housing", "mixed-use", "glass", "steel", "timber", "brick", "concrete", "series", "species"].includes(l) || (l.endsWith("s") && !l.endsWith("ss"))) return name;
+  if (/[^aeou]y$/.test(l)) return `${head}${last.slice(0, -1)}ies`;
+  if (/(ss|x|ch|sh|z)$/.test(l)) return `${head}${last}es`;
+  return `${head}${last}s`;
 }
 
 function quote(v: string) {

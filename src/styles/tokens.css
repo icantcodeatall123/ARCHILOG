@@ -129,6 +129,9 @@
   --al-group-furniture: #ff6fb5;
   --al-group-details: #d4a373;
   --al-group-other: #ffffff;
+  /* Text on a group color (labels): dark reads on every group except interior. */
+  --al-on-group: #0d0d0d;
+  --al-on-group-interior: #ffffff;
 
   /* Radius: near zero. Use concentric() in components for nested corners. */
   --al-radius-0: 0px;

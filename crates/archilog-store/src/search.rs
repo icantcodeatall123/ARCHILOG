@@ -1310,3 +1310,59 @@ impl Store {
 pub fn check_query(text: &str) -> Result<(), StoreError> {
     compile_builtin(text).map(|_| ()).map_err(StoreError::from)
 }
+
+/// Combination entries for the index ("Plans of museums"): each drawing or media type paired
+/// with each building type that has images of both (building tags are inherited).
+pub async fn index_combinations(conn: &mut SqliteConnection) -> StoreResult<Vec<FacetValueCount>> {
+    let rows: Vec<(String, String, String, String, i64)> = sqlx::query_as(
+        "WITH hits AS (
+            SELECT x.asset_id AS aid, x.tag_id AS tid FROM asset_tags x
+            UNION SELECT ap.asset_id, pt.tag_id FROM asset_projects ap JOIN project_tags pt ON pt.project_id = ap.project_id
+         ),
+         m AS (
+            SELECT DISTINCT h.aid, tc.ancestor_id AS mid FROM hits h
+            JOIN tag_closure tc ON tc.descendant_id = h.tid
+            JOIN tags t ON t.id = tc.ancestor_id JOIN facets f ON f.id = t.facet_id
+            WHERE f.key = 'media' AND t.hidden = 0 AND t.parent_id IS NOT NULL
+         ),
+         ty AS (
+            SELECT DISTINCT h.aid, tc.ancestor_id AS tyid FROM hits h
+            JOIN tag_closure tc ON tc.descendant_id = h.tid
+            JOIN tags t ON t.id = tc.ancestor_id JOIN facets f ON f.id = t.facet_id
+            WHERE f.key = 'types' AND t.hidden = 0 AND t.parent_id IS NOT NULL
+         )
+         SELECT m.mid, mt.name, ty.tyid, tt.name, COUNT(*) FROM m
+         JOIN ty ON ty.aid = m.aid
+         JOIN tags mt ON mt.id = m.mid JOIN tags tt ON tt.id = ty.tyid
+         GROUP BY m.mid, ty.tyid
+         ORDER BY mt.name_fold, tt.name_fold
+         LIMIT 2000",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(mid, media, tid, ty, n)| FacetValueCount {
+            id: format!("{mid}+{tid}"),
+            label: format!(
+                "{} of {}",
+                archilog_core::text::plural_en(&media),
+                archilog_core::text::plural_en(&ty).to_lowercase()
+            ),
+            clause: format!(
+                "{} {}",
+                tag_clause("media", &media),
+                tag_clause("type", &ty)
+            ),
+            count: n.max(0) as u32,
+            parent_id: None,
+        })
+        .collect())
+}
+
+impl Store {
+    pub async fn index_combinations(&self) -> StoreResult<Vec<FacetValueCount>> {
+        let mut conn = self.pool.acquire().await?;
+        index_combinations(&mut conn).await
+    }
+}

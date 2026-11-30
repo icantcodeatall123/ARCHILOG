@@ -12,6 +12,7 @@ pub mod backup;
 pub mod capture;
 pub mod catalog;
 pub mod closure;
+pub mod collections;
 pub mod commands;
 pub mod fts;
 pub mod index_db;

@@ -67,6 +67,12 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     search: ({ request }) => rec("search", request, () => c.engine.search(request)),
     facetCounts: ({ query }) => rec("facetCounts", query, () => c.engine.facetCounts(query)),
     indexCounts: () => rec("indexCounts", null, () => c.engine.indexCounts()),
+    indexCombinations: () => rec("indexCombinations", null, () => c.engine.indexCombinations()),
+    collections: () => rec("collections", null, () => c.engine.collections()),
+    collection: ({ id, padding }) => rec("collection", id, () => c.engine.collection(id, padding ?? 0)),
+    duplicates: () => rec("duplicates", null, () => c.engine.duplicates()),
+    // Browser mode has no folder dialog: behave as if it was cancelled.
+    exportCollection: ({ collectionId }) => rec("exportCollection", collectionId, () => null),
     checkQuery: ({ query }) =>
       rec("checkQuery", query, () => {
         try {

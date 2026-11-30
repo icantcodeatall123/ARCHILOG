@@ -15,6 +15,8 @@ export type ZoomPan = {
   actual: (at?: { x: number; y: number }) => void;
   zoomBy: (factor: number, at?: { x: number; y: number }, animated?: boolean) => void;
   zoomToRect: (r: Rect, animated?: boolean, margin?: number) => void;
+  /** Pan (without zooming) so a rect in image pixels is on screen. */
+  reveal: (r: Rect) => void;
   setInstant: (t: { x: number; y: number; s: number }) => void;
   isFit: () => boolean;
   fitScale: () => number;
@@ -104,6 +106,21 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
     go({ x: c.w / 2 - (r.x + r.w / 2) * ts, y: c.h / 2 - (r.y + r.h / 2) * ts, s: ts }, animated);
   };
 
+  const reveal = (r: Rect) => {
+    const c = box();
+    const ts = s.get();
+    const left = x.get() + r.x * ts;
+    const top = y.get() + r.y * ts;
+    const pad = 32;
+    const inX = left >= pad && left + r.w * ts <= c.w - pad;
+    const inY = top >= pad && top + r.h * ts <= c.h - pad;
+    if (inX && inY) return;
+    const tx = inX ? x.get() : c.w / 2 - (r.x + r.w / 2) * ts;
+    const ty = inY ? y.get() : c.h / 2 - (r.y + r.h / 2) * ts;
+    const cl = clampTo(tx, ty, ts);
+    go({ x: cl.x, y: cl.y, s: ts });
+  };
+
   const setInstant = (t: { x: number; y: number; s: number }) => {
     x.jump(t.x);
     y.jump(t.y);
@@ -189,5 +206,5 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [container, fit]);
 
-  return { x, y, s, fit, actual, zoomBy, zoomToRect, setInstant, isFit, fitScale, onPointerDown, onWheel, onDoubleClick };
+  return { x, y, s, fit, actual, zoomBy, zoomToRect, reveal, setInstant, isFit, fitScale, onPointerDown, onWheel, onDoubleClick };
 }
