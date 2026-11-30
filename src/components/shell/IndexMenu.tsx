@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useIndexCounts, useSearch, useSettings } from "@/ipc/queries";
+import { useIndexCombinations, useIndexCounts, useSearch, useSettings } from "@/ipc/queries";
 import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
@@ -16,6 +16,22 @@ type RailEntry = { key: string; label: string; kind: "facet" } | { key: string; 
 
 const FACET_ORDER = ["elements", "architects", "buildings", "cities", "materiality", "types", "spaces", "media", "styles", "ideas", "collections"];
 const HIERARCHICAL = new Set(["elements", "materiality", "types", "spaces", "media"]);
+
+/** Letter headings for an A–Z list (digits and symbols under #). */
+export function withLetters<T extends { id: string; label: string; heading?: boolean }>(vs: T[]): (T | (T & { heading: true }))[] {
+  const out: (T | (T & { heading: true }))[] = [];
+  let last = "";
+  for (const v of vs) {
+    const ch = v.label.normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase();
+    const letter = /[A-Z]/.test(ch) ? ch : "#";
+    if (letter !== last) {
+      out.push({ ...v, id: `letter-${letter}`, label: letter, heading: true });
+      last = letter;
+    }
+    out.push(v);
+  }
+  return out;
+}
 
 /** Value label → the result-page title (plural-ish uppercase handled by CSS). */
 export function titleFor(v: FacetValueCount): string {
@@ -49,9 +65,10 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
   const navigate = useNavigate();
   const counts = useIndexCounts();
   const settings = useSettings();
+  const [active, setActive] = useState("elements");
+  const combos = useIndexCombinations(active === "combinations");
   const hideEmpty = settings.data?.hideEmptyIndexValues ?? false;
   const hoverPreview = settings.data?.indexHoverPreview ?? true;
-  const [active, setActive] = useState("elements");
   const [grouped, setGrouped] = useState(false);
   const [filter, setFilter] = useState("");
   const [focusIdx, setFocusIdx] = useState(-1);
@@ -71,6 +88,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
     }
     return [
       ...facets,
+      { key: "combinations", label: strings.index.combinations, kind: "facet" },
       { key: "favorites", label: strings.index.favorites, kind: "link", to: "/browse", query: "is:favorite" },
       { key: "inbox", label: strings.index.inbox, kind: "link", to: "/inbox" },
       { key: "missing", label: strings.index.missing, kind: "link", to: "/missing" },
@@ -78,7 +96,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
     ];
   }, [byKey, counts.data]);
 
-  const facet: FacetCounts | undefined = active === "general" ? undefined : byKey.get(active);
+  const facet: FacetCounts | undefined = active === "general" || active === "combinations" ? undefined : byKey.get(active);
   const values: (FacetValueCount & { facetName?: string; heading?: boolean })[] = useMemo(() => {
     let vs: (FacetValueCount & { facetName?: string; heading?: boolean })[];
     if (active === "general") {
@@ -86,6 +104,8 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
         .filter((f) => !["decade", "orientation", "has-boxes", "status", "locations"].includes(f.key))
         .flatMap((f) => f.values.map((v) => ({ ...v, facetName: f.name })));
       vs.sort((a, b) => a.label.localeCompare(b.label));
+    } else if (active === "combinations") {
+      vs = [...(combos.data ?? [])].sort((a, b) => a.label.localeCompare(b.label));
     } else if (!facet) {
       vs = [];
     } else if (grouped && HIERARCHICAL.has(active)) {
@@ -97,16 +117,19 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
     if (hideEmpty) vs = vs.filter((v) => v.count > 0 || v.heading);
     const f = filter.trim().toLowerCase();
     if (f) vs = vs.filter((v) => !v.heading && v.label.toLowerCase().includes(f));
+    // The general index is a dictionary: a letter heading before each run.
+    else if (active === "general") vs = withLetters(vs);
     return vs;
-  }, [active, facet, grouped, hideEmpty, filter, counts.data]);
+  }, [active, facet, grouped, hideEmpty, filter, counts.data, combos.data]);
   const selectable = values.filter((v) => !v.heading);
 
   const openValue = useCallback(
     (v: FacetValueCount & { facetName?: string }) => {
       onClose();
-      const key = active === "general" ? (counts.data ?? []).find((f) => f.name === v.facetName)?.key : active;
+      const key = active === "general" ? (counts.data ?? []).find((f) => f.name === v.facetName)?.key : active === "combinations" ? undefined : active;
       if (key === "buildings") void navigate({ to: "/building/$id", params: { id: v.id } });
       else if (key === "architects" || key === "photographers") void navigate({ to: "/person/$id", params: { id: v.id } });
+      else if (key === "collections") void navigate({ to: "/collection/$id", params: { id: v.id } });
       else if (key === "cities" || key === "countries") void navigate({ to: "/place/$kind/$name", params: { kind: key === "cities" ? "city" : "country", name: v.label } });
       else if (key && byKey.get(key) && !["collections", "decade", "orientation", "has-boxes", "status"].includes(key)) void navigate({ to: "/tag/$id", params: { id: v.id } });
       else void navigate({ to: "/browse", search: { q: v.clause, title: titleFor(v) } });
@@ -227,7 +250,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
       <div ref={railRef} tabIndex={0} role="menu" aria-label={strings.shell.index} className="al-scroll w-[var(--al-rail-w)] shrink-0 bg-surface py-2 outline-none" onFocus={() => setZone("rail")}>
         {rail.map((r, i) => (
           <div key={r.key}>
-            {r.key === "favorites" && <div className="my-2 h-px bg-line" />}
+            {r.key === "combinations" && <div className="my-2 h-px bg-line" />}
             {r.key === "general" && <div className="my-2 h-px bg-line" />}
             <button
               type="button"
@@ -244,7 +267,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
               style={{ height: "var(--al-index-row-h)" }}
             >
               {r.label}
-              {r.kind === "facet" && r.key !== "general" && (
+              {r.kind === "facet" && r.key !== "general" && r.key !== "combinations" && (
                 <span className={cn("text-ink-4", r.key === active && "text-ink")}>
                   <IconChevron />
                 </span>
@@ -281,9 +304,9 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
         </div>
         <div ref={valuesRef} className="al-scroll flex-1 px-8 py-5" onFocus={() => setZone("values")}>
           {values.length === 0 ? (
-            <p className="caps text-sm text-ink-3">{counts.isPending ? " " : strings.index.empty}</p>
+            <p className="caps text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? strings.index.noCombinations : strings.index.empty}</p>
           ) : (
-            <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? strings.index.general}>
+            <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? (active === "combinations" ? strings.index.combinations : strings.index.general)}>
               {values.map((v) => {
                 if (v.heading) {
                   return (

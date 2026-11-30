@@ -293,7 +293,12 @@ pub async fn copy_image(
     state: State<'_, AppState>,
     asset_id: String,
     region_id: Option<String>,
+    padding: Option<f64>,
 ) -> AppResult<()> {
+    let padding = padding
+        .filter(|p| p.is_finite())
+        .unwrap_or(0.0)
+        .clamp(0.0, 0.5);
     let pf = state
         .store
         .primary_file(&asset_id)
@@ -326,7 +331,7 @@ pub async fn copy_image(
             let bytes = archilog_index::source::read_all(Path::new(&path), false)
                 .map_err(|e| e.to_string())?;
             let enc = match rect {
-                Some(r) => archilog_media::render_crop(&bytes, &ext, r, 0.0, 4096, 95),
+                Some(r) => archilog_media::render_crop(&bytes, &ext, r, padding, 4096, 95),
                 None => archilog_media::render_resized(&bytes, &ext, 8192, 95),
             }
             .map_err(|e| e.to_string())?;

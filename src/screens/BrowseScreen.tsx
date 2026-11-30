@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
 import { useFacetCounts, useSearch } from "@/ipc/queries";
 import type { FacetCounts, GroupBy, ResultMode, SortKey } from "@/ipc/types";
 import { errorMessage, IpcError } from "@/ipc";
@@ -28,6 +29,9 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
     [query, ui.mode, ui.sort, ui.reverse, group, ui.randomSeed, ui.cropPadding],
   );
   const search = useSearch(req);
+  // The padding behind the results on screen (the previous one while new results load).
+  const [shownPadding, setShownPadding] = useState(req.padding);
+  if (search.data && !search.isPlaceholderData && shownPadding !== req.padding) setShownPadding(req.padding);
   const showSidebar = sidebar && ui.facetSidebar;
   const facets = useFacetCounts(query, showSidebar);
   const showSkeleton = useSkeleton(search.isPending);
@@ -78,7 +82,7 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
               ))}
             </div>
           )}
-          <Toolbar result={search.data ?? null} />
+          <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
         <div className="relative min-h-0 flex-1">
           {queryError ? (
@@ -92,6 +96,7 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
           ) : search.data ? (
             <Grid
               result={search.data}
+              padding={shownPadding}
               label={title}
               onOpen={(i) => {
                 const d = search.data!;
@@ -108,8 +113,9 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
 /** Space around a box in its snip card, as a fraction of the box size. */
 const CROP_PADDINGS = [0, 0.05, 0.1, 0.2, 0.35];
 
-function Toolbar({ result }: { result: { imageCount: number; snipCount: number; snipsActive: boolean } | null }) {
+function Toolbar({ result, query, title }: { result: { imageCount: number; snipCount: number; snipsActive: boolean } | null; query: string; title: string }) {
   const ui = useUiStore();
+  const [saving, setSaving] = useState(false);
   const sorts = strings.grid.sorts;
   const groups = strings.grid.groups;
   return (
@@ -119,6 +125,14 @@ function Toolbar({ result }: { result: { imageCount: number; snipCount: number; 
         {ui.selection.size > 0 && <span className="ml-3 text-ink">{strings.grid.selected(ui.selection.size)}</span>}
       </span>
       <div className="flex-1" />
+      {query.trim() && (
+        <>
+          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" onClick={() => setSaving(true)}>
+            {strings.collections.saveSearch}
+          </button>
+          {saving && <NewCollectionDialog open={saving} onOpenChange={setSaving} query={query} title={title === query ? "" : title} />}
+        </>
+      )}
       {result?.snipsActive || ui.mode !== "snipsAndImages" ? (
         <Segmented<ResultMode>
           label="Results"

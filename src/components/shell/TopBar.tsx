@@ -1,7 +1,8 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/ipc";
-import { useJobs, useSearch } from "@/ipc/queries";
+import { useIndexCounts, useJobs, useSearch } from "@/ipc/queries";
+import { apply, FIELDS, suggest, type Suggestion } from "@/lib/querySuggest";
 import type { QueryError } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
@@ -24,6 +25,26 @@ export function TopBar() {
   const inbox = useSearch({ query: "is:untagged" });
   const jobs = useJobs();
   const inputRef = useRef<HTMLInputElement>(null);
+  const counts = useIndexCounts();
+  const [focused, setFocused] = useState(false);
+  const [caret, setCaret] = useState(0);
+  const [active, setActive] = useState(-1);
+  const [dismissed, setDismissed] = useState(false);
+  const suggestions = useMemo(() => (focused && !dismissed ? suggest(text, caret, counts.data ?? []) : []), [focused, dismissed, text, caret, counts.data]);
+  const showHelp = focused && !dismissed && !text.trim();
+  const accept = (s: Suggestion) => {
+    const r = apply(text, caret, s);
+    setText(r.text);
+    setCaret(r.caret);
+    setActive(-1);
+    requestAnimationFrame(() => inputRef.current?.setSelectionRange(r.caret, r.caret));
+  };
+  const insertExample = (example: string) => {
+    const next = `${text.trim()} ${example}`.trim();
+    setText(next);
+    setCaret(next.length);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
 
   // Follow the URL when it changes (derived state, not an effect).
   const [lastQ, setLastQ] = useState(currentQ);
@@ -61,14 +82,44 @@ export function TopBar() {
           id={searchFieldId}
           ref={inputRef}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setCaret(e.target.selectionStart ?? e.target.value.length);
+            setActive(-1);
+            setDismissed(false);
+          }}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            setDismissed(false);
+          }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") submit();
-            if (e.key === "Escape") {
-              setText(currentQ);
-              inputRef.current?.blur();
+            const n = suggestions.length;
+            if (n && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+              e.preventDefault();
+              setActive((a) => (e.key === "ArrowDown" ? (a + 1) % n : (a - 1 + n) % n));
+            } else if (n && e.key === "Tab" && !e.shiftKey) {
+              e.preventDefault();
+              accept(suggestions[Math.max(0, active)]!);
+            } else if (e.key === "Enter") {
+              if (n && active >= 0) {
+                e.preventDefault();
+                accept(suggestions[active]!);
+              } else submit();
+            } else if (e.key === "Escape") {
+              if (n || showHelp) setDismissed(true);
+              else {
+                setText(currentQ);
+                inputRef.current?.blur();
+              }
             }
           }}
+          role="combobox"
+          aria-expanded={suggestions.length > 0}
+          aria-controls="search-suggestions"
+          aria-autocomplete="list"
+          aria-activedescendant={active >= 0 ? `search-s-${active}` : undefined}
           placeholder={strings.shell.searchPlaceholder}
           aria-label={strings.shell.search}
           aria-invalid={!!error}
@@ -79,11 +130,45 @@ export function TopBar() {
             error ? "border-danger" : "border-transparent focus:border-line-strong",
           )}
         />
-        {error && (
+        {suggestions.length > 0 ? (
+          <ul id="search-suggestions" role="listbox" aria-label={strings.search.suggestions} className="absolute top-full right-0 left-0 z-40 mt-1 border border-line bg-raised py-1 shadow-popover">
+            {suggestions.map((sg, i) => (
+              <li
+                key={`${sg.insert}-${i}`}
+                id={`search-s-${i}`}
+                role="option"
+                aria-selected={i === active}
+                // Keep focus in the field.
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => accept(sg)}
+                onPointerEnter={() => setActive(i)}
+                className={cn("flex h-8 cursor-default items-center gap-3 px-3", i === active && "bg-hover")}
+              >
+                <span className="min-w-0 truncate text-base text-ink">{sg.label}</span>
+                <span className="caps min-w-0 flex-1 truncate text-2xs text-ink-3">{sg.detail}</span>
+                {sg.count !== undefined && <span className="tabular text-sm text-ink-3">{sg.count.toLocaleString()}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : showHelp ? (
+          <div className="absolute top-full right-0 left-0 z-40 mt-1 border border-line bg-raised p-4 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
+            <div className="caps mb-2 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
+              {[...FIELDS.slice(0, 8).map((f) => [f.example, ""] as const), ["element:beam,column", strings.search.either], ["-material:glass", strings.search.exclude], ["year:1960..1975", strings.search.range], [`"${strings.search.phraseExample}"`, strings.search.phrase]].map(([ex, note]) => (
+                <li key={ex}>
+                  <button type="button" className="flex w-full items-baseline gap-2 text-left text-sm text-ink hover:text-brand" onClick={() => insertExample(ex)}>
+                    <span className="truncate">{ex}</span>
+                    {note && <span className="shrink-0 text-xs text-ink-3">{note}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : error ? (
           <div id="search-error" role="status" className="absolute top-full left-0 mt-1 bg-ink px-2 py-1 text-sm text-ink-inverse shadow-popover">
             {error.message}
           </div>
-        )}
+        ) : null}
       </div>
       <nav className="flex items-center gap-5" aria-label="Main">
         <Tooltip label={strings.shell.index} shortcut="Ctrl+2">

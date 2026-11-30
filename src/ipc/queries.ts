@@ -17,9 +17,13 @@ export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: ap
 export const useProject = (id: string) => useQuery({ queryKey: keys.project(id), queryFn: () => api.project(id) });
 export const usePerson = (id: string) => useQuery({ queryKey: keys.person(id), queryFn: () => api.person(id) });
 export const useIndexCounts = () => useQuery({ queryKey: keys.indexCounts, queryFn: api.indexCounts });
+export const useIndexCombinations = (enabled = true) => useQuery({ queryKey: keys.indexCombinations, queryFn: api.indexCombinations, enabled });
+export const useCollections = () => useQuery({ queryKey: keys.collections, queryFn: api.collections });
+export const useCollection = (id: string, padding: number) => useQuery({ queryKey: keys.collection(id, padding), queryFn: () => api.collection(id, padding), placeholderData: keepPreviousData });
+export const useDuplicates = () => useQuery({ queryKey: keys.duplicates, queryFn: () => api.duplicates() });
 
-export function useSearch(req: SearchRequest) {
-  return useQuery({ queryKey: keys.search(req), queryFn: () => api.search(req), placeholderData: keepPreviousData });
+export function useSearch(req: SearchRequest, enabled = true) {
+  return useQuery({ queryKey: keys.search(req), queryFn: () => api.search(req), placeholderData: keepPreviousData, enabled });
 }
 
 export function useFacetCounts(query: string, enabled = true) {

@@ -9,6 +9,11 @@ export function groupColor(token: string | null | undefined): string {
   return token ? `var(--al-group-${token})` : "var(--al-group-other)";
 }
 
+/** Text color on a group color (the same in light and dark themes). */
+export function groupInk(token: string | null | undefined): string {
+  return token ? `var(--al-on-group-${token}, var(--al-on-group))` : "var(--al-on-group)";
+}
+
 /**
  * Box outlines inside the image transform. Strokes keep a constant screen width; labels are
  * counter-scaled so they stay legible at any zoom. Hovering a box dims the rest of the image.
@@ -89,8 +94,8 @@ export function BoxOverlay({
             />
             {label && (
               <motion.span
-                className="caps pointer-events-none absolute top-0 left-0 px-1 py-px text-2xs whitespace-nowrap text-ink-inverse"
-                style={{ scale: inv, transformOrigin: "0 100%", y: "-100%", backgroundColor: groupColor(r.color), color: "var(--al-ink-inverse)" }}
+                className={active ? "caps pointer-events-none absolute top-0 left-0 px-1 py-px text-2xs whitespace-nowrap" : "caps pointer-events-none absolute top-0 left-0 max-w-[14em] truncate px-1 py-px text-2xs whitespace-nowrap"}
+                style={{ scale: inv, transformOrigin: "0 100%", y: "-100%", backgroundColor: groupColor(r.color), color: groupInk(r.color) }}
               >
                 {label}
               </motion.span>

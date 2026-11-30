@@ -1029,9 +1029,17 @@ async fn run(
                     .bind(region_id)
                     .fetch_all(&mut *conn)
                     .await?;
+            // Offset the copy so it is visible; toward the image when at the right or bottom edge.
+            let shift = |p: f64, size: f64| {
+                if p + 0.02 + size <= 1.0 {
+                    p + 0.02
+                } else {
+                    (p - 0.02).max(0.0)
+                }
+            };
             let rect = NormRect {
-                x: x + 0.02,
-                y: y + 0.02,
+                x: shift(x, w),
+                y: shift(y, h),
                 w,
                 h,
             };

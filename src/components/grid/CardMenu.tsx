@@ -31,7 +31,7 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
       { label: s.openFull, onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" } }) },
       { label: s.showInExplorer, shortcut: "E", onSelect: () => void revealInExplorer(assetId) },
       { type: "separator" },
-      { label: s.copyImage, shortcut: "Ctrl+C", onSelect: () => void copyImage(assetId, regionId) },
+      { label: s.copyImage, shortcut: "Ctrl+C", onSelect: () => void copyImage(assetId, regionId, ui().cropPadding) },
       { label: s.exportSnip, onSelect: () => void exportSnip(regionId, ui().cropPadding, card?.element ?? null) },
       { type: "separator" },
       { label: s.tag, shortcut: "T", onSelect: () => openTagger({ kind: "tags", assetIds: [assetId], regionId }) },

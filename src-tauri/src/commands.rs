@@ -423,3 +423,55 @@ pub async fn suggest_rules(
 ) -> AppResult<Vec<archilog_store::rules::RuleSuggestion>> {
     Ok(state.store.suggest_rules().await?)
 }
+
+// ---- Index combinations, collections, duplicates -------------------------------------------
+
+/// "Plans of museums" and other media × building type entries for the index.
+#[tauri::command]
+#[specta::specta]
+pub async fn index_combinations(
+    state: State<'_, AppState>,
+) -> AppResult<Vec<archilog_store::search::FacetValueCount>> {
+    state.dev_delay().await;
+    Ok(state.store.index_combinations().await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn collections(
+    state: State<'_, AppState>,
+) -> AppResult<Vec<archilog_store::collections::CollectionInfo>> {
+    state.dev_delay().await;
+    Ok(state.store.collections().await?)
+}
+
+/// A collection with its items in order (manual collections; smart ones run their query).
+#[tauri::command]
+#[specta::specta]
+pub async fn collection(
+    state: State<'_, AppState>,
+    id: String,
+    padding: f64,
+) -> AppResult<archilog_store::collections::CollectionView> {
+    state.dev_delay().await;
+    Ok(state.store.collection(&id, padding).await?)
+}
+
+/// Exact and near duplicate groups. `threshold` defaults to the setting.
+#[tauri::command]
+#[specta::specta]
+pub async fn duplicates(
+    state: State<'_, AppState>,
+    threshold: Option<u32>,
+) -> AppResult<Vec<archilog_store::collections::DuplicateGroup>> {
+    state.dev_delay().await;
+    let t = match threshold {
+        Some(t) => t,
+        None => {
+            crate::settings::load(&state.store)
+                .await
+                .duplicate_threshold
+        }
+    };
+    Ok(state.store.duplicates(t).await?)
+}

@@ -88,7 +88,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
             </button>
           )}
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-            <button type="button" className="caps text-xs text-viewer-ink-2 hover:text-viewer-ink" onClick={() => void copyImage(item.id, selected.id)}>
+            <button type="button" className="caps text-xs text-viewer-ink-2 hover:text-viewer-ink" onClick={() => void copyImage(item.id, selected.id, useUiStore.getState().cropPadding)}>
               {strings.menu.copyImage}
             </button>
             <button

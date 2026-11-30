@@ -59,9 +59,13 @@ describe("annotate mode", () => {
     drag(layer, [200, 450], [300, 450]);
     await waitFor(() => expect(created.rect.x).toBeCloseTo(0.2, 3));
 
-    // Nudge right with the arrow key: saved after a short pause.
-    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    // A burst of nudges is saved once, after a short pause.
+    const updates = () => ctx.calls.filter((c) => c.cmd === "execute" && (c.args as { type: string }).type === "updateRegion").length;
+    const before2 = updates();
+    await user.keyboard("{Shift>}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowDown}{/Shift}");
+    expect(updates()).toBe(before2);
     await waitFor(() => expect(created.rect.x).toBeGreaterThan(0.2), { timeout: 1500 });
+    expect(updates()).toBe(before2 + 1);
 
     // Duplicate, then delete the copy.
     await user.keyboard("{Control>}d{/Control}");
@@ -107,7 +111,8 @@ describe("annotate mode", () => {
     const hoverMs = performance.now() - h0;
 
     await user.keyboard("{Tab}");
-    expect(layer.querySelectorAll("div[data-handle]")).toHaveLength(8);
+    // Corners always; edge handles only when the box is large enough on screen.
+    expect(layer.querySelectorAll("div[data-handle]").length).toBeGreaterThanOrEqual(4);
     // Generous bounds for jsdom; the real check is the profile in docs/PROGRESS.md.
     expect(renderMs).toBeLessThan(3000);
     expect(hoverMs).toBeLessThan(2000);

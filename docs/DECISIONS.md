@@ -158,3 +158,23 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-038 Snip export writes only through its own save dialog
 - Decision: `export_snip` (in the allowlisted `src-tauri/src/export.rs`) shows the save dialog itself, so the frontend can't pass an arbitrary path. It refuses a target inside any library root ("Archilog never writes inside your library folders"), renders the crop at full resolution with the current padding, and writes a lossless PNG.
+
+## D-039 Annotate review fixes
+- Nudges are batched through refs so the mutation object (new every render) can't trigger an early save; Tab and nudging another box save the pending nudge first.
+- The viewer takes focus and stops keys the grid would act on (arrows, Enter, Space, Delete…); annotate mode ends whenever the viewer closes; Space-to-pan is handled by the viewer's key path.
+- Box labels use theme-independent ink tokens (`--al-on-group*`) and truncate at 14em unless active.
+- Presses inside the tag popover (a portal) are ignored by the stage and the annotate layer; closing the popover returns focus to the viewer.
+- A new box is inserted into the viewer cache at once; the minimum box size mirrors the store's (8 px at preview resolution); small boxes move from inside and only show corner handles; the popover is measured and flips above the box; Enter no longer toggles the element off a tagged box; command keys ignore key repeat; a cancelled pointer commits nothing.
+- Snip copy uses the card's crop padding; the grid keeps the padding of the results it shows until new results arrive.
+
+## D-040 Collections
+- Manual collections are read in position order as a search-shaped result, so the grid, viewer, and present mode reuse the same code. Smart collections store a query and run it like a search.
+- Arrange mode is a list (Motion `Reorder`) with a note per item and up/down buttons for keyboard users; each move is one undoable command.
+- Export to folder: a folder dialog in Rust (`export.rs`), refused inside library roots, writes a new subfolder with the originals copied byte for byte, snips as PNG, and `collection.csv` (UTF-8 with BOM for Excel).
+
+## D-041 Duplicates
+- Exact: one asset with several files. Near: gradient hashes within a threshold, found with a BK-tree on Hamming distance (each asset in at most one group). The screen never deletes files; an extra image can be removed from the library.
+
+## D-042 Index combinations and search suggestions
+- Combination entries pair each drawing or media type with each building type that has images of both (building tags inherited): "Plans of museums" opens `media:Plan type:Museum`. Plurals come from `archilog_core::text::plural_en`.
+- The search field suggests fields and values (from the index counts already loaded) and shows a syntax list when empty. Tab accepts; Enter accepts only a highlighted suggestion.

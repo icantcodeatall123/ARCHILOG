@@ -20,9 +20,10 @@ export async function openWithDefaultApp(assetId: string) {
   }
 }
 
-export async function copyImage(assetId: string, regionId: string | null = null) {
+/** Copy an image, or a snip with the given crop padding (as its card shows it). */
+export async function copyImage(assetId: string, regionId: string | null = null, padding = 0) {
   try {
-    await api.copyImage(assetId, regionId);
+    await api.copyImage(assetId, regionId, regionId ? padding : null);
     toast(strings.menu.copiedImage, { duration: 1800 });
   } catch (e) {
     toast.error(errorMessage(e));

@@ -187,3 +187,251 @@ mod tests {
         assert_eq!(safe_file_stem("  ..."), "snip");
     }
 }
+
+// ---- Collection export ------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportReport {
+    pub folder: String,
+    pub written: u32,
+    pub failed: u32,
+}
+
+/// Shows a folder dialog. `None` when the user cancels.
+async fn pick_folder(app: &AppHandle) -> AppResult<Option<PathBuf>> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().pick_folder(move |p| {
+        let _ = tx.send(p);
+    });
+    let picked = rx.await.map_err(|e| AppError::Internal {
+        message: e.to_string(),
+    })?;
+    Ok(picked.and_then(|p| p.into_path().ok()))
+}
+
+fn csv_field(s: &str) -> String {
+    if s.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+/// A folder name that doesn't exist yet: "Name", "Name (2)", …
+fn free_dir(parent: &Path, name: &str) -> PathBuf {
+    let base = safe_file_stem(name);
+    let mut p = parent.join(&base);
+    let mut n = 2;
+    while p.exists() {
+        p = parent.join(format!("{base} ({n})"));
+        n += 1;
+    }
+    p
+}
+
+/// Export a collection to a new folder (picked in a dialog, never inside a library root):
+/// originals are copied byte for byte, snips are rendered as PNG, and `collection.csv` lists
+/// every item with its building, architects, tags, and note.
+#[tauri::command]
+#[specta::specta]
+pub async fn export_collection(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    collection_id: String,
+    padding: f64,
+) -> AppResult<Option<ExportReport>> {
+    let view = state.store.collection(&collection_id, padding).await?;
+    let (result, notes) = if view.info.kind == "smart" {
+        let req = archilog_store::search::SearchRequest {
+            query: view.info.query.clone().unwrap_or_default(),
+            padding,
+            ..Default::default()
+        };
+        let r = state.store.search(&req).await?;
+        let n = r.ids.len();
+        (r, vec![None; n])
+    } else {
+        (view.result.clone(), view.notes.clone())
+    };
+    let Some(parent) = pick_folder(&app).await? else {
+        return Ok(None);
+    };
+    let roots: Vec<String> = state
+        .store
+        .roots()
+        .await?
+        .into_iter()
+        .map(|r| r.path)
+        .collect();
+    let dir = free_dir(&parent, &view.info.name);
+    if inside_any_root(&dir.join("x"), &roots) {
+        return Err(AppError::Invalid {
+            message: "insideRoot".into(),
+        });
+    }
+    std::fs::create_dir_all(&dir)?;
+    let padding = if padding.is_finite() {
+        padding.clamp(0.0, 0.5)
+    } else {
+        0.0
+    };
+
+    let width = result.ids.len().to_string().len().max(3);
+    let mut csv = String::from(
+        "\u{feff}number,file,kind,title,building,architects,city,country,year,element,tags,note,source\r\n",
+    );
+    let (mut written, mut failed) = (0u32, 0u32);
+    let mut items: std::collections::HashMap<String, archilog_store::read::ViewerItem> =
+        Default::default();
+    let kinds: Vec<char> = result.kinds.chars().collect();
+    for (i, id) in result.ids.iter().enumerate() {
+        let asset_id = &result.asset_ids[i];
+        let is_snip = kinds.get(i) == Some(&'r');
+        if !items.contains_key(asset_id) {
+            match state.store.viewer_item(asset_id).await {
+                Ok(it) => {
+                    items.insert(asset_id.clone(), it);
+                }
+                Err(_) => {
+                    failed += 1;
+                    continue;
+                }
+            }
+        }
+        let item = &items[asset_id];
+        let Some(loc) = item
+            .locations
+            .iter()
+            .find(|l| l.is_primary && l.status == "ok")
+            .or_else(|| item.locations.iter().find(|l| l.status == "ok"))
+        else {
+            failed += 1;
+            continue;
+        };
+        let number = format!("{:0width$}", i + 1);
+        let src = PathBuf::from(&loc.path);
+        let stem = src
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let ext = src
+            .extension()
+            .map(|e| e.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let region = if is_snip {
+            item.regions.iter().find(|r| &r.id == id)
+        } else {
+            None
+        };
+        let element = region
+            .and_then(|r| {
+                r.tags
+                    .iter()
+                    .find(|t| t.facet_key == "elements")
+                    .map(|t| t.name.clone())
+                    .or_else(|| r.label.clone())
+            })
+            .unwrap_or_default();
+        let out_name = if region.is_some() {
+            let what = if element.is_empty() { "snip" } else { &element };
+            format!(
+                "{number} - {}.png",
+                safe_file_stem(&format!("{stem} - {what}"))
+            )
+        } else {
+            format!("{number} - {}.{ext}", safe_file_stem(&stem))
+        };
+        let target = dir.join(&out_name);
+        let rect = region.map(|r| r.rect);
+        let ext_lower = ext.to_lowercase();
+        let rendered = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, String> {
+            let bytes = archilog_index::source::read_all(&src, false).map_err(|e| e.to_string())?;
+            match rect {
+                Some(r) => {
+                    archilog_media::render_crop_png(&bytes, &ext_lower, r, padding, SNIP_LONG_EDGE)
+                        .map(|e| e.bytes)
+                        .map_err(|e| e.to_string())
+                }
+                // Originals are copied as they are, never re-encoded.
+                None => Ok(bytes),
+            }
+        })
+        .await
+        .map_err(|e| AppError::Internal {
+            message: e.to_string(),
+        })?;
+        let Ok(bytes) = rendered else {
+            failed += 1;
+            continue;
+        };
+        let ok = tokio::task::spawn_blocking(move || std::fs::write(&target, bytes))
+            .await
+            .map(|r| r.is_ok())
+            .unwrap_or(false);
+        if !ok {
+            failed += 1;
+            continue;
+        }
+        written += 1;
+        let b = item.buildings.first();
+        let architects: Vec<String> = item
+            .buildings
+            .iter()
+            .flat_map(|b| b.credits.iter().filter(|c| c.role.contains("architect")))
+            .map(|c| c.name.clone())
+            .collect();
+        let tags: Vec<String> = item
+            .direct_tags
+            .iter()
+            .chain(item.inherited_tags.iter())
+            .chain(region.map(|r| r.tags.iter()).into_iter().flatten())
+            .map(|t| t.name.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let row = [
+            number,
+            out_name,
+            if is_snip { "snip" } else { "image" }.to_string(),
+            item.title.clone().unwrap_or_default(),
+            b.map(|b| b.name.clone()).unwrap_or_default(),
+            architects.join("; "),
+            b.and_then(|b| b.city.clone()).unwrap_or_default(),
+            b.and_then(|b| b.country.clone()).unwrap_or_default(),
+            b.and_then(|b| b.year_end.or(b.year_start))
+                .map(|y| y.to_string())
+                .unwrap_or_default(),
+            element,
+            tags.join("; "),
+            notes.get(i).cloned().flatten().unwrap_or_default(),
+            loc.path.clone(),
+        ];
+        csv.push_str(
+            &row.iter()
+                .map(|f| csv_field(f))
+                .collect::<Vec<_>>()
+                .join(","),
+        );
+        csv.push_str("\r\n");
+    }
+    std::fs::write(dir.join("collection.csv"), csv)?;
+    tracing::info!(target: "export", written, failed, "collection exported");
+    Ok(Some(ExportReport {
+        folder: dir.to_string_lossy().to_string(),
+        written,
+        failed,
+    }))
+}
+
+#[cfg(test)]
+mod csv_tests {
+    use super::csv_field;
+
+    #[test]
+    fn csv_fields_are_quoted_when_needed() {
+        assert_eq!(csv_field("Therme Vals"), "Therme Vals");
+        assert_eq!(csv_field("Beam, Column"), "\"Beam, Column\"");
+        assert_eq!(csv_field("the \"box\""), "\"the \"\"box\"\"\"");
+    }
+}

@@ -115,3 +115,85 @@ mod tests {
         assert_eq!(person_sort_name("SANAA"), "SANAA");
     }
 }
+
+/// English plural of a tag name for index titles ("Plan" → "Plans", "Library" → "Libraries").
+/// The last word is pluralized; names that are already plural or uncountable stay as they are.
+pub fn plural_en(name: &str) -> String {
+    // "Bath and spa" → "Baths and spas": both sides of "and".
+    if let Some((a, b)) = name.split_once(" and ") {
+        return format!("{} and {}", plural_en(a), plural_en(b));
+    }
+    const SAME: &[&str] = &[
+        "housing",
+        "mixed-use",
+        "glass",
+        "steel",
+        "timber",
+        "brick",
+        "concrete",
+        "series",
+        "species",
+    ];
+    const IRREGULAR: &[(&str, &str)] = &[("mixed-use", "mixed-use buildings")];
+    let lower = name.to_lowercase();
+    if let Some((_, p)) = IRREGULAR.iter().find(|(s, _)| *s == lower) {
+        let mut c = p.chars();
+        return match (name.chars().next(), c.next()) {
+            (Some(f), Some(first)) if f.is_uppercase() => first.to_uppercase().chain(c).collect(),
+            _ => p.to_string(),
+        };
+    }
+    let (head, last) = match name.rfind([' ', '-']) {
+        Some(i) => name.split_at(i + 1),
+        None => ("", name),
+    };
+    let l = last.to_lowercase();
+    if l.is_empty() || SAME.contains(&l.as_str()) || (l.ends_with('s') && !l.ends_with("ss")) {
+        return name.to_string();
+    }
+    let plural = if l.ends_with('y')
+        && !l.ends_with("ay")
+        && !l.ends_with("ey")
+        && !l.ends_with("oy")
+        && !l.ends_with("uy")
+    {
+        format!("{}ies", &last[..last.len() - 1])
+    } else if l.ends_with("ss")
+        || l.ends_with('x')
+        || l.ends_with("ch")
+        || l.ends_with("sh")
+        || l.ends_with('z')
+    {
+        format!("{last}es")
+    } else {
+        format!("{last}s")
+    };
+    format!("{head}{plural}")
+}
+
+#[cfg(test)]
+mod plural_tests {
+    use super::plural_en;
+
+    #[test]
+    fn plurals_for_index_titles() {
+        for (one, many) in [
+            ("Plan", "Plans"),
+            ("Site plan", "Site plans"),
+            ("Library", "Libraries"),
+            ("Church", "Churches"),
+            ("Sketch", "Sketches"),
+            ("Single-family house", "Single-family houses"),
+            ("Social housing", "Social housing"),
+            ("Restaurant and bar", "Restaurants and bars"),
+            ("Bath and spa", "Baths and spas"),
+            ("Bath and spa", "Baths and spas"),
+            ("Mixed-use", "Mixed-use buildings"),
+            ("Industrial facility", "Industrial facilities"),
+            ("Subway", "Subways"),
+            ("Glass", "Glass"),
+        ] {
+            assert_eq!(plural_en(one), many, "{one}");
+        }
+    }
+}

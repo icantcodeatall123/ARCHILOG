@@ -25,8 +25,11 @@ export function Thumb({ src, alt, fit = "cover", className, onError }: { src: st
     probe.src = url;
     return probe.complete && probe.naturalWidth > 0;
   });
-  const [loaded, setLoaded] = useState(cached);
-  const [failed, setFailed] = useState(false);
+  // Loaded state belongs to a URL: a new URL shows its skeleton until it decodes.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(cached ? url : null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const loaded = loadedUrl === url;
+  const failed = failedUrl === url;
   const reduce = useReduceMotion();
   const m = motionTokens();
   const style: React.CSSProperties = rect
@@ -44,12 +47,12 @@ export function Thumb({ src, alt, fit = "cover", className, onError }: { src: st
           decoding="async"
           loading="lazy"
           style={style}
-          initial={cached ? false : { opacity: 0 }}
+          initial={cached && loaded ? false : { opacity: 0 }}
           animate={{ opacity: loaded ? 1 : 0 }}
           transition={{ duration: reduce ? 0 : m.durBase, ease: m.easeOut }}
-          onLoad={() => setLoaded(true)}
+          onLoad={() => setLoadedUrl(url)}
           onError={() => {
-            setFailed(true);
+            setFailedUrl(url);
             onError?.();
           }}
         />

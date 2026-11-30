@@ -61,6 +61,16 @@ export type MockProject = {
   tagIds: string[];
 };
 
+export type MockCollection = {
+  id: string;
+  name: string;
+  kind: "manual" | "smart";
+  query: string | null;
+  note: string | null;
+  updatedAt: string;
+  items: { id: string; assetId: string | null; regionId: string | null; note: string | null }[];
+};
+
 export type MockDb = {
   facets: { id: string; key: string; name: string; hierarchical: boolean; appliesTo: string; showInIndex: boolean; sortOrder: number }[];
   tags: MockTag[];
@@ -68,7 +78,7 @@ export type MockDb = {
   projects: MockProject[];
   assets: MockAsset[];
   regions: MockRegion[];
-  collections: { id: string; name: string; items: { id: string; assetId: string | null; regionId: string | null; note: string | null }[] }[];
+  collections: MockCollection[];
   starterCatalog: string;
 };
 
@@ -225,7 +235,10 @@ export function createFixtureDb(): MockDb {
     projects: PROJECTS.map((p) => ({ ...p, architectIds: [...p.architectIds], tagIds: [...p.tagIds] })),
     assets,
     regions,
-    collections: [{ id: "c-stairs", name: "Stairs", items: [{ id: "ci-1", assetId: "a-02", regionId: null, note: null }] }],
+    collections: [
+      { id: "c-stairs", name: "Stairs", kind: "manual", query: null, note: null, updatedAt: "2026-01-10T10:00:00Z", items: [{ id: "ci-1", assetId: "a-02", regionId: null, note: null }] },
+      { id: "c-beams", name: "Exposed beams", kind: "smart", query: 'element:"Beam"', note: "Every beam, as snips.", updatedAt: "2026-01-12T10:00:00Z", items: [] },
+    ],
     starterCatalog: "loaded",
   };
 }

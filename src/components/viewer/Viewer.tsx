@@ -15,10 +15,12 @@ import { IconChevron, IconClose, IconFolder, IconInfo, IconStar } from "@/compon
 import { BoxOverlay } from "./BoxOverlay";
 import { InfoPanel } from "./InfoPanel";
 import { useZoomPan } from "./useZoomPan";
-import { Annotator, isSpaceHeld, type AnnotatorKeys } from "@/components/annotate/Annotator";
+import { Annotator, isSpaceHeld, type AnnotatorKeys, type AnnotatorPointer } from "@/components/annotate/Annotator";
+import { typing } from "@/lib/shortcuts";
 import { Kbd } from "@/components/ui/kbd";
 
 const PREVIEW_EDGE = 2560;
+const GRID_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Delete", "Backspace", "Home", "End", "PageUp", "PageDown"]);
 
 export function Viewer() {
   const viewer = useUiStore((s) => s.viewer);
@@ -71,10 +73,21 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
   }, [result, index, prefetch, client]);
 
   const close = useCallback(() => set({ viewer: null, annotate: false }), [set]);
+  // However the viewer closes (a tag link, a shortcut, the palette), annotate mode ends with it.
+  useEffect(() => () => useUiStore.getState().set({ annotate: false }), []);
+  // Take focus so keys don't reach the grid underneath; give it back on close.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => prev?.focus?.({ preventScroll: true });
+  }, []);
 
   return (
     <motion.div
-      className="fixed inset-x-0 bottom-0 z-40 flex flex-col"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-x-0 bottom-0 z-40 flex flex-col outline-none"
       style={{ top: "var(--al-titlebar-h)" }}
       role="dialog"
       aria-modal="true"
@@ -111,7 +124,7 @@ function AnnotateHints({ count }: { count: number }) {
     ["Esc", a.hintDone],
   ];
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-x-4 gap-y-1 bg-viewer-chrome px-4 py-2 text-xs text-viewer-ink-2" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-nowrap items-center gap-x-4 overflow-hidden bg-viewer-chrome px-4 py-2 text-xs whitespace-nowrap text-viewer-ink-2">
       <span className="caps text-2xs text-viewer-ink">{a.mode}</span>
       <span className="tabular">{a.boxCount(count)}</span>
       {hints.map(([k, label]) => (
@@ -137,6 +150,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   // In annotate mode a drag draws; hold Space to pan.
   const zp = useZoomPan(stageRef, { w: W, h: H }, { panEnabled: () => !useUiStore.getState().annotate || isSpaceHeld(), reduce });
   const annotKeys = useRef<AnnotatorKeys | null>(null);
+  const annotPointer = useRef<AnnotatorPointer | null>(null);
   const [hoveredBox, setHoveredBox] = useState<string | null>(null);
   const [selectedBox, setSelectedBox] = useState<string | null>(regionId);
   const [original, setOriginal] = useState(false);
@@ -207,8 +221,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   // Keys
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      // Text fields and the box tag popover keep their keys.
+      if (typing(e) || (e.target instanceof Element && e.target.closest("[data-annotate-popover]"))) return;
       const k = e.key;
       const st = useUiStore.getState();
       if (st.annotate && annotKeys.current?.(e)) {
@@ -232,8 +246,15 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       else if ((k === "f" || k === "F") && !e.ctrlKey) execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite });
       else if (k === "Enter" && e.ctrlKey) void openWithDefaultApp(item.id);
       else if ((k === "c" || k === "C") && e.ctrlKey && e.shiftKey) void copyFilePath(item.id);
-      else if ((k === "c" || k === "C") && e.ctrlKey) void copyImage(item.id, selectedBox);
-      else return;
+      else if ((k === "c" || k === "C") && e.ctrlKey) void copyImage(item.id, selectedBox, useUiStore.getState().cropPadding);
+      else {
+        // Keys the grid underneath would act on (move, open, quick look) stop here.
+        if (GRID_KEYS.has(k) || ((k === "a" || k === "A") && e.ctrlKey)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
     };
@@ -297,7 +318,13 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
         <div
           ref={stageRef}
           className={cn("relative flex-1 overflow-hidden", annotate ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
-          onPointerDown={zp.onPointerDown}
+          onPointerDown={(e) => {
+            // Presses in portals (the tag popover) bubble here through React: not ours.
+            if (!e.currentTarget.contains(e.target as Node)) return;
+            // In annotate mode a press beside the image starts a box at its edge.
+            if (annotate && !isSpaceHeld() && annotPointer.current) annotPointer.current(e);
+            else zp.onPointerDown(e);
+          }}
           onDoubleClick={(e) => !annotate && zp.onDoubleClick(e)}
           onClick={() => !annotate && setSelectedBox(null)}
         >
@@ -323,7 +350,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
                 }}
               />
             )}
-            {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} keyRef={annotKeys} />}
+            {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} keyRef={annotKeys} pointerRef={annotPointer} onReveal={zp.reveal} />}
           </motion.div>
           {!previewLoaded && <div className="absolute inset-0 flex items-center justify-center" aria-hidden />}
           {annotate && <AnnotateHints count={item.regions.length} />}
