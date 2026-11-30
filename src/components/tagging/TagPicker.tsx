@@ -1,0 +1,247 @@
+import { useMemo, useState } from "react";
+import { useExecute, useFacets, useSettings, useTags } from "@/ipc/queries";
+import type { TagInfo } from "@/ipc/types";
+import { scoreAll } from "@/lib/fuzzy";
+import { cn } from "@/lib/utils";
+import { useRecent } from "@/state/recent";
+import { strings } from "@/strings";
+import { Checkbox, Input } from "@/components/ui/controls";
+
+export type TagTarget = { kind: "asset"; id: string } | { kind: "region"; id: string } | { kind: "project"; id: string };
+
+type Row = { tag: TagInfo; path: string; state: "all" | "some" | "none" };
+
+/**
+ * Type-ahead tag picker. Shows the selection's tri-state per tag. Enter adds the top match or
+ * creates the typed tag (asking for the facet and parent in the same panel when unclear).
+ */
+export function TagPicker({
+  targets,
+  counts,
+  appliesTo,
+  autoFocus = true,
+  onDone,
+  onChanged,
+  initialFacet,
+  preselect,
+  onPicked,
+}: {
+  targets: TagTarget[];
+  /** tag id → how many of the targets carry it (direct). */
+  counts: Map<string, number>;
+  appliesTo: "asset" | "region" | "project";
+  autoFocus?: boolean;
+  onDone?: () => void;
+  onChanged?: () => void;
+  initialFacet?: string;
+  /** Shown first and active when nothing is typed (Enter applies it). */
+  preselect?: string | null;
+  /** Called after a tag is added (the box flow closes the popover). */
+  onPicked?: () => void;
+}) {
+  const tags = useTags();
+  const facets = useFacets();
+  const settings = useSettings();
+  const execute = useExecute();
+  const recent = useRecent();
+  const [q, setQ] = useState("");
+  const [active, setActive] = useState(0);
+  const [creating, setCreating] = useState<{ name: string; facetId: string; parentId: string | null } | null>(null);
+  const s = strings.tagging;
+
+  const byId = useMemo(() => new Map((tags.data ?? []).map((t) => [t.id, t])), [tags.data]);
+  const allowedFacets = useMemo(
+    () => new Set((facets.data ?? []).filter((f) => f.appliesTo === "any" || f.appliesTo === appliesTo || (appliesTo === "asset" && f.appliesTo === "region")).map((f) => f.id)),
+    [facets.data, appliesTo],
+  );
+  const pathOf = (t: TagInfo) => {
+    const parts = [t.name];
+    let p = t.parentId ? byId.get(t.parentId) : undefined;
+    while (p) {
+      parts.unshift(p.name);
+      p = p.parentId ? byId.get(p.parentId) : undefined;
+    }
+    const f = facets.data?.find((x) => x.id === t.facetId);
+    return [f?.name, ...parts.slice(0, -1)].filter(Boolean).join(" › ");
+  };
+  const stateOf = (id: string): Row["state"] => {
+    const n = counts.get(id) ?? 0;
+    return n === 0 ? "none" : n >= targets.length ? "all" : "some";
+  };
+
+  const rows: Row[] = useMemo(() => {
+    const all = (tags.data ?? []).filter((t) => !t.hidden && allowedFacets.has(t.facetId) && (!initialFacet || t.facetKey === initialFacet || q));
+    if (!q.trim()) {
+      const ids = [...new Set([...(preselect ? [preselect] : []), ...(settings.data?.pinnedTags ?? []), ...recent.tags, ...[...counts.keys()]])];
+      return ids
+        .map((id) => byId.get(id))
+        .filter((t): t is TagInfo => !!t && allowedFacets.has(t.facetId))
+        .slice(0, 30)
+        .map((tag) => ({ tag, path: pathOf(tag), state: stateOf(tag.id) }));
+    }
+    return all
+      .map((tag) => ({ tag, sc: scoreAll(q, tag.name, tag.aliases) }))
+      .filter((x) => x.sc > 0)
+      .sort((a, b) => b.sc - a.sc || a.tag.name.localeCompare(b.tag.name))
+      .slice(0, 40)
+      .map(({ tag }) => ({ tag, path: pathOf(tag), state: stateOf(tag.id) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, tags.data, allowedFacets, counts, recent.tags, settings.data, initialFacet, preselect]);
+
+  const exact = rows.some((r) => r.tag.name.toLowerCase() === q.trim().toLowerCase());
+  const canCreate = q.trim().length > 0 && !exact;
+  const total = rows.length + (canCreate ? 1 : 0);
+
+  const toggle = (row: Row) => {
+    const add = row.state !== "all";
+    execute.mutate(
+      { type: add ? "addTags" : "removeTags", targets: targets.map((t) => ({ kind: t.kind, id: t.id })), tagIds: [row.tag.id] },
+      { onSuccess: () => onChanged?.() },
+    );
+    if (add) {
+      recent.useTag(row.tag.id);
+      if (row.tag.facetKey === "elements") recent.useElement(row.tag.id);
+      onPicked?.();
+    }
+  };
+
+  const startCreate = () => {
+    const name = q.trim();
+    // Guess the facet from the best partial match, else Ideas for free words.
+    const guess = rows[0]?.tag;
+    const fallback = facets.data?.find((f) => allowedFacets.has(f.id) && f.key === (initialFacet ?? "ideas")) ?? facets.data?.find((f) => allowedFacets.has(f.id));
+    setCreating({ name, facetId: guess?.facetId ?? fallback?.id ?? "", parentId: guess?.parentId ?? null });
+  };
+
+  const create = () => {
+    if (!creating) return;
+    execute.mutate(
+      { type: "createTag", facetId: creating.facetId, parentId: creating.parentId, name: creating.name },
+      {
+        onSuccess: (r) => {
+          const id = r.created[0];
+          if (id) {
+            execute.mutate({ type: "addTags", targets: targets.map((t) => ({ kind: t.kind, id: t.id })), tagIds: [id] }, { onSuccess: () => onChanged?.() });
+            recent.useTag(id);
+            if (facets.data?.find((f) => f.id === creating.facetId)?.key === "elements") recent.useElement(id);
+            onPicked?.();
+          }
+          setCreating(null);
+          setQ("");
+        },
+      },
+    );
+  };
+
+  if (creating) {
+    const facetTags = (tags.data ?? []).filter((t) => t.facetId === creating.facetId && !t.parentId);
+    const hier = facets.data?.find((f) => f.id === creating.facetId)?.hierarchical;
+    return (
+      <div className="p-3">
+        <p className="text-base">{s.createAsk(creating.name)}</p>
+        <label className="caps mt-3 block text-2xs text-ink-3">{s.facet}</label>
+        <select
+          className="mt-1 h-8 w-full border border-line-strong bg-canvas px-2 text-base"
+          value={creating.facetId}
+          onChange={(e) => setCreating({ ...creating, facetId: e.target.value, parentId: null })}
+        >
+          {(facets.data ?? []).filter((f) => allowedFacets.has(f.id)).map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+        {hier && (
+          <>
+            <label className="caps mt-3 block text-2xs text-ink-3">{s.parent}</label>
+            <select className="mt-1 h-8 w-full border border-line-strong bg-canvas px-2 text-base" value={creating.parentId ?? ""} onChange={(e) => setCreating({ ...creating, parentId: e.target.value || null })}>
+              <option value="">{s.noParent}</option>
+              {facetTags.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <div className="mt-4 flex justify-end gap-3">
+          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" onClick={() => setCreating(null)}>
+            {s.cancel}
+          </button>
+          <button type="button" className="caps text-xs font-semibold text-brand hover:text-brand-hover" onClick={create}>
+            {s.create}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-col">
+      <div className="p-2">
+        <Input
+          autoFocus={autoFocus}
+          value={q}
+          placeholder={s.placeholder}
+          aria-label={s.placeholder}
+          role="combobox"
+          aria-expanded
+          aria-controls="tag-results"
+          onChange={(e) => {
+            setQ(e.target.value);
+            setActive(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActive((a) => Math.min(total - 1, a + 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((a) => Math.max(0, a - 1));
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              if (active < rows.length && rows[active]) {
+                toggle(rows[active]!);
+                setQ("");
+              } else if (canCreate) startCreate();
+            } else if (e.key === "Escape") {
+              if (q) {
+                e.stopPropagation();
+                setQ("");
+              } else onDone?.();
+            }
+          }}
+        />
+      </div>
+      <ul id="tag-results" role="listbox" aria-multiselectable className="al-scroll max-h-[340px] px-1 pb-1">
+        {!q && rows.length === 0 && <li className="px-2 py-3 text-sm text-ink-3">{s.empty}</li>}
+        {rows.map((r, i) => (
+          <li
+            key={r.tag.id}
+            role="option"
+            aria-selected={r.state === "all"}
+            className={cn("flex h-9 cursor-default items-center gap-3 px-2", i === active && "bg-hover")}
+            onPointerEnter={() => setActive(i)}
+            onClick={() => toggle(r)}
+          >
+            <Checkbox checked={r.state === "all"} indeterminate={r.state === "some"} onChange={() => toggle(r)} label={r.tag.name} />
+            <span className="min-w-0 flex-1 truncate text-base">{r.tag.name}</span>
+            <span className="caps max-w-[50%] truncate text-2xs text-ink-3">{r.path}</span>
+          </li>
+        ))}
+        {canCreate && (
+          <li
+            role="option"
+            aria-selected={false}
+            className={cn("flex h-9 cursor-default items-center gap-3 px-2 text-base", active === rows.length && "bg-hover")}
+            onPointerEnter={() => setActive(rows.length)}
+            onClick={startCreate}
+          >
+            <span className="text-brand">+</span>
+            {s.createNamed(q.trim())}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}

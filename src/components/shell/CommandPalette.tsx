@@ -25,7 +25,7 @@ export function CommandPalette() {
   const p = strings.palette;
   const item = "flex h-9 cursor-default items-center justify-between gap-4 px-3 text-base text-ink data-[selected=true]:bg-hover";
   return (
-    <Dialog open={open} onOpenChange={(o) => set({ paletteOpen: o })} title={strings.shell.commandPalette} hideTitle className="top-[20%] w-[min(640px,calc(100vw-48px))] translate-y-0 p-0">
+    <Dialog open={open} onOpenChange={(o) => set({ paletteOpen: o })} title={strings.shell.commandPalette} hideTitle instant className="top-[20%] w-[min(640px,calc(100vw-48px))] translate-y-0 p-0">
       <Command label={strings.shell.commandPalette} className="flex flex-col" loop>
         <Command.Input autoFocus placeholder={p.placeholder} className="h-12 border-b border-line bg-transparent px-4 text-md text-ink placeholder:text-ink-4 focus:outline-none" />
         <Command.List className="al-scroll max-h-[50vh] p-1">
@@ -49,6 +49,15 @@ export function CommandPalette() {
             <Command.Item className={item} onSelect={() => go("/missing")}>
               {strings.index.missing} <Kbd keys="Ctrl+6" />
             </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/triage")}>
+              {strings.shell.triage}
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/tags")}>
+              {strings.shell.tagManager}
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/rules")}>
+              {strings.shell.rules}
+            </Command.Item>
             <Command.Item className={item} onSelect={() => go("/settings")}>
               {strings.shell.settings} <Kbd keys="Ctrl+," />
             </Command.Item>
@@ -66,7 +75,7 @@ export function CommandPalette() {
           </Command.Group>
           <Command.Group heading={p.buildings} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
             {(projects.data ?? []).map((b) => (
-              <Command.Item key={b.id} value={`building ${b.name} ${b.city ?? ""}`} className={item} onSelect={() => go("/building/$id", { id: b.id } as never)}>
+              <Command.Item key={b.id} value={`building ${b.name} ${b.city ?? ""}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/building/$id", params: { id: b.id } }); }}>
                 <span className="truncate">{b.name}</span>
                 <span className="caps text-2xs text-ink-3">{[b.yearEnd, b.city].filter(Boolean).join(" / ")}</span>
               </Command.Item>
@@ -74,14 +83,14 @@ export function CommandPalette() {
           </Command.Group>
           <Command.Group heading={p.people} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
             {(people.data ?? []).map((pp) => (
-              <Command.Item key={pp.id} value={`person ${pp.name} ${pp.aliases.join(" ")}`} className={item} onSelect={() => go("/browse", { q: `architect:"${pp.name}"`, title: pp.name })}>
+              <Command.Item key={pp.id} value={`person ${pp.name} ${pp.aliases.join(" ")}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/person/$id", params: { id: pp.id } }); }}>
                 {pp.name}
               </Command.Item>
             ))}
           </Command.Group>
           <Command.Group heading={p.tags} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
             {(tags.data ?? []).filter((t) => !t.hidden).map((t) => (
-              <Command.Item key={t.id} value={`tag ${t.name} ${t.aliases.join(" ")} ${t.facetKey}`} className={item} onSelect={() => go("/browse", { q: `tag:"${t.name}"`, title: t.name })}>
+              <Command.Item key={t.id} value={`tag ${t.name} ${t.aliases.join(" ")} ${t.facetKey}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/tag/$id", params: { id: t.id } }); }}>
                 <span>{t.name}</span>
                 <span className="caps text-2xs text-ink-3">{t.facetKey}</span>
               </Command.Item>

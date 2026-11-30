@@ -99,6 +99,16 @@ pub fn render_crop(
     crate::decode::render_crop(bytes, ext, rect, padding, long_edge, jpeg_quality)
 }
 
+pub fn render_crop_png(
+    bytes: &[u8],
+    ext: &str,
+    rect: NormRect,
+    padding: f64,
+    long_edge: u32,
+) -> MediaResult<Encoded> {
+    crate::decode::render_crop_png(bytes, ext, rect, padding, long_edge)
+}
+
 pub fn render_resized(
     bytes: &[u8],
     ext: &str,

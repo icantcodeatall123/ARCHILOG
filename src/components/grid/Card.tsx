@@ -78,13 +78,13 @@ export const Card = memo(function Card(p: CardProps) {
             {card.boxCount}
           </span>
         )}
-        {card && (
+        {card && p.width >= 80 && (
           <>
             <div className={cn("absolute top-1.5 left-1.5 transition-opacity duration-[var(--al-dur-fast)]", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
               <Checkbox checked={p.selected} onChange={p.onToggleSelect} label={strings.grid.select} />
             </div>
             <div className="absolute top-1 right-1 flex gap-0.5" onPointerDown={(e) => e.stopPropagation()}>
-              <Tooltip label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F">
+              <Tooltip label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" hint={false}>
                 <button
                   type="button"
                   aria-label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite}
@@ -98,7 +98,7 @@ export const Card = memo(function Card(p: CardProps) {
                   <IconStar filled={card.favorite} />
                 </button>
               </Tooltip>
-              <Tooltip label={strings.grid.showInExplorer} shortcut="E">
+              <Tooltip label={strings.grid.showInExplorer} shortcut="E" hint={false}>
                 <button
                   type="button"
                   aria-label={strings.grid.showInExplorer}

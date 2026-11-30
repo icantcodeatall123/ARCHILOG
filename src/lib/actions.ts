@@ -29,6 +29,16 @@ export async function copyImage(assetId: string, regionId: string | null = null)
   }
 }
 
+/** Export a snip as a PNG through a save dialog (with the current crop padding). */
+export async function exportSnip(regionId: string, padding: number, name: string | null = null) {
+  try {
+    const path = await api.exportSnip(regionId, padding, name);
+    if (path) toast(strings.menu.exported(path), { duration: 4000 });
+  } catch (e) {
+    toast.error(errorMessage(e));
+  }
+}
+
 export async function copyFilePath(assetId: string) {
   try {
     await api.copyFilePath(assetId);

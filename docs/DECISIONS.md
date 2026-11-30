@@ -136,3 +136,25 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-033 Smoke checks
 - Decision: in smoke mode the frontend searches the library and fetches one thumbnail through `archilog://`, then reports to `app_ready`; a failure exits 3. `pnpm check` runs it on an empty library; `pnpm smoke:demo small` runs it on a demo library.
+
+## D-034 Drag to tag with pointer events
+- Context: Tauri's file-drop handler (needed for drops from Explorer) turns off HTML5 drag and drop inside the WebView.
+- Decision: dragging cards onto index values, the facet sidebar, buildings and collections uses pointer events (`components/grid/drag.tsx`): a 4 px threshold, a ghost that follows the pointer, and drop targets marked with `data-drop`. Drops run the same typed commands as the tagger.
+
+## D-035 Folder rules run in the store
+- Decision: folder rules are stored per root with a relative glob; `archilog_store::rules` matches, previews (counts plus a sample) and applies them. The scanner applies rules marked "apply to new files" inside the same write that adds a new asset. Applying a rule to existing files is a single undoable command, and a bulk backup is taken first.
+
+## D-036 Review fixes after Phase 4
+- Exit animations use an ease-out curve (`--al-ease-exit`); the palette and shortcut sheet open without movement; the index menu and quick look fade only (100 ms) since they open many times a day.
+- Momentum after a pan only when the release speed is above 300 px/s; fit scale is capped at device-pixel 1:1; next/previous in the viewer swaps instantly.
+- Cached thumbnails show at once when the virtualizer remounts a card.
+- More than 40 boxes: labels only on the hovered or selected box; boxes are stacked largest first so small ones stay clickable.
+- Hold-Ctrl hints skip card actions; a click cancels the hint timer.
+
+## D-037 Annotate mode hit-tests in JS
+- Decision: the annotate layer is one element with one SVG of outlines; presses are hit-tested against the boxes' rects (smallest box under the pointer wins, so a detail inside a larger box stays reachable). Only the selected box gets the 8 handles. A press on an unselected area that moves more than 3 px draws a new box; a click selects. Space held pans instead of drawing.
+- Each gesture commits one undoable command on release; arrow-key nudges are batched and saved after a 500 ms pause.
+- Above 40 boxes, labels show only for the selected and hovered box.
+
+## D-038 Snip export writes only through its own save dialog
+- Decision: `export_snip` (in the allowlisted `src-tauri/src/export.rs`) shows the save dialog itself, so the frontend can't pass an arbitrary path. It refuses a target inside any library root ("Archilog never writes inside your library folders"), renders the crop at full resolution with the current padding, and writes a lossless PNG.

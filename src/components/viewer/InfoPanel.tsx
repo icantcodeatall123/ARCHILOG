@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import type { RegionView, TagRef, ViewerItem } from "@/ipc/types";
-import { revealInExplorer } from "@/lib/actions";
+import { copyImage, exportSnip, revealInExplorer } from "@/lib/actions";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
@@ -19,9 +20,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+const FACET_LIMIT = 20;
+
 function TagList({ tags, inherited }: { tags: TagRef[]; inherited?: boolean }) {
   const navigate = useNavigate();
   const set = useUiStore((s) => s.set);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const byFacet = new Map<string, TagRef[]>();
   for (const t of tags) byFacet.set(t.facetName, [...(byFacet.get(t.facetName) ?? []), t]);
   return (
@@ -30,7 +34,7 @@ function TagList({ tags, inherited }: { tags: TagRef[]; inherited?: boolean }) {
         <div key={facet} className="mb-2">
           <div className="caps mb-1 text-2xs text-viewer-ink-2">{facet}</div>
           <div className="flex flex-wrap gap-1">
-            {ts.map((t) => (
+            {(expanded.has(facet) ? ts : ts.slice(0, FACET_LIMIT)).map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -39,12 +43,17 @@ function TagList({ tags, inherited }: { tags: TagRef[]; inherited?: boolean }) {
                   set({ viewer: null });
                   void navigate({ to: "/browse", search: { q: `tag:"${t.name}"`, title: t.name } });
                 }}
-                className={cn("h-6 px-2 text-sm", inherited ? "border border-dashed border-viewer-line text-viewer-ink-2 hover:text-viewer-ink" : "bg-viewer-press text-viewer-ink hover:bg-viewer-hover")}
+                className={cn("min-h-6 px-2 py-0.5 text-left text-sm [overflow-wrap:anywhere]", inherited ? "border border-dashed border-viewer-line text-viewer-ink-2 hover:text-viewer-ink" : "bg-viewer-press text-viewer-ink hover:bg-viewer-hover")}
               >
                 {t.name}
                 {t.source && <span className="ml-1.5 text-2xs text-viewer-ink-2">{strings.viewer.inheritedFrom(t.source.name)}</span>}
               </button>
             ))}
+            {ts.length > FACET_LIMIT && !expanded.has(facet) && (
+              <button type="button" className="min-h-6 px-2 text-sm text-viewer-ink-2 hover:text-viewer-ink" onClick={() => setExpanded((s) => new Set(s).add(facet))}>
+                {strings.viewer.more(ts.length - FACET_LIMIT)}
+              </button>
+            )}
           </div>
         </div>
       ))}
@@ -65,7 +74,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
   };
   return (
     <div className="al-scroll h-full px-5 py-5">
-      <h2 className="text-md break-all text-viewer-ink">{item.title ?? item.fileName}</h2>
+      <h2 className="text-md [overflow-wrap:anywhere] text-viewer-ink">{item.title ?? item.fileName}</h2>
       {selected && (
         <section className="mt-4 border border-viewer-line p-3">
           <div className="caps mb-2 text-2xs text-viewer-ink-2">{v.boxes}</div>
@@ -78,6 +87,18 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
               {v.allOf(selected.tags.find((t) => t.facetKey === "elements")!.name)}
             </button>
           )}
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" className="caps text-xs text-viewer-ink-2 hover:text-viewer-ink" onClick={() => void copyImage(item.id, selected.id)}>
+              {strings.menu.copyImage}
+            </button>
+            <button
+              type="button"
+              className="caps text-xs text-viewer-ink-2 hover:text-viewer-ink"
+              onClick={() => void exportSnip(selected.id, useUiStore.getState().cropPadding, selected.tags.find((t) => t.facetKey === "elements")?.name ?? selected.label ?? null)}
+            >
+              {strings.menu.exportSnip}
+            </button>
+          </div>
         </section>
       )}
       <dl className="mt-4">
@@ -85,7 +106,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
           <ul className="space-y-1.5">
             {item.locations.map((l) => (
               <li key={l.fileId} className="flex items-start gap-2">
-                <span className={cn("min-w-0 flex-1 text-xs break-all", l.status === "missing" ? "text-[var(--al-danger)] line-through" : "text-viewer-ink")}>{l.path}</span>
+                <span className={cn("min-w-0 flex-1 text-xs [overflow-wrap:anywhere]", l.status === "missing" ? "text-[var(--al-danger)] line-through" : "text-viewer-ink")}>{l.path}</span>
                 <Tooltip label={strings.grid.showInExplorer}>
                   <button type="button" aria-label={strings.grid.showInExplorer} className="shrink-0 text-viewer-ink-2 hover:text-viewer-ink" onClick={() => void revealInExplorer(item.id, l.fileId)}>
                     <IconFolder />
@@ -103,7 +124,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
         {item.camera && <Row label={v.camera}>{[item.camera, item.lens].filter(Boolean).join(", ")}</Row>}
         {item.buildings.map((b) => (
           <Row key={b.id} label={v.building}>
-            <button type="button" className="text-left hover:underline" onClick={() => go(`building:"${b.name}"`, b.name)}>
+            <button type="button" className="text-left hover:underline" onClick={() => { set({ viewer: null }); void navigate({ to: "/building/$id", params: { id: b.id } }); }}>
               {b.name}
             </button>
             <span className="caps ml-2 text-2xs text-viewer-ink-2">{[b.yearEnd ?? b.yearStart, b.city, b.country].filter(Boolean).join(" / ")}</span>
@@ -112,7 +133,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
         {architects.length > 0 && (
           <Row label={v.architect}>
             {architects.map((a) => (
-              <button key={a.personId} type="button" className="mr-2 hover:underline" onClick={() => go(`architect:"${a.name}"`, a.name)}>
+              <button key={a.personId} type="button" className="mr-2 hover:underline" onClick={() => { set({ viewer: null }); void navigate({ to: "/person/$id", params: { id: a.personId } }); }}>
                 {a.name}
               </button>
             ))}

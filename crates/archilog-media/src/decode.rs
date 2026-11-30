@@ -358,6 +358,36 @@ pub fn render_crop(
     })
 }
 
+/// Like [`render_crop`], but always lossless PNG (for exporting a snip).
+pub fn render_crop_png(
+    bytes: &[u8],
+    ext: &str,
+    rect: NormRect,
+    padding: f64,
+    long_edge: u32,
+) -> MediaResult<Encoded> {
+    guard(|| {
+        let format = detect(bytes, ext)?;
+        let d = decode(bytes, format, orientation_for(bytes, format))?;
+        let (raw_w, raw_h) = (d.img.width(), d.img.height());
+        let (ow, oh) = d.orientation.oriented_dims(raw_w, raw_h);
+        let padding = if padding.is_finite() { padding } else { 0.0 };
+        let px = rect.clamped(ow, oh).padded(padding).to_px(ow, oh);
+        let raw = oriented_px_to_raw(px, d.orientation, raw_w, raw_h);
+        let cropped = d.img.crop_imm(raw.x, raw.y, raw.w, raw.h);
+        drop(d.img);
+        let out = oriented_resize(&cropped, d.orientation, long_edge)?.to_rgba8();
+        let (width, height) = out.dimensions();
+        Ok(Encoded {
+            bytes: encode::png(&out)?,
+            mime: "image/png",
+            ext: "png",
+            width,
+            height,
+        })
+    })
+}
+
 /// Decode, orient, resize so the long edge is `long_edge` (never upscale), encode.
 pub fn render_resized(bytes: &[u8], ext: &str, long_edge: u32, q: u8) -> MediaResult<Encoded> {
     guard(|| {

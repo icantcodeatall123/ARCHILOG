@@ -4,6 +4,7 @@ pub mod commands;
 pub mod devtools;
 pub mod error;
 pub mod events;
+pub mod export;
 pub mod files;
 pub mod indexing;
 pub mod ipc;

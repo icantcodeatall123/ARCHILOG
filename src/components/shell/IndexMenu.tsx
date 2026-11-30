@@ -33,9 +33,10 @@ export function IndexMenu() {
         <motion.div
           id="index-menu"
           className="absolute inset-x-0 top-0 z-20 origin-top border-b border-line bg-canvas shadow-panel"
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: m.durBase, ease: m.easeOut } }}
-          exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: m.durExit, ease: m.easeExit } }}
+          // Opened by Ctrl+2 many times a day: a quick fade, no movement.
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.1, ease: m.easeOut } }}
+          exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.08, ease: m.easeExit } }}
         >
           <IndexMenuBody onClose={() => set({ indexOpen: false })} />
         </motion.div>
@@ -101,11 +102,16 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
   const selectable = values.filter((v) => !v.heading);
 
   const openValue = useCallback(
-    (v: FacetValueCount) => {
+    (v: FacetValueCount & { facetName?: string }) => {
       onClose();
-      void navigate({ to: "/browse", search: { q: v.clause, title: titleFor(v) } });
+      const key = active === "general" ? (counts.data ?? []).find((f) => f.name === v.facetName)?.key : active;
+      if (key === "buildings") void navigate({ to: "/building/$id", params: { id: v.id } });
+      else if (key === "architects" || key === "photographers") void navigate({ to: "/person/$id", params: { id: v.id } });
+      else if (key === "cities" || key === "countries") void navigate({ to: "/place/$kind/$name", params: { kind: key === "cities" ? "city" : "country", name: v.label } });
+      else if (key && byKey.get(key) && !["collections", "decade", "orientation", "has-boxes", "status"].includes(key)) void navigate({ to: "/tag/$id", params: { id: v.id } });
+      else void navigate({ to: "/browse", search: { q: v.clause, title: titleFor(v) } });
     },
-    [navigate, onClose],
+    [navigate, onClose, active, counts.data, byKey],
   );
   const openRail = (e: RailEntry) => {
     if (e.kind === "link") {
@@ -155,7 +161,8 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
 
   // Keyboard
   const railIdx = rail.findIndex((r) => r.key === active);
-  const rowsPerCol = Math.max(1, Math.ceil(selectable.length / 3));
+  const cols = typeof window !== "undefined" ? (window.innerWidth >= 1800 ? 4 : window.innerWidth >= 1024 ? 3 : 2) : 3;
+  const rowsPerCol = Math.max(1, Math.ceil(selectable.length / cols));
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -276,7 +283,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
           {values.length === 0 ? (
             <p className="caps text-sm text-ink-3">{counts.isPending ? " " : strings.index.empty}</p>
           ) : (
-            <ul className="columns-2 gap-10 [column-fill:balance] xl:columns-3 2xl:columns-4" role="menu" aria-label={facet?.name ?? strings.index.general}>
+            <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? strings.index.general}>
               {values.map((v) => {
                 if (v.heading) {
                   return (

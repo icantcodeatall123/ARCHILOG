@@ -12,11 +12,11 @@ export const TooltipProvider = ({ children }: { children: React.ReactNode }) => 
 );
 
 /** Tooltip with an optional shortcut hint. Scales from its trigger side. */
-export function Tooltip({ label, shortcut, side = "bottom", children }: { label: string; shortcut?: string; side?: "top" | "bottom" | "left" | "right"; children: React.ReactNode }) {
+export function Tooltip({ label, shortcut, side = "bottom", hint = true, children }: { label: string; shortcut?: string; side?: "top" | "bottom" | "left" | "right"; hint?: boolean; children: React.ReactNode }) {
   const [hovered, setOpen] = useState(false);
   // Holding Ctrl shows every visible shortcut at once (hint mode).
   const hints = useUiStore((s) => s.hints);
-  const open = hovered || (hints && !!shortcut);
+  const open = hovered || (hint && hints && !!shortcut);
   const reduce = useReduceMotion();
   const m = motionTokens();
   return (

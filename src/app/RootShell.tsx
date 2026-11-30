@@ -16,6 +16,7 @@ import { DropHandler } from "@/components/shell/DropHandler";
 import { Viewer } from "@/components/viewer/Viewer";
 import { QuickLook } from "@/components/grid/QuickLook";
 import { Tagger } from "@/components/tagging/Tagger";
+import { DragLayer } from "@/components/grid/drag";
 import { Button } from "@/components/ui/button";
 import { renderScreen } from "./screens";
 
@@ -97,6 +98,7 @@ export function RootShell() {
       <StarterPrompt />
       <DropHandler />
       <GlobalKeys />
+      <DragLayer />
     </div>
   );
 }

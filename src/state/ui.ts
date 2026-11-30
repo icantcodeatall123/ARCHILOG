@@ -35,7 +35,7 @@ type UiState = {
   hints: boolean;
   facetSidebar: boolean;
   /** The open viewer: an image, optionally zoomed to one of its boxes. */
-  viewer: { assetId: string; regionId: string | null; from: "grid" | "snip" } | null;
+  viewer: { assetId: string; regionId: string | null; from: "grid" | "snip" | "step" } | null;
   /** The result set the viewer pages through (set by the visible grid). */
   result: { kinds: string; ids: string[]; assetIds: string[] } | null;
   set: (p: Partial<Omit<UiState, "set" | "select" | "toggle" | "selectRange" | "clearSelection">>) => void;

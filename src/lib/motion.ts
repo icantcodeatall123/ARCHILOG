@@ -31,7 +31,7 @@ export function readMotionTokens() {
   return {
     easeOut: cssEase("--al-ease-out", [0.23, 1, 0.32, 1]),
     easeInOut: cssEase("--al-ease-in-out", [0.65, 0, 0.35, 1]),
-    easeExit: cssEase("--al-ease-exit", [0.4, 0, 1, 1]),
+    easeExit: cssEase("--al-ease-exit", [0.23, 1, 0.32, 1]),
     durPress: cssMs("--al-dur-press", 0.1),
     durFast: cssMs("--al-dur-fast", 0.14),
     durBase: cssMs("--al-dur-base", 0.2),

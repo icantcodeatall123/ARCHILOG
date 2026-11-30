@@ -1,6 +1,8 @@
 import { motion, useTransform, type MotionValue } from "motion/react";
 import type { RegionView } from "@/ipc/types";
-import { cn } from "@/lib/utils";
+
+/** Above this many boxes, only the hovered or selected box shows its label. */
+const LABELS_ALL = 40;
 
 /** Element group color token → CSS color. */
 export function groupColor(token: string | null | undefined): string {
@@ -65,9 +67,12 @@ export function BoxOverlay({
           );
         })}
       </svg>
-      {shown.map((r) => {
+      {[...shown].sort((a, b) => (b.rect.w ?? 0) * (b.rect.h ?? 0) - (a.rect.w ?? 0) * (a.rect.h ?? 0)).map((r) => {
+        // Largest first, so a small box inside a big one stays clickable.
         const b = rx(r);
-        const label = r.tags.find((t) => t.facetKey === "elements")?.name ?? r.label ?? r.tags[0]?.name ?? "";
+        const active = r.id === hovered || r.id === selected;
+        const label = shown.length <= LABELS_ALL || active ? (r.tags.find((t) => t.facetKey === "elements")?.name ?? r.label ?? r.tags[0]?.name ?? "") : "";
+        const name = r.tags.find((t) => t.facetKey === "elements")?.name ?? r.label ?? r.tags[0]?.name ?? "";
         return (
           <div key={r.id} className="absolute" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
             <div
@@ -80,11 +85,11 @@ export function BoxOverlay({
                 onSelect(r.id);
               }}
               role="button"
-              aria-label={label}
+              aria-label={name}
             />
             {label && (
               <motion.span
-                className={cn("caps pointer-events-none absolute top-0 left-0 px-1 py-px text-2xs whitespace-nowrap text-ink-inverse")}
+                className="caps pointer-events-none absolute top-0 left-0 px-1 py-px text-2xs whitespace-nowrap text-ink-inverse"
                 style={{ scale: inv, transformOrigin: "0 100%", y: "-100%", backgroundColor: groupColor(r.color), color: "var(--al-ink-inverse)" }}
               >
                 {label}

@@ -85,6 +85,18 @@ pub async fn execute(
     command: Command,
 ) -> AppResult<CommandResult> {
     state.dev_delay().await;
+    // Back up before bulk actions (merge tags, apply a folder rule, remove starter data).
+    if matches!(
+        command,
+        Command::MergeTags { .. } | Command::ApplyFolderRule { .. } | Command::RemoveStarterData
+    ) {
+        if let Err(e) =
+            archilog_store::backup::create(&state.store, &state.paths.backups, "bulk").await
+        {
+            tracing::warn!("bulk backup failed: {e}");
+        }
+        let _ = archilog_store::backup::prune(&state.paths.backups, "bulk", 30);
+    }
     let out = state.store.execute(&command).await?;
     let label = command.label().to_string();
     let undo = {
@@ -352,4 +364,62 @@ pub async fn set_settings(
     cs.kind(archilog_core::command::EntityKind::Setting);
     emit_changed(&app, cs);
     Ok(s)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tagging helpers and folder rules
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TagState {
+    pub tag_id: String,
+    /// How many of the given images carry the tag directly.
+    pub count: u32,
+}
+
+/// For batch tagging: on all, on some, or on none of the selection.
+#[tauri::command]
+#[specta::specta]
+pub async fn tag_states(
+    state: State<'_, AppState>,
+    asset_ids: Vec<String>,
+) -> AppResult<Vec<TagState>> {
+    Ok(state
+        .store
+        .tag_states(&asset_ids)
+        .await?
+        .into_iter()
+        .map(|(tag_id, count)| TagState { tag_id, count })
+        .collect())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn folder_rules(
+    state: State<'_, AppState>,
+) -> AppResult<Vec<archilog_store::rules::FolderRuleInfo>> {
+    Ok(state.store.folder_rules().await?)
+}
+
+/// What a rule would touch, before it is saved or applied.
+#[tauri::command]
+#[specta::specta]
+pub async fn preview_rule(
+    state: State<'_, AppState>,
+    root_id: String,
+    path_glob: String,
+) -> AppResult<archilog_store::rules::RulePreview> {
+    let root = state.store.root(&root_id).await?;
+    let glob = archilog_store::rules::relative_glob(&root.path, &path_glob);
+    Ok(state.store.preview_rule(&root_id, &glob).await?)
+}
+
+/// Folders named like a building or an architect.
+#[tauri::command]
+#[specta::specta]
+pub async fn suggest_rules(
+    state: State<'_, AppState>,
+) -> AppResult<Vec<archilog_store::rules::RuleSuggestion>> {
+    Ok(state.store.suggest_rules().await?)
 }

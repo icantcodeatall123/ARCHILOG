@@ -39,7 +39,8 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
   const fitScale = useCallback(() => {
     const c = box();
     const { w, h } = imageRef.current;
-    return Math.min((c.w - 48) / Math.max(1, w), (c.h - 48) / Math.max(1, h));
+    // Never enlarge small images past 100% to fit.
+    return Math.min(1 / (window.devicePixelRatio || 1), (c.w - 48) / Math.max(1, w), (c.h - 48) / Math.max(1, h));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const maxScale = () => Math.max(8, fitScale() * 4);
@@ -118,6 +119,7 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
     el.setPointerCapture(e.pointerId);
     x.stop();
     y.stop();
+    s.stop();
     const start = { px: e.clientX, py: e.clientY, x: x.get(), y: y.get() };
     const hist: { t: number; x: number; y: number }[] = [{ t: performance.now(), x: e.clientX, y: e.clientY }];
     const move = (ev: PointerEvent) => {
@@ -141,7 +143,9 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
       const vx = recent ? (b.x - a.x) / dt : 0;
       const vy = recent ? (b.y - a.y) / dt : 0;
       const cl = clampTo(x.get() + project(vx), y.get() + project(vy), s.get());
-      go({ x: cl.x, y: cl.y, s: s.get() }, true, { x: vx, y: vy });
+      // Bounce only after a real flick (apple-design §4).
+      const flick = Math.hypot(vx, vy) > 300;
+      go({ x: cl.x, y: cl.y, s: s.get() }, true, flick ? { x: vx, y: vy } : undefined);
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);

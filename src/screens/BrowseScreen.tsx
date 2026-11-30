@@ -19,45 +19,50 @@ export function clausesOf(q: string): string[] {
   return q.match(/-?[A-Za-z][\w-]*:(?:"[^"]*"|[^\s"]+)(?:,(?:"[^"]*"|[^\s",]+))*|"[^"]*"|\S+/g) ?? [];
 }
 
-export function BrowseScreen({ query, title, facts, layoutId, children }: { query: string; title: string; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode }) {
+export function BrowseScreen({ query, title, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange }: { query: string; title: string; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void }) {
   const navigate = useNavigate();
   const ui = useUiStore();
+  const group = groupDefault && ui.group === "none" ? groupDefault : ui.group;
   const req = useMemo(
-    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.cropPadding }),
-    [query, ui.mode, ui.sort, ui.reverse, ui.group, ui.randomSeed, ui.cropPadding],
+    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group, seed: ui.randomSeed, padding: ui.cropPadding }),
+    [query, ui.mode, ui.sort, ui.reverse, group, ui.randomSeed, ui.cropPadding],
   );
   const search = useSearch(req);
-  const facets = useFacetCounts(query, ui.facetSidebar);
+  const showSidebar = sidebar && ui.facetSidebar;
+  const facets = useFacetCounts(query, showSidebar);
   const showSkeleton = useSkeleton(search.isPending);
   const reduce = useReduceMotion();
   const m = motionTokens();
   const chips = clausesOf(query);
-  const setQuery = (q: string) => void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } });
+  const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
 
   return (
     <div className="flex h-full min-h-0">
-      {ui.facetSidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
+      {showSidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="shrink-0 px-6 pt-7 pb-4">
+          {lead}
           <div className="flex items-end justify-between gap-6">
             <div className="min-w-0">
+              <div className="flex items-start gap-2">
               <motion.h1
                 layoutId={reduce ? undefined : layoutId}
                 transition={m.springMove}
-                className="display caps-tight truncate text-3xl font-medium uppercase"
+                className="display line-clamp-2 min-w-0 text-3xl font-medium uppercase"
                 style={{ letterSpacing: "var(--al-tracking-display)" }}
+                title={title}
               >
                 {title}
-                {search.data && (
-                  <sup className="tabular ml-2 align-super text-md font-normal tracking-normal text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</sup>
-                )}
               </motion.h1>
+              {search.data && <span className="tabular shrink-0 pt-1 text-md text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</span>}
+              </div>
               {facts && <div className="caps mt-2 text-xs text-ink-2">{facts}</div>}
             </div>
             {children}
           </div>
-          {chips.length > 0 && (
+          {below}
+          {chips.length > 0 && !onQueryChange && (
             <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Filters">
               {chips.map((c, i) => (
                 <button
@@ -80,7 +85,7 @@ export function BrowseScreen({ query, title, facts, layoutId, children }: { quer
             <EmptyState title={queryError.message} hint={query.slice(queryError.start, queryError.end) ? `“${query.slice(queryError.start, queryError.end)}”` : ""} action={<Button onClick={() => setQuery("")}>{strings.grid.clear}</Button>} />
           ) : search.isError ? (
             <EmptyState title={errorMessage(search.error)} />
-          ) : showSkeleton && !search.data ? (
+          ) : showSkeleton ? (
             <GridSkeleton />
           ) : search.data && search.data.ids.length === 0 ? (
             <EmptyState title={strings.grid.empty} hint={strings.grid.emptyHint} action={query ? <Button onClick={() => setQuery("")}>{strings.grid.clear}</Button> : undefined} />
@@ -99,6 +104,9 @@ export function BrowseScreen({ query, title, facts, layoutId, children }: { quer
     </div>
   );
 }
+
+/** Space around a box in its snip card, as a fraction of the box size. */
+const CROP_PADDINGS = [0, 0.05, 0.1, 0.2, 0.35];
 
 function Toolbar({ result }: { result: { imageCount: number; snipCount: number; snipsActive: boolean } | null }) {
   const ui = useUiStore();
@@ -119,6 +127,13 @@ function Toolbar({ result }: { result: { imageCount: number; snipCount: number; 
           options={(["snipsAndImages", "snipsOnly", "fullImages"] as const).map((v) => ({ value: v, label: strings.grid.modes[v] }))}
         />
       ) : null}
+      {result && result.snipCount > 0 && ui.mode !== "fullImages" && (
+        <DropdownMenu items={CROP_PADDINGS.map((p) => ({ label: strings.grid.paddingValue(p), onSelect: () => ui.set({ cropPadding: p }) }))}>
+          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" title={strings.grid.paddingHint}>
+            {strings.grid.padding}: <span className="tabular text-ink">{strings.grid.paddingValue(ui.cropPadding)}</span>
+          </button>
+        </DropdownMenu>
+      )}
       <DropdownMenu
         items={(Object.keys(sorts) as SortKey[]).map((k) => ({ label: sorts[k], onSelect: () => ui.set({ sort: k, randomSeed: k === "random" ? Math.floor(Math.random() * 1e6) : ui.randomSeed }) }))}
       >
@@ -160,6 +175,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
               <li key={v.id}>
                 <button
                   type="button"
+                  data-drop={dropTarget(f.key, v.id)}
                   title={`${v.clause} (Alt+click to exclude)`}
                   onClick={(e) => add(v.clause, e.altKey)}
                   className="flex w-full items-baseline justify-between gap-2 py-[3px] text-left text-sm text-ink hover:text-brand"
@@ -174,6 +190,14 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
       ))}
     </aside>
   );
+}
+
+/** Sidebar values that accept dropped cards. */
+function dropTarget(facetKey: string, id: string): string | undefined {
+  if (facetKey === "buildings") return `building:${id}`;
+  if (facetKey === "collections") return `collection:${id}`;
+  if (["architects", "photographers", "cities", "countries", "decade", "orientation", "has-boxes", "status"].includes(facetKey)) return undefined;
+  return `tag:${id}`;
 }
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {

@@ -5,7 +5,7 @@ import { api } from "@/ipc";
 import { keys } from "@/ipc/keys";
 import { useExecute } from "@/ipc/queries";
 import type { CardView, SearchResult } from "@/ipc/types";
-import { computeLayout, hitTest, neighbor, type Layout } from "@/lib/layout";
+import { computeLayout, hitTest, neighbor, positions, type Layout } from "@/lib/layout";
 import { revealInExplorer } from "@/lib/actions";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
@@ -13,6 +13,7 @@ import { strings } from "@/strings";
 import { Card, cardImage } from "./Card";
 import { CardMenu } from "./CardMenu";
 import { ListRow } from "./ListRow";
+import { startCardDrag } from "./drag";
 
 const PAGE = 120;
 const GAP_JUSTIFIED = 6;
@@ -149,12 +150,26 @@ export function Grid({ result, onOpen, label }: { result: SearchResult; onOpen: 
     (e: React.PointerEvent, id: string) => {
       if (e.button !== 0) return;
       scrollRef.current?.focus({ preventScroll: true });
+      startCardDrag(
+        e,
+        () => {
+          const st = useUiStore.getState();
+          const ids = new Set<string>();
+          result.ids.forEach((x, i) => {
+            if (st.selection.has(x)) ids.add(result.assetIds[i]!);
+          });
+          const own = result.assetIds[result.ids.indexOf(id)];
+          if (own) ids.add(own);
+          return [...ids];
+        },
+        (cmd) => execute.mutate(cmd),
+      );
       if (e.shiftKey) selectRange(result.ids, id);
       else if (e.ctrlKey || e.metaKey) toggle(id);
       else if (!selection.has(id) || selection.size > 1) select([id]);
       else set({ focus: id });
     },
-    [result.ids, selectRange, toggle, select, selection, set],
+    [result.ids, result.assetIds, selectRange, toggle, select, selection, set, execute],
   );
 
   // Marquee selection in empty space.
@@ -199,8 +214,8 @@ export function Grid({ result, onOpen, label }: { result: SearchResult; onOpen: 
       if (!id) return;
       if (e.shiftKey) selectRange(result.ids, id);
       else select([id]);
-      const rowIdx = rows.findIndex((r) => r.kind === "items" && r.items.some((it) => it.index === next));
-      if (rowIdx >= 0) virtualizer.scrollToIndex(rowIdx, { align: "auto" });
+      const rowIdx = positions(layout).get(next)?.row;
+      if (rowIdx !== undefined) virtualizer.scrollToIndex(rowIdx, { align: "auto" });
       return;
     }
     if (e.key === "Enter" && !e.ctrlKey && cur >= 0) {

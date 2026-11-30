@@ -9,7 +9,7 @@ export function ShortcutSheet() {
   const set = useUiStore((s) => s.set);
   const groups: ShortcutGroup[] = ["General", "Grid", "Viewer", "Annotate"];
   return (
-    <Dialog open={open} onOpenChange={(o) => set({ shortcutsOpen: o })} title={strings.shortcutsSheet.title} className="w-[min(880px,calc(100vw-48px))]">
+    <Dialog open={open} onOpenChange={(o) => set({ shortcutsOpen: o })} title={strings.shortcutsSheet.title} instant className="w-[min(880px,calc(100vw-48px))]">
       <div className="al-scroll grid max-h-[70vh] grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
         {groups.map((g) => (
           <section key={g}>

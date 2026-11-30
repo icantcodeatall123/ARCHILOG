@@ -4,7 +4,12 @@ import { MissingScreen } from "@/screens/MissingScreen";
 import { DevUiScreen } from "@/screens/dev/DevUiScreen";
 import { DevMotionScreen } from "@/screens/dev/DevMotionScreen";
 import { PlaceholderScreen } from "@/screens/PlaceholderScreen";
+import { BuildingScreen, PersonScreen, PlaceScreen, TagScreen } from "@/screens/entities";
+import { TriageScreen } from "@/screens/TriageScreen";
+import { TagManagerScreen } from "@/screens/TagManagerScreen";
+import { RulesScreen } from "@/screens/RulesScreen";
 import { strings } from "@/strings";
+import { InboxScreen } from "@/screens/InboxScreen";
 
 /** Map a location to its screen. Params come from the path; search from the router. */
 export function renderScreen(pathname: string, search: Record<string, unknown>): React.ReactNode {
@@ -12,8 +17,20 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   const title = typeof search.title === "string" ? search.title : undefined;
   if (pathname === "/") return <LibraryScreen />;
   if (pathname === "/browse") return <BrowseScreen query={q} title={title ?? (q || strings.shell.library)} layoutId={title ? `index-${title}` : undefined} />;
-  if (pathname === "/inbox") return <BrowseScreen query="is:untagged" title={strings.index.inbox} />;
+  if (pathname === "/inbox") return <InboxScreen />;
   if (pathname === "/missing") return <MissingScreen />;
+  const m = pathname.match(/^\/(building|person|tag)\/([^/]+)$/);
+  if (m) {
+    const id = decodeURIComponent(m[2]!);
+    if (m[1] === "building") return <BuildingScreen id={id} />;
+    if (m[1] === "person") return <PersonScreen id={id} />;
+    return <TagScreen id={id} />;
+  }
+  const place = pathname.match(/^\/place\/(city|country)\/(.+)$/);
+  if (place) return <PlaceScreen kind={place[1] as "city" | "country"} name={decodeURIComponent(place[2]!)} />;
+  if (pathname === "/triage") return <TriageScreen />;
+  if (pathname === "/tags") return <TagManagerScreen />;
+  if (pathname === "/rules") return <RulesScreen />;
   if (pathname === "/dev/ui") return <DevUiScreen />;
   if (pathname === "/dev/motion") return <DevMotionScreen />;
   return <PlaceholderScreen pathname={pathname} />;

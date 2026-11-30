@@ -145,6 +145,27 @@ pub struct RegionPatch {
     pub z_index: Option<i64>,
 }
 
+/// What a folder rule does to the images under its folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleActions {
+    /// Set this building.
+    pub project_id: Option<String>,
+    /// Add these tags (source older_rule).
+    #[serde(default)]
+    pub tag_ids: Vec<String>,
+    /// Add these credits.
+    #[serde(default)]
+    pub credits: Vec<AssetCreditInput>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AssetCreditInput {
+    pub person_id: String,
+    pub role: AssetCreditRole,
+}
+
 /// One collection item: an image or a box.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", content = "id", rename_all = "camelCase")]
@@ -328,6 +349,32 @@ pub enum Command {
         note: Option<String>,
     },
 
+    // Folder rules
+    CreateFolderRule {
+        root_id: String,
+        path_glob: String,
+        actions: RuleActions,
+    },
+    UpdateFolderRule {
+        rule_id: String,
+        path_glob: Option<String>,
+        actions: Option<RuleActions>,
+        enabled: Option<bool>,
+    },
+    DeleteFolderRule {
+        rule_id: String,
+    },
+    /// Apply a rule to every image it matches now (it also applies to new images on scan).
+    ApplyFolderRule {
+        rule_id: String,
+    },
+
+    // Keyword mappings (XMP keyword → tag)
+    SetKeywordMapping {
+        keyword: String,
+        tag_id: Option<String>,
+    },
+
     // Starter data
     RemoveStarterData,
 }
@@ -376,6 +423,11 @@ impl Command {
             Self::RemoveFromCollection { .. } => "Remove from collection",
             Self::MoveCollectionItem { .. } => "Reorder collection",
             Self::SetCollectionItemNote { .. } => "Edit note",
+            Self::CreateFolderRule { .. } => "Add folder rule",
+            Self::UpdateFolderRule { .. } => "Edit folder rule",
+            Self::DeleteFolderRule { .. } => "Delete folder rule",
+            Self::ApplyFolderRule { .. } => "Apply folder rule",
+            Self::SetKeywordMapping { .. } => "Map keyword",
             Self::RemoveStarterData => "Remove starter data",
         }
     }
@@ -393,6 +445,8 @@ impl Command {
                 | Self::DeleteProject { .. }
                 | Self::DeleteCollection { .. }
                 | Self::RemoveStarterData
+                | Self::ApplyFolderRule { .. }
+                | Self::DeleteFolderRule { .. }
         )
     }
 }

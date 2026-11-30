@@ -3,7 +3,7 @@
 
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::{commands, events, files};
+use crate::{commands, events, export, files};
 
 pub const BINDINGS_PATH: &str = "src/ipc/bindings.ts";
 
@@ -32,6 +32,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::starter_catalog,
             commands::get_settings,
             commands::set_settings,
+            commands::tag_states,
+            commands::folder_rules,
+            commands::preview_rule,
+            commands::suggest_rules,
             files::roots,
             files::add_root,
             files::remove_root,
@@ -44,6 +48,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             files::open_with_default_app,
             files::copy_file_path,
             files::copy_image,
+            export::export_snip,
             files::missing_files,
             files::relink,
             files::classify_drop,
