@@ -1,0 +1,111 @@
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { api } from "@/ipc";
+import { useJobs, useSearch } from "@/ipc/queries";
+import type { QueryError } from "@/ipc/types";
+import { cn } from "@/lib/utils";
+import { useUiStore } from "@/state/ui";
+import { strings } from "@/strings";
+import { Tooltip } from "@/components/ui/tooltip";
+import { IconSearch } from "@/components/icons";
+import { JobsButton } from "./JobsPanel";
+
+/** Focus the search field from anywhere (/ or Ctrl+F). */
+export const searchFieldId = "archilog-search";
+
+export function TopBar() {
+  const navigate = useNavigate();
+  const location = useRouterState({ select: (s) => s.location });
+  const currentQ = location.pathname === "/browse" ? ((location.search as { q?: string }).q ?? "") : "";
+  const [text, setText] = useState(currentQ);
+  const [queryError, setError] = useState<QueryError | null>(null);
+  const indexOpen = useUiStore((s) => s.indexOpen);
+  const set = useUiStore((s) => s.set);
+  const inbox = useSearch({ query: "is:untagged" });
+  const jobs = useJobs();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Follow the URL when it changes (derived state, not an effect).
+  const [lastQ, setLastQ] = useState(currentQ);
+  if (lastQ !== currentQ) {
+    setLastQ(currentQ);
+    setText(currentQ);
+  }
+  useEffect(() => {
+    if (!text.trim()) return;
+    const t = setTimeout(() => {
+      void api.checkQuery(text).then(setError, () => setError(null));
+    }, 180);
+    return () => clearTimeout(t);
+  }, [text]);
+  const error = text.trim() ? queryError : null;
+
+  const submit = () => {
+    if (error) return;
+    set({ indexOpen: false });
+    void navigate({ to: "/browse", search: { q: text.trim(), title: undefined } });
+    inputRef.current?.blur();
+  };
+
+  return (
+    <header className="relative z-30 flex shrink-0 items-center gap-6 border-b border-line bg-canvas px-6" style={{ height: "var(--al-topbar-h)" }}>
+      <Link to="/" className="display flex items-center gap-2 text-lg font-semibold tracking-[-0.01em] text-ink" onClick={() => set({ indexOpen: false })}>
+        <span aria-hidden className="block size-3 bg-brand" />
+        {strings.app.name}
+      </Link>
+      <div className="relative flex h-8 min-w-0 flex-1 items-center" style={{ maxWidth: 640 }}>
+        <span className="pointer-events-none absolute left-2.5 text-ink-3">
+          <IconSearch />
+        </span>
+        <input
+          id={searchFieldId}
+          ref={inputRef}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") submit();
+            if (e.key === "Escape") {
+              setText(currentQ);
+              inputRef.current?.blur();
+            }
+          }}
+          placeholder={strings.shell.searchPlaceholder}
+          aria-label={strings.shell.search}
+          aria-invalid={!!error}
+          aria-describedby={error ? "search-error" : undefined}
+          spellCheck={false}
+          className={cn(
+            "h-8 w-full border bg-surface pr-3 pl-8 text-base text-ink placeholder:text-ink-4 focus:bg-canvas focus:outline-none",
+            error ? "border-danger" : "border-transparent focus:border-line-strong",
+          )}
+        />
+        {error && (
+          <div id="search-error" role="status" className="absolute top-full left-0 mt-1 bg-ink px-2 py-1 text-sm text-ink-inverse shadow-popover">
+            {error.message}
+          </div>
+        )}
+      </div>
+      <nav className="flex items-center gap-5" aria-label="Main">
+        <Tooltip label={strings.shell.index} shortcut="Ctrl+2">
+          <button
+            type="button"
+            aria-expanded={indexOpen}
+            aria-controls="index-menu"
+            onClick={() => set({ indexOpen: !indexOpen })}
+            className={cn("caps relative py-1 text-xs font-semibold transition-colors duration-[var(--al-dur-fast)]", indexOpen ? "text-ink" : "text-ink-2 hover:text-ink")}
+          >
+            {strings.shell.index}
+            <span aria-hidden className={cn("absolute right-0 -bottom-[17px] left-0 h-[2px] bg-brand transition-opacity duration-[var(--al-dur-fast)]", indexOpen ? "opacity-100" : "opacity-0")} />
+          </button>
+        </Tooltip>
+        <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
+          <Link to="/inbox" className="caps py-1 text-xs font-semibold text-ink-2 hover:text-ink [&.active]:text-ink" onClick={() => set({ indexOpen: false })}>
+            {strings.shell.inbox}
+            {inbox.data && inbox.data.imageCount > 0 && <span className="tabular ml-1.5 text-brand">{inbox.data.imageCount.toLocaleString()}</span>}
+          </Link>
+        </Tooltip>
+        <JobsButton jobs={jobs.data ?? []} />
+      </nav>
+    </header>
+  );
+}

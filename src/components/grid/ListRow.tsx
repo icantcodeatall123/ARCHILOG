@@ -1,0 +1,31 @@
+import type { CardView } from "@/ipc/types";
+import { cn } from "@/lib/utils";
+import { strings } from "@/strings";
+import { cardImage } from "./Card";
+import { Thumb } from "./Thumb";
+
+/** A row in the list view: file, folder, building, architect, city, boxes. */
+export function ListRow({ card, selected, focused, onPointerDown, onOpen, padding }: { card: CardView | undefined; selected: boolean; focused: boolean; onPointerDown: (e: React.PointerEvent) => void; onOpen: () => void; padding: number }) {
+  return (
+    <div
+      role="gridcell"
+      aria-selected={selected}
+      onPointerDown={onPointerDown}
+      onDoubleClick={onOpen}
+      className={cn(
+        "grid h-full cursor-default grid-cols-[56px_minmax(160px,2fr)_minmax(120px,2fr)_minmax(120px,1.5fr)_minmax(100px,1.5fr)_minmax(80px,1fr)] items-center gap-4 border-b border-line pr-4 text-base",
+        selected ? "bg-brand-tint" : "hover:bg-hover",
+        focused && "outline-1 -outline-offset-1 outline-ink",
+      )}
+    >
+      <div className="h-10 w-14">{card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" className="h-10 w-14" />}</div>
+      <span className="truncate" title={card?.fileName}>
+        {card?.kind === "r" ? `${card.element ?? ""} · ${card.fileName}` : card?.fileName}
+      </span>
+      <span className="truncate text-ink-3" title={card?.folder}>{card?.folder}</span>
+      <span className="truncate">{card?.building?.name ?? <span className="text-ink-4">{strings.grid.noBuilding}</span>}</span>
+      <span className="truncate text-ink-2">{card?.architect?.name}</span>
+      <span className="truncate text-ink-3">{card?.city}</span>
+    </div>
+  );
+}

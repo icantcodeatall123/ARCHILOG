@@ -26,6 +26,8 @@ pub struct AppInfo {
     pub health: DbHealth,
     /// "ask", "loaded", or "declined".
     pub starter_catalog: String,
+    /// Started by the quality gate's smoke start: the frontend runs its end-to-end check.
+    pub smoke: bool,
 }
 
 /// Basic facts about the running app.
@@ -46,17 +48,20 @@ pub async fn app_info(state: State<'_, AppState>) -> AppResult<AppInfo> {
             .get_meta("starter_catalog")
             .await?
             .unwrap_or_else(|| "ask".into()),
+        smoke: crate::smoke::enabled(),
     })
 }
 
-/// Called by the frontend once the first screen has rendered.
+/// Called by the frontend once the first screen has rendered. In smoke mode the frontend also
+/// reports its end-to-end check ("image:ok", "image:none", or "image:fail ..."); a failure exits 3.
 #[tauri::command]
 #[specta::specta]
-pub fn app_ready(app: AppHandle) {
-    tracing::info!("frontend ready");
+pub fn app_ready(app: AppHandle, report: Option<String>) {
+    tracing::info!(?report, "frontend ready");
     if crate::smoke::enabled() {
-        tracing::info!("smoke: ok, exiting");
-        app.exit(0);
+        let failed = report.as_deref().is_some_and(|r| r.contains("fail"));
+        eprintln!("smoke: {}", report.as_deref().unwrap_or("no report"));
+        app.exit(if failed { 3 } else { 0 });
     }
 }
 

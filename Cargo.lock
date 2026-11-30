@@ -90,6 +90,7 @@ dependencies = [
  "archilog-media",
  "archilog-store",
  "chrono",
+ "image",
  "parking_lot 0.13.0",
  "serde",
  "serde_json",
@@ -139,12 +140,14 @@ dependencies = [
  "archilog-store",
  "chrono",
  "globset",
+ "image",
  "notify",
  "notify-debouncer-full",
  "parking_lot 0.13.0",
  "rayon",
  "serde",
  "serde_json",
+ "sqlx",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -163,6 +166,7 @@ dependencies = [
  "fast_image_resize",
  "image",
  "image_hasher",
+ "jpeg-encoder",
  "kamadak-exif",
  "parking_lot 0.13.0",
  "proptest",
@@ -2607,6 +2611,12 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "jpeg-encoder"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0370574b86f7eca156b9f298392b5e69a23f8c86f3f865add60bbc2e79467a6"
 
 [[package]]
 name = "js-sys"

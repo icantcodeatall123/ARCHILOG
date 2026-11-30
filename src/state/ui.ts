@@ -1,0 +1,98 @@
+// Local UI state only (never library data; that lives in TanStack Query).
+import { create } from "zustand";
+import type { GroupBy, ResultMode, SortKey } from "@/ipc/types";
+
+export type GridView = "justified" | "uniform" | "list";
+export type ThemePref = "light" | "dark" | "system";
+export type MotionPref = "system" | "reduce" | "full";
+
+type UiState = {
+  theme: ThemePref;
+  reducedMotion: MotionPref;
+  gridView: GridView;
+  gridSize: number;
+  captions: boolean;
+  cropPadding: number;
+  sort: SortKey;
+  reverse: boolean;
+  group: GroupBy;
+  mode: ResultMode;
+  randomSeed: number;
+  /** Selected result item ids (asset or region ids). */
+  selection: Set<string>;
+  /** Anchor for shift-click ranges. */
+  anchor: string | null;
+  /** Focused item id (keyboard). */
+  focus: string | null;
+  indexOpen: boolean;
+  paletteOpen: boolean;
+  shortcutsOpen: boolean;
+  jobsOpen: boolean;
+  infoOpen: boolean;
+  overlayOn: boolean;
+  annotate: boolean;
+  quickLook: string | null;
+  hints: boolean;
+  facetSidebar: boolean;
+  /** The open viewer: an image, optionally zoomed to one of its boxes. */
+  viewer: { assetId: string; regionId: string | null; from: "grid" | "snip" } | null;
+  /** The result set the viewer pages through (set by the visible grid). */
+  result: { kinds: string; ids: string[]; assetIds: string[] } | null;
+  set: (p: Partial<Omit<UiState, "set" | "select" | "toggle" | "selectRange" | "clearSelection">>) => void;
+  select: (ids: string[], mode?: "replace" | "add") => void;
+  toggle: (id: string) => void;
+  selectRange: (ids: string[], to: string) => void;
+  clearSelection: () => void;
+};
+
+export const useUiStore = create<UiState>((set, get) => ({
+  theme: "light",
+  reducedMotion: "system",
+  gridView: "justified",
+  gridSize: 220,
+  captions: true,
+  cropPadding: 0.05,
+  sort: "added",
+  reverse: false,
+  group: "none",
+  mode: "snipsAndImages",
+  randomSeed: Math.floor(Math.random() * 1_000_000),
+  selection: new Set(),
+  anchor: null,
+  focus: null,
+  indexOpen: false,
+  paletteOpen: false,
+  shortcutsOpen: false,
+  jobsOpen: false,
+  infoOpen: false,
+  overlayOn: false,
+  annotate: false,
+  quickLook: null,
+  hints: false,
+  facetSidebar: true,
+  viewer: null,
+  result: null,
+  set: (p) => set(p),
+  select: (ids, mode = "replace") =>
+    set((s) => {
+      const next = mode === "add" ? new Set(s.selection) : new Set<string>();
+      for (const id of ids) next.add(id);
+      return { selection: next, anchor: ids.at(-1) ?? s.anchor, focus: ids.at(-1) ?? s.focus };
+    }),
+  toggle: (id) =>
+    set((s) => {
+      const next = new Set(s.selection);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return { selection: next, anchor: id, focus: id };
+    }),
+  selectRange: (ids, to) => {
+    const anchor = get().anchor ?? to;
+    const a = ids.indexOf(anchor);
+    const b = ids.indexOf(to);
+    if (a < 0 || b < 0) return get().select([to]);
+    const [lo, hi] = a < b ? [a, b] : [b, a];
+    set({ selection: new Set(ids.slice(lo, hi + 1)), focus: to });
+  },
+  clearSelection: () => set({ selection: new Set(), anchor: null }),
+}));

@@ -1,0 +1,328 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { imageUrls } from "@/ipc/images";
+import { useExecute, usePrefetchViewer, useViewerItem } from "@/ipc/queries";
+import type { RegionView, ViewerItem } from "@/ipc/types";
+import { copyFilePath, copyImage, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
+import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import { useUiStore } from "@/state/ui";
+import { strings } from "@/strings";
+import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
+import { IconChevron, IconClose, IconFolder, IconInfo, IconStar } from "@/components/icons";
+import { BoxOverlay } from "./BoxOverlay";
+import { InfoPanel } from "./InfoPanel";
+import { useZoomPan } from "./useZoomPan";
+import { Annotator } from "@/components/annotate/Annotator";
+
+const PREVIEW_EDGE = 2560;
+
+export function Viewer() {
+  const viewer = useUiStore((s) => s.viewer);
+  return <AnimatePresence>{viewer && <ViewerOverlay key="viewer" assetId={viewer.assetId} regionId={viewer.regionId} from={viewer.from} />}</AnimatePresence>;
+}
+
+function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId: string | null; from: "grid" | "snip" }) {
+  const q = useViewerItem(assetId);
+  const set = useUiStore((s) => s.set);
+  const infoOpen = useUiStore((s) => s.infoOpen);
+  const result = useUiStore((s) => s.result);
+  const prefetch = usePrefetchViewer();
+  const reduce = useReduceMotion();
+  const m = motionTokens();
+  const client = useQueryClient();
+
+  // Next/previous through the visible result set (instant: repeated with the keyboard).
+  const index = useMemo(() => {
+    if (!result) return -1;
+    const id = regionId ?? assetId;
+    const i = result.ids.indexOf(id);
+    return i >= 0 ? i : result.assetIds.indexOf(assetId);
+  }, [result, assetId, regionId]);
+  const step = useCallback(
+    (d: number) => {
+      if (!result || index < 0) return;
+      const i = index + d;
+      if (i < 0 || i >= result.ids.length) return;
+      set({ viewer: { assetId: result.assetIds[i]!, regionId: result.kinds[i] === "r" ? result.ids[i]! : null, from: "grid" } });
+    },
+    [result, index, set],
+  );
+  // Prefetch the two next and two previous items (data and preview image).
+  useEffect(() => {
+    if (!result || index < 0) return;
+    const imgs: HTMLImageElement[] = [];
+    for (const d of [1, 2, -1, -2]) {
+      const a = result.assetIds[index + d];
+      if (!a) continue;
+      void prefetch(a).then(() => {
+        const it = client.getQueryData<ViewerItem>(["viewer", a]);
+        if (it) {
+          const im = new Image();
+          im.src = imageUrls.preview(a, it.contentHash).split("#")[0]!;
+          imgs.push(im);
+        }
+      });
+    }
+    return () => imgs.forEach((im) => (im.src = ""));
+  }, [result, index, prefetch, client]);
+
+  const close = useCallback(() => set({ viewer: null, annotate: false }), [set]);
+
+  return (
+    <motion.div
+      className="fixed inset-x-0 bottom-0 z-40 flex flex-col"
+      style={{ top: "var(--al-titlebar-h)" }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={q.data?.fileName ?? strings.viewer.close}
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: reduce ? 0 : m.durExit, ease: m.easeExit } }}
+    >
+      <motion.div
+        className="absolute inset-0 bg-viewer"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: { duration: reduce ? 0 : m.durSlow, ease: m.easeOut } }}
+      />
+      {q.data ? (
+        <Stage key={assetId} item={q.data} regionId={regionId} from={from} onClose={close} onStep={step} index={index} total={result?.ids.length ?? 0} infoOpen={infoOpen} />
+      ) : (
+        <div className="relative flex flex-1 items-center justify-center text-viewer-ink-2">{q.isError ? strings.errors.notFound("image") : null}</div>
+      )}
+    </motion.div>
+  );
+}
+
+function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }: { item: ViewerItem; regionId: string | null; from: "grid" | "snip"; onClose: () => void; onStep: (d: number) => void; index: number; total: number; infoOpen: boolean }) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const set = useUiStore((s) => s.set);
+  const overlayOn = useUiStore((s) => s.overlayOn);
+  const annotate = useUiStore((s) => s.annotate);
+  const reduce = useReduceMotion();
+  const m = motionTokens();
+  const execute = useExecute();
+  const W = Math.max(1, item.width);
+  const H = Math.max(1, item.height);
+  const zp = useZoomPan(stageRef, { w: W, h: H }, { panEnabled: () => !useUiStore.getState().annotate, reduce });
+  const [hoveredBox, setHoveredBox] = useState<string | null>(null);
+  const [selectedBox, setSelectedBox] = useState<string | null>(regionId);
+  const [original, setOriginal] = useState(false);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const fullOpacity = useMotionValue(from === "snip" && regionId ? 0 : 1);
+  const region = item.regions.find((r) => r.id === regionId) ?? null;
+  const boxRect = (r: RegionView) => ({ x: (r.rect.x ?? 0) * W, y: (r.rect.y ?? 0) * H, w: (r.rect.w ?? 0) * W, h: (r.rect.h ?? 0) * H });
+
+  // Opening: grow from the card (or from the snip into its place in the full image).
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const card = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(regionId ?? item.id)}"]`);
+    const sr = stage.getBoundingClientRect();
+    const target = () => {
+      if (region) {
+        set({ overlayOn: true });
+        zp.zoomToRect(boxRect(region), !reduce);
+      } else zp.fit(!reduce);
+    };
+    if (card && !reduce) {
+      const cr = card.getBoundingClientRect();
+      const rel = { x: cr.left - sr.left, y: cr.top - sr.top, w: cr.width, h: cr.height };
+      if (region) {
+        const pad = useUiStore.getState().cropPadding;
+        const b = boxRect(region);
+        const px = Math.max(0, b.x - b.w * pad);
+        const py = Math.max(0, b.y - b.h * pad);
+        const pw = Math.min(W, b.x + b.w * (1 + pad)) - px;
+        const s0 = rel.w / Math.max(1, pw);
+        zp.setInstant({ x: rel.x - px * s0, y: rel.y - py * s0, s: s0 });
+      } else {
+        const s0 = Math.min(rel.w / W, rel.h / H);
+        zp.setInstant({ x: rel.x + (rel.w - W * s0) / 2, y: rel.y + (rel.h - H * s0) / 2, s: s0 });
+      }
+      requestAnimationFrame(target);
+    } else {
+      if (region) zp.zoomToRect(boxRect(region), false);
+      else zp.fit(false);
+      if (region) set({ overlayOn: true });
+    }
+    if (from === "snip" && region) {
+      // The snip grows to its place, then the rest of the image fades in.
+      void animate(fullOpacity, 1, { duration: reduce ? 0 : m.durSlow, delay: reduce ? 0 : m.springMove.duration ?? 0.4, ease: m.easeOut });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Load the full original once the zoom goes past the preview's resolution.
+  useEffect(() => {
+    const unsub = zp.s.on("change", (v) => {
+      if (!original && Math.max(W, H) > PREVIEW_EDGE && v * Math.max(W, H) * (window.devicePixelRatio || 1) > PREVIEW_EDGE * 1.05) setOriginal(true);
+    });
+    return unsub;
+  }, [zp.s, original, W, H]);
+
+  // Wheel (non-passive so we can prevent page zoom).
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    el.addEventListener("wheel", zp.onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", zp.onWheel);
+  }, [zp.onWheel]);
+
+  // Keys
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const k = e.key;
+      const st = useUiStore.getState();
+      if (k === "Escape") {
+        if (st.annotate) set({ annotate: false });
+        else onClose();
+      } else if (k === "ArrowRight" && !st.annotate) onStep(1);
+      else if (k === "ArrowLeft" && !st.annotate) onStep(-1);
+      else if (k === "i" || k === "I") set({ infoOpen: !st.infoOpen });
+      else if ((k === "o" || k === "O") && !e.ctrlKey) set({ overlayOn: !st.overlayOn });
+      else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true });
+      else if (k === "0") zp.fit();
+      else if (k === "1") zp.actual();
+      else if (k === "+" || k === "=") zp.zoomBy(1.25);
+      else if (k === "-") zp.zoomBy(0.8);
+      else if ((k === "e" || k === "E") && !e.ctrlKey) void revealInExplorer(item.id);
+      else if ((k === "f" || k === "F") && !e.ctrlKey) execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite });
+      else if (k === "Enter" && e.ctrlKey) void openWithDefaultApp(item.id);
+      else if ((k === "c" || k === "C") && e.ctrlKey && e.shiftKey) void copyFilePath(item.id);
+      else if ((k === "c" || k === "C") && e.ctrlKey) void copyImage(item.id, selectedBox);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [item, onClose, onStep, set, zp, execute, selectedBox]);
+
+  const preview = imageUrls.preview(item.id, item.contentHash).split("#")[0]!;
+  const full = imageUrls.original(item.id, item.contentHash).split("#")[0]!;
+  const v = strings.viewer;
+
+  return (
+    <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="relative z-10 flex h-11 shrink-0 items-center gap-1 bg-viewer-chrome px-3 text-viewer-ink">
+          <Tooltip label={v.close} shortcut="Esc">
+            <Button variant="viewer" size="iconSm" aria-label={v.close} onClick={onClose}>
+              <IconClose />
+            </Button>
+          </Tooltip>
+          <span className="ml-2 min-w-0 truncate text-sm text-viewer-ink-2">{item.title ?? item.fileName}</span>
+          {total > 0 && index >= 0 && <span className="tabular ml-3 text-xs text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
+          <div className="flex-1" />
+          {region && (
+            <Button variant="viewer" size="sm" className="caps text-2xs" onClick={() => zp.fit()}>
+              {v.showFull}
+            </Button>
+          )}
+          <Tooltip label={v.fit} shortcut="0">
+            <Button variant="viewer" size="sm" className="caps text-2xs" onClick={() => zp.fit()}>{v.fit}</Button>
+          </Tooltip>
+          <Tooltip label={v.actual} shortcut="1">
+            <Button variant="viewer" size="sm" className="caps text-2xs" onClick={() => zp.actual()}>{v.actual}</Button>
+          </Tooltip>
+          <Tooltip label={v.overlay} shortcut="O">
+            <Button variant="viewer" size="sm" aria-pressed={overlayOn} className={cn("caps text-2xs", overlayOn && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ overlayOn: !overlayOn })}>
+              {v.overlay}
+            </Button>
+          </Tooltip>
+          <Tooltip label={v.annotate} shortcut="A">
+            <Button variant="viewer" size="sm" aria-pressed={annotate} className={cn("caps text-2xs", annotate && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ annotate: !annotate, overlayOn: true })}>
+              {v.annotate}
+            </Button>
+          </Tooltip>
+          <Tooltip label={item.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F">
+            <Button variant="viewer" size="iconSm" aria-label={strings.grid.favorite} aria-pressed={item.favorite} className={cn(item.favorite && "text-[var(--al-accent)]")} onClick={() => execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite })}>
+              <IconStar filled={item.favorite} />
+            </Button>
+          </Tooltip>
+          <Tooltip label={strings.grid.showInExplorer} shortcut="E">
+            <Button variant="viewer" size="iconSm" aria-label={strings.grid.showInExplorer} onClick={() => void revealInExplorer(item.id)}>
+              <IconFolder />
+            </Button>
+          </Tooltip>
+          <Tooltip label={v.info} shortcut="I">
+            <Button variant="viewer" size="iconSm" aria-label={v.info} aria-pressed={infoOpen} className={cn(infoOpen && "text-viewer-ink")} onClick={() => set({ infoOpen: !infoOpen })}>
+              <IconInfo />
+            </Button>
+          </Tooltip>
+        </div>
+        <div
+          ref={stageRef}
+          className={cn("relative flex-1 overflow-hidden", annotate ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+          onPointerDown={zp.onPointerDown}
+          onDoubleClick={(e) => !annotate && zp.onDoubleClick(e)}
+          onClick={() => !annotate && setSelectedBox(null)}
+        >
+          <motion.div className="absolute top-0 left-0" style={{ x: zp.x, y: zp.y, scale: zp.s, width: W, height: H, transformOrigin: "0 0" }}>
+            {/* The snip's own pixels stay visible while the rest of the image fades in. */}
+            {region && from === "snip" && (
+              <img src={preview} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ clipPath: `inset(${(region.rect.y ?? 0) * 100}% ${(1 - (region.rect.x ?? 0) - (region.rect.w ?? 0)) * 100}% ${(1 - (region.rect.y ?? 0) - (region.rect.h ?? 0)) * 100}% ${(region.rect.x ?? 0) * 100}%)` }} />
+            )}
+            <motion.img src={preview} alt={item.title ?? item.fileName} draggable={false} onLoad={() => setPreviewLoaded(true)} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
+            {original && <img src={full} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}
+            {(overlayOn || annotate) && !annotate && (
+              <BoxOverlay
+                regions={item.regions}
+                width={W}
+                height={H}
+                scale={zp.s}
+                hovered={hoveredBox}
+                selected={selectedBox}
+                onHover={setHoveredBox}
+                onSelect={(id) => {
+                  setSelectedBox(id);
+                  set({ infoOpen: true });
+                }}
+              />
+            )}
+            {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} />}
+          </motion.div>
+          {!previewLoaded && <div className="absolute inset-0 flex items-center justify-center" aria-hidden />}
+          {index > 0 && !annotate && (
+            <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center text-viewer-ink-2 opacity-60 hover:opacity-100">
+              <IconChevron dir="left" />
+            </button>
+          )}
+          {index >= 0 && index < total - 1 && !annotate && (
+            <button type="button" aria-label={v.next} onClick={(e) => { e.stopPropagation(); onStep(1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 right-3 flex size-10 -translate-y-1/2 items-center justify-center text-viewer-ink-2 opacity-60 hover:opacity-100">
+              <IconChevron dir="right" />
+            </button>
+          )}
+        </div>
+      </div>
+      <AnimatePresence initial={false}>
+        {infoOpen && (
+          <motion.aside
+            className="relative z-10 w-[var(--al-panel-w)] shrink-0 border-l border-viewer-line bg-viewer"
+            initial={reduce ? { opacity: 0 } : { x: "100%" }}
+            animate={reduce ? { opacity: 1 } : { x: 0 }}
+            exit={reduce ? { opacity: 0 } : { x: "100%", transition: { duration: m.durExit * 1.5, ease: m.easeExit } }}
+            transition={m.springSheet}
+            aria-label={v.info}
+          >
+            <InfoPanel
+              item={item}
+              hoveredBox={hoveredBox}
+              selectedBox={selectedBox}
+              onHoverBox={setHoveredBox}
+              onSelectBox={(r) => {
+                setSelectedBox(r.id);
+                set({ overlayOn: true });
+                zp.zoomToRect(boxRect(r));
+              }}
+            />
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

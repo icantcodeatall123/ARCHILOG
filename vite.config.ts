@@ -14,10 +14,10 @@ export default defineConfig({
   // Tauri expects a fixed port and wants to see its own errors.
   clearScreen: false,
   server: {
-    port: 1420,
+    port: 1520,
     strictPort: true,
     host: host || false,
-    hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
+    hmr: host ? { protocol: "ws", host, port: 1521 } : undefined,
     watch: { ignored: ["**/src-tauri/**", "**/crates/**", "**/target/**", "**/docs/**"] },
   },
   envPrefix: ["VITE_", "TAURI_ENV_"],

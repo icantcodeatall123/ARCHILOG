@@ -1,0 +1,200 @@
+import { useNavigate } from "@tanstack/react-router";
+import { motion } from "motion/react";
+import { useMemo } from "react";
+import { useFacetCounts, useSearch } from "@/ipc/queries";
+import type { FacetCounts, GroupBy, ResultMode, SortKey } from "@/ipc/types";
+import { errorMessage, IpcError } from "@/ipc";
+import { Grid } from "@/components/grid/Grid";
+import { Skeleton, useSkeleton } from "@/components/ui/skeleton";
+import { Segmented, Slider } from "@/components/ui/controls";
+import { DropdownMenu } from "@/components/ui/menu";
+import { Button } from "@/components/ui/button";
+import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+import { useUiStore, type GridView } from "@/state/ui";
+import { strings } from "@/strings";
+
+/** Split a query into clauses for removable filter chips. */
+export function clausesOf(q: string): string[] {
+  return q.match(/-?[A-Za-z][\w-]*:(?:"[^"]*"|[^\s"]+)(?:,(?:"[^"]*"|[^\s",]+))*|"[^"]*"|\S+/g) ?? [];
+}
+
+export function BrowseScreen({ query, title, facts, layoutId, children }: { query: string; title: string; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode }) {
+  const navigate = useNavigate();
+  const ui = useUiStore();
+  const req = useMemo(
+    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.cropPadding }),
+    [query, ui.mode, ui.sort, ui.reverse, ui.group, ui.randomSeed, ui.cropPadding],
+  );
+  const search = useSearch(req);
+  const facets = useFacetCounts(query, ui.facetSidebar);
+  const showSkeleton = useSkeleton(search.isPending);
+  const reduce = useReduceMotion();
+  const m = motionTokens();
+  const chips = clausesOf(query);
+  const setQuery = (q: string) => void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } });
+  const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
+
+  return (
+    <div className="flex h-full min-h-0">
+      {ui.facetSidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="shrink-0 px-6 pt-7 pb-4">
+          <div className="flex items-end justify-between gap-6">
+            <div className="min-w-0">
+              <motion.h1
+                layoutId={reduce ? undefined : layoutId}
+                transition={m.springMove}
+                className="display caps-tight truncate text-3xl font-medium uppercase"
+                style={{ letterSpacing: "var(--al-tracking-display)" }}
+              >
+                {title}
+                {search.data && (
+                  <sup className="tabular ml-2 align-super text-md font-normal tracking-normal text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</sup>
+                )}
+              </motion.h1>
+              {facts && <div className="caps mt-2 text-xs text-ink-2">{facts}</div>}
+            </div>
+            {children}
+          </div>
+          {chips.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Filters">
+              {chips.map((c, i) => (
+                <button
+                  key={`${c}-${i}`}
+                  type="button"
+                  onClick={() => setQuery(chips.filter((_, j) => j !== i).join(" "))}
+                  className={cn("group inline-flex h-7 items-center gap-2 border px-2.5 text-sm transition-colors duration-[var(--al-dur-fast)]", c.startsWith("-") ? "border-danger/40 text-danger" : "border-line-strong text-ink hover:border-ink")}
+                  aria-label={`Remove filter ${c}`}
+                >
+                  {c}
+                  <span aria-hidden className="text-ink-4 group-hover:text-ink">×</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <Toolbar result={search.data ?? null} />
+        </header>
+        <div className="relative min-h-0 flex-1">
+          {queryError ? (
+            <EmptyState title={queryError.message} hint={query.slice(queryError.start, queryError.end) ? `“${query.slice(queryError.start, queryError.end)}”` : ""} action={<Button onClick={() => setQuery("")}>{strings.grid.clear}</Button>} />
+          ) : search.isError ? (
+            <EmptyState title={errorMessage(search.error)} />
+          ) : showSkeleton && !search.data ? (
+            <GridSkeleton />
+          ) : search.data && search.data.ids.length === 0 ? (
+            <EmptyState title={strings.grid.empty} hint={strings.grid.emptyHint} action={query ? <Button onClick={() => setQuery("")}>{strings.grid.clear}</Button> : undefined} />
+          ) : search.data ? (
+            <Grid
+              result={search.data}
+              label={title}
+              onOpen={(i) => {
+                const d = search.data!;
+                ui.set({ viewer: { assetId: d.assetIds[i]!, regionId: d.kinds[i] === "r" ? d.ids[i]! : null, from: d.kinds[i] === "r" ? "snip" : "grid" } });
+              }}
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Toolbar({ result }: { result: { imageCount: number; snipCount: number; snipsActive: boolean } | null }) {
+  const ui = useUiStore();
+  const sorts = strings.grid.sorts;
+  const groups = strings.grid.groups;
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-2">
+      <span className="tabular text-sm text-ink-3" aria-live="polite">
+        {result ? strings.grid.count(result.imageCount, result.snipCount) : " "}
+        {ui.selection.size > 0 && <span className="ml-3 text-ink">{strings.grid.selected(ui.selection.size)}</span>}
+      </span>
+      <div className="flex-1" />
+      {result?.snipsActive || ui.mode !== "snipsAndImages" ? (
+        <Segmented<ResultMode>
+          label="Results"
+          value={ui.mode}
+          onChange={(mode) => ui.set({ mode })}
+          options={(["snipsAndImages", "snipsOnly", "fullImages"] as const).map((v) => ({ value: v, label: strings.grid.modes[v] }))}
+        />
+      ) : null}
+      <DropdownMenu
+        items={(Object.keys(sorts) as SortKey[]).map((k) => ({ label: sorts[k], onSelect: () => ui.set({ sort: k, randomSeed: k === "random" ? Math.floor(Math.random() * 1e6) : ui.randomSeed }) }))}
+      >
+        <button type="button" className="caps text-xs text-ink-2 hover:text-ink">
+          {strings.grid.sort}: <span className="text-ink">{sorts[ui.sort]}</span>
+        </button>
+      </DropdownMenu>
+      <DropdownMenu items={(Object.keys(groups) as GroupBy[]).map((k) => ({ label: groups[k], onSelect: () => ui.set({ group: k }) }))}>
+        <button type="button" className="caps text-xs text-ink-2 hover:text-ink">
+          {strings.grid.group}: <span className="text-ink">{groups[ui.group]}</span>
+        </button>
+      </DropdownMenu>
+      <Segmented<GridView>
+        label="View"
+        value={ui.gridView}
+        onChange={(gridView) => ui.set({ gridView })}
+        options={(["justified", "uniform", "list"] as const).map((v) => ({ value: v, label: strings.grid.views[v] }))}
+      />
+      <Slider label={strings.grid.size} min={120} max={420} step={10} value={ui.gridSize} onChange={(gridSize) => ui.set({ gridSize })} />
+    </div>
+  );
+}
+
+function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
+  const order = ["elements", "architects", "buildings", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
+  const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
+  const add = (clause: string, exclude: boolean) => {
+    const c = exclude ? `-${clause.replace(/^-/, "")}` : clause;
+    if (clausesOf(query).includes(c)) return;
+    onQuery(`${query} ${c}`.trim());
+  };
+  return (
+    <aside className="al-scroll w-[240px] shrink-0 border-r border-line bg-surface px-4 py-6" aria-label="Facets">
+      {facets.map((f) => (
+        <section key={f.key} className="mb-6">
+          <h2 className="caps mb-2 text-2xs font-semibold text-ink-2">{f.name}</h2>
+          <ul>
+            {f.values.slice(0, 8).map((v) => (
+              <li key={v.id}>
+                <button
+                  type="button"
+                  title={`${v.clause} (Alt+click to exclude)`}
+                  onClick={(e) => add(v.clause, e.altKey)}
+                  className="flex w-full items-baseline justify-between gap-2 py-[3px] text-left text-sm text-ink hover:text-brand"
+                >
+                  <span className="truncate">{v.label}</span>
+                  <span className="tabular text-xs text-ink-3">{v.count.toLocaleString()}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </aside>
+  );
+}
+
+export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex h-full flex-col items-start justify-center px-10 pb-24">
+      <div className="mb-5 h-1 w-10 bg-brand" />
+      <h2 className="display max-w-xl text-2xl font-medium">{title}</h2>
+      {hint && <p className="mt-2 max-w-xl text-md text-ink-2">{hint}</p>}
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+/** Placeholders with plausible row shapes while the first results load. */
+function GridSkeleton() {
+  const widths = [1.5, 0.75, 1.33, 1, 1.5, 0.66, 1.78, 1, 1.25, 0.8, 1.5, 1];
+  return (
+    <div className="flex flex-wrap gap-1.5 px-6 pt-6" aria-hidden>
+      {widths.map((a, i) => (
+        <Skeleton key={i} style={{ width: 220 * a, height: 220 }} />
+      ))}
+    </div>
+  );
+}

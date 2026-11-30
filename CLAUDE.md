@@ -23,7 +23,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 ## Commands
 
 - `pnpm tauri dev` run the app
-- `pnpm dev` browser mode (mock IPC + fixtures) at http://localhost:1420
+- `pnpm dev` browser mode (mock IPC + fixtures) at http://localhost:1520
 - `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Must pass before every commit.
 - `pnpm check:fast` same without the smoke start
 - `pnpm bindings` regenerate TypeScript bindings

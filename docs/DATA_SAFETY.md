@@ -11,7 +11,7 @@ Your folders are the source of truth for image files. Archilog reads them and ne
    - `%APPDATA%\Archilog\logs\`: rolling logs
    - `%LOCALAPPDATA%\Archilog\cache\`: thumbnails, previews, crops
 3. Originals are never re-encoded, rotated, or stripped. EXIF orientation is applied in memory when reading or displaying.
-4. "Remove from library" deletes the index rows for that file and writes an `exclusions` row so a rescan does not add it again. Metadata on the asset stays until no location is left and you confirm.
+4. "Remove from library" deletes the index rows for that image (its locations, tags, and boxes) and writes an `exclusions` row per path so a rescan does not add it again. The files are untouched, and the action can be undone (D-027).
 5. A file outside Archilog's folders is created only by an export you start, at a target you pick in a save dialog (Export snip as PNG, export a collection, export JSON or CSV).
 6. Files in roots are opened for reading with `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`, so Photoshop, Explorer, or a sync client can read, save, rename, or delete them while Archilog has them open. Handles are closed as soon as the read is done.
 7. Cloud placeholders are not downloaded during a scan (section 5).
@@ -32,6 +32,7 @@ Your folders are the source of truth for image files. Archilog reads them and ne
 | `src-tauri/src/export.rs` | exports | a path from a save dialog |
 | `src-tauri/src/paths.rs` | creates Archilog's own folders | `%APPDATA%\Archilog`, `%LOCALAPPDATA%\Archilog` |
 | `src-tauri/src/devtools/synthetic.rs` | demo library generator | a temp folder that is never a root |
+| `crates/archilog-media/tests/make_fixtures.rs` (test code) | fixture generator | the crate's own `tests/fixtures` |
 | test code (`tests/`, `#[cfg(test)]`) | fixtures | temp folders |
 
   Changing the allowlist needs a DECISIONS.md entry.

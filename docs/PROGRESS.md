@@ -21,3 +21,19 @@ Known gaps: full Orderful DESIGN.md not read (sign-in needed); tokens use the pu
 - App: typed commands (execute, undo, redo, search, facet counts, cards, viewer item, facets, tags, people, projects, starter catalog, settings), typed events `archilog://changed` and `archilog://jobs`, launch backups (keep 30), integrity check, dev latency switch (settings `devLatencyMs`).
 - Frontend: typed `api` client with error messages per kind, query keys and an invalidation map, image URL builders, browser mode with fixture images and an in-memory engine (snips, inheritance, undo/redo).
 - Tests: store integration tests (library + buildings + people + tags + boxes, queries with facets and inheritance, undo and redo for every command, seed upgrade, catalog load and removal), mock adapter tests.
+## Phase 2: Index and media (done)
+
+- `archilog-media`: format sniffing, decode (image crate; WIC for HEIC/HEIF/AVIF with "codec not installed"), EXIF (orientation, date, camera, lens, GPS), XMP (subjects, hierarchical subjects, title, creator, credit, source), orientation applied in memory, thumbnails/previews/crops (fast_image_resize), BLAKE3, gradient perceptual hash, dominant colors, the disk cache with write guards. 39 tests, committed fixtures (41.5 KB) including all 8 EXIF orientations with markers.
+- `archilog-index`: the read-only `source` module (share flags, attribute-only stat, Windows file IDs, cloud placeholder detection, long Unicode paths), walking with exclusions, reconcile (new, unchanged, renamed, moved, moved across volumes by hash, copied, edited, resized → boxes need review, missing, offline, remapped), relink (by file, by folder search, by prefix), watcher with debounce, jobs with pause/cancel, low-priority CPU pool.
+- App: indexing service (start-up fast check, watcher loop, polling fallback for network drives and offline roots, throttled events), the `archilog://` scheme (thumb, preview, crop, original; cache first), commands for roots, jobs, Show in Explorer (falls back to the nearest folder), open with default app, copy path, copy image, missing files, relink, drops from Explorer. Synthetic demo libraries (`pnpm demo small|medium|stress`).
+- Tests: identity matrix (5 tests), read-only guarantee, watcher debounce, orientation crops, format fixtures. Medium scan: 5,000 files in 16.8 s (297 files/s).
+
+## Phase 3: Shell and design system (done)
+
+- Tokens: Orderful light (default) and dark sets, element group colors, motion tokens read by `src/lib/motion.ts`.
+- Shell: custom title bar, top bar (search with live query errors, INDEX, inbox count, jobs indicator with a jobs panel), index menu (facet rail, values in flowing columns, A to Z / grouped, type to filter, keyboard, safe triangle, hover preview), keep-alive screens with per-screen error boundaries.
+- Grid: justified rows, uniform tiles, list; virtualized; captions; hover actions (favorite, Show in Explorer, box count, select); click, Ctrl, Shift, Ctrl+A, marquee selection; keyboard navigation; quick look; right-click menu; facet sidebar; filter chips; snips switch; sort and group.
+- Viewer: zoom at cursor, 1:1 pan with momentum and rubber-banding, double-click fit/100%, preview then original, transitions from cards and snips, next/previous with prefetch, info panel, box overlay with group colors and dimming.
+- Command palette, shortcut sheet, hold-Ctrl hints, toasts with undo, welcome screen, starter catalog prompt, `/dev/ui`, `/dev/motion` (live token editing, latency switch).
+
+To test by hand (Phase 2 + 3): `pnpm tauri dev`, add a real folder, watch the jobs indicator, open an image (Enter or double-click), zoom and pan, press E (Show in Explorer), I (info), rename a file in Explorer and see it stay linked.

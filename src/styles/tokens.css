@@ -109,6 +109,13 @@
   --al-viewer-line: rgba(255, 255, 255, 0.14);
   --al-viewer-chrome: rgba(0, 0, 0, 0.72);
   --al-viewer-dim: rgba(0, 0, 0, 0.35);  /* dims the image around a hovered box */
+  --al-viewer-hover: rgba(255, 255, 255, 0.08);
+  --al-viewer-press: rgba(255, 255, 255, 0.14);
+
+  /* Controls drawn over images (card actions, badges) */
+  --al-on-image: rgba(0, 0, 0, 0.45);
+  --al-on-image-strong: rgba(0, 0, 0, 0.7);
+  --al-on-image-ink: #ffffff;
 
   /* Element group colors for box outlines. Saturated so they read on any photo. */
   --al-group-structure: #ff3b30;

@@ -57,6 +57,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         libraryId: "mock-library",
         health: { status: "ok" },
         starterCatalog: c.engine.db.starterCatalog,
+        smoke: false,
       })),
     appReady: () => undefined,
     execute: ({ command }) => rec("execute", command, () => c.engine.execute(command)),
@@ -90,6 +91,36 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         c.engine.db.starterCatalog = load ? "loaded" : "declined";
         return { people: 0, buildings: 0 };
       }),
+    roots: () =>
+      rec("roots", null, () => [
+        {
+          id: "root-1",
+          path: "D:\\Refs",
+          label: "Refs",
+          volumeSerial: null,
+          status: "online",
+          watchMode: "events",
+          readCloudOnly: false,
+          exclusions: [],
+          fileTypes: [],
+          lastScanAt: null,
+          fileCount: c.engine.db.assets.length,
+          missingCount: c.engine.db.assets.filter((a) => a.status === "missing").length,
+          cloudCount: 0,
+          errorCount: 0,
+        },
+      ]),
+    addRoot: ({ path }) => rec("addRoot", path, () => { throw { kind: "invalid", message: `Browser mode can't add ${path}` }; }),
+    removeRoot: ({ id }) => rec("removeRoot", id, () => null),
+    rescanRoot: ({ id }) => rec("rescanRoot", id, () => null),
+    jobs: () => [],
+    controlJob: () => true,
+    revealInExplorer: ({ assetId }) => rec("revealInExplorer", assetId, () => ({ revealed: true, openedFolder: null, path: assetId })),
+    openWithDefaultApp: ({ assetId }) => rec("openWithDefaultApp", assetId, () => null),
+    copyFilePath: ({ assetId }) => rec("copyFilePath", assetId, () => assetId),
+    copyImage: ({ assetId }) => rec("copyImage", assetId, () => null),
+    missingFiles: () => rec("missingFiles", null, () => []),
+    classifyDrop: ({ paths }) => rec("classifyDrop", paths, () => ({ assetIds: [], newFolders: paths })),
     getSettings: () => rec("getSettings", null, () => c.settings),
     setSettings: ({ settings }) =>
       rec("setSettings", settings, () => {

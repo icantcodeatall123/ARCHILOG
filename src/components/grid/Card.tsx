@@ -1,0 +1,122 @@
+import { memo } from "react";
+import { imageUrls } from "@/ipc/images";
+import type { CardView } from "@/ipc/types";
+import { cn } from "@/lib/utils";
+import { strings } from "@/strings";
+import { Tooltip } from "@/components/ui/tooltip";
+import { Checkbox } from "@/components/ui/controls";
+import { IconBox, IconCloud, IconFolder, IconStar, IconWarning } from "@/components/icons";
+import { Thumb } from "./Thumb";
+
+export type CardProps = {
+  card: CardView | undefined;
+  width: number;
+  height: number;
+  selected: boolean;
+  focused: boolean;
+  captions: boolean;
+  captionHeight: number;
+  fit: "cover" | "contain";
+  padding: number;
+  onPointerDown: (e: React.PointerEvent) => void;
+  onOpen: () => void;
+  onToggleSelect: () => void;
+  onFavorite: () => void;
+  onReveal: () => void;
+};
+
+export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 512): string {
+  if (card.kind === "r" && card.regionId) return imageUrls.crop(card.regionId, card.regionVersion ?? 1, size, padding);
+  return imageUrls.thumb(card.assetId, card.contentHash, 512);
+}
+
+function caption(card: CardView): string {
+  const parts = card.kind === "r" ? [card.element, card.building?.name, card.architect?.name] : [card.building?.name, card.architect?.name, card.city];
+  return parts.filter(Boolean).join(" / ");
+}
+
+/** A grid card: image or snip, with hover actions and an optional caption. */
+export const Card = memo(function Card(p: CardProps) {
+  const { card } = p;
+  const status = card?.status ?? "ok";
+  const problem = status === "missing" ? strings.grid.missing : status === "offline" ? strings.grid.offline : status === "cloud_only" ? strings.grid.cloud : status === "unsupported" ? strings.grid.codecMissing : status === "error" ? strings.grid.unreadable : null;
+  const unreadable = card && card.width === 0;
+  return (
+    <div
+      className="group/card absolute top-0 left-0"
+      style={{ width: p.width, height: p.height + (p.captions ? p.captionHeight : 0) }}
+      data-selected={p.selected || undefined}
+    >
+      <div
+        role="gridcell"
+        data-card={card?.id}
+        aria-selected={p.selected}
+        aria-label={card ? (card.title ?? card.fileName) : undefined}
+        className={cn(
+          "relative cursor-default overflow-hidden bg-skeleton outline-none",
+          p.selected && "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]",
+          p.focused && !p.selected && "ring-1 ring-ink ring-offset-1 ring-offset-[var(--al-canvas)]",
+        )}
+        style={{ width: p.width, height: p.height }}
+        onPointerDown={p.onPointerDown}
+        onDoubleClick={p.onOpen}
+      >
+        {card && !unreadable && <Thumb src={cardImage(card, p.padding)} alt={card.title ?? card.fileName} fit={p.fit} className="h-full w-full" />}
+        {card && unreadable && (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-3 text-center">
+            {status === "cloud_only" ? <IconCloud /> : <IconWarning />}
+            <span className="caps text-2xs text-ink-2">{problem ?? strings.grid.unreadable}</span>
+            <span className="max-w-full truncate text-xs text-ink-3">{card.fileName}</span>
+          </div>
+        )}
+        {card && problem && !unreadable && (
+          <span className="caps absolute bottom-1.5 left-1.5 bg-ink px-1.5 py-0.5 text-2xs text-ink-inverse">{problem}</span>
+        )}
+        {card && card.kind === "a" && card.boxCount > 0 && (
+          <span className="tabular absolute bottom-1.5 right-1.5 flex items-center gap-1 bg-on-image-strong px-1.5 py-0.5 text-2xs text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100">
+            <IconBox />
+            {card.boxCount}
+          </span>
+        )}
+        {card && (
+          <>
+            <div className={cn("absolute top-1.5 left-1.5 transition-opacity duration-[var(--al-dur-fast)]", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
+              <Checkbox checked={p.selected} onChange={p.onToggleSelect} label={strings.grid.select} />
+            </div>
+            <div className="absolute top-1 right-1 flex gap-0.5" onPointerDown={(e) => e.stopPropagation()}>
+              <Tooltip label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F">
+                <button
+                  type="button"
+                  aria-label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite}
+                  aria-pressed={card.favorite}
+                  onClick={p.onFavorite}
+                  className={cn(
+                    "flex size-7 items-center justify-center bg-on-image text-viewer-ink transition-opacity duration-[var(--al-dur-fast)] hover:bg-on-image-strong",
+                    card.favorite ? "text-[var(--al-accent)] opacity-100" : "opacity-0 group-hover/card:opacity-100",
+                  )}
+                >
+                  <IconStar filled={card.favorite} />
+                </button>
+              </Tooltip>
+              <Tooltip label={strings.grid.showInExplorer} shortcut="E">
+                <button
+                  type="button"
+                  aria-label={strings.grid.showInExplorer}
+                  onClick={p.onReveal}
+                  className="flex size-7 items-center justify-center bg-on-image text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100 hover:bg-on-image-strong"
+                >
+                  <IconFolder />
+                </button>
+              </Tooltip>
+            </div>
+          </>
+        )}
+      </div>
+      {p.captions && card && (
+        <div className="caps truncate pt-1.5 text-2xs text-ink-3" style={{ height: p.captionHeight }} title={caption(card)}>
+          {caption(card) || (card.kind === "a" ? strings.grid.noBuilding : "")}
+        </div>
+      )}
+    </div>
+  );
+});

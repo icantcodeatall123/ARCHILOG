@@ -1,0 +1,30 @@
+import { SHORTCUTS, type ShortcutGroup } from "@/lib/shortcuts";
+import { useUiStore } from "@/state/ui";
+import { strings } from "@/strings";
+import { Dialog } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
+
+export function ShortcutSheet() {
+  const open = useUiStore((s) => s.shortcutsOpen);
+  const set = useUiStore((s) => s.set);
+  const groups: ShortcutGroup[] = ["General", "Grid", "Viewer", "Annotate"];
+  return (
+    <Dialog open={open} onOpenChange={(o) => set({ shortcutsOpen: o })} title={strings.shortcutsSheet.title} className="w-[min(880px,calc(100vw-48px))]">
+      <div className="al-scroll grid max-h-[70vh] grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
+        {groups.map((g) => (
+          <section key={g}>
+            <h3 className="caps mb-2 text-2xs font-semibold text-ink-3">{g}</h3>
+            <ul>
+              {SHORTCUTS.filter((s) => s.group === g).map((s) => (
+                <li key={s.id} className="flex items-center justify-between border-b border-line py-1.5 text-base">
+                  <span>{s.label}</span>
+                  <Kbd keys={s.keys} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Dialog>
+  );
+}

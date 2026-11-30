@@ -1,0 +1,174 @@
+import { useNavigate } from "@tanstack/react-router";
+import type { RegionView, TagRef, ViewerItem } from "@/ipc/types";
+import { revealInExplorer } from "@/lib/actions";
+import { cn } from "@/lib/utils";
+import { useUiStore } from "@/state/ui";
+import { strings } from "@/strings";
+import { IconFolder } from "@/components/icons";
+import { Tooltip } from "@/components/ui/tooltip";
+import { groupColor } from "./BoxOverlay";
+
+const bytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`);
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[96px_1fr] gap-3 py-1.5 text-sm">
+      <dt className="caps pt-px text-2xs text-viewer-ink-2">{label}</dt>
+      <dd className="min-w-0 break-words text-viewer-ink">{children}</dd>
+    </div>
+  );
+}
+
+function TagList({ tags, inherited }: { tags: TagRef[]; inherited?: boolean }) {
+  const navigate = useNavigate();
+  const set = useUiStore((s) => s.set);
+  const byFacet = new Map<string, TagRef[]>();
+  for (const t of tags) byFacet.set(t.facetName, [...(byFacet.get(t.facetName) ?? []), t]);
+  return (
+    <>
+      {[...byFacet].map(([facet, ts]) => (
+        <div key={facet} className="mb-2">
+          <div className="caps mb-1 text-2xs text-viewer-ink-2">{facet}</div>
+          <div className="flex flex-wrap gap-1">
+            {ts.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined}
+                onClick={() => {
+                  set({ viewer: null });
+                  void navigate({ to: "/browse", search: { q: `tag:"${t.name}"`, title: t.name } });
+                }}
+                className={cn("h-6 px-2 text-sm", inherited ? "border border-dashed border-viewer-line text-viewer-ink-2 hover:text-viewer-ink" : "bg-viewer-press text-viewer-ink hover:bg-viewer-hover")}
+              >
+                {t.name}
+                {t.source && <span className="ml-1.5 text-2xs text-viewer-ink-2">{strings.viewer.inheritedFrom(t.source.name)}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectBox }: { item: ViewerItem; hoveredBox: string | null; selectedBox: string | null; onHoverBox: (id: string | null) => void; onSelectBox: (r: RegionView) => void }) {
+  const navigate = useNavigate();
+  const set = useUiStore((s) => s.set);
+  const v = strings.viewer;
+  const architects = item.buildings.flatMap((b) => b.credits.filter((c) => c.role.includes("architect")));
+  const photographer = item.credits.filter((c) => c.role === "photographer");
+  const selected = item.regions.find((r) => r.id === selectedBox);
+  const go = (q: string, title: string) => {
+    set({ viewer: null });
+    void navigate({ to: "/browse", search: { q, title } });
+  };
+  return (
+    <div className="al-scroll h-full px-5 py-5">
+      <h2 className="text-md break-all text-viewer-ink">{item.title ?? item.fileName}</h2>
+      {selected && (
+        <section className="mt-4 border border-viewer-line p-3">
+          <div className="caps mb-2 text-2xs text-viewer-ink-2">{v.boxes}</div>
+          <TagList tags={selected.tags} />
+          {selected.tags.find((t) => t.facetKey === "elements") && (
+            <button type="button" className="caps mt-1 text-xs text-[var(--al-accent)] hover:underline" onClick={() => {
+              const el = selected.tags.find((t) => t.facetKey === "elements")!;
+              go(`element:"${el.name}"`, el.name);
+            }}>
+              {v.allOf(selected.tags.find((t) => t.facetKey === "elements")!.name)}
+            </button>
+          )}
+        </section>
+      )}
+      <dl className="mt-4">
+        <Row label={v.locations}>
+          <ul className="space-y-1.5">
+            {item.locations.map((l) => (
+              <li key={l.fileId} className="flex items-start gap-2">
+                <span className={cn("min-w-0 flex-1 text-xs break-all", l.status === "missing" ? "text-[var(--al-danger)] line-through" : "text-viewer-ink")}>{l.path}</span>
+                <Tooltip label={strings.grid.showInExplorer}>
+                  <button type="button" aria-label={strings.grid.showInExplorer} className="shrink-0 text-viewer-ink-2 hover:text-viewer-ink" onClick={() => void revealInExplorer(item.id, l.fileId)}>
+                    <IconFolder />
+                  </button>
+                </Tooltip>
+              </li>
+            ))}
+          </ul>
+        </Row>
+        {item.locations[0] && <Row label={v.size}>{bytes(item.locations[0].size ?? 0)}</Row>}
+        <Row label={v.dimensions}>
+          <span className="tabular">{item.width} × {item.height}</span>
+        </Row>
+        {item.takenAt && <Row label={v.taken}>{item.takenAt.replace("T", " ")}</Row>}
+        {item.camera && <Row label={v.camera}>{[item.camera, item.lens].filter(Boolean).join(", ")}</Row>}
+        {item.buildings.map((b) => (
+          <Row key={b.id} label={v.building}>
+            <button type="button" className="text-left hover:underline" onClick={() => go(`building:"${b.name}"`, b.name)}>
+              {b.name}
+            </button>
+            <span className="caps ml-2 text-2xs text-viewer-ink-2">{[b.yearEnd ?? b.yearStart, b.city, b.country].filter(Boolean).join(" / ")}</span>
+          </Row>
+        ))}
+        {architects.length > 0 && (
+          <Row label={v.architect}>
+            {architects.map((a) => (
+              <button key={a.personId} type="button" className="mr-2 hover:underline" onClick={() => go(`architect:"${a.name}"`, a.name)}>
+                {a.name}
+              </button>
+            ))}
+          </Row>
+        )}
+        {photographer.length > 0 && <Row label={v.photographer}>{photographer.map((p) => p.name).join(", ")}</Row>}
+        {item.sourceUrl && <Row label={v.source}>{item.sourceUrl}</Row>}
+      </dl>
+      <section className="mt-5">
+        <h3 className="caps mb-2 text-2xs font-semibold text-viewer-ink-2">{v.tags}</h3>
+        {item.directTags.length + item.inheritedTags.length === 0 ? <p className="text-sm text-viewer-ink-2">{v.noTags}</p> : null}
+        <TagList tags={item.directTags} />
+        <TagList tags={item.inheritedTags} inherited />
+      </section>
+      <section className="mt-5">
+        <h3 className="caps mb-2 text-2xs font-semibold text-viewer-ink-2">{v.boxes}</h3>
+        {item.regions.length === 0 ? (
+          <p className="text-sm text-viewer-ink-2">{v.noBoxes}</p>
+        ) : (
+          <ul>
+            {item.regions.map((r) => {
+              const label = r.tags.map((t) => t.name).join(", ") || r.label || "—";
+              return (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onPointerEnter={() => onHoverBox(r.id)}
+                    onPointerLeave={() => onHoverBox(null)}
+                    onClick={() => onSelectBox(r)}
+                    className={cn("flex w-full items-center gap-2 py-1 text-left text-sm", r.id === hoveredBox || r.id === selectedBox ? "text-viewer-ink" : "text-viewer-ink-2 hover:text-viewer-ink")}
+                  >
+                    <span aria-hidden className="block size-2.5 shrink-0 border-2" style={{ borderColor: groupColor(r.color) }} />
+                    <span className="truncate">{label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      {item.collections.length > 0 && (
+        <section className="mt-5">
+          <h3 className="caps mb-2 text-2xs font-semibold text-viewer-ink-2">{v.collections}</h3>
+          {item.collections.map((c) => (
+            <div key={c.id} className="text-sm text-viewer-ink">
+              {c.name}
+            </div>
+          ))}
+        </section>
+      )}
+      {item.note && (
+        <section className="mt-5">
+          <h3 className="caps mb-2 text-2xs font-semibold text-viewer-ink-2">{v.note}</h3>
+          <p className="text-sm whitespace-pre-wrap text-viewer-ink">{item.note}</p>
+        </section>
+      )}
+    </div>
+  );
+}

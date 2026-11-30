@@ -1,0 +1,94 @@
+import { Command } from "cmdk";
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePeople, useProjects, useTags, redo, undo } from "@/ipc/queries";
+import { useUiStore } from "@/state/ui";
+import { strings } from "@/strings";
+import { Dialog } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
+
+/** Ctrl+K: navigation, actions, and search for buildings, people, and tags. Opens instantly. */
+export function CommandPalette() {
+  const open = useUiStore((s) => s.paletteOpen);
+  const set = useUiStore((s) => s.set);
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const projects = useProjects();
+  const people = usePeople();
+  const tags = useTags();
+  const close = () => set({ paletteOpen: false });
+  const go = (to: string, search?: Record<string, string>) => {
+    close();
+    set({ viewer: null, indexOpen: false });
+    void navigate({ to, search: search as never });
+  };
+  const p = strings.palette;
+  const item = "flex h-9 cursor-default items-center justify-between gap-4 px-3 text-base text-ink data-[selected=true]:bg-hover";
+  return (
+    <Dialog open={open} onOpenChange={(o) => set({ paletteOpen: o })} title={strings.shell.commandPalette} hideTitle className="top-[20%] w-[min(640px,calc(100vw-48px))] translate-y-0 p-0">
+      <Command label={strings.shell.commandPalette} className="flex flex-col" loop>
+        <Command.Input autoFocus placeholder={p.placeholder} className="h-12 border-b border-line bg-transparent px-4 text-md text-ink placeholder:text-ink-4 focus:outline-none" />
+        <Command.List className="al-scroll max-h-[50vh] p-1">
+          <Command.Empty className="px-3 py-6 text-base text-ink-3">{p.empty}</Command.Empty>
+          <Command.Group heading={p.navigation} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+            <Command.Item className={item} onSelect={() => go("/")}>
+              {strings.shell.library} <Kbd keys="Ctrl+1" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => { close(); set({ indexOpen: true }); }}>
+              {strings.shell.index} <Kbd keys="Ctrl+2" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/inbox")}>
+              {strings.index.inbox} <Kbd keys="Ctrl+3" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/collections")}>
+              {strings.index.curated} <Kbd keys="Ctrl+4" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/browse", { q: "is:favorite", title: strings.index.favorites })}>
+              {strings.index.favorites} <Kbd keys="Ctrl+5" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/missing")}>
+              {strings.index.missing} <Kbd keys="Ctrl+6" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/settings")}>
+              {strings.shell.settings} <Kbd keys="Ctrl+," />
+            </Command.Item>
+          </Command.Group>
+          <Command.Group heading={p.actions} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+            <Command.Item className={item} onSelect={() => { close(); void undo(client); }}>
+              {strings.shell.undo} <Kbd keys="Ctrl+Z" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => { close(); void redo(client); }}>
+              {strings.shell.redo} <Kbd keys="Ctrl+Y" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => { close(); set({ shortcutsOpen: true }); }}>
+              {strings.shell.shortcuts} <Kbd keys="Ctrl+/" />
+            </Command.Item>
+          </Command.Group>
+          <Command.Group heading={p.buildings} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+            {(projects.data ?? []).map((b) => (
+              <Command.Item key={b.id} value={`building ${b.name} ${b.city ?? ""}`} className={item} onSelect={() => go("/building/$id", { id: b.id } as never)}>
+                <span className="truncate">{b.name}</span>
+                <span className="caps text-2xs text-ink-3">{[b.yearEnd, b.city].filter(Boolean).join(" / ")}</span>
+              </Command.Item>
+            ))}
+          </Command.Group>
+          <Command.Group heading={p.people} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+            {(people.data ?? []).map((pp) => (
+              <Command.Item key={pp.id} value={`person ${pp.name} ${pp.aliases.join(" ")}`} className={item} onSelect={() => go("/browse", { q: `architect:"${pp.name}"`, title: pp.name })}>
+                {pp.name}
+              </Command.Item>
+            ))}
+          </Command.Group>
+          <Command.Group heading={p.tags} className="[&_[cmdk-group-heading]]:caps [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+            {(tags.data ?? []).filter((t) => !t.hidden).map((t) => (
+              <Command.Item key={t.id} value={`tag ${t.name} ${t.aliases.join(" ")} ${t.facetKey}`} className={item} onSelect={() => go("/browse", { q: `tag:"${t.name}"`, title: t.name })}>
+                <span>{t.name}</span>
+                <span className="caps text-2xs text-ink-3">{t.facetKey}</span>
+              </Command.Item>
+            ))}
+          </Command.Group>
+        </Command.List>
+      </Command>
+    </Dialog>
+  );
+}

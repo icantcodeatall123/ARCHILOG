@@ -43,10 +43,12 @@ impl NormRect {
     /// Map to pixels in an image of `width` × `height`, rounding outward, clamped to the image.
     pub fn to_px(self, width: u32, height: u32) -> PxRect {
         let (wf, hf) = (width as f64, height as f64);
-        let x0 = (self.x * wf).floor().clamp(0.0, wf);
-        let y0 = (self.y * hf).floor().clamp(0.0, hf);
-        let x1 = ((self.x + self.w) * wf).ceil().clamp(0.0, wf);
-        let y1 = ((self.y + self.h) * hf).ceil().clamp(0.0, hf);
+        // A tiny epsilon keeps floating-point noise (0.1 + 0.2) from adding a pixel.
+        const EPS: f64 = 1e-6;
+        let x0 = (self.x * wf + EPS).floor().clamp(0.0, wf);
+        let y0 = (self.y * hf + EPS).floor().clamp(0.0, hf);
+        let x1 = ((self.x + self.w) * wf - EPS).ceil().clamp(0.0, wf);
+        let y1 = ((self.y + self.h) * hf - EPS).ceil().clamp(0.0, hf);
         let w = (x1 - x0).max(1.0).min(wf - x0).max(0.0);
         let h = (y1 - y0).max(1.0).min(hf - y0).max(0.0);
         PxRect {

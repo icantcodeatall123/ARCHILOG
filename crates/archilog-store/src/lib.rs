@@ -14,6 +14,7 @@ pub mod catalog;
 pub mod closure;
 pub mod commands;
 pub mod fts;
+pub mod index_db;
 pub mod read;
 pub mod search;
 pub mod seed;

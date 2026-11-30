@@ -1,0 +1,73 @@
+import { useState } from "react";
+import { api } from "@/ipc";
+import type { JobProgress } from "@/ipc/types";
+import { cn } from "@/lib/utils";
+import { strings } from "@/strings";
+import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
+
+/** The jobs indicator in the top bar; opens a panel with progress, pause, and cancel. */
+export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
+  const [open, setOpen] = useState(false);
+  const active = jobs.filter((j) => j.status === "running" || j.status === "queued" || j.status === "paused");
+  const total = active.reduce((a, j) => a + j.total, 0);
+  const done = active.reduce((a, j) => a + j.done, 0);
+  const pct = total > 0 ? Math.min(1, done / total) : 0;
+  return (
+    <PopoverRoot open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={strings.shell.jobs} className="caps flex items-center gap-2 py-1 text-xs text-ink-2 hover:text-ink">
+          <span className="relative block h-[3px] w-10 overflow-hidden bg-line">
+            <span className={cn("absolute inset-y-0 left-0 bg-brand", active.length === 0 && "bg-line-strong")} style={{ width: `${active.length ? Math.max(4, pct * 100) : 100}%` }} />
+          </span>
+          <span className="tabular">{active.length ? `${Math.round(pct * 100)}%` : strings.shell.jobsIdle}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent open={open} align="end" className="w-[380px] p-0">
+        <div className="caps border-b border-line px-4 py-2.5 text-2xs font-semibold text-ink-2">{strings.jobs.title}</div>
+        {jobs.length === 0 ? (
+          <p className="px-4 py-6 text-base text-ink-3">{strings.jobs.none}</p>
+        ) : (
+          <ul className="al-scroll max-h-[360px]">
+            {jobs.map((j) => (
+              <JobRow key={j.id} job={j} />
+            ))}
+          </ul>
+        )}
+      </PopoverContent>
+    </PopoverRoot>
+  );
+}
+
+function JobRow({ job }: { job: JobProgress }) {
+  const s = strings.jobs;
+  const running = job.status === "running" || job.status === "queued";
+  const pct = job.total > 0 ? job.done / job.total : 0;
+  return (
+    <li className="border-b border-line px-4 py-3 last:border-b-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="truncate text-base text-ink">{job.label}</span>
+        <span className="caps shrink-0 text-2xs text-ink-3">{s.statuses[job.status] ?? job.status}</span>
+      </div>
+      <div className="mt-2 h-[3px] bg-line">
+        <div className="h-full bg-brand" style={{ width: `${Math.round(pct * 100)}%` }} />
+      </div>
+      <div className="tabular mt-1.5 flex flex-wrap gap-x-3 text-xs text-ink-3">
+        <span>{s.progress(job.done, job.total)}</span>
+        {job.filesPerSecond != null && job.filesPerSecond > 0 && <span>{s.rate(job.filesPerSecond)}</span>}
+        {job.cloudOnly > 0 && <span>{s.cloud(job.cloudOnly)}</span>}
+        {job.errors > 0 && <span className="text-danger">{s.errors(job.errors)}</span>}
+        {job.message && <span>{job.message}</span>}
+      </div>
+      {(running || job.status === "paused") && (
+        <div className="mt-2 flex gap-4">
+          <button type="button" className="caps text-2xs text-ink-2 hover:text-ink" onClick={() => void api.controlJob(job.id, job.status === "paused" ? "resume" : "pause")}>
+            {job.status === "paused" ? s.resume : s.pause}
+          </button>
+          <button type="button" className="caps text-2xs text-ink-2 hover:text-danger" onClick={() => void api.controlJob(job.id, "cancel")}>
+            {s.cancel}
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}

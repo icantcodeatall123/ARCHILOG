@@ -1,0 +1,154 @@
+//! Directory walking with exclusions. Facts come from directory listings (no file is opened).
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+
+use crate::source::{self, Stat};
+
+/// Folder names skipped by default (case-insensitive).
+pub const DEFAULT_SKIP_DIRS: &[&str] = &[
+    "$recycle.bin",
+    "system volume information",
+    ".git",
+    "node_modules",
+    ".svn",
+    ".hg",
+];
+/// File names skipped by default (case-insensitive).
+pub const DEFAULT_SKIP_FILES: &[&str] = &["thumbs.db", "desktop.ini", ".ds_store"];
+
+/// A file found on disk.
+#[derive(Debug, Clone)]
+pub struct Found {
+    pub abs: PathBuf,
+    /// Relative to the root, with backslashes, original case.
+    pub rel: String,
+    pub stat: Stat,
+}
+
+pub struct Filter {
+    exts: HashSet<String>,
+    globs: GlobSet,
+}
+
+impl Filter {
+    /// `file_types`: lowercase extensions without dots. `globs`: user exclusions relative to the
+    /// root, e.g. `**/_archive/**` or `Renders/*.tif` (matched case-insensitively).
+    pub fn new(file_types: &[String], globs: &[String]) -> Self {
+        let mut b = GlobSetBuilder::new();
+        for g in globs {
+            let g = g.replace('\\', "/");
+            if let Ok(glob) = GlobBuilder::new(&g)
+                .case_insensitive(true)
+                .literal_separator(false)
+                .build()
+            {
+                b.add(glob);
+            }
+        }
+        Self {
+            exts: file_types
+                .iter()
+                .map(|e| e.trim_start_matches('.').to_lowercase())
+                .collect(),
+            globs: b.build().unwrap_or_else(|_| GlobSet::empty()),
+        }
+    }
+
+    pub fn wants_file(&self, rel: &str, name: &str, stat: &Stat) -> bool {
+        let lower = name.to_lowercase();
+        if DEFAULT_SKIP_FILES.contains(&lower.as_str()) || stat.is_hidden_or_system() {
+            return false;
+        }
+        let Some(ext) = lower.rsplit_once('.').map(|(_, e)| e) else {
+            return false;
+        };
+        self.exts.contains(ext) && !self.excluded(rel)
+    }
+
+    pub fn wants_dir(&self, rel: &str, name: &str, stat: &Stat) -> bool {
+        let lower = name.to_lowercase();
+        !(DEFAULT_SKIP_DIRS.contains(&lower.as_str())
+            || stat.is_hidden_or_system()
+            || self.excluded(rel)
+            || self.excluded(&format!("{rel}\\")))
+    }
+
+    fn excluded(&self, rel: &str) -> bool {
+        !self.globs.is_empty() && self.globs.is_match(rel.replace('\\', "/"))
+    }
+}
+
+/// Walk `start` (a folder under `root`) recursively. Unreadable folders are skipped and
+/// reported in `errors`.
+pub fn walk(
+    root: &Path,
+    start: &Path,
+    filter: &Filter,
+    errors: &mut Vec<(String, String)>,
+) -> Vec<Found> {
+    let mut out = Vec::new();
+    let mut stack = vec![start.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let entries = match source::list_dir(&dir) {
+            Ok(e) => e,
+            Err(e) => {
+                errors.push((dir.display().to_string(), e.to_string()));
+                continue;
+            }
+        };
+        for e in entries {
+            let rel = rel_path(root, &e.path);
+            if e.stat.is_dir {
+                if filter.wants_dir(&rel, &e.name, &e.stat) {
+                    stack.push(e.path);
+                }
+            } else if filter.wants_file(&rel, &e.name, &e.stat) {
+                out.push(Found {
+                    abs: e.path,
+                    rel,
+                    stat: e.stat,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Relative path under the root with backslashes.
+pub fn rel_path(root: &Path, abs: &Path) -> String {
+    abs.strip_prefix(root)
+        .unwrap_or(abs)
+        .to_string_lossy()
+        .replace('/', "\\")
+        .trim_start_matches('\\')
+        .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filters_types_junk_and_globs() {
+        let f = Filter::new(
+            &["jpg".into(), "png".into()],
+            &["**/_archive/**".into(), "*.tmp.jpg".into()],
+        );
+        let s = Stat::default();
+        assert!(f.wants_file("a\\b.JPG", "b.JPG", &s));
+        assert!(!f.wants_file("a\\b.gif", "b.gif", &s));
+        assert!(!f.wants_file("Thumbs.db", "Thumbs.db", &s));
+        assert!(!f.wants_file("x.tmp.jpg", "x.tmp.jpg", &s));
+        assert!(!f.wants_dir("a\\_archive", "_archive", &s));
+        assert!(!f.wants_dir(".git", ".git", &s));
+        assert!(!f.wants_dir("$RECYCLE.BIN", "$RECYCLE.BIN", &s));
+        let hidden = Stat {
+            attributes: crate::source::ATTR_HIDDEN,
+            ..Default::default()
+        };
+        assert!(!f.wants_dir("x", "x", &hidden));
+    }
+}

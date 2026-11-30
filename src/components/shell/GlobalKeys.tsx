@@ -1,0 +1,165 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { tinykeys } from "tinykeys";
+import { redo, undo, useExecute } from "@/ipc/queries";
+import { copyFilePath, copyImage, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
+import { motionTokens } from "@/lib/motion";
+import { typing } from "@/lib/shortcuts";
+import { useUiStore } from "@/state/ui";
+import { openTagger } from "@/components/tagging/bus";
+import { searchFieldId } from "./TopBar";
+
+/** The focused (or first selected) grid item: { id, assetId, regionId }. */
+function focusedItem() {
+  const s = useUiStore.getState();
+  const id = s.focus ?? [...s.selection][0];
+  if (!id || !s.result) return null;
+  const i = s.result.ids.indexOf(id);
+  if (i < 0) return null;
+  return { id, assetId: s.result.assetIds[i]!, regionId: s.result.kinds[i] === "r" ? id : null, index: i };
+}
+
+function selectedAssets(): string[] {
+  const s = useUiStore.getState();
+  if (!s.result) return [];
+  const out = new Set<string>();
+  s.result.ids.forEach((id, i) => {
+    if (s.selection.has(id)) out.add(s.result!.assetIds[i]!);
+  });
+  const f = focusedItem();
+  if (out.size === 0 && f) out.add(f.assetId);
+  return [...out];
+}
+
+/** App-wide shortcuts. Single-key ones are ignored while typing or while the viewer is open. */
+export function GlobalKeys() {
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const execute = useExecute();
+  useEffect(() => {
+    const st = useUiStore.getState;
+    const set = st().set;
+    const grid = (f: (e: KeyboardEvent) => void) => (e: KeyboardEvent) => {
+      if (typing(e) || st().viewer) return;
+      f(e);
+    };
+    const go = (to: string, search?: Record<string, string>) => (e: KeyboardEvent) => {
+      e.preventDefault();
+      set({ indexOpen: false, viewer: null });
+      void navigate({ to, search: search as never });
+    };
+    const off = tinykeys(window, {
+      "$mod+KeyK": (e) => {
+        e.preventDefault();
+        set({ paletteOpen: !st().paletteOpen });
+      },
+      "$mod+KeyF": (e) => {
+        e.preventDefault();
+        document.getElementById(searchFieldId)?.focus();
+      },
+      "/": grid((e) => {
+        e.preventDefault();
+        document.getElementById(searchFieldId)?.focus();
+      }),
+      "$mod+Digit1": go("/"),
+      "$mod+Digit2": (e) => {
+        e.preventDefault();
+        set({ indexOpen: !st().indexOpen, viewer: null });
+      },
+      "$mod+Digit3": go("/inbox"),
+      "$mod+Digit4": go("/collections"),
+      "$mod+Digit5": go("/browse", { q: "is:favorite", title: "Favorites" }),
+      "$mod+Digit6": go("/missing"),
+      "$mod+Comma": go("/settings"),
+      "$mod+Slash": (e) => {
+        e.preventDefault();
+        set({ shortcutsOpen: !st().shortcutsOpen });
+      },
+      "$mod+KeyZ": (e) => {
+        if (typing(e)) return;
+        e.preventDefault();
+        void undo(client);
+      },
+      "$mod+KeyY": (e) => {
+        if (typing(e)) return;
+        e.preventDefault();
+        void redo(client);
+      },
+      "$mod+Shift+KeyZ": (e) => {
+        if (typing(e)) return;
+        e.preventDefault();
+        void redo(client);
+      },
+      Escape: (e) => {
+        if (st().indexOpen) {
+          e.preventDefault();
+          set({ indexOpen: false });
+        } else if (st().quickLook) set({ quickLook: null });
+      },
+      e: grid(() => {
+        const f = focusedItem();
+        if (f) void revealInExplorer(f.assetId);
+      }),
+      f: grid(() => {
+        const ids = selectedAssets();
+        if (ids.length) execute.mutate({ type: "setFavorite", assetIds: ids, favorite: true });
+      }),
+      t: grid((e) => {
+        e.preventDefault();
+        const ids = selectedAssets();
+        if (ids.length) openTagger({ kind: "tags", assetIds: ids });
+      }),
+      b: grid((e) => {
+        e.preventDefault();
+        const ids = selectedAssets();
+        if (ids.length) openTagger({ kind: "building", assetIds: ids });
+      }),
+      "$mod+Enter": grid(() => {
+        const f = focusedItem();
+        if (f) void openWithDefaultApp(f.assetId);
+      }),
+      "$mod+KeyC": grid((e) => {
+        if (window.getSelection()?.toString()) return;
+        const f = focusedItem();
+        if (f) {
+          e.preventDefault();
+          void copyImage(f.assetId, f.regionId);
+        }
+      }),
+      "$mod+Shift+KeyC": grid((e) => {
+        const f = focusedItem();
+        if (f) {
+          e.preventDefault();
+          void copyFilePath(f.assetId);
+        }
+      }),
+    });
+    // Hold Ctrl for a moment: shortcut hints appear on visible actions.
+    let hintTimer: ReturnType<typeof setTimeout> | undefined;
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "Control" && !e.repeat) hintTimer = setTimeout(() => set({ hints: true }), motionTokens().hintDelay);
+      else if (e.key !== "Control") clearTimeout(hintTimer);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.key === "Control") {
+        clearTimeout(hintTimer);
+        if (st().hints) set({ hints: false });
+      }
+    };
+    const blur = () => {
+      clearTimeout(hintTimer);
+      set({ hints: false });
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      off();
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, [navigate, client, execute]);
+  return null;
+}
