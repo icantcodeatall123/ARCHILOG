@@ -33,7 +33,7 @@ function TagList({ tags, inherited }: { tags: TagRef[]; inherited?: boolean }) {
       {[...byFacet].map(([facet, ts]) => (
         <div key={facet} className="mb-2">
           <div className="caps mb-1 text-2xs text-viewer-ink-2">{facet}</div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {(expanded.has(facet) ? ts : ts.slice(0, FACET_LIMIT)).map((t) => (
               <button
                 key={t.id}
@@ -43,14 +43,14 @@ function TagList({ tags, inherited }: { tags: TagRef[]; inherited?: boolean }) {
                   set({ viewer: null });
                   void navigate({ to: "/browse", search: { q: `tag:"${t.name}"`, title: t.name } });
                 }}
-                className={cn("min-h-6 px-2 py-0.5 text-left text-sm [overflow-wrap:anywhere]", inherited ? "border border-dashed border-viewer-line text-viewer-ink-2 hover:text-viewer-ink" : "bg-viewer-press text-viewer-ink hover:bg-viewer-hover")}
+                className={cn("min-h-6 rounded-sm px-2.5 py-0.5 text-left text-sm [overflow-wrap:anywhere]", inherited ? "border border-dashed border-viewer-line text-viewer-ink-2 hover:text-viewer-ink" : "bg-viewer-press text-viewer-ink hover:bg-viewer-hover")}
               >
                 {t.name}
                 {t.source && <span className="ml-1.5 text-2xs text-viewer-ink-2">{strings.viewer.inheritedFrom(t.source.name)}</span>}
               </button>
             ))}
             {ts.length > FACET_LIMIT && !expanded.has(facet) && (
-              <button type="button" className="min-h-6 px-2 text-sm text-viewer-ink-2 hover:text-viewer-ink" onClick={() => setExpanded((s) => new Set(s).add(facet))}>
+              <button type="button" className="min-h-6 rounded-sm px-2.5 text-sm text-viewer-ink-2 hover:text-viewer-ink" onClick={() => setExpanded((s) => new Set(s).add(facet))}>
                 {strings.viewer.more(ts.length - FACET_LIMIT)}
               </button>
             )}
@@ -73,10 +73,10 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
     void navigate({ to: "/browse", search: { q, title } });
   };
   return (
-    <div className="al-scroll h-full px-5 py-5">
+    <div className="al-scroll h-full px-6 py-6">
       <h2 className="text-md [overflow-wrap:anywhere] text-viewer-ink">{item.title ?? item.fileName}</h2>
       {selected && (
-        <section className="mt-4 border border-viewer-line p-3">
+        <section className="mt-5 rounded-lg border border-viewer-line p-4">
           <div className="caps mb-2 text-2xs text-viewer-ink-2">{v.boxes}</div>
           <TagList tags={selected.tags} />
           {selected.tags.find((t) => t.facetKey === "elements") && (
@@ -163,9 +163,9 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
                     onPointerEnter={() => onHoverBox(r.id)}
                     onPointerLeave={() => onHoverBox(null)}
                     onClick={() => onSelectBox(r)}
-                    className={cn("flex w-full items-center gap-2 py-1 text-left text-sm", r.id === hoveredBox || r.id === selectedBox ? "text-viewer-ink" : "text-viewer-ink-2 hover:text-viewer-ink")}
+                    className={cn("-mx-2 flex w-[calc(100%+16px)] items-center gap-2.5 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-viewer-hover", r.id === hoveredBox || r.id === selectedBox ? "text-viewer-ink" : "text-viewer-ink-2 hover:text-viewer-ink")}
                   >
-                    <span aria-hidden className="block size-2.5 shrink-0 border-2" style={{ borderColor: groupColor(r.color) }} />
+                    <span aria-hidden className="block size-2.5 shrink-0 rounded-xs border-2" style={{ borderColor: groupColor(r.color) }} />
                     <span className="truncate">{label}</span>
                   </button>
                 </li>

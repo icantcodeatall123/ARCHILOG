@@ -70,9 +70,16 @@ text_enum!(
         Architect => "architect",
         DesignArchitect => "design_architect",
         AssociateArchitect => "associate_architect",
+        ProjectArchitect => "project_architect",
         LandscapeArchitect => "landscape_architect",
         InteriorDesigner => "interior_designer",
         StructuralEngineer => "structural_engineer",
+        ServicesEngineer => "services_engineer",
+        FacadeEngineer => "facade_engineer",
+        LightingDesigner => "lighting_designer",
+        Contractor => "contractor",
+        Client => "client",
+        Collaborator => "collaborator",
         Other => "other",
     }
 );

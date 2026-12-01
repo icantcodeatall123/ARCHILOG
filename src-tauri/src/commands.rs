@@ -220,6 +220,16 @@ pub async fn index_counts(state: State<'_, AppState>) -> AppResult<Vec<FacetCoun
     Ok(state.store.index_counts().await?)
 }
 
+/// Library-wide figures for the Insights screen.
+#[tauri::command]
+#[specta::specta]
+pub async fn library_stats(
+    state: State<'_, AppState>,
+) -> AppResult<archilog_store::stats::LibraryStats> {
+    state.dev_delay().await;
+    Ok(state.store.library_stats().await?)
+}
+
 /// Parse a query without running it. `None` when it is valid.
 #[tauri::command]
 #[specta::specta]

@@ -6,7 +6,7 @@ import type { RuleActions } from "@/ipc/bindings";
 import { scoreAll } from "@/lib/fuzzy";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
-import { Input, Switch } from "@/components/ui/controls";
+import { Input, Select, Switch } from "@/components/ui/controls";
 
 /** Folder rules: map a folder (glob) to a building, tags, and credits. Preview before applying. */
 export function RulesScreen() {
@@ -115,16 +115,16 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
       },
     );
   return (
-    <div className="mt-6 max-w-3xl border border-line p-5">
+    <div className="mt-6 max-w-3xl rounded-lg border border-line p-6">
       <div className="grid grid-cols-[160px_1fr] items-center gap-3">
         <span className="caps text-2xs text-ink-3">{s.root}</span>
-        <select className="h-8 border border-line-strong bg-canvas px-2 text-base" value={draft.rootId} onChange={(e) => setDraft({ ...draft, rootId: e.target.value })}>
+        <Select aria-label={s.root} value={draft.rootId} onChange={(e) => setDraft({ ...draft, rootId: e.target.value })}>
           {(roots.data ?? []).map((r) => (
             <option key={r.id} value={r.id}>
               {r.label} ({r.path})
             </option>
           ))}
-        </select>
+        </Select>
         <span className="caps text-2xs text-ink-3">{s.folder}</span>
         <Input value={draft.glob} onChange={(e) => setDraft({ ...draft, glob: e.target.value })} placeholder={s.globPlaceholder} aria-label={s.folder} />
         <span className="caps text-2xs text-ink-3">{s.building}</span>
@@ -151,7 +151,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
         <div>
           <div className="mb-1 flex flex-wrap gap-1">
             {draft.tagIds.map((id) => (
-              <button key={id} type="button" className="border border-line-strong px-2 py-0.5 text-sm" onClick={() => setDraft({ ...draft, tagIds: draft.tagIds.filter((x) => x !== id) })}>
+              <button key={id} type="button" className="rounded-full border border-line-strong px-2.5 py-0.5 text-sm hover:border-ink" onClick={() => setDraft({ ...draft, tagIds: draft.tagIds.filter((x) => x !== id) })}>
                 {tags.data?.find((t) => t.id === id)?.name} ×
               </button>
             ))}

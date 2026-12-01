@@ -65,12 +65,12 @@ export function BuildingPicker({ assetIds, onDone }: { assetIds: string[]; onDon
     const field = (k: keyof typeof form, label: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
       <label className="block">
         <span className="caps text-2xs text-ink-3">{label}</span>
-        <Input className="mt-1" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} {...extra} />
+        <Input className="mt-1.5" value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} {...extra} />
       </label>
     );
     return (
       <form
-        className="grid grid-cols-2 gap-3 p-3"
+        className="grid grid-cols-2 gap-x-4 gap-y-3.5 p-5"
         onSubmit={(e) => {
           e.preventDefault();
           create();
@@ -88,7 +88,7 @@ export function BuildingPicker({ assetIds, onDone }: { assetIds: string[]; onDon
         {field("year", s.year, { inputMode: "numeric", pattern: "\\d{1,4}" })}
         {field("city", s.city)}
         <div className="col-span-2">{field("country", s.country)}</div>
-        <div className="col-span-2 flex justify-end gap-3">
+        <div className="col-span-2 mt-2 flex justify-end gap-4">
           <Button variant="ghost" onClick={() => setForm(null)}>
             {s.cancel}
           </Button>
@@ -103,7 +103,7 @@ export function BuildingPicker({ assetIds, onDone }: { assetIds: string[]; onDon
   const total = rows.length + 1;
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="p-2">
+      <div className="px-4 pt-3 pb-2">
         <Input
           autoFocus
           value={q}
@@ -129,9 +129,9 @@ export function BuildingPicker({ assetIds, onDone }: { assetIds: string[]; onDon
           }}
         />
       </div>
-      <ul role="listbox" className="al-scroll max-h-[340px] px-1 pb-1">
+      <ul role="listbox" className="al-scroll max-h-[340px] px-inset-list pb-inset-list">
         {rows.map((p, i) => (
-          <li key={p.id} role="option" aria-selected={i === active} onPointerEnter={() => setActive(i)} onClick={() => set(p.id)} className={cn("flex h-10 cursor-default items-center justify-between gap-3 px-2", i === active && "bg-hover")}>
+          <li key={p.id} role="option" aria-selected={i === active} onPointerEnter={() => setActive(i)} onClick={() => set(p.id)} className={cn("flex h-10 cursor-default items-center justify-between gap-3 rounded-sm px-2.5", i === active && "bg-hover")}>
             <span className="truncate text-base">{p.name}</span>
             <span className="caps shrink-0 text-2xs text-ink-3">{[p.credits[0]?.name, p.yearEnd ?? p.yearStart, p.city].filter(Boolean).join(" / ")}</span>
           </li>

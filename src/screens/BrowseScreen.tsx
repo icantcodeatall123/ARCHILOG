@@ -73,7 +73,7 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
                   key={`${c}-${i}`}
                   type="button"
                   onClick={() => setQuery(chips.filter((_, j) => j !== i).join(" "))}
-                  className={cn("group inline-flex h-7 items-center gap-2 border px-2.5 text-sm transition-colors duration-[var(--al-dur-fast)]", c.startsWith("-") ? "border-danger/40 text-danger" : "border-line-strong text-ink hover:border-ink")}
+                  className={cn("group inline-flex h-7 items-center gap-2 rounded-full border px-3 text-sm transition-colors duration-[var(--al-dur-fast)]", c.startsWith("-") ? "border-danger/40 text-danger" : "border-line-strong text-ink hover:border-ink")}
                   aria-label={`Remove filter ${c}`}
                 >
                   {c}
@@ -180,10 +180,10 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
     onQuery(`${query} ${c}`.trim());
   };
   return (
-    <aside className="al-scroll w-[240px] shrink-0 border-r border-line bg-surface px-4 py-6" aria-label="Facets">
+    <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-3 py-6" aria-label="Facets">
       {facets.map((f) => (
         <section key={f.key} className="mb-6">
-          <h2 className="caps mb-2 text-2xs font-semibold text-ink-2">{f.name}</h2>
+          <h2 className="caps mb-1.5 px-2 text-2xs font-semibold text-ink-2">{f.name}</h2>
           <ul>
             {f.values.slice(0, 8).map((v) => (
               <li key={v.id}>
@@ -192,7 +192,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
                   data-drop={dropTarget(f.key, v.id)}
                   title={`${v.clause} (Alt+click to exclude)`}
                   onClick={(e) => add(v.clause, e.altKey)}
-                  className="flex w-full items-baseline justify-between gap-2 py-[3px] text-left text-sm text-ink hover:text-brand"
+                  className="flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1 text-left text-sm text-ink transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand"
                 >
                   <span className="truncate">{v.label}</span>
                   <span className="tabular text-xs text-ink-3">{v.count.toLocaleString()}</span>

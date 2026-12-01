@@ -29,6 +29,8 @@ type UiState = {
   indexOpen: boolean;
   paletteOpen: boolean;
   shortcutsOpen: boolean;
+  /** The getting-started walkthrough. */
+  tourOpen: boolean;
   jobsOpen: boolean;
   infoOpen: boolean;
   overlayOn: boolean;
@@ -70,6 +72,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   indexOpen: false,
   paletteOpen: false,
   shortcutsOpen: false,
+  tourOpen: false,
   jobsOpen: false,
   infoOpen: false,
   overlayOn: false,

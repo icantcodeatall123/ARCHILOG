@@ -220,3 +220,31 @@ One entry per decision: context, decision, reason. Newest last.
 - Backups: manual backups always listed, older automatic ones behind "Show N older"; the restore dialog names the backup; buttons disable while restarting.
 - Accessibility: row-specific labels for repeated buttons, the rail moves focus to the section, segmented choices are one tab stop with arrow keys, Kbd reads "Shift" instead of a glyph, every slider thumb is named. The in-app motion choice also stops CSS transitions.
 - Compare: snips open unlinked on their own box; keyboard zoom (+, -) and pan (arrows, Shift for more); drags end when the button is released elsewhere.
+
+## D-051 Rounded corners and overlay spacing
+- Asked for: rounded corners on everything that is a control or a surface, and more room in what pops out or overlays. The radius scale is now `--al-radius-xs/sm/md/lg/xl/full` (4 / 6 / 8 / 12 / 16 px / pill): chips and badges round fully, buttons and fields 6 to 8 px, cards and thumbnails 8 px, menus, popovers and toasts 12 px, dialogs and the index menu 16 px. Photographs in the viewer, present mode, and compare stay square (they are the work, not the chrome).
+- Overlays share two insets: `--al-inset-list` (6 px around a list of rows) and `--al-inset-panel` (16 px). Menu rows are 36 px with 12 px sides; dialog bodies 28 px; flush dialogs (palette, tagger) keep the title padded.
+- Fixed while doing it: the context menu trigger wraps its child, so cards (which don't forward props) open their menu on right-click; the menu surface forwards Radix's props, so menus have `role="menu"`, arrow keys, and focus again; grid keys (T, B, F and the rest) no longer reach through an open dialog or menu.
+- A `Select` primitive (native list, rounded field, chevron) replaces the five hand-styled selects.
+
+## D-052 Project team
+- Building pages list the team grouped by role (architect; design, associate, project, and landscape architect; interior designer; structural, services, and facade engineer; lighting designer; contractor; client; collaborator; other). `CreditRole` gained the new roles; `project_architect` counts as an architect role in search and the index.
+- The team editor works on a draft: add people or firms (search, or create inline), set each role, reorder, remove. Save writes the whole list with one `setProjectCredits`, so one undo restores the previous team. Creating a person is its own step (it stays if the edit is cancelled).
+- The name beside a building is its lead: architects and design architects, else any architect role.
+
+## D-053 Getting started
+- A six-step walkthrough: welcome and the read-only promise, adding folders, finding, tagging and buildings, boxes, collections and compare. It opens once on first run, after the starter catalog question, and from the command palette or Settings, About.
+- Done or skipped is stored as `tourDone` in settings. Existing libraries see it once after updating (the field defaults to false), which is intended: it introduces the new screens.
+- The keys it shows are the user's own (shortcut overrides), not the defaults.
+
+## D-054 Offline map of buildings (Protomaps)
+- Basemap: a Protomaps world extract, zoom 0 to 5 (15 MB, cut once from build.protomaps.com with the pmtiles tool), and Noto Sans glyphs for Latin labels, bundled as app resources (`src-tauri/resources/map`). Zoom 6 was 45 MB; zoom 5 keeps countries, regions, cities, and major roads. The map caps at zoom 12, beyond which it would only magnify.
+- Served by the `archilog://` scheme under `/map/`: byte ranges (206) for the PMTiles file, an answer to the CORS preflight, paths limited to plain names inside the map folder, and an empty answer for glyph ranges that aren't bundled (non-Latin labels drop those characters instead of failing). Browser mode serves the same files from Vite at `/__map`. The smoke start checks one range and one glyph file in the real WebView.
+- Style: the `@protomaps/basemaps` white and black flavors, with icon layers removed (no sprite ships). Pins are accent circles with a canvas ring, clustered below zoom 10.
+- MapLibre GL 6 is ESM with a separate worker: Vite bundles the worker and `setWorkerUrl` points at it. The CSP adds `worker-src 'self' blob:`. The map screen is lazy-loaded, so the main bundle doesn't carry MapLibre.
+- The starter catalog has no coordinates (none were verified), so buildings are pinned by hand: pick one under Not placed and click the map. Coordinates are stored on the building with `updateProject`, which replaces every field, so the full record is sent. Map data is © OpenStreetMap contributors (ODbL), credited in the map's attribution.
+
+## D-055 Insights
+- Charts are Bklit UI (shadcn registry, MIT), vendored into `src/components/charts` and excluded from lint. Its CSS variables map onto Archilog tokens in `app.css`, so dark mode follows the theme. Two local changes: y-axis labels use the whole label column, and grids are solid hairlines.
+- Method (dataviz skill): every chart is one series, so every mark is the accent, validated in both modes (lightness band, chroma floor, contrast on the canvas). Ranked bars for facets (top 8, leaves only so parents don't double count), columns for decades built and years taken, a meter list for coverage, stat tiles for counts. Each chart has a table view, and its rows open the matching images.
+- `library_stats` is one read-only aggregate: images, snips, tagged (a tag on the image or on one of its boxes), building set, boxed, favorites, and images per year taken. Facet tops come from the cached whole-library index counts.

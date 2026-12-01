@@ -2,8 +2,12 @@
 //! WebView2 requests it as `http://archilog.localhost/<kind>/<id>?...`. URLs carry ids, never
 //! paths. Originals are read through `archilog-index::source` (read-only, shared). Work runs off
 //! the main thread; cache hits are read straight from disk.
+//!
+//! `/map/...` serves the offline basemap bundled with the app (resources/map): the PMTiles world
+//! extract in byte ranges, and the label glyphs. Nothing is fetched from the network.
 
-use std::path::Path;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use archilog_media::cache::DiskCache;
@@ -22,6 +26,15 @@ pub fn handle<R: Runtime>(
 ) {
     let app = ctx.app_handle().clone();
     tauri::async_runtime::spawn(async move {
+        if let Some(rel) = request.uri().path().strip_prefix("/map/") {
+            let dir = app.path().resource_dir().map(|d| d.join("map"));
+            let response = match dir {
+                Ok(dir) => serve_map(dir, rel.to_string(), &request).await,
+                Err(_) => text(StatusCode::SERVICE_UNAVAILABLE, "no resources"),
+            };
+            responder.respond(response);
+            return;
+        }
         let response = match app.try_state::<AppState>() {
             Some(state) => {
                 state.dev_delay().await;
@@ -56,6 +69,134 @@ fn image(bytes: Vec<u8>, mime: &str) -> Response<Vec<u8>> {
         .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
         .body(bytes)
         .expect("image response")
+}
+
+/// Answer a CORS preflight: map tiles are fetched with a Range header.
+fn preflight() -> Response<Vec<u8>> {
+    Response::builder()
+        .status(StatusCode::NO_CONTENT)
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+        .header(header::ACCESS_CONTROL_ALLOW_METHODS, "GET, OPTIONS")
+        .header(
+            header::ACCESS_CONTROL_ALLOW_HEADERS,
+            "Range, If-Match, If-None-Match",
+        )
+        .header(header::ACCESS_CONTROL_MAX_AGE, "86400")
+        .body(Vec::new())
+        .expect("static response")
+}
+
+/// Percent-decode a URL path (font stacks have spaces).
+fn decode_path(p: &str) -> String {
+    let b = p.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%'
+            && let Some(v) = b
+                .get(i + 1..i + 3)
+                .and_then(|h| std::str::from_utf8(h).ok())
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+        {
+            out.push(v);
+            i += 3;
+            continue;
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A path inside the map folder: plain names only, no `..`, drive letters, or backslashes.
+fn map_path(dir: &Path, rel: &str) -> Option<PathBuf> {
+    let rel = decode_path(rel);
+    let parts: Vec<&str> = rel.split('/').collect();
+    let ok = !parts.is_empty()
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && *p != "." && *p != ".." && !p.contains(['\\', ':']));
+    ok.then(|| parts.iter().fold(dir.to_path_buf(), |acc, p| acc.join(p)))
+}
+
+/// `bytes=start-end` (end optional) → an inclusive range within `len`.
+fn parse_range(v: &str, len: u64) -> Option<(u64, u64)> {
+    let (a, b) = v.trim().strip_prefix("bytes=")?.split_once('-')?;
+    let start: u64 = a.trim().parse().ok()?;
+    let end = match b.trim() {
+        "" => len.checked_sub(1)?,
+        e => e.parse::<u64>().ok()?.min(len.checked_sub(1)?),
+    };
+    (start <= end).then_some((start, end))
+}
+
+async fn serve_map(dir: PathBuf, rel: String, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    if request.method() == tauri::http::Method::OPTIONS {
+        return preflight();
+    }
+    let Some(path) = map_path(&dir, &rel) else {
+        return text(StatusCode::BAD_REQUEST, "bad path");
+    };
+    let range = request
+        .headers()
+        .get(header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    let glyphs = rel.ends_with(".pbf");
+    let read = tokio::task::spawn_blocking(
+        move || -> std::io::Result<(Vec<u8>, Option<(u64, u64, u64)>)> {
+            let mut f = std::fs::File::open(&path)?;
+            let len = f.metadata()?.len();
+            match range.as_deref().and_then(|r| parse_range(r, len)) {
+                Some((start, end)) => {
+                    let mut buf = vec![0u8; (end - start + 1) as usize];
+                    f.seek(SeekFrom::Start(start))?;
+                    f.read_exact(&mut buf)?;
+                    Ok((buf, Some((start, end, len))))
+                }
+                None => {
+                    let mut buf = Vec::with_capacity(len as usize);
+                    f.read_to_end(&mut buf)?;
+                    Ok((buf, None))
+                }
+            }
+        },
+    )
+    .await;
+    let mime = if glyphs {
+        "application/x-protobuf"
+    } else {
+        "application/octet-stream"
+    };
+    let base = || {
+        Response::builder()
+            .header(header::CONTENT_TYPE, mime)
+            .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+            .header(
+                header::ACCESS_CONTROL_EXPOSE_HEADERS,
+                "Content-Range, Content-Length",
+            )
+            .header(header::ACCEPT_RANGES, "bytes")
+            .header(header::CACHE_CONTROL, "public, max-age=86400")
+    };
+    match read {
+        Ok(Ok((bytes, Some((start, end, len))))) => base()
+            .status(StatusCode::PARTIAL_CONTENT)
+            .header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{len}"))
+            .body(bytes)
+            .expect("map response"),
+        Ok(Ok((bytes, None))) => base()
+            .status(StatusCode::OK)
+            .body(bytes)
+            .expect("map response"),
+        // Glyph ranges outside the bundled Latin set: an empty set, so labels still draw.
+        Ok(Err(_)) if glyphs => base()
+            .status(StatusCode::OK)
+            .body(Vec::new())
+            .expect("map response"),
+        Ok(Err(_)) => text(StatusCode::NOT_FOUND, "not found"),
+        Err(e) => text(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    }
 }
 
 fn mime_for(ext: &str) -> &'static str {
@@ -295,4 +436,47 @@ async fn crop(
             .await;
     }
     Ok(image(enc.bytes, enc.mime))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ranges() {
+        assert_eq!(parse_range("bytes=0-16383", 100_000), Some((0, 16383)));
+        assert_eq!(parse_range("bytes=10-", 100), Some((10, 99)));
+        assert_eq!(parse_range("bytes=90-500", 100), Some((90, 99)));
+        assert_eq!(parse_range("bytes=50-10", 100), None);
+        assert_eq!(parse_range("bytes=0-0", 0), None);
+        assert_eq!(parse_range("items=0-1", 100), None);
+    }
+
+    #[test]
+    fn map_paths_stay_inside_the_folder() {
+        let dir = Path::new("C:/res/map");
+        assert_eq!(
+            map_path(dir, "world.pmtiles"),
+            Some(dir.join("world.pmtiles"))
+        );
+        assert_eq!(
+            map_path(dir, "fonts/Noto%20Sans%20Regular/0-255.pbf"),
+            Some(
+                dir.join("fonts")
+                    .join("Noto Sans Regular")
+                    .join("0-255.pbf")
+            )
+        );
+        for bad in [
+            "../secret",
+            "fonts/../../x",
+            "%2e%2e/x",
+            "C:/Windows",
+            r"a\b",
+            "",
+            "fonts//x",
+        ] {
+            assert_eq!(map_path(dir, bad), None, "{bad}");
+        }
+    }
 }

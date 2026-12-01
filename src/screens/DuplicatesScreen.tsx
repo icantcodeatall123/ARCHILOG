@@ -135,7 +135,7 @@ function Member({ m, exact }: { m: DuplicateMember; exact: boolean }) {
   const aspect = m.width > 0 && m.height > 0 ? m.width / m.height : 1.5;
   return (
     <div className="w-72 shrink-0">
-      <button type="button" className="block h-44 max-w-full overflow-hidden bg-skeleton" style={{ aspectRatio: String(Math.min(2, Math.max(0.5, aspect))) }} onClick={() => set({ viewer: { assetId: m.assetId, regionId: null, from: "grid" } })} aria-label={`${strings.menu.open} ${m.files[0]?.path.split(/[\\/]/).pop() ?? ""}`}>
+      <button type="button" className="block h-44 max-w-full overflow-hidden rounded-md bg-skeleton" style={{ aspectRatio: String(Math.min(2, Math.max(0.5, aspect))) }} onClick={() => set({ viewer: { assetId: m.assetId, regionId: null, from: "grid" } })} aria-label={`${strings.menu.open} ${m.files[0]?.path.split(/[\\/]/).pop() ?? ""}`}>
         <Thumb src={imageUrls.thumb(m.assetId, m.contentHash, 512)} alt="" className="h-full w-full" />
       </button>
       <div className="mt-2 flex items-center gap-3 text-sm text-ink-3">

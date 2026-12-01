@@ -578,7 +578,7 @@ fn split_path(rel: &str) -> (String, String) {
     }
 }
 
-const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','landscape_architect','interior_designer')";
+const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer')";
 
 pub async fn load_cards(
     conn: &mut SqliteConnection,

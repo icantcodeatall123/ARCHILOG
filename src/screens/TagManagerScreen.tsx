@@ -6,7 +6,7 @@ import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
-import { Input, Switch } from "@/components/ui/controls";
+import { Input, Select, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 
 const GROUP_COLORS = ["structure", "roof", "envelope", "openings", "circulation", "outdoor", "interior", "light", "furniture", "details"];
@@ -125,13 +125,13 @@ function FacetSettings({ facet }: { facet: FacetInfo }) {
       <Input className="w-48" value={name} aria-label={s.facetName} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== facet.name && execute.mutate({ type: "updateFacet", facetId: facet.id, patch: { name: name.trim() } })} />
       <label className="flex items-center gap-2">
         <span className="caps text-2xs text-ink-3">{s.appliesTo}</span>
-        <select className="h-8 border border-line-strong bg-canvas px-2" value={facet.appliesTo} onChange={(e) => execute.mutate({ type: "updateFacet", facetId: facet.id, patch: { appliesTo: e.target.value as "asset" | "region" | "project" | "any" } })}>
+        <Select value={facet.appliesTo} onChange={(e) => execute.mutate({ type: "updateFacet", facetId: facet.id, patch: { appliesTo: e.target.value as "asset" | "region" | "project" | "any" } })}>
           {(["any", "asset", "region", "project"] as const).map((a) => (
             <option key={a} value={a}>
               {s.applies[a]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <span className="caps text-2xs text-ink-3">{facet.hierarchical ? s.hierarchical : s.flat}</span>
       {!facet.isSystem && (
@@ -202,7 +202,7 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
       </label>
       <label className="block">
         <span className="caps text-2xs text-ink-3">{s.description}</span>
-        <textarea className="mt-1 h-20 w-full border border-line-strong bg-canvas p-2 text-base" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={save} />
+        <textarea className="mt-1 h-20 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-base focus-visible:border-[var(--al-focus)] focus-visible:outline-none" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={save} />
       </label>
       <label className="flex items-center gap-3 text-base">
         <Switch checked={tag.hidden} onChange={(v) => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { hidden: v } })} label={s.hidden} />
@@ -210,21 +210,21 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
       </label>
       <label className="block">
         <span className="caps text-2xs text-ink-3">{s.parent}</span>
-        <select className="mt-1 h-8 w-full border border-line-strong bg-canvas px-2 text-base" value={tag.parentId ?? ""} onChange={(e) => execute.mutate({ type: "moveTag", tagId: tag.id, parentId: e.target.value || null })}>
+        <Select wrapperClassName="mt-1 w-full" value={tag.parentId ?? ""} onChange={(e) => execute.mutate({ type: "moveTag", tagId: tag.id, parentId: e.target.value || null })}>
           <option value="">{strings.tagging.noParent}</option>
           {parents.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <div>
         <span className="caps text-2xs text-ink-3">{s.color}</span>
         <div className="mt-1 flex flex-wrap gap-1.5">
-          <button type="button" aria-label={s.noColor} className={cn("size-6 border border-line-strong", !tag.color && "ring-2 ring-brand")} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: null } })} />
+          <button type="button" aria-label={s.noColor} className={cn("size-6 rounded-full border border-line-strong", !tag.color && "ring-2 ring-brand ring-offset-1")} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: null } })} />
           {GROUP_COLORS.map((c) => (
-            <button key={c} type="button" aria-label={c} className={cn("size-6", tag.color === c && "ring-2 ring-brand ring-offset-1")} style={{ backgroundColor: `var(--al-group-${c})` }} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: c } })} />
+            <button key={c} type="button" aria-label={c} className={cn("size-6 rounded-full", tag.color === c && "ring-2 ring-brand ring-offset-1")} style={{ backgroundColor: `var(--al-group-${c})` }} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: c } })} />
           ))}
         </div>
       </div>
@@ -250,14 +250,14 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
             {s.deleteUntag}
           </Button>
           <div className="flex gap-2">
-            <select className="h-8 flex-1 border border-line-strong bg-canvas px-2 text-base" value={replaceWith} onChange={(e) => setReplaceWith(e.target.value)} aria-label={s.replaceWith}>
+            <Select wrapperClassName="flex-1" value={replaceWith} onChange={(e) => setReplaceWith(e.target.value)} aria-label={s.replaceWith}>
               <option value="">{s.replaceWith}</option>
               {siblings.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button disabled={!replaceWith} onClick={() => execute.mutate({ type: "deleteTag", tagId: tag.id, mode: { mode: "replaceWith", tagId: replaceWith } }, { onSuccess: () => { setDeleting(false); onGone(); } })}>
               {s.replace}
             </Button>

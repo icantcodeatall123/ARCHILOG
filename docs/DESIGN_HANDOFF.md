@@ -4,7 +4,7 @@ How Archilog looks and moves, where every value lives, and how to change it. For
 
 ## 1. Direction
 
-- **Visual language:** Orderful (getdesign.md). A vivid red accent (`#e42b0c`) on white, a geometric display face for headings, a neutral grotesque for everything else, almost no radius, very few shadows.
+- **Visual language:** Orderful (getdesign.md). A vivid red accent (`#e42b0c`) on white, a geometric display face for headings, a neutral grotesque for everything else, rounded corners scaled to the element (D-051), very few shadows.
 - **Navigation:** a Divisare-style typographic index. The INDEX menu is a rail of facets on the left and uppercase values in flowing columns on the right, with counts in muted ink. There are no icons in the menu.
 - **Themes:** light is the default and dark is the alternate. The viewer, present mode, and compare are always black, because photographs read best on black.
 - **Fonts:** Telegraf and Modern Gothic (Orderful's faces) are replaced by the open-license Outfit (display) and Inter (text), bundled with the app. Nothing is loaded from the network.
@@ -23,7 +23,10 @@ How Archilog looks and moves, where every value lives, and how to change it. For
 | Status | `--al-success`, `--al-warning`, `--al-danger` | |
 | Viewer | `--al-viewer-*`, `--al-on-image*` | Theme-independent |
 | Box groups | `--al-group-<group>`, `--al-on-group`, `--al-on-group-interior` | Outline colors per element group, and label ink on them |
-| Shape | `--al-radius-0/1/2`, `--al-border-w`, `--al-outline-w*` | Near-zero radius |
+| Shape | `--al-radius-xs/sm/md/lg/xl/full`, `--al-border-w`, `--al-outline-w*` | 4 / 6 / 8 / 12 / 16 px and pill, by element size; photographs stay square |
+| Overlay insets | `--al-inset-list`, `--al-inset-panel` | 6 px around row lists, 16 px panel padding |
+| Charts | `--chart-*` in `app.css` | Bklit variables mapped onto the tokens above; marks use the accent |
+| Map | `markerColors()` in `src/components/map/style.ts` | Pins read the accent and canvas tokens when the style is built |
 | Space | `--al-space-0` … `--al-space-16` | 4 px grid |
 | Type | `--al-font-*`, `--al-text-2xs` … `--al-text-display`, `--al-leading-*`, `--al-tracking-*` | Index values are `text-md` on 26 px rows |
 | Layout | `--al-titlebar-h`, `--al-topbar-h`, `--al-rail-w`, `--al-index-row-h`, `--al-panel-w` | |

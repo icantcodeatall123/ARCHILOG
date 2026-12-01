@@ -13,6 +13,7 @@ export function Dialog({
   className,
   hideTitle,
   instant = false,
+  flush = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,6 +24,8 @@ export function Dialog({
   hideTitle?: boolean;
   /** Opened from the keyboard many times a day: no animation (palette, shortcut sheet). */
   instant?: boolean;
+  /** The body runs edge to edge (lists, the palette); the title keeps its padding. */
+  flush?: boolean;
 }) {
   const reduce = useReduceMotion();
   const m = motionTokens();
@@ -42,16 +45,19 @@ export function Dialog({
             <D.Content forceMount asChild aria-describedby={description ? undefined : undefined}>
               <motion.div
                 className={cn(
-                  "fixed top-1/2 left-1/2 z-50 w-[min(560px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 rounded-sm border border-line bg-raised p-6 text-ink shadow-popover outline-none",
+                  "fixed top-1/2 left-1/2 z-50 w-[min(560px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-line bg-raised text-ink shadow-popover outline-none",
+                  !flush && "p-7",
                   className,
                 )}
                 initial={instant ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: m.popoverScaleFrom }}
                 animate={{ opacity: 1, scale: 1, transition: { duration: m.durBase, ease: m.easeOut } }}
                 exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: reduce ? 1 : m.popoverScaleFrom, transition: { duration: m.durExit, ease: m.easeExit } }}
               >
-                <D.Title className={cn("display text-xl font-medium", hideTitle && "sr-only")}>{title}</D.Title>
-                {description ? <D.Description className="mt-2 text-md text-ink-2 [overflow-wrap:anywhere]">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
-                <div className={cn(!hideTitle && "mt-5")}>{children}</div>
+                <div className={cn(flush && !hideTitle && "px-4 pt-5")}>
+                  <D.Title className={cn("display text-xl font-medium", hideTitle && "sr-only")}>{title}</D.Title>
+                  {description ? <D.Description className="mt-2 text-md text-ink-2 [overflow-wrap:anywhere]">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
+                </div>
+                <div className={cn(!hideTitle && (flush ? "mt-2" : "mt-5"))}>{children}</div>
               </motion.div>
             </D.Content>
           </D.Portal>

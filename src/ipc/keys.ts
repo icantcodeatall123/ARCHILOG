@@ -9,6 +9,7 @@ export const keys = {
   search: (req: SearchRequest) => ["search", req] as const,
   facetCounts: (query: string) => ["facetCounts", query] as const,
   indexCounts: ["indexCounts"] as const,
+  libraryStats: ["libraryStats"] as const,
   indexCombinations: ["indexCombinations"] as const,
   collections: ["collections"] as const,
   collection: (id: string, padding: number) => ["collection", id, padding] as const,
@@ -30,14 +31,14 @@ export const keys = {
 
 /** Query key prefixes affected by a change of each entity kind. */
 const AFFECTS: Record<EntityKind, readonly QueryKey[]> = {
-  asset: [["search"], ["facetCounts"], ["indexCounts"], ["indexCombinations"], ["cards"], ["viewer"], ["collection"], ["duplicates"]],
-  file: [["search"], ["cards"], ["viewer"], ["roots"], ["duplicates"]],
+  asset: [["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["indexCombinations"], ["cards"], ["viewer"], ["collection"], ["duplicates"]],
+  file: [["search"], ["cards"], ["viewer"], ["roots"], ["duplicates"], ["libraryStats"]],
   root: [["roots"], ["search"], ["cards"]],
-  region: [["search"], ["facetCounts"], ["indexCounts"], ["cards"], ["viewer"], ["collection"]],
-  tag: [["tags"], ["search"], ["facetCounts"], ["indexCounts"], ["indexCombinations"], ["cards"], ["viewer"], ["project"], ["projects"]],
+  region: [["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["cards"], ["viewer"], ["collection"]],
+  tag: [["tags"], ["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["indexCombinations"], ["cards"], ["viewer"], ["project"], ["projects"]],
   facet: [["facets"], ["tags"], ["facetCounts"], ["indexCounts"]],
   person: [["people"], ["person"], ["project"], ["projects"], ["cards"], ["viewer"], ["indexCounts"], ["facetCounts"]],
-  project: [["projects"], ["project"], ["cards"], ["viewer"], ["search"], ["indexCounts"], ["indexCombinations"], ["facetCounts"]],
+  project: [["projects"], ["project"], ["libraryStats"], ["cards"], ["viewer"], ["search"], ["indexCounts"], ["indexCombinations"], ["facetCounts"]],
   collection: [["indexCounts"], ["facetCounts"], ["viewer"], ["collections"], ["collection"], ["search"]],
   folderRule: [["folderRules"]],
   // Keyword mappings report as settings; the cache limit lives in settings.

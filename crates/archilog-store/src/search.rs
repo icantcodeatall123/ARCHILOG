@@ -460,7 +460,7 @@ enum Scope {
     Region,
 }
 
-const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','landscape_architect','interior_designer')";
+const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer')";
 const BUILDING_YEAR: &str = "coalesce(p.year_end, p.year_start)";
 
 fn tags_sql(ids: &[String], scope: Scope) -> Sql {

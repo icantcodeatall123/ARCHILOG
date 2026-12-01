@@ -11,7 +11,7 @@ export function Kbd({ keys, className, tone = "default" }: { keys: string; class
           key={k}
           aria-hidden
           className={cn(
-            "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs px-1 font-sans text-2xs font-medium tabular",
+            "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs px-1.5 font-sans text-2xs font-medium tabular",
             tone === "inverse" ? "bg-viewer-press text-viewer-ink" : "border border-line bg-surface text-ink-2",
           )}
         >

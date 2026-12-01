@@ -114,7 +114,7 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
         <D.Content className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-ink outline-none" aria-describedby={undefined}>
           <D.Title className="sr-only">{strings.compare.title(items.length)}</D.Title>
           <div className="flex h-11 shrink-0 items-center gap-4 px-4 text-xs text-viewer-ink-2">
-            <D.Close aria-label={strings.viewer.close} className="flex size-8 items-center justify-center hover:text-viewer-ink">
+            <D.Close aria-label={strings.viewer.close} className="flex size-9 items-center justify-center rounded-full hover:bg-viewer-hover hover:text-viewer-ink">
               <IconClose />
             </D.Close>
             <span className="caps">{strings.compare.title(items.length)}</span>

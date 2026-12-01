@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore, type MotionPref, type ThemePref } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
-import { Input, Segmented, Slider, Switch } from "@/components/ui/controls";
+import { Input, Segmented, Select, Slider, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { pickFolders } from "./WelcomeScreen";
@@ -157,18 +157,18 @@ function Folders() {
                 </Button>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-8 gap-y-2">
+            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-x-8 gap-y-2">
               <label className="flex items-center gap-3 text-sm text-ink-2">
-                {s.watch}
-                <select
+                <span className="shrink-0 whitespace-nowrap">{s.watch}</span>
+                <Select
+                  size="sm"
                   value={r.watchMode}
                   onChange={(e) => act(() => api.updateRoot(r.id, { watchMode: e.target.value }))}
-                  className="h-7 border border-line-strong bg-canvas px-1.5 text-sm text-ink"
                 >
                   <option value="events">{s.watchModes.events}</option>
                   <option value="polling">{s.watchModes.polling}</option>
                   <option value="paused">{s.watchModes.paused}</option>
-                </select>
+                </Select>
               </label>
               <label className="flex items-center gap-3 text-sm text-ink-2">
                 <Switch checked={r.readCloudOnly} onChange={(v) => act(() => api.updateRoot(r.id, { readCloudOnly: v }))} label={`${s.readCloud}: ${r.path}`} />
@@ -642,6 +642,9 @@ function About() {
         <dd className="text-ink [overflow-wrap:anywhere]">{d?.cacheDir}</dd>
       </dl>
       <p className="mt-4 max-w-2xl text-sm text-ink-3">{s.privacy}</p>
+      <Button className="mt-5" onClick={() => useUiStore.getState().set({ tourOpen: true })}>
+        {strings.tour.open}
+      </Button>
     </Section>
   );
 }

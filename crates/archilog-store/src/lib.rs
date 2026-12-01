@@ -21,6 +21,7 @@ pub mod read;
 pub mod rules;
 pub mod search;
 pub mod seed;
+pub mod stats;
 pub mod triggers;
 pub mod util;
 

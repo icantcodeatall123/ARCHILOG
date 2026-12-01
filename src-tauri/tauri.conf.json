@@ -32,13 +32,16 @@
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self' data:",
         "connect-src": "'self' ipc: http://ipc.localhost archilog: http://archilog.localhost",
-        "script-src": "'self'"
+        "script-src": "'self'",
+        "worker-src": "'self' blob:"
       }
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "publisher": "Archilog",
     "shortDescription": "A local visual library of architecture images and elements",
     "category": "Graphics and Design",
@@ -49,10 +52,15 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
       "nsis": {
         "installMode": "currentUser"
       }
+    },
+    "resources": {
+      "resources/map/": "map/"
     }
   }
 }

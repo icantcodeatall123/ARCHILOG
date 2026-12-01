@@ -4,7 +4,6 @@ import { api } from "@/ipc";
 import { useExecute, usePeople } from "@/ipc/queries";
 import type { AssetCreditRole } from "@/ipc/bindings";
 import { scoreAll } from "@/lib/fuzzy";
-import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Segmented } from "@/components/ui/controls";
@@ -20,7 +19,7 @@ export function Tagger() {
   const s = strings.tagging;
   const title = !request ? "" : request.kind === "tags" ? s.tagTitle(request.assetIds.length) : request.kind === "building" ? s.buildingTitle(request.assetIds.length) : request.kind === "credit" ? s.creditTitle : s.collectionTitle;
   return (
-    <Dialog open={!!request} onOpenChange={(o) => !o && close()} title={title} className="top-[18%] w-[min(560px,calc(100vw-48px))] translate-y-0 p-0">
+    <Dialog open={!!request} onOpenChange={(o) => !o && close()} title={title} flush className="top-[18%] w-[min(560px,calc(100vw-48px))] translate-y-0">
       {request?.kind === "tags" && <TagsPanel assetIds={request.assetIds} regionId={request.regionId} onDone={close} />}
       {request?.kind === "building" && <BuildingPicker assetIds={request.assetIds} onDone={close} />}
       {request?.kind === "credit" && <CreditPanel assetIds={request.assetIds} onDone={close} />}
@@ -35,7 +34,7 @@ function TagsPanel({ assetIds, regionId, onDone }: { assetIds: string[]; regionI
   const counts = useMemo(() => new Map((states.data ?? []).map((s) => [s.tagId, s.count])), [states.data]);
   const targets = regionId ? [{ kind: "region" as const, id: regionId }] : assetIds.map((id) => ({ kind: "asset" as const, id }));
   return (
-    <div className="px-2 pb-2">
+    <div className="px-inset-list pb-inset-list">
       <TagPicker targets={targets} counts={counts} appliesTo={regionId ? "region" : "asset"} onDone={onDone} onChanged={() => void client.invalidateQueries({ queryKey: ["tagStates"] })} />
     </div>
   );
@@ -61,7 +60,7 @@ function CreditPanel({ assetIds, onDone }: { assetIds: string[]; onDone: () => v
   const createAndAdd = () =>
     execute.mutate({ type: "createPerson", input: { name: q.trim(), professions: role === "photographer" ? ["photographer"] : [] } }, { onSuccess: (r) => r.created[0] && add(r.created[0]) });
   return (
-    <div className="p-3">
+    <div className="p-4">
       <Segmented<AssetCreditRole>
         label={s.role}
         value={role}
@@ -79,17 +78,17 @@ function CreditPanel({ assetIds, onDone }: { assetIds: string[]; onDone: () => v
           else if (q.trim()) createAndAdd();
         }
       }} />
-      <ul className="al-scroll mt-2 max-h-[300px]">
+      <ul className="al-scroll mt-3 max-h-[300px]">
         {rows.map((p) => (
           <li key={p.id}>
-            <button type="button" className="flex h-9 w-full items-center px-2 text-left text-base hover:bg-hover" onClick={() => add(p.id)}>
+            <button type="button" className="flex h-9 w-full items-center rounded-sm px-2.5 text-left text-base hover:bg-hover" onClick={() => add(p.id)}>
               {p.name}
             </button>
           </li>
         ))}
         {q.trim() && !rows.some((p) => p.name.toLowerCase() === q.trim().toLowerCase()) && (
           <li>
-            <button type="button" className="flex h-9 w-full items-center gap-2 px-2 text-left text-base hover:bg-hover" onClick={createAndAdd}>
+            <button type="button" className="flex h-9 w-full items-center gap-2 rounded-sm px-2.5 text-left text-base hover:bg-hover" onClick={createAndAdd}>
               <span className="text-brand">+</span> {s.createNamed(q.trim())}
             </button>
           </li>
@@ -109,7 +108,7 @@ function CollectionPanel({ assetIds, regionId, onDone }: { assetIds: string[]; r
   const add = (collectionId: string) => execute.mutate({ type: "addToCollection", collectionId, items }, { onSuccess: onDone });
   const create = () => execute.mutate({ type: "createCollection", name: q.trim(), kind: "manual", query: null }, { onSuccess: (r) => r.created[0] && add(r.created[0]) });
   return (
-    <div className="p-3">
+    <div className="p-4">
       <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={s.collectionPlaceholder} aria-label={s.collectionPlaceholder} onKeyDown={(e) => {
         if (e.key === "Enter") {
           e.preventDefault();
@@ -117,10 +116,10 @@ function CollectionPanel({ assetIds, regionId, onDone }: { assetIds: string[]; r
           else if (q.trim()) create();
         }
       }} />
-      <ul className="al-scroll mt-2 max-h-[300px]">
+      <ul className="al-scroll mt-3 max-h-[300px]">
         {collections.map((c) => (
           <li key={c.id}>
-            <button type="button" className={cn("flex h-9 w-full items-center justify-between px-2 text-left text-base hover:bg-hover")} onClick={() => add(c.id)}>
+            <button type="button" className="flex h-9 w-full items-center justify-between rounded-sm px-2.5 text-left text-base hover:bg-hover" onClick={() => add(c.id)}>
               {c.label}
               <span className="tabular text-xs text-ink-3">{c.count}</span>
             </button>
@@ -128,7 +127,7 @@ function CollectionPanel({ assetIds, regionId, onDone }: { assetIds: string[]; r
         ))}
         {q.trim() && (
           <li>
-            <button type="button" className="flex h-9 w-full items-center gap-2 px-2 text-left text-base hover:bg-hover" onClick={create}>
+            <button type="button" className="flex h-9 w-full items-center gap-2 rounded-sm px-2.5 text-left text-base hover:bg-hover" onClick={create}>
               <span className="text-brand">+</span> {s.newCollection(q.trim())}
             </button>
           </li>

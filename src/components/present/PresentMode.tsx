@@ -75,7 +75,7 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
         <D.Content className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-ink outline-none" aria-describedby={undefined}>
           <D.Title className="sr-only">{`${strings.collections.present}: ${title}`}</D.Title>
           <div className="flex h-11 shrink-0 items-center gap-3 px-4">
-            <D.Close aria-label={strings.viewer.close} className="flex size-8 items-center justify-center text-viewer-ink-2 hover:text-viewer-ink">
+            <D.Close aria-label={strings.viewer.close} className="flex size-9 items-center justify-center rounded-full text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink">
               <IconClose />
             </D.Close>
             <span className="caps min-w-0 truncate text-xs text-viewer-ink-2">{title}</span>
@@ -105,12 +105,12 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
               )}
             </AnimatePresence>
             {i > 0 && (
-              <button type="button" aria-label={strings.viewer.previous} onClick={() => step(-1)} className="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center text-viewer-ink-2 hover:text-viewer-ink">
+              <button type="button" aria-label={strings.viewer.previous} onClick={() => step(-1)} className="absolute top-1/2 left-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink">
                 <IconChevron dir="left" />
               </button>
             )}
             {i < total - 1 && (
-              <button type="button" aria-label={strings.viewer.next} onClick={() => step(1)} className="absolute top-1/2 right-3 flex size-10 -translate-y-1/2 items-center justify-center text-viewer-ink-2 hover:text-viewer-ink">
+              <button type="button" aria-label={strings.viewer.next} onClick={() => step(1)} className="absolute top-1/2 right-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink">
                 <IconChevron dir="right" />
               </button>
             )}

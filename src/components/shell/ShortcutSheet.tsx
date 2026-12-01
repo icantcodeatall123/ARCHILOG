@@ -18,7 +18,7 @@ export function ShortcutSheet() {
             <h3 className="caps mb-2 text-2xs font-semibold text-ink-3">{g}</h3>
             <ul>
               {SHORTCUTS.filter((s) => s.group === g).map((s) => (
-                <li key={s.id} className="flex items-center justify-between border-b border-line py-1.5 text-base">
+                <li key={s.id} className="flex items-center justify-between gap-4 border-b border-line py-2 text-base">
                   <span>{s.label}</span>
                   <Kbd keys={effectiveKeys(s.id, overrides)} />
                 </li>

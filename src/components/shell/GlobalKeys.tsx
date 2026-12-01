@@ -10,6 +10,12 @@ import { useUiStore } from "@/state/ui";
 import { openTagger } from "@/components/tagging/bus";
 import { searchFieldId } from "./TopBar";
 
+/** True when the key comes from inside an open dialog or menu: grid keys don't reach through it. */
+function inOverlay(e: KeyboardEvent): boolean {
+  const t = e.target as Element | null;
+  return !!t?.closest?.('[role="dialog"], [role="alertdialog"], [role="menu"]');
+}
+
 /** The focused (or first selected) grid item: { id, assetId, regionId }. */
 function focusedItem() {
   const s = useUiStore.getState();
@@ -53,7 +59,7 @@ export function GlobalKeys() {
     const st = useUiStore.getState;
     const set = st().set;
     const grid = (f: (e: KeyboardEvent) => void) => (e: KeyboardEvent) => {
-      if (typing(e) || st().viewer || st().presenting) return;
+      if (typing(e) || st().viewer || st().presenting || inOverlay(e)) return;
       f(e);
     };
     const go = (to: string, search?: Record<string, string>) => (e: KeyboardEvent) => {
@@ -85,6 +91,8 @@ export function GlobalKeys() {
       goCollections: go("/collections"),
       goFavorites: go("/browse", { q: "is:favorite", title: "Favorites" }),
       goMissing: go("/missing"),
+      goMap: go("/map"),
+      goInsights: go("/insights"),
       settings: go("/settings"),
       sheet: (e) => {
         e.preventDefault();

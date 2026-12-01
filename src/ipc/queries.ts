@@ -17,6 +17,7 @@ export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: ap
 export const useProject = (id: string) => useQuery({ queryKey: keys.project(id), queryFn: () => api.project(id) });
 export const usePerson = (id: string) => useQuery({ queryKey: keys.person(id), queryFn: () => api.person(id) });
 export const useIndexCounts = () => useQuery({ queryKey: keys.indexCounts, queryFn: api.indexCounts });
+export const useLibraryStats = () => useQuery({ queryKey: keys.libraryStats, queryFn: api.libraryStats });
 export const useIndexCombinations = (enabled = true) => useQuery({ queryKey: keys.indexCombinations, queryFn: api.indexCombinations, enabled });
 export const useCollections = () => useQuery({ queryKey: keys.collections, queryFn: api.collections });
 export const useCollection = (id: string, padding: number) => useQuery({ queryKey: keys.collection(id, padding), queryFn: () => api.collection(id, padding), placeholderData: keepPreviousData });

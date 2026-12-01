@@ -12,6 +12,7 @@ import { CommandPalette } from "@/components/shell/CommandPalette";
 import { ShortcutSheet } from "@/components/shell/ShortcutSheet";
 import { GlobalKeys } from "@/components/shell/GlobalKeys";
 import { StarterPrompt } from "@/components/shell/StarterPrompt";
+import { GettingStarted } from "@/components/shell/GettingStarted";
 import { DropHandler } from "@/components/shell/DropHandler";
 import { Viewer } from "@/components/viewer/Viewer";
 import { QuickLook } from "@/components/grid/QuickLook";
@@ -98,6 +99,7 @@ export function RootShell() {
       <ShortcutSheet />
       <Tagger />
       <StarterPrompt />
+      <GettingStarted />
       <DropHandler />
       <GlobalKeys />
       <DragLayer />

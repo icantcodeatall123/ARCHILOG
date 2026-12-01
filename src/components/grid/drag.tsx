@@ -49,7 +49,7 @@ export function DragLayer() {
   const drag = useDragStore((s) => s.drag);
   if (!drag) return null;
   return (
-    <div className="pointer-events-none fixed z-50 flex items-center gap-2 bg-ink px-2.5 py-1.5 text-sm text-ink-inverse shadow-drag" style={{ left: drag.x + 12, top: drag.y + 12 }}>
+    <div className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-md bg-ink px-3 py-1.5 text-sm text-ink-inverse shadow-drag" style={{ left: drag.x + 12, top: drag.y + 12 }}>
       {strings.grid.dragging(drag.assetIds.length)}
       {drag.over && <span className="text-brand">→</span>}
     </div>

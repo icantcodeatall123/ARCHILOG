@@ -57,6 +57,7 @@
   --al-shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.1);
   --al-shadow-panel: -1px 0 0 rgba(0, 0, 0, 0.08), -12px 0 32px rgba(0, 0, 0, 0.06);
   --al-shadow-drag: 0 12px 32px rgba(0, 0, 0, 0.18);
+  --al-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
 [data-theme="dark"] {
@@ -99,6 +100,7 @@
   --al-shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
   --al-shadow-panel: -1px 0 0 rgba(255, 255, 255, 0.06), -12px 0 32px rgba(0, 0, 0, 0.4);
   --al-shadow-drag: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --al-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 :root {
@@ -133,10 +135,19 @@
   --al-on-group: #0d0d0d;
   --al-on-group-interior: #ffffff;
 
-  /* Radius: near zero. Use concentric() in components for nested corners. */
+  /* Radius. Nested corners stay concentric: inner = outer - inset (a 12px panel with a 6px
+     inset holds 6px rows). Photographs in the viewer, present mode, and compare stay square. */
   --al-radius-0: 0px;
-  --al-radius-1: 1px;
-  --al-radius-2: 2px;
+  --al-radius-xs: 4px;    /* keys, checkboxes, tiny badges */
+  --al-radius-sm: 6px;    /* rows inside menus and lists, badges on images */
+  --al-radius-md: 8px;    /* buttons, inputs, chips, image cards */
+  --al-radius-lg: 12px;   /* menus, popovers, toasts, panels, covers */
+  --al-radius-xl: 16px;   /* dialogs, the palette, the index menu */
+  --al-radius-full: 9999px;
+
+  /* Overlay spacing: list overlays keep a 6px inset around their rows; content panels 16-20px. */
+  --al-inset-list: 6px;
+  --al-inset-panel: 16px;
 
   /* Borders */
   --al-border-w: 1px;

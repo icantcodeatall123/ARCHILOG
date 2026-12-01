@@ -1,17 +1,40 @@
 import { forwardRef } from "react";
 import { Checkbox as Cb, Slider as Sl, Switch as Sw } from "radix-ui";
 import { cn } from "@/lib/utils";
+import { IconChevron } from "@/components/icons";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...props }, ref) {
   return (
     <input
       ref={ref}
       className={cn(
-        "h-8 w-full rounded-xs border border-line-strong bg-canvas px-2.5 text-base text-ink placeholder:text-ink-4 focus-visible:border-[var(--al-focus)] focus-visible:outline-none",
+        "h-8 w-full rounded-md border border-line-strong bg-canvas px-3 text-base text-ink placeholder:text-ink-4 focus-visible:border-[var(--al-focus)] focus-visible:outline-none",
         className,
       )}
       {...props}
     />
+  );
+});
+
+/** Native select restyled to match Input: the OS list opens on click, keys work as usual. */
+export const Select = forwardRef<HTMLSelectElement, Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "size"> & { size?: "sm" | "md"; wrapperClassName?: string }>(function Select({ className, wrapperClassName, size = "md", children, ...props }, ref) {
+  return (
+    <span className={cn("relative inline-flex min-w-0", wrapperClassName)}>
+      <select
+        ref={ref}
+        className={cn(
+          "w-full min-w-0 cursor-default appearance-none rounded-md border border-line-strong bg-canvas pr-8 text-ink focus-visible:border-[var(--al-focus)] focus-visible:outline-none disabled:opacity-40",
+          size === "sm" ? "h-7 pl-2.5 text-sm" : "h-8 pl-3 text-base",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </select>
+      <span aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 flex -translate-y-1/2 text-ink-3 [&_svg]:size-3">
+        <IconChevron dir="down" />
+      </span>
+    </span>
   );
 });
 

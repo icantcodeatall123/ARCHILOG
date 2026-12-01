@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useFacetCounts, usePerson, useProject, useProjects, useTags } from "@/ipc/queries";
 import { imageUrls } from "@/ipc/images";
 import type { FacetValueCount, ProjectInfo } from "@/ipc/types";
@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Segmented } from "@/components/ui/controls";
+import { Button } from "@/components/ui/button";
+import { TeamEditor, groupCredits, leadArchitects } from "@/components/team/TeamEditor";
 import { BrowseScreen, EmptyState } from "./BrowseScreen";
 
 const quote = (v: string) => (/[\s,":]/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
@@ -25,7 +27,7 @@ export function Chips({ values, active, onPick, max = 14 }: { values: FacetValue
           aria-pressed={active === v.id}
           onClick={() => onPick(active === v.id ? null : v)}
           className={cn(
-            "inline-flex h-7 items-center gap-2 border px-2.5 text-sm transition-colors duration-[var(--al-dur-fast)]",
+            "inline-flex h-7 items-center gap-2 rounded-full border px-3 text-sm transition-colors duration-[var(--al-dur-fast)]",
             active === v.id ? "border-brand bg-brand-tint text-ink" : "border-line-strong text-ink hover:border-ink",
           )}
         >
@@ -44,7 +46,7 @@ function Hero({ assetId }: { assetId: string | null }) {
   return (
     <button
       type="button"
-      className="mb-6 block h-[200px] w-full overflow-hidden bg-skeleton"
+      className="mb-6 block h-[200px] w-full overflow-hidden rounded-lg bg-skeleton"
       onClick={() => useUiStore.getState().set({ viewer: { assetId: c.assetId, regionId: null, from: "grid" } })}
       aria-label={c.title ?? c.fileName}
     >
@@ -66,7 +68,7 @@ export function BuildingScreen({ id }: { id: string }) {
   if (p.isError) return <EmptyState title={strings.errors.notFound("building")} />;
   if (!p.data) return null;
   const b = p.data;
-  const architects = b.credits.filter((c) => c.role.includes("architect"));
+  const architects = leadArchitects(b.credits);
   const types = b.tags.filter((t) => t.facetKey === "types");
   const chips = b.tags.filter((t) => t.facetKey === "materiality" || t.facetKey === "styles");
   const query = [base, tab === "photo" ? "media:photograph" : tab === "drawing" ? "media:drawing" : "", element ? element.clause : ""].filter(Boolean).join(" ");
@@ -95,13 +97,14 @@ export function BuildingScreen({ id }: { id: string }) {
           {chips.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {chips.map((t) => (
-                <span key={t.id} className="caps border border-line px-2 py-1 text-2xs text-ink-2">
+                <span key={t.id} className="caps rounded-full border border-line px-2.5 py-1 text-2xs text-ink-2">
                   {t.name}
                 </span>
               ))}
             </div>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-6">
+          <TeamBlock project={b} />
+          <div className="mt-6 flex flex-wrap items-center gap-6">
             <Segmented<"all" | "photo" | "drawing">
               label="Images"
               value={tab}
@@ -127,13 +130,59 @@ export function BuildingScreen({ id }: { id: string }) {
   );
 }
 
-function PersonLink({ id, name, last }: { id: string; name: string; last: boolean }) {
+function PersonLink({ id, name, last, plain = false }: { id: string; name: string; last: boolean; plain?: boolean }) {
   const navigate = useNavigate();
   return (
-    <button type="button" className="caps hover:text-brand" onClick={() => void navigate({ to: "/person/$id", params: { id } })}>
-      {name}
-      {!last && ","}
-    </button>
+    <span>
+      <button type="button" className={cn("rounded-xs hover:text-brand", !plain && "caps")} onClick={() => void navigate({ to: "/person/$id", params: { id } })}>
+        {name}
+      </button>
+      {!last && ", "}
+    </span>
+  );
+}
+
+/** The project team as a typographic list: role on the left, people on the right. */
+function TeamBlock({ project }: { project: ProjectInfo }) {
+  const t = strings.team;
+  const [editing, setEditing] = useState(false);
+  const [all, setAll] = useState(false);
+  const groups = groupCredits(project.credits);
+  const LIMIT = 6;
+  const shown = all ? groups : groups.slice(0, LIMIT);
+  return (
+    <section aria-labelledby="team-heading" className="mt-6 max-w-3xl">
+      <div className="flex items-baseline gap-4">
+        <h2 id="team-heading" className="caps text-2xs text-ink-3">
+          {t.heading}
+        </h2>
+        <Button variant="caps" className="h-auto rounded-xs px-0 text-2xs" onClick={() => setEditing(true)}>
+          {groups.length ? t.edit : t.add}
+        </Button>
+      </div>
+      {groups.length === 0 ? (
+        <p className="mt-2 text-sm text-ink-3">{t.emptyHint}</p>
+      ) : (
+        <dl className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-10 gap-y-2">
+          {shown.map((g) => (
+            <Fragment key={g.role}>
+              <dt className="caps text-2xs text-ink-3">{g.label}</dt>
+              <dd className="text-sm text-ink">
+                {g.people.map((c, i) => (
+                  <PersonLink key={c.personId} id={c.personId} name={c.name} last={i === g.people.length - 1} plain />
+                ))}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+      {groups.length > LIMIT && (
+        <Button variant="caps" className="mt-2.5 h-auto rounded-xs px-0 text-2xs" onClick={() => setAll((a) => !a)}>
+          {all ? t.showLess : t.showAll(groups.length)}
+        </Button>
+      )}
+      <TeamEditor project={project} open={editing} onOpenChange={setEditing} />
+    </section>
   );
 }
 

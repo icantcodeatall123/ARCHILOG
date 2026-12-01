@@ -136,7 +136,7 @@ export function Providers({ client, children }: { client: QueryClient; children:
           toastOptions={{
             unstyled: true,
             classNames: {
-              toast: "flex w-[360px] items-center gap-3 rounded-sm border border-line bg-raised px-4 py-3 text-base text-ink shadow-popover",
+              toast: "flex w-[380px] items-center gap-4 rounded-lg border border-line bg-raised px-5 py-4 text-base text-ink shadow-popover",
               title: "flex-1",
               description: "text-sm text-ink-3",
               actionButton: "caps text-xs font-semibold text-brand hover:text-brand-hover",

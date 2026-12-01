@@ -20,6 +20,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::search,
             commands::facet_counts,
             commands::index_counts,
+            commands::library_stats,
             commands::index_combinations,
             commands::collections,
             commands::collection,

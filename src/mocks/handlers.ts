@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pinnedTags: [],
   fileTypes: ["jpg", "jpeg", "png", "webp", "tif", "tiff", "gif", "bmp", "heic", "heif", "avif"],
   devLatencyMs: 0,
+  // Browser mode and tests start past the walkthrough; it opens from Help or the palette.
+  tourDone: true,
 };
 
 export type MockContext = {
@@ -67,6 +69,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     search: ({ request }) => rec("search", request, () => c.engine.search(request)),
     facetCounts: ({ query }) => rec("facetCounts", query, () => c.engine.facetCounts(query)),
     indexCounts: () => rec("indexCounts", null, () => c.engine.indexCounts()),
+    libraryStats: () => rec("libraryStats", null, () => c.engine.libraryStats()),
     indexCombinations: () => rec("indexCombinations", null, () => c.engine.indexCombinations()),
     collections: () => rec("collections", null, () => c.engine.collections()),
     collection: ({ id, padding }) => rec("collection", id, () => c.engine.collection(id, padding ?? 0)),
