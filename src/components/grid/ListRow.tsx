@@ -28,7 +28,7 @@ export function ListRow({ card, selected, focused, onPointerDown, onOpen, paddin
       </span>
       <span className="truncate">{card?.building?.name ?? <span className="text-ink-4">{strings.grid.noBuilding}</span>}</span>
       <span className="truncate text-ink-2">{card?.architect?.name}</span>
-      <span className="truncate text-ink-3">{card?.city}</span>
+      <span className="truncate text-ink-3">{card && [card.city, card.region || card.country].filter(Boolean).join(", ")}</span>
     </div>
   );
 }

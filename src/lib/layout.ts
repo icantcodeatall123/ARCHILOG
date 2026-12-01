@@ -16,7 +16,10 @@ export type LayoutInput = {
   view: GridView;
   /** Justified: target row height. Uniform: tile size. */
   size: number;
+  /** Space between items in a row. */
   gap: number;
+  /** Space between rows (defaults to `gap`). */
+  rowGap?: number;
   captionHeight: number;
   headerHeight: number;
   listRowHeight: number;
@@ -29,6 +32,7 @@ function ranges(n: number, groups: LayoutInput["groups"]): { label: string | nul
 
 export function computeLayout(input: LayoutInput): Layout {
   const { aspects, width, view, gap, captionHeight, headerHeight } = input;
+  const rowGap = input.rowGap ?? gap;
   const W = Math.max(1, width);
   const rows: LayoutRow[] = [];
   let y = 0;
@@ -53,8 +57,8 @@ export function computeLayout(input: LayoutInput): Layout {
         const items: LayoutItem[] = [];
         for (let c = 0; c < cols && i + c < end; c++) items.push({ index: i + c, x: c * (tile + gap), y: 0, w: tile, h: tile });
         const h = tile + captionHeight;
-        rows.push({ kind: "items", top: y, height: h + gap, items });
-        y += h + gap;
+        rows.push({ kind: "items", top: y, height: h + rowGap, items });
+        y += h + rowGap;
       }
       continue;
     }
@@ -86,8 +90,8 @@ export function computeLayout(input: LayoutInput): Layout {
         const last = items[items.length - 1]!;
         last.w = Math.max(1, W - last.x);
       }
-      rows.push({ kind: "items", top: y, height: h + captionHeight + gap, items });
-      y += h + captionHeight + gap;
+      rows.push({ kind: "items", top: y, height: h + captionHeight + rowGap, items });
+      y += h + captionHeight + rowGap;
       i = j;
     }
   }

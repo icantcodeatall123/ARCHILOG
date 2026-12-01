@@ -172,6 +172,16 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - The panel beside an open image is the one place to change it; right-click only opens and copies; triage has the same panel (D-075).
 - Bulk edit: the selection on a black wall with the same panel, showing what all or only some of it carries (D-076).
 
+## Phase 23: Places, keys on hover, captions (done)
+
+- Country from a list, a US state from a list, and a work's year and place editable in the panel (D-077).
+- Keys show in the tooltip of each button; triage's keys are buttons (D-078).
+- Two-line captions (work and who it is by, then city and state); rows 12 px further apart (D-079).
+
+## Phase 24: Details panel reads first (done)
+
+- The panel beside an image shows formatted details; the pencil at its bottom right opens the editor; Country leads the work forms (D-080, D-077).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -180,7 +190,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Smart collection covers run one search each on the Collections page.
 - Present mode and compare fill the window; they do not switch Windows to full screen.
 - The viewer and bulk edit take focus and block grid keys but do not trap Tab.
-- Bulk edit draws the first 240 images of a selection (the rest are still edited); a work's year and place are edited on its page, not in the panel.
+- Bulk edit draws the first 240 images of a selection (the rest are still edited).
 - Exact duplicates show every file but offer no "stop indexing this copy" action yet (remove from library works per image).
 - Only app-wide shortcuts can be rebound; grid, viewer, and annotate keys are fixed.
 - Import never overwrites titles or notes that already exist (by design); there is no merge view.

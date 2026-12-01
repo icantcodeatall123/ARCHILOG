@@ -59,6 +59,8 @@ export type MockProject = {
   kind?: string;
   yearEnd: number | null;
   city: string | null;
+  /** A US state, or a region elsewhere. */
+  region?: string | null;
   country: string | null;
   status: string | null;
   lat?: number | null;

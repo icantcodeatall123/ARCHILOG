@@ -426,7 +426,7 @@ export class MockEngine {
   projectInfo(id: string): ProjectInfo {
     const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "work", id });
     return {
-      id: p.id, name: p.name, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: null,
+      id: p.id, name: p.name, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: p.region ?? null,
       country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: null, isStarter: false,
       credits: (p.credits ?? p.architectIds.map((pid) => ({ personId: pid, role: "architect" }))).map((c) => ({ personId: c.personId, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "", role: c.role })),
       tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
@@ -448,7 +448,7 @@ export class MockEngine {
         title: a.title, width: a.width, height: a.height, favorite: a.favorite,
         boxCount: this.db.regions.filter((r) => r.assetId === a.id).length, status: a.status,
         building: p ? { id: p.id, name: p.name } : null, architect: arch ? { id: arch.id, name: arch.name } : null,
-        city: p?.city ?? null, subjects: region ? this.subjectsOf(region.tagIds, region.label) : this.subjectsOf(a.tagIds), element: el?.name ?? region?.label ?? null, elementColor: el ? this.colorOf(el.id) : null,
+        city: p?.city ?? null, region: p?.region ?? null, country: p?.country ?? null, subjects: region ? this.subjectsOf(region.tagIds, region.label) : this.subjectsOf(a.tagIds), element: el?.name ?? region?.label ?? null, elementColor: el ? this.colorOf(el.id) : null,
         rect: region ? { ...region.rect } : null, regionVersion: region?.version ?? null, contentHash: `mock${a.id}`,
       });
     });
@@ -708,7 +708,7 @@ export class MockEngine {
       case "createProject": {
         label = "Add work";
         const id = this.nextId("b");
-        this.db.projects.push({ id, name: cmd.input.name, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => ARCHITECT_ROLES.has(c.role)).map((c) => c.personId), tagIds: [] });
+        this.db.projects.push({ id, name: cmd.input.name, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, region: cmd.input.region ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => ARCHITECT_ROLES.has(c.role)).map((c) => c.personId), tagIds: [] });
         created.push(id);
         touch("project", id);
         break;
@@ -718,7 +718,7 @@ export class MockEngine {
         const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "work", id: cmd.projectId });
         const i = cmd.input;
         if (i.kind != null) p.kind = workKind(i.kind);
-        Object.assign(p, { name: i.name, yearEnd: i.yearEnd ?? null, city: i.city ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
+        Object.assign(p, { name: i.name, yearEnd: i.yearEnd ?? null, city: i.city ?? null, region: i.region ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
         touch("project", p.id);
         break;
       }

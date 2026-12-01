@@ -313,6 +313,9 @@ export type CardView_Deserialize = {
 	building?: NameRef | null,
 	architect?: NameRef | null,
 	city?: string | null,
+	/**  The work's state (in the US) or region, and its country: the caption's second line. */
+	region?: string | null,
+	country?: string | null,
 	/**
 	 *  What it shows, for a name that is not the file name: up to two tags of its own (an
 	 *  image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
@@ -344,6 +347,9 @@ export type CardView_Serialize = {
 	building: NameRef | null,
 	architect: NameRef | null,
 	city: string | null,
+	/**  The work's state (in the US) or region, and its country: the caption's second line. */
+	region: string | null,
+	country: string | null,
 	/**
 	 *  What it shows, for a name that is not the file name: up to two tags of its own (an
 	 *  image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.

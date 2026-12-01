@@ -61,6 +61,11 @@ export const IconEdit = () => (
     <path d="M10.8 2.7l2.5 2.5-7.6 7.6-3 .5.5-3z" />
   </svg>
 );
+export const IconCheck = () => (
+  <svg {...base}>
+    <path d="M3 8.5l3.2 3L13 4.5" />
+  </svg>
+);
 export const IconPlus = () => (
   <svg {...base}>
     <path d="M8 3v10M3 8h10" />

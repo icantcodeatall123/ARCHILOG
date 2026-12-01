@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { IconClose } from "@/components/icons";
-import { Kbd } from "@/components/ui/kbd";
+import { Tooltip } from "@/components/ui/tooltip";
 
 /** Zoom relative to fit, and the image point at the pane's center (0..1). */
 export type View = { k: number; cx: number; cy: number };
@@ -120,14 +120,16 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
             </D.Close>
             <span className="caps">{strings.compare.title(items.length)}</span>
             <div className="flex-1" />
-            <button type="button" aria-pressed={linked} onClick={() => (linked ? (setOwn(items.map(() => shared)), setLinked(false)) : (setShared(own[0] ?? FIT), setLinked(true)))} className={cn("caps flex items-center gap-2 hover:text-viewer-ink", linked && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")}>
-              {strings.compare.linked}
-              <Kbd keys="L" tone="inverse" />
-            </button>
-            <button type="button" onClick={fitAll} className="caps flex items-center gap-2 hover:text-viewer-ink">
-              {strings.viewer.fit}
-              <Kbd keys="0" tone="inverse" />
-            </button>
+            <Tooltip label={strings.compare.linked} shortcut="L">
+              <button type="button" aria-pressed={linked} aria-keyshortcuts="L" onClick={() => (linked ? (setOwn(items.map(() => shared)), setLinked(false)) : (setShared(own[0] ?? FIT), setLinked(true)))} className={cn("caps flex h-7 items-center rounded-md px-2 hover:bg-viewer-hover hover:text-viewer-ink", linked && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")}>
+                {strings.compare.linked}
+              </button>
+            </Tooltip>
+            <Tooltip label={strings.viewer.fit} shortcut="0">
+              <button type="button" aria-keyshortcuts="0" onClick={fitAll} className="caps flex h-7 items-center rounded-md px-2 hover:bg-viewer-hover hover:text-viewer-ink">
+                {strings.viewer.fit}
+              </button>
+            </Tooltip>
           </div>
           <div className="grid min-h-0 flex-1 gap-px bg-viewer-line" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {items.map((it, i) => (

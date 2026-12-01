@@ -37,7 +37,9 @@ describe("names", () => {
     expect(screen.getByRole("heading", { name: generated })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: asset.fileName })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Rename" }));
+    // Renaming is editing: the pencil opens the editor.
+    await user.click(screen.getByRole("button", { name: "Edit details" }));
+    await user.click(await screen.findByRole("button", { name: "Rename" }));
     await user.type(screen.getByRole("textbox", { name: "Title" }), "North colonnade{Enter}");
     await waitFor(() => expect(asset.title).toBe("North colonnade"));
     expect(await screen.findByRole("heading", { name: "North colonnade" })).toBeInTheDocument();

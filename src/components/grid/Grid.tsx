@@ -18,7 +18,10 @@ import { startCardDrag } from "./drag";
 const PAGE = 120;
 const GAP_JUSTIFIED = 6;
 const GAP_UNIFORM = 12;
-const CAPTION_H = 26;
+/** Rows stand further apart than images in a row, so the gallery doesn't feel packed. */
+const ROW_EXTRA = 12;
+/** Two caption lines: the work and who it is by, then where it is. */
+const CAPTION_H = 40;
 const HEADER_H = 56;
 const LIST_ROW_H = 52;
 
@@ -82,6 +85,7 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
             view,
             size: view === "uniform" ? size * 1.1 : size,
             gap: view === "uniform" ? GAP_UNIFORM : GAP_JUSTIFIED,
+            rowGap: (view === "uniform" ? GAP_UNIFORM : GAP_JUSTIFIED) + ROW_EXTRA,
             captionHeight: captionH,
             headerHeight: HEADER_H,
             listRowHeight: LIST_ROW_H,

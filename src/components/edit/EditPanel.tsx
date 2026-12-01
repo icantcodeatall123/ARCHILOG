@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "@/ipc";
 import type { AssetCreditRole, EditState, TagRef, ViewerItem } from "@/ipc/types";
 import { useEditState, useExecute } from "@/ipc/queries";
@@ -319,7 +319,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 /** Where the file is and what it is. Read only: Archilog never changes the file. */
-function FileSection({ item }: { item: ViewerItem }) {
+export function FileSection({ item }: { item: ViewerItem }) {
   const v = strings.viewer;
   return (
     <Section title={e.file}>
@@ -366,8 +366,6 @@ export function EditPanel({ assetIds, item, lead, children, onRemoved }: { asset
   // (T for tags, B for the work). It stays open from one image to the next, for tagging a run.
   const open = useUiStore((s) => s.editSection);
   const set = useUiStore((s) => s.set);
-  // Whatever held the panel is gone: the next one starts with its pickers closed.
-  useEffect(() => () => useUiStore.getState().set({ editSection: null }), []);
   const toggle = (section: EditSection) => (on: boolean) => set({ editSection: on ? section : null });
   const many = !item;
   return (

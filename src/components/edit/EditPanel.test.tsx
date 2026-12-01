@@ -5,6 +5,7 @@ import { App } from "@/app/App";
 import { installBrowserMocks } from "@/mocks/browser";
 import { T } from "@/mocks/fixtures";
 import { useUiStore } from "@/state/ui";
+import { captionLines } from "@/components/grid/Card";
 import { openEditor } from "./BulkEdit";
 
 afterEach(() => {
@@ -19,6 +20,10 @@ describe("the details panel", () => {
     const user = userEvent.setup();
     act(() => useUiStore.getState().set({ viewer: { assetId: "a-01", regionId: null, from: "step" } }));
     const panel = within(await screen.findByRole("complementary", { name: "Details" }));
+    // It opens on the details to read, with nothing to change; the pencil opens the editor.
+    expect(await panel.findByRole("button", { name: "Therme Vals" })).toBeInTheDocument();
+    expect(panel.queryByRole("combobox")).toBeNull();
+    await user.click(panel.getByRole("button", { name: "Edit details" }));
     // The image's work is shown as it is, with its kind and who it is by.
     expect(await panel.findByRole("combobox", { name: "Kind of Therme Vals" })).toHaveValue("building");
     expect(panel.getByRole("combobox", { name: "Role of Peter Zumthor" })).toHaveValue("architect");
@@ -49,6 +54,46 @@ describe("the details panel", () => {
     // A tag comes off with its own button.
     await user.click(panel.getByRole("button", { name: "Remove Exterior photo" }));
     await waitFor(() => expect(ctx.engine.db.assets.find((a) => a.id === "a-01")!.tagIds).not.toContain(T("media", "Photograph", "Exterior photo")));
+  });
+});
+
+describe("where a work is", () => {
+  it("picks the country from a list, and a US state from a list too", async () => {
+    const ctx = installBrowserMocks();
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+    // Opened the way "Edit details" opens it: straight into the editor.
+    act(() => useUiStore.getState().set({ viewer: { assetId: "a-01", regionId: null, from: "step" }, infoEditing: true }));
+    const panel = within(await screen.findByRole("complementary", { name: "Details" }));
+    await user.click(await panel.findByRole("button", { name: "Change" }));
+    await user.type(panel.getByRole("textbox", { name: "Find or create a work" }), "Fly's Eye Dome{Enter}");
+
+    // Elsewhere the state or region is free text; for the United States it is a list of states.
+    expect(panel.getByRole("textbox", { name: "State or region" })).toBeInTheDocument();
+    await user.selectOptions(panel.getByRole("combobox", { name: "Country" }), "United States");
+    const state = panel.getByRole("combobox", { name: "State" });
+    expect(within(state).getByRole("option", { name: "Arkansas" })).toBeInTheDocument();
+    expect(within(state).getAllByRole("option").length).toBeGreaterThan(50);
+    await user.selectOptions(state, "Arkansas");
+    await user.type(panel.getByRole("textbox", { name: "City" }), "Bentonville");
+    await user.click(panel.getByRole("button", { name: "Create and set" }));
+
+    await waitFor(() => expect(ctx.engine.db.projects.some((p) => p.name === "Fly's Eye Dome")).toBe(true));
+    const work = ctx.engine.db.projects.find((p) => p.name === "Fly's Eye Dome")!;
+    expect([work.city, work.region, work.country]).toEqual(["Bentonville", "Arkansas", "United States"]);
+    // The card under the image: the work and who it is by, then the city and state.
+    const card = ctx.engine.cards("a", ["a-01"])[0]!;
+    expect(captionLines(card)).toEqual(["Fly's Eye Dome", "Bentonville, Arkansas"]);
+
+    // The year and place are edited where they are shown; another country drops the state.
+    await user.click(await panel.findByRole("button", { name: "Bentonville, Arkansas, United States" }));
+    await user.type(panel.getByRole("textbox", { name: "Year" }), "1965");
+    await user.selectOptions(panel.getByRole("combobox", { name: "Country" }), "Canada");
+    expect(panel.getByRole("textbox", { name: "State or region" })).toHaveValue("");
+    await user.click(panel.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(ctx.engine.db.projects.find((p) => p.id === work.id)!.country).toBe("Canada"));
+    expect(ctx.engine.db.projects.find((p) => p.id === work.id)).toMatchObject({ region: null, yearEnd: 1965 });
   });
 });
 

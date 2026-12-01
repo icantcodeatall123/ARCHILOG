@@ -20,6 +20,10 @@ export function usePanelGo() {
       set({ viewer: null, bulkEdit: null });
       void navigate({ to: "/person/$id", params: { id } });
     },
+    collection: (id: string) => {
+      set({ viewer: null, bulkEdit: null });
+      void navigate({ to: "/collection/$id", params: { id } });
+    },
   };
 }
 

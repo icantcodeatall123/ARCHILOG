@@ -10,7 +10,8 @@ describe("insights", () => {
     window.location.hash = "#/insights";
     render(<App />);
     const user = userEvent.setup();
-    await screen.findByRole("heading", { name: "Insights" });
+    // The charts load lazily; under a full parallel run that can take more than a second.
+    await screen.findByRole("heading", { name: "Insights" }, { timeout: 4000 });
 
     const stats = ctx.engine.libraryStats();
     const images = await screen.findByText("Images", { selector: "dt" });

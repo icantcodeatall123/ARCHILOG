@@ -25,6 +25,16 @@ describe("justified layout", () => {
     expect(r.items[0]!.w / r.items[0]!.h).toBeLessThanOrEqual(4.0001);
   });
 
+  it("keeps rows further apart than items in a row when asked", () => {
+    const l = computeLayout({ ...base, aspects: [1, 1, 1, 1, 1, 1], view: "uniform", size: 300, rowGap: 18 });
+    const rows = l.rows.filter((r) => r.kind === "items");
+    expect(rows[1]!.top - rows[0]!.top).toBe(rows[0]!.height);
+    if (rows[0]!.kind !== "items") throw new Error();
+    const [a, b] = rows[0]!.items;
+    expect(b!.x - (a!.x + a!.w)).toBeCloseTo(6, 5);
+    expect(rows[0]!.height - a!.h).toBe(18);
+  });
+
   it("adds group headers", () => {
     const l = computeLayout({ ...base, aspects: [1, 1, 1], groups: [{ label: "A", start: 0, count: 2 }, { label: "B", start: 2, count: 1 }], view: "uniform", size: 100 });
     expect(l.rows.filter((r) => r.kind === "header").map((r) => (r.kind === "header" ? r.label : ""))).toEqual(["A", "B"]);
