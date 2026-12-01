@@ -127,7 +127,7 @@ export default function MapScreen() {
 
       <aside aria-label={s.title} className="absolute top-4 bottom-4 left-4 flex w-[320px] flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-popover">
         <header className="px-5 pt-5 pb-4">
-          <h1 className="display text-2xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>{s.title}</h1>
+          <h1 className="display text-2xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>{s.title}</h1>
           <p className="caps mt-1.5 text-2xs text-ink-3">{s.placed(placed.length, all.length)}</p>
         </header>
 

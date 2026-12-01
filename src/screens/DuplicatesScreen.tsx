@@ -51,7 +51,7 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
     <div ref={scrollRef} className="al-scroll h-full">
       <header className="px-6 pt-7 pb-4">
         <div className="flex items-start gap-2">
-          <h1 className="display text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          <h1 className="display text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
             {s.title}
           </h1>
           {q.data && <span className="tabular pt-1 text-md text-brand">{groups.length.toLocaleString()}</span>}

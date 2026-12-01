@@ -29,7 +29,7 @@ export function RulesScreen() {
 
   return (
     <div className="al-scroll h-full px-6 pt-7 pb-12">
-      <h1 className="display text-3xl font-medium uppercase">{s.title}</h1>
+      <h1 className="display text-3xl font-medium">{s.title}</h1>
       <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
       <div className="mt-6">
         <Button variant="primary" onClick={() => setDraft({ rootId: roots.data?.[0]?.id ?? "", glob: "", projectId: null, tagIds: [] })} disabled={!roots.data?.length}>

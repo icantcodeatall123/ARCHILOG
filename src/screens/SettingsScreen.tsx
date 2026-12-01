@@ -60,7 +60,7 @@ export function SettingsScreen() {
   return (
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
-        <h1 className="display px-6 pb-5 text-2xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display px-6 pb-5 text-2xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
           {s.title}
         </h1>
         {SECTIONS.map((sec) => (

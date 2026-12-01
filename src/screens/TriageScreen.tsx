@@ -48,7 +48,7 @@ export function TriageScreen() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-baseline gap-4 px-6 pt-5 pb-3">
-        <h1 className="display text-2xl font-medium uppercase">{s.title}</h1>
+        <h1 className="display text-2xl font-medium">{s.title}</h1>
         <span className="tabular text-sm text-ink-3">{s.position(i + 1, ids.length)}</span>
         <span className="min-w-0 flex-1 truncate text-sm text-ink-2" title={it?.locations[0]?.path}>
           {it?.locations[0]?.path}

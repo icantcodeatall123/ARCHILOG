@@ -42,7 +42,7 @@ export function withLetters<T extends { id: string; label: string; heading?: boo
   return out;
 }
 
-/** Value label → the result-page title (plural-ish uppercase handled by CSS). */
+/** Value label → the result-page title. */
 export function titleFor(v: FacetValueCount): string {
   return v.label;
 }
