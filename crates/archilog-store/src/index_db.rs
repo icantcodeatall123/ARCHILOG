@@ -22,6 +22,9 @@ pub struct RootInfo {
     pub exclusions: Vec<String>,
     pub file_types: Vec<String>,
     pub last_scan_at: Option<String>,
+    /// Photos added one at a time: only these files (names relative to the folder) are in the
+    /// library. None means the whole folder.
+    pub picks: Option<Vec<String>>,
     pub file_count: u32,
     pub missing_count: u32,
     pub cloud_count: u32,
@@ -90,13 +93,15 @@ impl Store {
             i64,
             i64,
             i64,
+            Option<String>,
         );
         let rows: Vec<R> = sqlx::query_as(
             "SELECT r.id, r.path, r.label, r.volume_serial, r.status, r.watch_mode, r.read_cloud_only, r.exclusions, r.file_types, r.last_scan_at,
                (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id),
                (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id AND f.status = 'missing'),
                (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id AND f.status = 'cloud_only'),
-               (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id AND f.status IN ('error', 'unsupported'))
+               (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id AND f.status IN ('error', 'unsupported')),
+               r.picks
              FROM roots r ORDER BY r.label",
         )
         .fetch_all(&self.pool)
@@ -114,6 +119,7 @@ impl Store {
                 exclusions: parse_json_list(&r.7),
                 file_types: parse_json_list(&r.8),
                 last_scan_at: r.9,
+                picks: r.14.as_deref().map(parse_json_list),
                 file_count: r.10 as u32,
                 missing_count: r.11 as u32,
                 cloud_count: r.12 as u32,
@@ -151,6 +157,59 @@ impl Store {
             .execute(&self.pool)
             .await?;
         Ok(id)
+    }
+
+    /// Limit a root to the listed files, or (None) make it a whole folder again.
+    pub async fn set_root_picks(&self, id: &str, picks: Option<&[String]>) -> StoreResult<()> {
+        sqlx::query("UPDATE roots SET picks = ?, updated_at = ? WHERE id = ?")
+            .bind(picks.map(json_list))
+            .bind(now_iso())
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Forget "removed from library" for these files of a root (they were added again by hand).
+    pub async fn clear_exclusions(&self, root_id: &str, rel_lower: &[String]) -> StoreResult<()> {
+        for rel in rel_lower {
+            sqlx::query("DELETE FROM exclusions WHERE root_id = ? AND rel_path_lower = ?")
+                .bind(root_id)
+                .bind(rel)
+                .execute(&self.pool)
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// Move one root's file rows and exact-path exclusions under another root (`prefix` is the
+    /// first root's folder relative to the second), then drop the first. Used when a folder is
+    /// added that contains a root holding only picked photos: their tags and boxes stay.
+    pub async fn absorb_root(&self, from: &str, into: &str, prefix: &str) -> StoreResult<()> {
+        // The separator travels inside the bound value, so the SQL needs no escaping.
+        let prefix = format!("{}\\", prefix.trim_matches('\\'));
+        let lower = prefix.to_lowercase();
+        let mut tx = self.write().await?;
+        sqlx::query("UPDATE files SET root_id = ?, rel_path = ? || rel_path, rel_path_lower = ? || rel_path_lower, updated_at = ? WHERE root_id = ?")
+            .bind(into)
+            .bind(&prefix)
+            .bind(&lower)
+            .bind(now_iso())
+            .bind(from)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("UPDATE exclusions SET root_id = ?, rel_path_lower = ? || rel_path_lower WHERE root_id = ? AND rel_path_lower IS NOT NULL")
+            .bind(into)
+            .bind(&lower)
+            .bind(from)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM roots WHERE id = ?")
+            .bind(from)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(())
     }
 
     /// Remove a root from the index (files, exclusions, rules cascade). Assets that no longer

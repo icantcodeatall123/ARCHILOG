@@ -3,9 +3,7 @@ import { Activity, Component, useEffect, useState } from "react";
 import { commands } from "@/ipc/bindings";
 import { api } from "@/ipc";
 import { smokeCheck } from "@/lib/smoke";
-import { isTauri } from "@/lib/platform";
 import { strings } from "@/strings";
-import { TitleBar } from "@/components/shell/TitleBar";
 import { TopBar } from "@/components/shell/TopBar";
 import { IndexMenu } from "@/components/shell/IndexMenu";
 import { CommandPalette } from "@/components/shell/CommandPalette";
@@ -84,9 +82,6 @@ export function RootShell() {
   }, []);
   return (
     <div className="flex h-full flex-col bg-canvas text-ink">
-      <TitleBar>
-        {!isTauri() && <span className="caps-wide pl-4 text-2xs text-ink-3">{strings.shell.browserMode}</span>}
-      </TitleBar>
       <TopBar />
       <main className="relative min-h-0 flex-1">
         <ScreenHost />

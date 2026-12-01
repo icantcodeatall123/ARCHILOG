@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useFacetCounts, usePerson, useProject, useProjects, useTags } from "@/ipc/queries";
 import { imageUrls } from "@/ipc/images";
 import type { FacetValueCount, ProjectInfo } from "@/ipc/types";
@@ -103,8 +103,15 @@ export function BuildingScreen({ id }: { id: string }) {
               ))}
             </div>
           )}
+          {(b.note || b.website || b.lat != null) && (
+            <p className="mt-4 flex max-w-3xl flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
+              {b.note && <span>{b.note}</span>}
+              {b.website && <span className="text-ink-3">{b.website}</span>}
+              {b.lat != null && b.lon != null && <span className="tabular text-ink-3">{b.lat.toFixed(4)}, {b.lon.toFixed(4)}</span>}
+            </p>
+          )}
           <TeamBlock project={b} />
-          <div className="mt-6 flex flex-wrap items-center gap-6">
+          <div className="mt-7 flex flex-wrap items-center gap-6">
             <Segmented<"all" | "photo" | "drawing">
               label="Images"
               value={tab}
@@ -117,13 +124,6 @@ export function BuildingScreen({ id }: { id: string }) {
             />
           </div>
           <Chips values={elements} active={element?.id} onPick={setElement} />
-          {(b.note || b.website || b.lat) && (
-            <p className="mt-3 max-w-2xl text-sm text-ink-2">
-              {b.note}
-              {b.website && <span className="ml-2 text-ink-3">{b.website}</span>}
-              {b.lat != null && b.lon != null && <span className="tabular ml-2 text-ink-3">{b.lat.toFixed(4)}, {b.lon.toFixed(4)}</span>}
-            </p>
-          )}
         </>
       }
     />
@@ -151,9 +151,9 @@ function TeamBlock({ project }: { project: ProjectInfo }) {
   const LIMIT = 6;
   const shown = all ? groups : groups.slice(0, LIMIT);
   return (
-    <section aria-labelledby="team-heading" className="mt-6 max-w-3xl">
+    <section aria-labelledby="team-heading" className="@container mt-6 border-t border-line pt-4">
       <div className="flex items-baseline gap-4">
-        <h2 id="team-heading" className="caps text-2xs text-ink-3">
+        <h2 id="team-heading" className="caps text-2xs font-semibold text-ink-2">
           {t.heading}
         </h2>
         <Button variant="caps" className="h-auto rounded-xs px-0 text-2xs" onClick={() => setEditing(true)}>
@@ -163,16 +163,17 @@ function TeamBlock({ project }: { project: ProjectInfo }) {
       {groups.length === 0 ? (
         <p className="mt-2 text-sm text-ink-3">{t.emptyHint}</p>
       ) : (
-        <dl className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-10 gap-y-2">
+        // Role on the left, people on the right; two columns of pairs once the page is wide enough.
+        <dl className="mt-3 max-w-4xl gap-x-16 @[720px]:columns-2">
           {shown.map((g) => (
-            <Fragment key={g.role}>
+            <div key={g.role} className="grid break-inside-avoid grid-cols-[11.5rem_minmax(0,1fr)] items-baseline gap-x-4 py-1">
               <dt className="caps text-2xs text-ink-3">{g.label}</dt>
               <dd className="text-sm text-ink">
                 {g.people.map((c, i) => (
                   <PersonLink key={c.personId} id={c.personId} name={c.name} last={i === g.people.length - 1} plain />
                 ))}
               </dd>
-            </Fragment>
+            </div>
           ))}
         </dl>
       )}

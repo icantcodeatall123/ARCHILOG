@@ -1,4 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { isTauri } from "@/lib/platform";
+import { WindowControls } from "@/components/shell/WindowControls";
 import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { imageUrls } from "@/ipc/images";
@@ -87,8 +89,7 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
     <motion.div
       ref={dialogRef}
       tabIndex={-1}
-      className="fixed inset-x-0 bottom-0 z-40 flex flex-col outline-none"
-      style={{ top: "var(--al-titlebar-h)" }}
+      className="fixed inset-0 z-40 flex flex-col outline-none"
       role="dialog"
       aria-modal="true"
       aria-label={q.data?.fileName ?? strings.viewer.close}
@@ -100,6 +101,12 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
         initial={{ opacity: 0 }}
         animate={{ opacity: 1, transition: { duration: reduce ? 0 : m.durSlow, ease: m.easeOut } }}
       />
+      {/* The viewer covers the top bar, so it carries its own caption strip (native window only). */}
+      {isTauri() && (
+        <div className="drag-region relative z-10 flex shrink-0 justify-end bg-viewer-chrome" style={{ height: "var(--al-titlebar-h)" }} data-tauri-drag-region="deep">
+          <WindowControls tone="viewer" />
+        </div>
+      )}
       {q.data ? (
         <Stage key={regionId ?? assetId} item={q.data} regionId={regionId} from={from} onClose={close} onStep={step} index={index} total={result?.ids.length ?? 0} infoOpen={infoOpen} />
       ) : (

@@ -147,7 +147,7 @@ export function DevUiScreen() {
       </Section>
 
       <Section n={12} title="Title bar insets">
-        <p className="text-sm text-ink-2">Caption buttons reserve var(--al-caption-inset); the drag region covers the rest of the bar.</p>
+        <p className="text-sm text-ink-2">The top bar is the title bar: its empty areas drag the window, and the caption buttons fill its height at the right edge.</p>
       </Section>
 
       <Section n={13} title="Native scrolling, contained overscroll, stable gutter">

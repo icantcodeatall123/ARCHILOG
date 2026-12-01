@@ -221,13 +221,55 @@ impl Indexer {
             let filter = Filter::new(&file_types, &globs);
             let rp = root_path.clone();
             let scope2 = scope.clone();
+            let picks = root.picks.clone();
             let (found, gone, errors) = tokio::task::spawn_blocking(move || {
                 let mut errors = Vec::new();
                 let mut found = Vec::new();
                 let mut gone: Vec<String> = Vec::new();
-                match &scope2 {
-                    Scope::All => found = walk::walk(&rp, &rp, &filter, &mut errors),
-                    Scope::Paths(paths) => {
+                match (&scope2, &picks) {
+                    // Picked photos: look at each listed file in scope. The folder is never
+                    // walked, so nothing else in it enters the library.
+                    (_, Some(picks)) => {
+                        let scoped: Option<Vec<String>> = match &scope2 {
+                            Scope::All => None,
+                            Scope::Paths(paths) => Some(
+                                paths
+                                    .iter()
+                                    .map(|p| walk::rel_path(&rp, p).to_lowercase())
+                                    .collect(),
+                            ),
+                        };
+                        for name in picks {
+                            let key = name.to_lowercase();
+                            let in_scope = scoped.as_ref().is_none_or(|s| {
+                                s.iter().any(|p| {
+                                    p.is_empty() || *p == key || key.starts_with(&format!("{p}\\"))
+                                })
+                            });
+                            if !in_scope {
+                                continue;
+                            }
+                            let abs = rp.join(name);
+                            if let Ok(s) = source::stat(&abs)
+                                && !s.is_dir
+                            {
+                                let file_name = abs
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().to_string())
+                                    .unwrap_or_default();
+                                if filter.wants_file(name, &file_name, &s) {
+                                    found.push(Found {
+                                        abs,
+                                        rel: name.clone(),
+                                        stat: s,
+                                    });
+                                }
+                            }
+                            gone.push(key);
+                        }
+                    }
+                    (Scope::All, None) => found = walk::walk(&rp, &rp, &filter, &mut errors),
+                    (Scope::Paths(paths), None) => {
                         for p in paths {
                             let rel = walk::rel_path(&rp, p);
                             match source::stat(p) {

@@ -113,6 +113,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
           exclusions: [],
           fileTypes: [],
           lastScanAt: null,
+          picks: null,
           fileCount: c.engine.db.assets.length,
           missingCount: c.engine.db.assets.filter((a) => a.status === "missing").length,
           cloudCount: 0,
@@ -131,7 +132,13 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     // Browser mode has no save dialog: behave as if it was cancelled.
     exportSnip: ({ regionId }) => rec("exportSnip", regionId, () => null),
     missingFiles: () => rec("missingFiles", null, () => []),
-    classifyDrop: ({ paths }) => rec("classifyDrop", paths, () => ({ assetIds: [], newFolders: paths })),
+    classifyDrop: ({ paths }) =>
+      rec("classifyDrop", paths, () => {
+        const hasExt = (p: string) => /\.[a-z0-9]+$/i.test(p);
+        const photo = (p: string) => /\.(jpe?g|png|webp|tiff?|gif|bmp|heic|heif|avif)$/i.test(p);
+        return { assetIds: [], newFolders: paths.filter((p) => !hasExt(p)), newFiles: paths.filter(photo), skipped: paths.filter((p) => hasExt(p) && !photo(p)).length };
+      }),
+    addFiles: ({ paths }) => rec("addFiles", paths, () => ({ added: paths.length, covered: 0, skipped: 0 })),
     tagStates: ({ assetIds }) =>
       rec("tagStates", assetIds, () => {
         const counts = new Map<string, number>();

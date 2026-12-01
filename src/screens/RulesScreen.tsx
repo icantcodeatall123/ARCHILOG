@@ -28,7 +28,7 @@ export function RulesScreen() {
   const summary = (a: RuleActions) => [a.projectId ? `${s.building}: ${name(a.projectId) ?? "?"}` : null, a.tagIds?.length ? `${s.tags}: ${a.tagIds.map(tagName).join(", ")}` : null].filter(Boolean).join(" / ");
 
   return (
-    <div className="al-scroll h-full px-10 py-8">
+    <div className="al-scroll h-full px-6 pt-7 pb-12">
       <h1 className="display text-3xl font-medium uppercase">{s.title}</h1>
       <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
       <div className="mt-6">

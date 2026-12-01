@@ -26,10 +26,12 @@ pub enum WatchMessage {
     Rescan { root_id: String, reason: String },
 }
 
-/// Start watching `root` recursively. Messages go to `tx`.
+/// Start watching `root`. Messages go to `tx`. A root of picked photos tracks only direct
+/// children of its folder, so it is watched without its subfolders (`recursive` false).
 pub fn watch_root(
     root_id: &str,
     root: &Path,
+    recursive: bool,
     tx: UnboundedSender<WatchMessage>,
 ) -> notify_debouncer_full::notify::Result<RootWatcher> {
     let id = root_id.to_string();
@@ -55,7 +57,12 @@ pub fn watch_root(
             });
         }
     })?;
-    debouncer.watch(root, RecursiveMode::Recursive)?;
+    let mode = if recursive {
+        RecursiveMode::Recursive
+    } else {
+        RecursiveMode::NonRecursive
+    };
+    debouncer.watch(root, mode)?;
     Ok(debouncer)
 }
 
@@ -112,7 +119,7 @@ mod tests {
     async fn watcher_debounces_a_burst_into_one_batch() {
         let dir = tempfile::tempdir().unwrap();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-        let _w = watch_root("r1", dir.path(), tx).unwrap();
+        let _w = watch_root("r1", dir.path(), true, tx).unwrap();
         let f = dir.path().join("x.jpg");
         for i in 0..5u8 {
             std::fs::write(&f, [i]).unwrap();

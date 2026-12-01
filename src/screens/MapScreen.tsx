@@ -127,7 +127,7 @@ export default function MapScreen() {
 
       <aside aria-label={s.title} className="absolute top-4 bottom-4 left-4 flex w-[320px] flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-popover">
         <header className="px-5 pt-5 pb-4">
-          <h1 className="display text-xl font-medium">{s.title}</h1>
+          <h1 className="display text-2xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>{s.title}</h1>
           <p className="caps mt-1.5 text-2xs text-ink-3">{s.placed(placed.length, all.length)}</p>
         </header>
 
@@ -140,9 +140,9 @@ export default function MapScreen() {
           </div>
         ) : (
           <>
-            <div className="px-4 pb-3">
+            <div className="px-5 pb-3">
               <Input value={q} placeholder={s.filter} aria-label={s.filter} onChange={(e) => setQ(e.target.value)} />
-              <div className="mt-3.5 px-1">
+              <div className="mt-3.5">
                 <Segmented<"on" | "off">
                   label={s.lists}
                   value={list}
@@ -155,7 +155,7 @@ export default function MapScreen() {
               </div>
             </div>
             <ul className="al-scroll min-h-0 flex-1 px-inset-list pb-inset-list" aria-label={list === "on" ? s.onMap : s.notPlaced}>
-              {rows.length === 0 && <li className="px-3 py-3 text-sm text-ink-3">{q.trim() ? s.noMatch : list === "on" ? s.emptyOnMap : s.emptyNotPlaced}</li>}
+              {rows.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-3">{q.trim() ? s.noMatch : list === "on" ? s.emptyOnMap : s.emptyNotPlaced}</li>}
               {rows.map((p) =>
                 list === "on" ? (
                   <li key={p.id}>
@@ -163,14 +163,14 @@ export default function MapScreen() {
                       type="button"
                       aria-current={p.id === selectedId || undefined}
                       onClick={() => select(p)}
-                      className={cn("flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-hover", p.id === selectedId && "bg-hover")}
+                      className={cn("flex w-full flex-col rounded-md px-3.5 py-2 text-left hover:bg-hover", p.id === selectedId && "bg-hover")}
                     >
                       <span className="truncate text-base text-ink">{p.name}</span>
                       <span className="caps truncate text-2xs text-ink-3">{facts(p)}</span>
                     </button>
                   </li>
                 ) : (
-                  <li key={p.id} className={cn("flex items-center gap-3 rounded-md px-3 py-2 hover:bg-hover", placing?.id === p.id && "bg-hover")}>
+                  <li key={p.id} className={cn("flex items-center gap-3 rounded-md px-3.5 py-2 hover:bg-hover", placing?.id === p.id && "bg-hover")}>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-base text-ink">{p.name}</span>
                       <span className="caps truncate text-2xs text-ink-3">{facts(p)}</span>
