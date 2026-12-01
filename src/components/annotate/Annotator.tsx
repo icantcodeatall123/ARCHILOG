@@ -392,7 +392,7 @@ export function Annotator({
               className="pointer-events-auto absolute -m-2 flex size-4 items-center justify-center"
               style={{ left: `${HANDLE_POS[h][0] * 100}%`, top: `${HANDLE_POS[h][1] * 100}%`, scale: inv, cursor: HANDLE_CURSOR[h] }}
             >
-              <span data-handle={h} className="block size-2.5 border border-viewer bg-viewer-ink" />
+              <span data-handle={h} className="block size-2.5 rounded-xs border border-viewer bg-viewer-ink" />
             </motion.div>
           ))}
         </div>
@@ -448,7 +448,7 @@ function BoxTagPopover({ region, regionId, at, preselect, onClose }: { region: R
       role="dialog"
       aria-label={strings.annotate.tagBox}
       data-annotate-popover
-      className="fixed z-50 w-80 border border-line bg-canvas text-ink shadow-popover"
+      className="fixed z-50 w-80 overflow-hidden rounded-lg border border-line bg-raised text-ink shadow-popover"
       style={{ left: 0, top: 0, visibility: "hidden" }}
       // Opens after every drawn box: a quick fade, no scale.
       initial={{ opacity: 0 }}

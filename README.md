@@ -1,6 +1,6 @@
 # Archilog
 
-A local Windows app for architecture images. It reads your folders (and never changes them), lets you tag images with elements, buildings, architects, materials, and drawing types, draw boxes around details, and browse everything through a typographic index. Offline: no accounts, no network, no telemetry.
+A local Windows app for architecture images. It reads your folders (and never changes them), lets you tag images with elements, buildings, architects, materials, and drawing types, draw boxes around details, and browse everything through a typographic index, a map of buildings, and an insights page. Offline: no accounts, no network, no telemetry; the map's basemap ships with the app.
 
 ## Install
 
@@ -26,7 +26,8 @@ Requires Rust (stable, MSVC), Node 24, pnpm, and the Visual Studio C++ build too
 - `crates/archilog-store`: SQLite, commands with undo, search, facet counts, import and export
 - `crates/archilog-media`: decoding, EXIF/XMP, thumbnails, crops
 - `crates/archilog-index`: folders, scanning, file identity, watching
-- `src-tauri`: commands, events, the image scheme, backups, exports
+- `src-tauri`: commands, events, the image and map scheme, backups, exports
+- `src-tauri/resources/map`: the offline basemap (Protomaps world extract, zoom 0 to 5) and label glyphs
 - `src`: the React interface
 
 Read `CLAUDE.md` for the rules. These docs cover the rest:

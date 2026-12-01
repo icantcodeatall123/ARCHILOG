@@ -103,6 +103,15 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Settings and compare reviewed (break-ui, review-animations); fixes in D-050.
 - `docs/DESIGN_HANDOFF.md`: tokens, layers, screens and states, motion rules, accessibility, how to change the look.
 
+## Phase 9: Refinement, team, walkthrough, map, insights (done)
+
+- UI pass: rounded corners by size across controls, cards, and overlays; more room in menus, popovers, dialogs, the palette, the tagger, toasts, and the index menu; a Select primitive. Context menus open on cards again and have menu keyboard behavior (D-051).
+- Project team on building pages: 14 roles, an editor with search, inline create, reorder, and one-step undo (D-052).
+- Getting started: a six-step walkthrough on first run, reopenable from the palette and Settings (D-053).
+- Map (Ctrl+7): the offline Protomaps basemap bundled with the app, building pins, and pinning by click (D-054).
+- Insights (Ctrl+8): counts, coverage, decades built, years taken, and the top elements, materials, styles, types, buildings, architects, and countries, each with a table view (D-055).
+- Proposed and not built (not approved): timeline, find similar, search by color, OCR, measure, mood boards, PDF sheets, markup.
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -118,3 +127,5 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - The installer is not code-signed, so Windows SmartScreen warns on first run.
 - Performance was measured on the synthetic stress library, not on real 100k photo collections. After a change, the first whole-library search and counts take ~0.3 s and ~0.8 s (previous results stay on screen meanwhile).
 - Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.
+- The offline map stops at zoom 5 data (cities, major roads); pins are placed by hand; non-Latin map labels lose the characters outside the bundled Latin glyphs.
+- Insights' coverage figures are one aggregate over every image; not yet timed on the 100k stress library.

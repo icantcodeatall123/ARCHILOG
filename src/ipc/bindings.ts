@@ -26,6 +26,8 @@ export const commands = {
 	search: (request: SearchRequest_Deserialize, options?: InvokeOptions) => typedError<SearchResult, AppError>(__TAURI_INVOKE("search", { request }, options)),
 	facetCounts: (query: string, limit: number, options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("facet_counts", { query, limit }, options)),
 	indexCounts: (options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("index_counts", undefined, options)),
+	/**  Library-wide figures for the Insights screen. */
+	libraryStats: (options?: InvokeOptions) => typedError<LibraryStats, AppError>(__TAURI_INVOKE("library_stats", undefined, options)),
 	/**  "Plans of museums" and other media × building type entries for the index. */
 	indexCombinations: (options?: InvokeOptions) => typedError<FacetValueCount_Serialize[], AppError>(__TAURI_INVOKE("index_combinations", undefined, options)),
 	collections: (options?: InvokeOptions) => typedError<CollectionInfo_Serialize[], AppError>(__TAURI_INVOKE("collections", undefined, options)),
@@ -173,6 +175,8 @@ export type AppSettings_Deserialize = {
 	fileTypes?: string[],
 	/**  Developer: 0, 300, 800, or 2000 ms added to every IPC call and image request. */
 	devLatencyMs?: number,
+	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
+	tourDone?: boolean,
 };
 
 export type AppSettings_Serialize = {
@@ -203,6 +207,8 @@ export type AppSettings_Serialize = {
 	fileTypes: string[],
 	/**  Developer: 0, 300, 800, or 2000 ms added to every IPC call and image request. */
 	devLatencyMs: number,
+	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
+	tourDone: boolean,
 };
 
 /**  What a facet's tags can be applied to. */
@@ -425,7 +431,7 @@ export type CreditInput = {
 };
 
 /**  A person's role on a building. */
-export type CreditRole = "architect" | "design_architect" | "associate_architect" | "landscape_architect" | "interior_designer" | "structural_engineer" | "other";
+export type CreditRole = "architect" | "design_architect" | "associate_architect" | "project_architect" | "landscape_architect" | "interior_designer" | "structural_engineer" | "services_engineer" | "facade_engineer" | "lighting_designer" | "contractor" | "client" | "collaborator" | "other";
 
 export type CreditView = {
 	personId: string,
@@ -683,6 +689,19 @@ export type KeywordMapping_Serialize = {
 	keyword: string,
 	/**  `None`: the keyword is ignored. */
 	tagId: string | null,
+};
+
+export type LibraryStats = {
+	images: number,
+	/**  Boxes drawn on images. */
+	snips: number,
+	/**  Images with a tag on the image itself or on one of its boxes. */
+	tagged: number,
+	withBuilding: number,
+	withBoxes: number,
+	favorites: number,
+	/**  Images per year taken (from the file's capture date), oldest first. */
+	takenByYear: YearCount[],
 };
 
 export type MissingFile = MissingFile_Serialize | MissingFile_Deserialize;
@@ -1299,6 +1318,11 @@ export type ViewerItem_Serialize = {
 	dominantColors: string[],
 };
 
+export type YearCount = {
+	year: number,
+	count: number,
+};
+
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {
     try {
@@ -1347,6 +1371,7 @@ export type MockCommandHandlers = {
     search: (args: { request: SearchRequest_Deserialize }) => SearchResult | Promise<SearchResult>,
     facetCounts: (args: { query: string; limit: number }) => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
     indexCounts: () => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
+    libraryStats: () => LibraryStats | Promise<LibraryStats>,
     indexCombinations: () => FacetValueCount_Serialize[] | Promise<FacetValueCount_Serialize[]>,
     collections: () => CollectionInfo_Serialize[] | Promise<CollectionInfo_Serialize[]>,
     collection: (args: { id: string; padding: number | null }) => CollectionView_Serialize | Promise<CollectionView_Serialize>,
@@ -1431,6 +1456,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "search": return mockCommandHandler(mockHandlers.search, "search", args);
             case "facet_counts": return mockCommandHandler(mockHandlers.facetCounts, "facet_counts", args);
             case "index_counts": return mockCommandHandler(mockHandlers.indexCounts, "index_counts", args);
+            case "library_stats": return mockCommandHandler(mockHandlers.libraryStats, "library_stats", args);
             case "index_combinations": return mockCommandHandler(mockHandlers.indexCombinations, "index_combinations", args);
             case "collections": return mockCommandHandler(mockHandlers.collections, "collections", args);
             case "collection": return mockCommandHandler(mockHandlers.collection, "collection", args);

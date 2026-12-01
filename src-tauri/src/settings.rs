@@ -36,6 +36,8 @@ pub struct AppSettings {
     pub file_types: Vec<String>,
     /// Developer: 0, 300, 800, or 2000 ms added to every IPC call and image request.
     pub dev_latency_ms: u32,
+    /// The getting-started walkthrough was finished or skipped (it opens once on first run).
+    pub tour_done: bool,
 }
 
 impl Default for AppSettings {
@@ -59,6 +61,7 @@ impl Default for AppSettings {
             pinned_tags: vec![],
             file_types: default_file_types(),
             dev_latency_ms: 0,
+            tour_done: false,
         }
     }
 }

@@ -27,6 +27,8 @@ const buildingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/bui
 const personRoute = createRoute({ getParentRoute: () => rootRoute, path: "/person/$id", component: Empty });
 const tagRoute = createRoute({ getParentRoute: () => rootRoute, path: "/tag/$id", component: Empty });
 const placeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/place/$kind/$name", component: Empty });
+const mapRoute = createRoute({ getParentRoute: () => rootRoute, path: "/map", component: Empty });
+const insightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/insights", component: Empty });
 const triageRoute = createRoute({ getParentRoute: () => rootRoute, path: "/triage", component: Empty });
 const duplicatesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/duplicates", component: Empty });
 const tagManagerRoute = createRoute({ getParentRoute: () => rootRoute, path: "/tags", component: Empty });
@@ -47,6 +49,8 @@ const routeTree = rootRoute.addChildren([
   tagRoute,
   placeRoute,
   triageRoute,
+  mapRoute,
+  insightsRoute,
   duplicatesRoute,
   tagManagerRoute,
   rulesRoute,

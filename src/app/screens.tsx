@@ -13,6 +13,11 @@ import { InboxScreen } from "@/screens/InboxScreen";
 import { CollectionScreen, CollectionsScreen } from "@/screens/CollectionsScreen";
 import { DuplicatesScreen } from "@/screens/DuplicatesScreen";
 import { SettingsScreen } from "@/screens/SettingsScreen";
+import { lazy, Suspense } from "react";
+
+// The map and charts carry heavy libraries: loaded on first visit.
+const MapScreen = lazy(() => import("@/screens/MapScreen"));
+const InsightsScreen = lazy(() => import("@/screens/InsightsScreen"));
 
 /** Map a location to its screen. Params come from the path; search from the router. */
 export function renderScreen(pathname: string, search: Record<string, unknown>): React.ReactNode {
@@ -37,6 +42,18 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   const coll = pathname.match(/^\/collection\/([^/]+)$/);
   if (coll) return <CollectionScreen id={decodeURIComponent(coll[1]!)} />;
   if (pathname === "/triage") return <TriageScreen />;
+  if (pathname === "/map")
+    return (
+      <Suspense fallback={null}>
+        <MapScreen />
+      </Suspense>
+    );
+  if (pathname === "/insights")
+    return (
+      <Suspense fallback={null}>
+        <InsightsScreen />
+      </Suspense>
+    );
   if (pathname === "/tags") return <TagManagerScreen />;
   if (pathname === "/rules") return <RulesScreen />;
   if (pathname === "/dev/ui") return <DevUiScreen />;

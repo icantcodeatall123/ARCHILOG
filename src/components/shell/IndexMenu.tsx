@@ -72,7 +72,7 @@ export function IndexMenu() {
       {open && (
         <motion.div
           id="index-menu"
-          className="absolute inset-x-0 top-0 z-20 origin-top border-b border-line bg-canvas shadow-panel"
+          className="absolute inset-x-3 top-2 z-20 origin-top overflow-hidden rounded-xl border border-line bg-canvas shadow-popover"
           // Opened by Ctrl+2 many times a day: a quick fade, no movement.
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.1, ease: m.easeOut } }}
@@ -268,11 +268,11 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
     <div className="flex" style={{ height: embedded ? "100%" : "min(72vh, 720px)" }} onKeyDown={onKeyDown} onPointerMove={(e) => {
       pointer.current = [...pointer.current.slice(-3), { x: e.clientX, y: e.clientY }];
     }}>
-      <div ref={railRef} tabIndex={0} role="menu" aria-label={strings.shell.index} className="al-scroll w-[var(--al-rail-w)] shrink-0 bg-surface py-2 outline-none" onFocus={() => setZone("rail")}>
+      <div ref={railRef} tabIndex={0} role="menu" aria-label={strings.shell.index} className="al-scroll w-[var(--al-rail-w)] shrink-0 bg-surface p-3 outline-none" onFocus={() => setZone("rail")}>
         {rail.map((r, i) => (
           <div key={r.key}>
-            {r.key === "combinations" && <div className="my-2 h-px bg-line" />}
-            {r.key === "general" && <div className="my-2 h-px bg-line" />}
+            {r.key === "combinations" && <div className="mx-4 my-3 h-px bg-line" />}
+            {r.key === "general" && <div className="mx-4 my-3 h-px bg-line" />}
             <button
               type="button"
               role="menuitem"
@@ -281,8 +281,8 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
               onPointerEnter={() => hoverRail(r)}
               onClick={() => openRail(r)}
               className={cn(
-                "caps flex w-full items-center justify-between px-6 text-left text-sm transition-colors duration-[var(--al-dur-fast)]",
-                r.key === active ? "bg-canvas text-ink" : "text-ink-2 hover:text-ink",
+                "caps flex w-full items-center justify-between rounded-md px-4 text-left text-sm transition-colors duration-[var(--al-dur-fast)]",
+                r.key === active ? "bg-canvas text-ink shadow-raised" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
                 zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4",
               )}
               style={{ height: "var(--al-index-row-h)" }}
@@ -298,7 +298,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
         ))}
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col bg-canvas">
-        <div className="flex h-12 shrink-0 items-center gap-6 border-b border-line px-8">
+        <div className="flex h-14 shrink-0 items-center gap-6 border-b border-line px-8">
           <input
             ref={filterRef}
             value={filter}
@@ -323,7 +323,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
             />
           )}
         </div>
-        <div ref={valuesRef} className="al-scroll flex-1 px-8 py-5" onFocus={() => setZone("values")}>
+        <div ref={valuesRef} className="al-scroll flex-1 px-8 py-6" onFocus={() => setZone("values")}>
           {values.length === 0 ? (
             <p className="caps text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? strings.index.noCombinations : strings.index.empty}</p>
           ) : (
@@ -387,14 +387,14 @@ function HoverPreview({ value }: { value: FacetValueCount }) {
   if (!cards.length) return null;
   return (
     <motion.div
-      className="pointer-events-none absolute right-6 bottom-6 flex gap-1 border border-line bg-raised p-1 shadow-popover"
+      className="pointer-events-none absolute right-6 bottom-6 flex gap-1.5 rounded-lg border border-line bg-raised p-1.5 shadow-popover"
       initial={reduce ? { opacity: 0 } : { opacity: 0, scale: m.popoverScaleFrom }}
       animate={{ opacity: 1, scale: 1, transition: { duration: m.durFast, ease: m.easeOut } }}
       style={{ transformOrigin: "bottom right" }}
       aria-hidden
     >
       {cards.map((c) => (
-        <img key={c.id} src={imageUrls.thumb(c.assetId, c.contentHash).split("#")[0]} alt="" className="h-20 w-20 object-cover" />
+        <img key={c.id} src={imageUrls.thumb(c.assetId, c.contentHash).split("#")[0]} alt="" className="h-20 w-20 rounded-sm object-cover" />
       ))}
     </motion.div>
   );

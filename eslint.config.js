@@ -13,6 +13,8 @@ export default tseslint.config(
       "node_modules",
       ".claude",
       "src/ipc/bindings.ts",
+      // Bklit UI chart source, vendored from its shadcn registry (upstream style, not ours).
+      "src/components/charts",
       "scripts/make-icon.mjs",
     ],
   },

@@ -81,8 +81,8 @@ export function TopBar() {
         <span aria-hidden className="block size-3 bg-brand" />
         {strings.app.name}
       </Link>
-      <div className="relative flex h-8 min-w-0 flex-1 items-center" style={{ maxWidth: 640 }}>
-        <span className="pointer-events-none absolute left-2.5 text-ink-3">
+      <div className="relative flex h-9 min-w-0 flex-1 items-center" style={{ maxWidth: 640 }}>
+        <span className="pointer-events-none absolute left-3 text-ink-3">
           <IconSearch />
         </span>
         <input
@@ -133,12 +133,12 @@ export function TopBar() {
           aria-describedby={error ? "search-error" : undefined}
           spellCheck={false}
           className={cn(
-            "h-8 w-full border bg-surface pr-3 pl-8 text-base text-ink placeholder:text-ink-4 focus:bg-canvas focus:outline-none",
+            "h-9 w-full rounded-lg border bg-surface pr-3 pl-9 text-base text-ink placeholder:text-ink-4 focus:bg-canvas focus:outline-none",
             error ? "border-danger" : "border-transparent focus:border-line-strong",
           )}
         />
         {suggestions.length > 0 ? (
-          <ul id="search-suggestions" role="listbox" aria-label={strings.search.suggestions} className="absolute top-full right-0 left-0 z-40 mt-1 border border-line bg-raised py-1 shadow-popover">
+          <ul id="search-suggestions" role="listbox" aria-label={strings.search.suggestions} className="absolute top-full right-0 left-0 z-40 mt-2 rounded-lg border border-line bg-raised p-inset-list shadow-popover">
             {suggestions.map((sg, i) => (
               <li
                 key={`${sg.insert}-${i}`}
@@ -149,7 +149,7 @@ export function TopBar() {
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={() => accept(sg)}
                 onPointerEnter={() => setActive(i)}
-                className={cn("flex h-8 cursor-default items-center gap-3 px-3", i === active && "bg-hover")}
+                className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-3", i === active && "bg-hover")}
               >
                 <span className="min-w-0 truncate text-base text-ink">{sg.label}</span>
                 <span className="caps min-w-0 flex-1 truncate text-2xs text-ink-3">{sg.detail}</span>
@@ -158,12 +158,12 @@ export function TopBar() {
             ))}
           </ul>
         ) : showHelp ? (
-          <div className="absolute top-full right-0 left-0 z-40 mt-1 border border-line bg-raised p-4 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
-            <div className="caps mb-2 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
+          <div className="absolute top-full right-0 left-0 z-40 mt-2 rounded-lg border border-line bg-raised p-5 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
+            <div className="caps mb-3 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-0.5">
               {[...FIELDS.slice(0, 8).map((f) => [f.example, ""] as const), ["element:beam,column", strings.search.either], ["-material:glass", strings.search.exclude], ["year:1960..1975", strings.search.range], [`"${strings.search.phraseExample}"`, strings.search.phrase]].map(([ex, note]) => (
                 <li key={ex}>
-                  <button type="button" className="flex w-full items-baseline gap-2 text-left text-sm text-ink hover:text-brand" onClick={() => insertExample(ex)}>
+                  <button type="button" className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-2 rounded-sm px-2 py-1 text-left text-sm text-ink hover:bg-hover" onClick={() => insertExample(ex)}>
                     <span className="truncate">{ex}</span>
                     {note && <span className="shrink-0 text-xs text-ink-3">{note}</span>}
                   </button>
@@ -172,7 +172,7 @@ export function TopBar() {
             </ul>
           </div>
         ) : error ? (
-          <div id="search-error" role="status" className="absolute top-full left-0 mt-1 bg-ink px-2 py-1 text-sm text-ink-inverse shadow-popover">
+          <div id="search-error" role="status" className="absolute top-full left-0 mt-2 rounded-md bg-ink px-3 py-1.5 text-sm text-ink-inverse shadow-popover">
             {error.message}
           </div>
         ) : null}
@@ -189,6 +189,16 @@ export function TopBar() {
             {strings.shell.index}
             <span aria-hidden className={cn("absolute right-0 -bottom-[17px] left-0 h-[2px] bg-brand transition-opacity duration-[var(--al-dur-fast)]", indexOpen ? "opacity-100" : "opacity-0")} />
           </button>
+        </Tooltip>
+        <Tooltip label={strings.shell.map} shortcut="Ctrl+7">
+          <Link to="/map" className="caps py-1 text-xs font-semibold text-ink-2 hover:text-ink [&.active]:text-ink" onClick={() => set({ indexOpen: false })}>
+            {strings.shell.map}
+          </Link>
+        </Tooltip>
+        <Tooltip label={strings.shell.insights} shortcut="Ctrl+8">
+          <Link to="/insights" className="caps py-1 text-xs font-semibold text-ink-2 hover:text-ink [&.active]:text-ink" onClick={() => set({ indexOpen: false })}>
+            {strings.shell.insights}
+          </Link>
         </Tooltip>
         <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
           <Link to="/inbox" className="caps py-1 text-xs font-semibold text-ink-2 hover:text-ink [&.active]:text-ink" onClick={() => set({ indexOpen: false })}>

@@ -68,7 +68,7 @@ export function CollectionsScreen() {
           {data.map((c) => (
             <li key={c.id}>
               <button type="button" className="group block w-full text-left" onClick={() => void navigate({ to: "/collection/$id", params: { id: c.id } })}>
-                <div className="aspect-[4/3] w-full overflow-hidden bg-skeleton">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">
                   <Cover c={c} padding={padding} />
                 </div>
                 <div className="mt-2 flex items-baseline justify-between gap-3">
@@ -233,7 +233,7 @@ function NoteEditor({ info }: { info: CollectionInfo }) {
         setSaving(true);
         execute.mutateAsync({ type: "updateCollection", collectionId: info.id, note: draft.trim() || null }).catch(() => setSaving(false));
       }}
-      className="mt-3 block max-h-[6lh] w-full max-w-2xl resize-none overflow-y-auto bg-transparent text-md text-ink-2 [field-sizing:content] placeholder:text-ink-4 focus:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--al-focus)]"
+      className="mt-3 block max-h-[6lh] rounded-xs w-full max-w-2xl resize-none overflow-y-auto bg-transparent text-md text-ink-2 [field-sizing:content] placeholder:text-ink-4 focus:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--al-focus)]"
     />
   );
 }
@@ -393,11 +393,11 @@ function ArrangeList({ view }: { view: CollectionView }) {
                 dragging.current = false;
                 commit(itemId);
               }}
-              className="flex cursor-grab items-center gap-4 border-b border-line bg-canvas py-2 active:cursor-grabbing"
+              className="flex cursor-grab items-center gap-4 rounded-md border-b border-line bg-canvas px-2 py-2.5 active:cursor-grabbing"
               whileDrag={{ scale: 1.01, boxShadow: "var(--al-shadow-drag)" }}
             >
               <span className="tabular w-8 shrink-0 text-right text-sm text-ink-3">{pos + 1}</span>
-              <div className="h-12 w-16 shrink-0 overflow-hidden bg-skeleton">{card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" className="h-12 w-16" />}</div>
+              <div className="h-12 w-16 shrink-0 overflow-hidden rounded-sm bg-skeleton">{card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" className="h-12 w-16" />}</div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-base text-ink" title={label}>
                   {label}

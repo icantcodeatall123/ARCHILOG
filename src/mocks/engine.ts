@@ -2,6 +2,7 @@
 // rules as the store (inheritance, hierarchy, snips) in a simplified form. The real logic lives
 // in Rust; this exists so the UI can run without Tauri.
 import type {
+  LibraryStats,
   AppError,
   CardView,
   ChangeSet,
@@ -34,6 +35,9 @@ export const fold = (s: string) =>
     .replace(/æ/gi, "ae")
     .toLowerCase()
     .trim();
+
+/** Roles that count as the architect of a building (the Rust store uses the same set). */
+const ARCHITECT_ROLES = new Set(["architect", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer"]);
 
 const FIELD_FACETS: Record<string, string> = {
   element: "elements", elements: "elements", material: "materiality", materials: "materiality", materiality: "materiality",
@@ -264,6 +268,13 @@ export class MockEngine {
     }
     ent("cities", "Cities", "city", [...cities].map(([label, count]) => ({ id: label, label, count })));
     ent("countries", "Countries", "country", [...countries].map(([label, count]) => ({ id: label, label, count })));
+    const decades = new Map<number, number>();
+    for (const p of this.db.projects) {
+      if (p.yearEnd == null) continue;
+      const d = Math.floor(p.yearEnd / 10) * 10;
+      decades.set(d, (decades.get(d) ?? 0) + assets.filter((a) => a.projectId === p.id).length);
+    }
+    out.push(finish("decade", "Decade", [...decades].sort((a, b) => a[0] - b[0]).map(([d, count]) => ({ id: String(d), label: `${d}s`, clause: `decade:${d}s`, count, parentId: null })), true));
     ent("collections", "Collections", "collection", this.db.collections.map((c) => ({ id: c.id, label: c.name, count: c.items.length })));
     return out;
   }
@@ -274,6 +285,28 @@ export class MockEngine {
 
   indexCounts(): FacetCounts[] {
     return this.counts(this.db.assets, true);
+  }
+
+  /** Coverage and capture years (fixture photos get a spread of years by position). */
+  libraryStats(): LibraryStats {
+    const assets = this.db.assets;
+    const boxed = new Set(this.db.regions.map((r) => r.assetId));
+    const tagged = new Set(this.db.regions.filter((r) => r.tagIds.length > 0).map((r) => r.assetId));
+    const years = new Map<number, number>();
+    assets.forEach((_a, i) => {
+      if (i % 3 === 2) return;
+      const y = 2014 + ((i * 7) % 12);
+      years.set(y, (years.get(y) ?? 0) + 1);
+    });
+    return {
+      images: assets.length,
+      snips: this.db.regions.length,
+      tagged: assets.filter((a) => a.tagIds.length > 0 || tagged.has(a.id)).length,
+      withBuilding: assets.filter((a) => a.projectId).length,
+      withBoxes: assets.filter((a) => boxed.has(a.id)).length,
+      favorites: assets.filter((a) => a.favorite).length,
+      takenByYear: [...years].sort((a, b) => a[0] - b[0]).map(([year, count]) => ({ year, count })),
+    };
   }
 
   /** Media × building type pairs with images ("Plans of museums"). */
@@ -369,8 +402,8 @@ export class MockEngine {
     const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "building", id });
     return {
       id: p.id, name: p.name, aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: null,
-      country: p.country, address: null, lat: null, lon: null, website: null, note: null, heroAssetId: null, isStarter: false,
-      credits: p.architectIds.map((pid) => ({ personId: pid, name: this.db.people.find((x) => x.id === pid)?.name ?? "", role: "architect" })),
+      country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: null, isStarter: false,
+      credits: (p.credits ?? p.architectIds.map((pid) => ({ personId: pid, role: "architect" }))).map((c) => ({ personId: c.personId, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "", role: c.role })),
       tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
       assetCount: this.db.assets.filter((a) => a.projectId === p.id).length,
     };
@@ -592,6 +625,22 @@ export class MockEngine {
         this.db.projects.push({ id, name: cmd.input.name, yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).map((c) => c.personId), tagIds: [] });
         created.push(id);
         touch("project", id);
+        break;
+      }
+      case "updateProject": {
+        label = "Edit building";
+        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "building", id: cmd.projectId });
+        const i = cmd.input;
+        Object.assign(p, { name: i.name, yearEnd: i.yearEnd ?? null, city: i.city ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
+        touch("project", p.id);
+        break;
+      }
+      case "setProjectCredits": {
+        label = "Edit team";
+        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "building", id: cmd.projectId });
+        p.credits = cmd.credits.map((c) => ({ personId: c.personId, role: c.role }));
+        p.architectIds = [...new Set(cmd.credits.filter((c) => ARCHITECT_ROLES.has(c.role)).map((c) => c.personId))];
+        touch("project", p.id);
         break;
       }
       case "createCollection": {

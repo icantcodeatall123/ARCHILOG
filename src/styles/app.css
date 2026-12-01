@@ -84,18 +84,58 @@
   --tracking-display: var(--al-tracking-display);
 
   --radius-none: var(--al-radius-0);
-  --radius-xs: var(--al-radius-1);
-  --radius-sm: var(--al-radius-2);
-  --radius-md: var(--al-radius-2);
-  --radius-lg: var(--al-radius-2);
-  --radius-xl: var(--al-radius-2);
+  --radius-xs: var(--al-radius-xs);
+  --radius-sm: var(--al-radius-sm);
+  --radius-md: var(--al-radius-md);
+  --radius-lg: var(--al-radius-lg);
+  --radius-xl: var(--al-radius-xl);
+  --radius-full: var(--al-radius-full);
+
+  --spacing-inset-list: var(--al-inset-list);
+  --spacing-inset-panel: var(--al-inset-panel);
 
   --shadow-popover: var(--al-shadow-popover);
   --shadow-panel: var(--al-shadow-panel);
   --shadow-drag: var(--al-shadow-drag);
+  --shadow-raised: var(--al-shadow-raised);
 
   --ease-out: var(--al-ease-out);
   --ease-in-out: var(--al-ease-in-out);
+  --color-chart-line-primary: var(--chart-line-primary);
+  --color-chart-line-secondary: var(--chart-line-secondary);
+  --color-chart-brush-border: var(--chart-brush-border);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+  --color-chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-03: var(--chart-scale-03);
+  --color-chart-scale-04: var(--chart-scale-04);
+  --color-chart-scale-05: var(--chart-scale-05);
+  --color-chart-segment-line: var(--chart-segment-line);
+  --color-chart-segment-background: var(--chart-segment-background);
+  --color-chart-marker-badge-foreground: var(--chart-marker-badge-foreground);
+  --color-chart-marker-badge-background: var(--chart-marker-badge-background);
+  --color-chart-indicator-secondary-color: var(--chart-indicator-secondary-color);
+  --color-chart-indicator-color: var(--chart-indicator-color);
+  --color-chart-scale-pattern-color: var(--chart-scale-pattern-color);
+  --color-chart-scale-01: var(--chart-scale-01);
+  --color-chart-scale-mix: var(--chart-scale-mix);
+  --color-chart-label: var(--chart-label);
+  --color-chart-marker-foreground: var(--chart-marker-foreground);
+  --color-chart-marker-border: var(--chart-marker-border);
+  --color-chart-marker-background: var(--chart-marker-background);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-crosshair: var(--chart-crosshair);
+  --color-chart-foreground-muted: var(--chart-foreground-muted);
+  --color-chart-foreground: var(--chart-foreground);
+  --color-chart-background: var(--chart-background);
+  --color-chart-negative: var(--chart-negative);
+  --color-chart-positive: var(--chart-positive);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
 }
 
 @layer base {
@@ -229,4 +269,90 @@
     -webkit-app-region: no-drag;
     app-region: no-drag;
   }
+}
+/* Bklit charts (src/components/charts) read these names; they map onto Archilog's tokens, which
+   tokens.css switches for dark mode. Data marks use the accent (validated as a single series in
+   both modes); everything else is ink and hairlines. */
+:root {
+  --chart-1: var(--al-accent);
+  --chart-2: var(--al-ink-3);
+  --chart-3: var(--al-ink-2);
+  --chart-4: var(--al-ink-4);
+  --chart-5: var(--al-ink);
+  --chart-positive: var(--al-success);
+  --chart-negative: var(--al-danger);
+  --chart-background: var(--al-canvas);
+  --chart-foreground: var(--al-ink);
+  --chart-foreground-muted: var(--al-ink-3);
+  --chart-line-primary: var(--al-accent);
+  --chart-line-secondary: var(--al-ink-3);
+  --chart-crosshair: var(--al-line-strong);
+  --chart-grid: var(--al-line);
+  --chart-brush-border: var(--al-line);
+  --chart-tooltip-background: var(--al-raised);
+  --chart-tooltip-foreground: var(--al-ink);
+  --chart-tooltip-muted: var(--al-ink-3);
+  --chart-marker-background: var(--al-surface);
+  --chart-marker-border: var(--al-line-strong);
+  --chart-marker-foreground: var(--al-ink-2);
+  --chart-label: var(--al-ink-3);
+  --chart-scale-mix: var(--al-canvas);
+  --chart-scale-01: var(--al-surface-2);
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
+  --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
+  --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
+  --chart-scale-05: var(--chart-1);
+  --chart-scale-pattern-color: var(--al-canvas);
+  --chart-indicator-color: var(--al-ink);
+  --chart-indicator-secondary-color: var(--al-surface-2);
+  --chart-marker-badge-background: var(--al-ink);
+  --chart-marker-badge-foreground: var(--al-ink-inverse);
+  --chart-segment-background: var(--al-hover);
+  --chart-segment-line: var(--al-line-strong);
+  /* shadcn names some vendored chart parts use directly. */
+  --foreground: var(--al-ink);
+  --background: var(--al-canvas);
+  --muted-foreground: var(--al-ink-3);
+  --popover: var(--al-raised);
+  --popover-foreground: var(--al-ink);
+  --border: var(--al-line);
+}
+
+/* MapLibre controls in Archilog's materials (the map screen only). */
+.al-map .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid var(--al-line);
+  border-radius: var(--al-radius-lg);
+  background: var(--al-raised);
+  box-shadow: var(--al-shadow-popover);
+}
+.al-map .maplibregl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+}
+.al-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--al-line);
+}
+.al-map .maplibregl-ctrl-group button:hover {
+  background: var(--al-hover);
+}
+.al-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: var(--al-map-icon-filter, none);
+}
+.al-map .maplibregl-ctrl-bottom-right > .maplibregl-ctrl {
+  margin: 0 16px 12px 0;
+}
+.al-map .maplibregl-ctrl-attrib {
+  border-radius: var(--al-radius-sm);
+  background: color-mix(in srgb, var(--al-raised) 85%, transparent);
+  padding: 2px 8px;
+  font-size: var(--al-text-2xs);
+  color: var(--al-ink-3);
+}
+.al-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--al-focus);
+  outline-offset: -2px;
+}
+[data-theme="dark"] .al-map {
+  --al-map-icon-filter: invert(1);
 }

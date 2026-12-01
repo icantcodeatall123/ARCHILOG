@@ -18,7 +18,7 @@ export function ListRow({ card, selected, focused, onPointerDown, onOpen, paddin
         focused && "outline-1 -outline-offset-1 outline-ink",
       )}
     >
-      <div className="h-10 w-14">{card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" className="h-10 w-14" />}</div>
+      <div className="h-10 w-14">{card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" className="h-10 w-14 rounded-sm" />}</div>
       <span className="truncate" title={card?.fileName}>
         {card?.kind === "r" ? `${card.element ?? ""} · ${card.fileName}` : card?.fileName}
       </span>

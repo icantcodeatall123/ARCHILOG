@@ -112,23 +112,25 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
 /** The annotate mode key strip at the bottom of the stage. */
 function AnnotateHints({ count }: { count: number }) {
   const a = strings.annotate;
-  const hints: [string, string][] = [
-    [a.keyDrag, a.hintDraw],
-    [a.keyClick, a.hintSelect],
-    ["Enter", a.hintTag],
-    ["Del", a.hintDelete],
-    ["Ctrl+D", a.hintDuplicate],
-    ["[", a.hintBack],
-    ["]", a.hintFront],
-    ["Space", a.hintPan],
-    ["Esc", a.hintDone],
+  // [keys, label, secondary]: secondary hints step aside when the stage is narrow (the full
+  // list is in the shortcut sheet).
+  const hints: [string, string, boolean][] = [
+    [a.keyDrag, a.hintDraw, false],
+    [a.keyClick, a.hintSelect, false],
+    ["Enter", a.hintTag, false],
+    ["Del", a.hintDelete, false],
+    ["Ctrl+D", a.hintDuplicate, true],
+    ["[", a.hintBack, true],
+    ["]", a.hintFront, true],
+    ["Space", a.hintPan, true],
+    ["Esc", a.hintDone, false],
   ];
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-nowrap items-center gap-x-4 overflow-hidden bg-viewer-chrome px-4 py-2 text-xs whitespace-nowrap text-viewer-ink-2">
+    <div className="pointer-events-none absolute bottom-4 left-1/2 flex max-w-[calc(100%-32px)] -translate-x-1/2 flex-nowrap items-center gap-x-4 overflow-hidden rounded-full border border-viewer-line bg-viewer-chrome px-5 py-2.5 text-xs whitespace-nowrap text-viewer-ink-2 backdrop-blur-md">
       <span className="caps text-2xs text-viewer-ink">{a.mode}</span>
       <span className="tabular">{a.boxCount(count)}</span>
-      {hints.map(([k, label]) => (
-        <span key={k} className="inline-flex items-center gap-1.5">
+      {hints.map(([k, label, secondary]) => (
+        <span key={k} className={secondary ? "hidden items-center gap-1.5 @[920px]:inline-flex" : "inline-flex items-center gap-1.5"}>
           <Kbd keys={k} tone="inverse" />
           {label}
         </span>
@@ -269,7 +271,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   return (
     <div className="relative flex min-h-0 flex-1">
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="relative z-10 flex h-11 shrink-0 items-center gap-1 bg-viewer-chrome px-3 text-viewer-ink">
+        <div className="relative z-10 flex h-12 shrink-0 items-center gap-1.5 bg-viewer-chrome px-4 text-viewer-ink">
           <Tooltip label={v.close} shortcut="Esc">
             <Button variant="viewer" size="iconSm" aria-label={v.close} onClick={onClose}>
               <IconClose />
@@ -317,7 +319,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
         </div>
         <div
           ref={stageRef}
-          className={cn("relative flex-1 overflow-hidden", annotate ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+          className={cn("@container relative flex-1 overflow-hidden", annotate ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
           onPointerDown={(e) => {
             // Presses in portals (the tag popover) bubble here through React: not ours.
             if (!e.currentTarget.contains(e.target as Node)) return;
@@ -355,12 +357,12 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
           {!previewLoaded && <div className="absolute inset-0 flex items-center justify-center" aria-hidden />}
           {annotate && <AnnotateHints count={item.regions.length} />}
           {index > 0 && !annotate && (
-            <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center text-viewer-ink-2 opacity-60 hover:opacity-100">
+            <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="left" />
             </button>
           )}
           {index >= 0 && index < total - 1 && !annotate && (
-            <button type="button" aria-label={v.next} onClick={(e) => { e.stopPropagation(); onStep(1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 right-3 flex size-10 -translate-y-1/2 items-center justify-center text-viewer-ink-2 opacity-60 hover:opacity-100">
+            <button type="button" aria-label={v.next} onClick={(e) => { e.stopPropagation(); onStep(1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 right-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="right" />
             </button>
           )}

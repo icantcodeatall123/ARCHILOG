@@ -48,5 +48,5 @@ export function DropHandler() {
       .then((u) => (off = u));
     return () => off?.();
   }, [client]);
-  return over ? <div aria-hidden className="pointer-events-none fixed inset-0 z-50 border-4 border-brand bg-brand-tint" /> : null;
+  return over ? <div aria-hidden className="pointer-events-none fixed inset-3 z-50 rounded-xl border-2 border-dashed border-brand bg-brand-tint" /> : null;
 }

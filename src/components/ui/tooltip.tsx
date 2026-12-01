@@ -28,7 +28,7 @@ export function Tooltip({ label, shortcut, side = "bottom", hint = true, childre
             <T.Content side={side} sideOffset={6} forceMount asChild collisionPadding={8}>
               <motion.div
                 role="tooltip"
-                className="z-50 flex items-center gap-2 rounded-xs bg-ink px-2 py-1 text-sm text-ink-inverse shadow-popover"
+                className="z-50 flex items-center gap-2 rounded-md bg-ink px-2.5 py-1.5 text-sm text-ink-inverse shadow-popover"
                 style={{ transformOrigin: "var(--radix-tooltip-content-transform-origin)" }}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, scale: m.popoverScaleFrom }}
                 animate={{ opacity: 1, scale: 1, transition: { duration: m.durFast, ease: m.easeOut } }}

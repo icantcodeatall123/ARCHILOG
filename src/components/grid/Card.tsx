@@ -53,7 +53,7 @@ export const Card = memo(function Card(p: CardProps) {
         aria-selected={p.selected}
         aria-label={card ? (card.title ?? card.fileName) : undefined}
         className={cn(
-          "relative cursor-default overflow-hidden bg-skeleton outline-none",
+          "relative cursor-default overflow-hidden rounded-md bg-skeleton outline-none",
           p.selected && "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]",
           p.focused && !p.selected && "ring-1 ring-ink ring-offset-1 ring-offset-[var(--al-canvas)]",
         )}
@@ -70,20 +70,20 @@ export const Card = memo(function Card(p: CardProps) {
           </div>
         )}
         {card && problem && !unreadable && (
-          <span className="caps absolute bottom-1.5 left-1.5 bg-ink px-1.5 py-0.5 text-2xs text-ink-inverse">{problem}</span>
+          <span className="caps absolute bottom-2 left-2 rounded-xs bg-ink px-1.5 py-0.5 text-2xs text-ink-inverse">{problem}</span>
         )}
         {card && card.kind === "a" && card.boxCount > 0 && (
-          <span className="tabular absolute bottom-1.5 right-1.5 flex items-center gap-1 bg-on-image-strong px-1.5 py-0.5 text-2xs text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100">
+          <span className="tabular absolute right-2 bottom-2 flex items-center gap-1 rounded-sm bg-on-image-strong px-1.5 py-0.5 text-2xs text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100">
             <IconBox />
             {card.boxCount}
           </span>
         )}
         {card && p.width >= 80 && (
           <>
-            <div className={cn("absolute top-1.5 left-1.5 transition-opacity duration-[var(--al-dur-fast)]", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
+            <div className={cn("absolute top-2 left-2 transition-opacity duration-[var(--al-dur-fast)]", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
               <Checkbox checked={p.selected} onChange={p.onToggleSelect} label={strings.grid.select} />
             </div>
-            <div className="absolute top-1 right-1 flex gap-0.5" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="absolute top-1.5 right-1.5 flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
               <Tooltip label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" hint={false}>
                 <button
                   type="button"
@@ -91,7 +91,7 @@ export const Card = memo(function Card(p: CardProps) {
                   aria-pressed={card.favorite}
                   onClick={p.onFavorite}
                   className={cn(
-                    "flex size-7 items-center justify-center bg-on-image text-viewer-ink transition-opacity duration-[var(--al-dur-fast)] hover:bg-on-image-strong",
+                    "flex size-7 items-center justify-center rounded-sm bg-on-image text-viewer-ink transition-opacity duration-[var(--al-dur-fast)] hover:bg-on-image-strong",
                     card.favorite ? "text-[var(--al-accent)] opacity-100" : "opacity-0 group-hover/card:opacity-100",
                   )}
                 >
@@ -103,7 +103,7 @@ export const Card = memo(function Card(p: CardProps) {
                   type="button"
                   aria-label={strings.grid.showInExplorer}
                   onClick={p.onReveal}
-                  className="flex size-7 items-center justify-center bg-on-image text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100 hover:bg-on-image-strong"
+                  className="flex size-7 items-center justify-center rounded-sm bg-on-image text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100 hover:bg-on-image-strong"
                 >
                   <IconFolder />
                 </button>

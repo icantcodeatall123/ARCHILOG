@@ -37,7 +37,7 @@ export function PopoverContent({
         <P.Portal forceMount>
           <P.Content forceMount asChild side={side} align={align} sideOffset={sideOffset} collisionPadding={12} onOpenAutoFocus={onOpenAutoFocus} {...rest}>
             <motion.div
-              className={cn("z-50 rounded-sm border border-line bg-raised text-ink shadow-popover outline-none", className)}
+              className={cn("z-50 overflow-hidden rounded-lg border border-line bg-raised text-ink shadow-popover outline-none", className)}
               style={{ transformOrigin: "var(--radix-popover-content-transform-origin)" }}
               initial={reduce ? { opacity: 0 } : { opacity: 0, scale: m.popoverScaleFrom }}
               animate={{ opacity: 1, scale: 1, transition: { duration: m.durBase, ease: m.easeOut } }}

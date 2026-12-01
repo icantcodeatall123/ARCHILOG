@@ -63,6 +63,7 @@ export const api = {
   search: (request: Parameters<typeof commands.search>[0]) => unwrap(commands.search(request)),
   facetCounts: (query: string, limit: number) => unwrap(commands.facetCounts(query, limit)),
   indexCounts: () => unwrap(commands.indexCounts()),
+  libraryStats: () => unwrap(commands.libraryStats()),
   indexCombinations: () => unwrap(commands.indexCombinations()),
   collections: () => unwrap(commands.collections()),
   collection: (id: string, padding: number) => unwrap(commands.collection(id, padding)),

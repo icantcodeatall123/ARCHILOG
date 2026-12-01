@@ -5,7 +5,7 @@ import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
-import { Checkbox, Input } from "@/components/ui/controls";
+import { Checkbox, Input, Select } from "@/components/ui/controls";
 
 export type TagTarget = { kind: "asset"; id: string } | { kind: "region"; id: string } | { kind: "project"; id: string };
 
@@ -137,11 +137,12 @@ export function TagPicker({
     const facetTags = (tags.data ?? []).filter((t) => t.facetId === creating.facetId && !t.parentId);
     const hier = facets.data?.find((f) => f.id === creating.facetId)?.hierarchical;
     return (
-      <div className="p-3">
+      <div className="p-5">
         <p className="text-base">{s.createAsk(creating.name)}</p>
-        <label className="caps mt-3 block text-2xs text-ink-3">{s.facet}</label>
-        <select
-          className="mt-1 h-8 w-full border border-line-strong bg-canvas px-2 text-base"
+        <label className="caps mt-4 block text-2xs text-ink-3">{s.facet}</label>
+        <Select
+          wrapperClassName="mt-1.5 w-full"
+          aria-label={s.facet}
           value={creating.facetId}
           onChange={(e) => setCreating({ ...creating, facetId: e.target.value, parentId: null })}
         >
@@ -150,21 +151,21 @@ export function TagPicker({
               {f.name}
             </option>
           ))}
-        </select>
+        </Select>
         {hier && (
           <>
-            <label className="caps mt-3 block text-2xs text-ink-3">{s.parent}</label>
-            <select className="mt-1 h-8 w-full border border-line-strong bg-canvas px-2 text-base" value={creating.parentId ?? ""} onChange={(e) => setCreating({ ...creating, parentId: e.target.value || null })}>
+            <label className="caps mt-4 block text-2xs text-ink-3">{s.parent}</label>
+            <Select wrapperClassName="mt-1.5 w-full" aria-label={s.parent} value={creating.parentId ?? ""} onChange={(e) => setCreating({ ...creating, parentId: e.target.value || null })}>
               <option value="">{s.noParent}</option>
               {facetTags.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         )}
-        <div className="mt-4 flex justify-end gap-3">
+        <div className="mt-6 flex justify-end gap-4">
           <button type="button" className="caps text-xs text-ink-2 hover:text-ink" onClick={() => setCreating(null)}>
             {s.cancel}
           </button>
@@ -178,7 +179,7 @@ export function TagPicker({
 
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="p-2">
+      <div className="px-4 pt-3 pb-2">
         <Input
           autoFocus={autoFocus}
           value={q}
@@ -213,14 +214,14 @@ export function TagPicker({
           }}
         />
       </div>
-      <ul id="tag-results" role="listbox" aria-multiselectable className="al-scroll max-h-[340px] px-1 pb-1">
-        {!q && rows.length === 0 && <li className="px-2 py-3 text-sm text-ink-3">{s.empty}</li>}
+      <ul id="tag-results" role="listbox" aria-multiselectable className="al-scroll max-h-[340px] px-inset-list pb-inset-list">
+        {!q && rows.length === 0 && <li className="px-3 py-4 text-sm text-ink-3">{s.empty}</li>}
         {rows.map((r, i) => (
           <li
             key={r.tag.id}
             role="option"
             aria-selected={r.state === "all"}
-            className={cn("flex h-9 cursor-default items-center gap-3 px-2", i === active && "bg-hover")}
+            className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-2.5", i === active && "bg-hover")}
             onPointerEnter={() => setActive(i)}
             onClick={() => toggle(r)}
           >
@@ -233,7 +234,7 @@ export function TagPicker({
           <li
             role="option"
             aria-selected={false}
-            className={cn("flex h-9 cursor-default items-center gap-3 px-2 text-base", active === rows.length && "bg-hover")}
+            className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-2.5 text-base", active === rows.length && "bg-hover")}
             onPointerEnter={() => setActive(rows.length)}
             onClick={startCreate}
           >

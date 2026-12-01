@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/app/App";
 import { installBrowserMocks } from "@/mocks/browser";
@@ -34,5 +34,18 @@ describe("snips switch", () => {
     });
     // The count line names images only.
     await waitFor(() => expect(document.querySelector("[aria-live=polite]")?.textContent ?? "").not.toMatch(/snip/));
+  });
+});
+
+describe("card context menu", () => {
+  it("opens on right-click (cards don't forward props, so the menu wraps them)", async () => {
+    installBrowserMocks();
+    window.location.hash = "#/";
+    render(<App />);
+    await screen.findByRole("grid");
+    await waitFor(() => expect(cardIds().length).toBeGreaterThan(0));
+    fireEvent.contextMenu(document.querySelector<HTMLElement>("[data-card]")!);
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getAllByRole("menuitem").length).toBeGreaterThan(2);
   });
 });

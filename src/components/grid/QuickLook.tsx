@@ -29,7 +29,7 @@ export function QuickLook() {
           <motion.img
             src={src.split("#")[0]}
             alt={card.title ?? card.fileName}
-            className="max-h-full max-w-full object-contain shadow-drag"
+            className="max-h-full max-w-full rounded-lg object-contain shadow-drag"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.1, ease: m.easeOut } }}
           />

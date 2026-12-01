@@ -57,7 +57,11 @@ export type MockProject = {
   city: string | null;
   country: string | null;
   status: string | null;
+  lat?: number | null;
+  lon?: number | null;
   architectIds: string[];
+  /** The full team in order; when absent, the architects alone. */
+  credits?: { personId: string; role: string }[];
   tagIds: string[];
 };
 
@@ -148,15 +152,18 @@ const PEOPLE: MockPerson[] = [
   { id: "p-kahn", name: "Louis Kahn", sortName: "Kahn, Louis", kind: "person", birthYear: 1901, deathYear: 1974, country: "United States", professions: ["architect"] },
   { id: "p-ando", name: "Tadao Ando", sortName: "Ando, Tadao", kind: "person", birthYear: 1941, deathYear: null, country: "Japan", professions: ["architect"] },
   { id: "p-ito", name: "Toyo Ito", sortName: "Ito, Toyo", kind: "person", birthYear: 1941, deathYear: null, country: "Japan", professions: ["architect"] },
+  { id: "p-komendant", name: "August Komendant", sortName: "Komendant, August", kind: "person", birthYear: 1906, deathYear: 1992, country: "Estonia", professions: [] },
+  { id: "p-barragan", name: "Luis Barragán", sortName: "Barragán, Luis", kind: "person", birthYear: 1902, deathYear: 1988, country: "Mexico", professions: ["architect"] },
+  { id: "p-salk", name: "Jonas Salk", sortName: "Salk, Jonas", kind: "person", birthYear: 1914, deathYear: 1995, country: "United States", professions: [] },
   { id: "p-binet", name: "Hélène Binet", sortName: "Binet, Hélène", kind: "person", birthYear: null, deathYear: null, country: "United Kingdom", professions: ["photographer"] },
 ];
 
 const PROJECTS: MockProject[] = [
-  { id: "b-vals", name: "Therme Vals", yearEnd: 1996, city: "Vals", country: "Switzerland", status: "built", architectIds: ["p-zumthor"], tagIds: [T("types", "Health and sport", "Bath and spa"), T("materiality", "Masonry and earth", "Stone"), T("styles", "Minimalism")] },
-  { id: "b-kolumba", name: "Kolumba", yearEnd: 2007, city: "Köln", country: "Germany", status: "built", architectIds: ["p-zumthor"], tagIds: [T("types", "Culture", "Museum"), T("materiality", "Masonry and earth", "Brick")] },
-  { id: "b-savoye", name: "Villa Savoye", yearEnd: 1931, city: "Poissy", country: "France", status: "built", architectIds: ["p-corbusier"], tagIds: [T("types", "Residential", "Villa"), T("styles", "Modernism")] },
-  { id: "b-salk", name: "Salk Institute", yearEnd: 1965, city: "La Jolla", country: "United States", status: "built", architectIds: ["p-kahn"], tagIds: [T("types", "Education and research", "Research center"), T("materiality", "Concrete", "Exposed concrete"), T("styles", "Brutalism")] },
-  { id: "b-light", name: "Church of the Light", yearEnd: 1989, city: "Ibaraki", country: "Japan", status: "built", architectIds: ["p-ando"], tagIds: [T("types", "Civic and religious", "Church"), T("materiality", "Concrete", "Exposed concrete"), T("ideas", "Light and shadow")] },
+  { id: "b-vals", name: "Therme Vals", yearEnd: 1996, city: "Vals", country: "Switzerland", status: "built", lat: 46.6178, lon: 9.1791, architectIds: ["p-zumthor"], tagIds: [T("types", "Health and sport", "Bath and spa"), T("materiality", "Masonry and earth", "Stone"), T("styles", "Minimalism")] },
+  { id: "b-kolumba", name: "Kolumba", yearEnd: 2007, city: "Köln", country: "Germany", status: "built", lat: 50.9386, lon: 6.9551, architectIds: ["p-zumthor"], tagIds: [T("types", "Culture", "Museum"), T("materiality", "Masonry and earth", "Brick")] },
+  { id: "b-savoye", name: "Villa Savoye", yearEnd: 1931, city: "Poissy", country: "France", status: "built", lat: 48.9244, lon: 2.0283, architectIds: ["p-corbusier"], tagIds: [T("types", "Residential", "Villa"), T("styles", "Modernism")] },
+  { id: "b-salk", name: "Salk Institute", yearEnd: 1965, city: "La Jolla", country: "United States", status: "built", lat: 32.8874, lon: -117.2459, architectIds: ["p-kahn"], credits: [{ personId: "p-kahn", role: "architect" }, { personId: "p-komendant", role: "structural_engineer" }, { personId: "p-barragan", role: "collaborator" }, { personId: "p-salk", role: "client" }], tagIds: [T("types", "Education and research", "Research center"), T("materiality", "Concrete", "Exposed concrete"), T("styles", "Brutalism")] },
+  { id: "b-light", name: "Church of the Light", yearEnd: 1989, city: "Ibaraki", country: "Japan", status: "built", lat: 34.8269, lon: 135.5515, architectIds: ["p-ando"], tagIds: [T("types", "Civic and religious", "Church"), T("materiality", "Concrete", "Exposed concrete"), T("ideas", "Light and shadow")] },
   { id: "b-sendai", name: "Sendai Mediatheque", yearEnd: 2001, city: "Sendai", country: "Japan", status: "built", architectIds: ["p-ito"], tagIds: [T("types", "Culture", "Library"), T("materiality", "Metal", "Steel")] },
 ];
 
