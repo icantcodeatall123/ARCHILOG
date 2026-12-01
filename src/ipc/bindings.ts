@@ -120,15 +120,16 @@ export const commands = {
 	 */
 	relink: (mode: string, fileIds: string[], path: string | null, from: string | null, to: string | null, options?: InvokeOptions) => typedError<RelinkResult, AppError>(__TAURI_INVOKE("relink", { mode, fileIds, path, from, to }, options)),
 	/**
-	 *  Sort dropped paths: what is in the library already, which folders are new, and which single
-	 *  photos are new. Nothing is added here.
+	 *  Look at dropped or chosen paths and say what adding them would do. Nothing is added here, and
+	 *  no file is opened: folders are counted from directory listings.
 	 */
-	classifyDrop: (paths: string[], options?: InvokeOptions) => typedError<DropResult, AppError>(__TAURI_INVOKE("classify_drop", { paths }, options)),
+	intakePreview: (paths: string[], options?: InvokeOptions) => typedError<IntakePreview_Serialize, AppError>(__TAURI_INVOKE("intake_preview", { paths }, options)),
 	/**
-	 *  Add single photos where they are (nothing is copied). Their folder is not scanned: only the
-	 *  listed files join the library.
+	 *  Add folders and single photos where they are (nothing is copied). A building and tags can be
+	 *  set on everything added: for a folder as a folder rule, so images that arrive later get them
+	 *  too; for photos once they have been read.
 	 */
-	addFiles: (paths: string[], options?: InvokeOptions) => typedError<AddFilesResult, AppError>(__TAURI_INVOKE("add_files", { paths }, options)),
+	intakeAdd: (folders: string[], files: string[], filing: IntakeFiling_Deserialize, options?: InvokeOptions) => typedError<IntakeResult, AppError>(__TAURI_INVOKE("intake_add", { folders, files, filing }, options)),
 };
 
 /** Events */
@@ -138,15 +139,6 @@ export const events = {
 };
 
 /* Types */
-export type AddFilesResult = {
-	/**  Photos newly added to the library's list. */
-	added: number,
-	/**  Photos inside a library folder already (its scan covers them). */
-	covered: number,
-	/**  Paths that are not files of a library file type. */
-	skipped: number,
-};
-
 export type AppError = { kind: "notFound"; entity: string; id: string } | { kind: "invalid"; message: string } | { kind: "query"; message: string; start: number; end: number } | { kind: "fileMissing"; path: string } | { kind: "rootOffline"; root: string } | { kind: "nothingToUndo" } | { kind: "undoConflict"; message: string } | { kind: "database"; message: string } | { kind: "io"; message: string } | { kind: "internal"; message: string };
 
 export type AppInfo = {
@@ -467,17 +459,6 @@ export type DeleteTagMode =
 /**  Re-tag every item with another tag, then delete. */
 { mode: "replaceWith"; tagId: string };
 
-export type DropResult = {
-	/**  Assets already in the library: select them in the grid. */
-	assetIds: string[],
-	/**  Folders outside every library folder: offer to add them. */
-	newFolders: string[],
-	/**  Single photos not in the library yet: add them with `add_files`. */
-	newFiles: string[],
-	/**  Files that are not of a library file type. */
-	skipped: number,
-};
-
 export type DuplicateFile = {
 	fileId: string,
 	path: string,
@@ -649,6 +630,99 @@ export type ImportReport = {
 	boxesAdded: number,
 	collectionsCreated: number,
 	skipped: number,
+};
+
+/**  What to set on everything added in one go. */
+export type IntakeFiling = IntakeFiling_Serialize | IntakeFiling_Deserialize;
+
+/**  What to set on everything added in one go. */
+export type IntakeFiling_Deserialize = {
+	projectId?: string | null,
+	tagIds?: string[],
+};
+
+/**  What to set on everything added in one go. */
+export type IntakeFiling_Serialize = {
+	projectId: string | null,
+	tagIds: string[],
+};
+
+/**  One thing the Add dialog can add: a folder, or the photos picked from one folder. */
+export type IntakeItem = IntakeItem_Serialize | IntakeItem_Deserialize;
+
+/**  One thing the Add dialog can add: a folder, or the photos picked from one folder. */
+export type IntakeItem_Deserialize = {
+	/**  "folder" or "photos". */
+	kind: string,
+	/**  The folder (for photos: the folder they are in). */
+	path: string,
+	label: string,
+	/**  Photos: the files to add. Folders: empty. */
+	files: string[],
+	/**  Images that will join the library (folders: counted on disk, up to a cap). */
+	count: number,
+	/**  The count stopped at the cap. */
+	capped: boolean,
+	/**
+	 *  "new", "widen" (the folder holds picked photos and will cover everything in it),
+	 *  "inLibrary" (already covered), or "blocked" (contains a library folder).
+	 */
+	state: string,
+	/**  The library folder involved in "inLibrary" and "blocked". */
+	note?: string | null,
+};
+
+/**  One thing the Add dialog can add: a folder, or the photos picked from one folder. */
+export type IntakeItem_Serialize = {
+	/**  "folder" or "photos". */
+	kind: string,
+	/**  The folder (for photos: the folder they are in). */
+	path: string,
+	label: string,
+	/**  Photos: the files to add. Folders: empty. */
+	files: string[],
+	/**  Images that will join the library (folders: counted on disk, up to a cap). */
+	count: number,
+	/**  The count stopped at the cap. */
+	capped: boolean,
+	/**
+	 *  "new", "widen" (the folder holds picked photos and will cover everything in it),
+	 *  "inLibrary" (already covered), or "blocked" (contains a library folder).
+	 */
+	state: string,
+	/**  The library folder involved in "inLibrary" and "blocked". */
+	note: string | null,
+};
+
+export type IntakePreview = IntakePreview_Serialize | IntakePreview_Deserialize;
+
+export type IntakePreview_Deserialize = {
+	items: IntakeItem_Deserialize[],
+	/**  Images already in the library among what was given: select them in the grid. */
+	assetIds: string[],
+	/**  How many of the given photos are already in the library. */
+	known: number,
+	/**  Files that are not of a library file type. */
+	skipped: number,
+};
+
+export type IntakePreview_Serialize = {
+	items: IntakeItem_Serialize[],
+	/**  Images already in the library among what was given: select them in the grid. */
+	assetIds: string[],
+	/**  How many of the given photos are already in the library. */
+	known: number,
+	/**  Files that are not of a library file type. */
+	skipped: number,
+};
+
+export type IntakeResult = {
+	/**  Folders added (or widened). */
+	folders: number,
+	/**  Photos handed to the indexer. */
+	photos: number,
+	/**  Folders that could not be added, with the reason. */
+	errors: string[],
 };
 
 /**  One collection item: an image or a box. */
@@ -1452,8 +1526,8 @@ export type MockCommandHandlers = {
     keywordMappings: () => KeywordMapping_Serialize[] | Promise<KeywordMapping_Serialize[]>,
     missingFiles: () => MissingFile_Serialize[] | Promise<MissingFile_Serialize[]>,
     relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
-    classifyDrop: (args: { paths: string[] }) => DropResult | Promise<DropResult>,
-    addFiles: (args: { paths: string[] }) => AddFilesResult | Promise<AddFilesResult>,
+    intakePreview: (args: { paths: string[] }) => IntakePreview_Serialize | Promise<IntakePreview_Serialize>,
+    intakeAdd: (args: { folders: string[]; files: string[]; filing: IntakeFiling_Deserialize }) => IntakeResult | Promise<IntakeResult>,
 };
 
 /**
@@ -1538,8 +1612,8 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "keyword_mappings": return mockCommandHandler(mockHandlers.keywordMappings, "keyword_mappings", args);
             case "missing_files": return mockCommandHandler(mockHandlers.missingFiles, "missing_files", args);
             case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);
-            case "classify_drop": return mockCommandHandler(mockHandlers.classifyDrop, "classify_drop", args);
-            case "add_files": return mockCommandHandler(mockHandlers.addFiles, "add_files", args);
+            case "intake_preview": return mockCommandHandler(mockHandlers.intakePreview, "intake_preview", args);
+            case "intake_add": return mockCommandHandler(mockHandlers.intakeAdd, "intake_add", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);
         }
     }, { shouldMockEvents: true });

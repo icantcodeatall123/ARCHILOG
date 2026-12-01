@@ -268,3 +268,22 @@ One entry per decision: context, decision, reason. Newest last.
 - Insights: the five counts moved into the page header, on the title's baseline, instead of a band of large numbers under it. Building pages: the note, website, and coordinates sit under the chips; the team is a ruled block that runs in two columns when there is room.
 - Removed as decoration that carried no information: the accent bar above empty states (the first-run screen keeps the one), the middle dot in list rows (the slash used everywhere else), and the dash for an untagged box (now "Untagged box"). Search help is wide enough that no example is cut off.
 - The map panel's title is uppercase like every other page title.
+
+## D-059 App icon
+- Asked for: the icon is the red square that sits beside the wordmark, nothing else. `scripts/make-icon.mjs` draws the accent square with a thin clear margin; the white annotation box is gone.
+
+## D-060 Box tags are sub tags, also in plain text
+- The model, as stated by the user: a photo carries its own tags, and each box on it carries sub tags. Searching a sub tag returns the box (the snip), never the photo it sits on; the photo shows for tags it carries itself (directly or through its building). Field searches (`element:beam`) already worked this way.
+- Plain text did not: typing `beam` matched the photo through the full-text index, which includes box tags. Now a text clause that names a tag carried by at least one box drives snips like a tag clause, and a photo whose only link to that tag is a box steps aside. Text that names no boxed tag (a building, a file name, a box label) behaves as before. "Full images" mode still shows the photo in place of its boxes.
+
+## D-061 One way in: the Add dialog
+- Asked for: a more thoughtful, easier way to bring images in. Everything now goes through one dialog (top bar "Add", Ctrl+O, the palette, the first-run screen, Settings, and any drop on the window). It supersedes the immediate add and the "Add this folder?" toast from D-057.
+- Preview before anything happens (`intake_preview`): each staged folder shows how many images it holds (counted from directory listings, capped at 20,000, no file opened), each group of single photos shows its count, and the dialog says what is already in the library, what a folder would widen, what is blocked (a folder that contains a library folder), and how many files are not images. Rows can be removed before adding.
+- File under (optional): a building and tags for everything added. For a folder this is a folder rule (`**`) created before the first scan, so images that arrive later get it too; for single photos it is set once they have been read (`queue_intake`, a job of its own in the jobs panel). These are scan-time writes, like folder rules: they are not on the undo stack.
+- After adding, a toast offers "Show": the library sorted newest first.
+- The drop overlay now says what a drop does. A drop made while the dialog is open joins what is staged.
+- Not done: pasting images from the clipboard (it would mean writing a file somewhere), and adding a folder that contains a whole library folder.
+
+## D-062 Tags in Settings; the window never scrolls
+- Asked for: a behind-the-scenes, settings-like page to manage tags. The tag manager already existed but was only reachable from the palette. Settings has a Tags section (each facet with its tag count, and whether it is hidden from the index) that opens the manager on that facet; the manager has a page header with a way back to Settings.
+- Found while checking it: choosing a section in Settings could scroll the whole window up by the height of the top bar. Visually hidden checkboxes inside a scroller were positioned against the page, so the page had hidden overflow that `scrollIntoView` could reach. Scroll containers are now containing blocks (`.al-scroll { position: relative }`) and `#root` clips, so only panes scroll.

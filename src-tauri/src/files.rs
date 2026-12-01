@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use archilog_core::command::{ChangeSet, EntityKind};
+use archilog_core::command::{ChangeSet, Command, EntityKind, RuleActions};
 use archilog_store::index_db::RootInfo;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -13,6 +13,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
 use crate::events::{JobProgress, emit_changed};
+use crate::indexing::IntakeApply;
 use crate::state::AppState;
 
 fn svc(state: &AppState) -> AppResult<std::sync::Arc<crate::indexing::IndexService>> {
@@ -66,49 +67,6 @@ pub async fn add_root(
     }
     emit_changed(&app, cs);
     Ok(root)
-}
-
-#[derive(Debug, Clone, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct AddFilesResult {
-    /// Photos newly added to the library's list.
-    pub added: u32,
-    /// Photos inside a library folder already (its scan covers them).
-    pub covered: u32,
-    /// Paths that are not files of a library file type.
-    pub skipped: u32,
-}
-
-/// Add single photos where they are (nothing is copied). Their folder is not scanned: only the
-/// listed files join the library.
-#[tauri::command]
-#[specta::specta]
-pub async fn add_files(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    paths: Vec<String>,
-) -> AppResult<AddFilesResult> {
-    let settings = crate::settings::load(&state.store).await;
-    let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
-    let r = archilog_index::roots::add_files(&state.store, &paths, &settings.file_types)
-        .await
-        .map_err(root_err)?;
-    let s = svc(&state)?;
-    let mut cs = ChangeSet::default();
-    let mut total = 0u32;
-    for to in r.roots {
-        total += to.paths.len() as u32;
-        cs.add(EntityKind::Root, to.root_id.clone());
-        s.clone()
-            .added_files(to.root_id, to.created, to.paths)
-            .await;
-    }
-    emit_changed(&app, cs);
-    Ok(AddFilesResult {
-        added: r.added,
-        covered: total.saturating_sub(r.added),
-        skipped: r.skipped,
-    })
 }
 
 /// Remove a folder from the library (index only; files are untouched).
@@ -518,107 +476,328 @@ pub async fn relink(
     Ok(result)
 }
 
-// ---- Drops from Explorer --------------------------------------------------------------------
+// ---- Adding to the library: preview, then add ------------------------------------------------
+
+/// Folders stop being counted here; the dialog shows "20,000+".
+const COUNT_CAP: u32 = 20_000;
+
+/// One thing the Add dialog can add: a folder, or the photos picked from one folder.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct IntakeItem {
+    /// "folder" or "photos".
+    pub kind: String,
+    /// The folder (for photos: the folder they are in).
+    pub path: String,
+    pub label: String,
+    /// Photos: the files to add. Folders: empty.
+    pub files: Vec<String>,
+    /// Images that will join the library (folders: counted on disk, up to a cap).
+    pub count: u32,
+    /// The count stopped at the cap.
+    pub capped: bool,
+    /// "new", "widen" (the folder holds picked photos and will cover everything in it),
+    /// "inLibrary" (already covered), or "blocked" (contains a library folder).
+    pub state: String,
+    /// The library folder involved in "inLibrary" and "blocked".
+    pub note: Option<String>,
+}
 
 #[derive(Debug, Clone, Default, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct DropResult {
-    /// Assets already in the library: select them in the grid.
+pub struct IntakePreview {
+    pub items: Vec<IntakeItem>,
+    /// Images already in the library among what was given: select them in the grid.
     pub asset_ids: Vec<String>,
-    /// Folders outside every library folder: offer to add them.
-    pub new_folders: Vec<String>,
-    /// Single photos not in the library yet: add them with `add_files`.
-    pub new_files: Vec<String>,
+    /// How many of the given photos are already in the library.
+    pub known: u32,
     /// Files that are not of a library file type.
     pub skipped: u32,
 }
 
-/// Sort dropped paths: what is in the library already, which folders are new, and which single
-/// photos are new. Nothing is added here.
-#[tauri::command]
-#[specta::specta]
-pub async fn classify_drop(
-    state: State<'_, AppState>,
-    paths: Vec<String>,
-) -> AppResult<DropResult> {
-    let roots = state.store.roots().await?;
-    let settings = crate::settings::load(&state.store).await;
-    let types: Vec<String> = if settings.file_types.is_empty() {
+fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<String> {
+    if settings.file_types.is_empty() {
         archilog_media::DEFAULT_EXTENSIONS
             .iter()
             .map(|e| e.to_string())
             .collect()
     } else {
         settings.file_types.clone()
-    };
-    let mut out = DropResult::default();
+    }
+}
+
+fn norm(p: &str) -> String {
+    archilog_store::index_db::normalize_root(p)
+}
+
+fn name_of(path: &str) -> String {
+    let trimmed = path.trim_end_matches(['\\', '/']);
+    Path::new(trimmed)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| trimmed.to_string())
+}
+
+/// Look at dropped or chosen paths and say what adding them would do. Nothing is added here, and
+/// no file is opened: folders are counted from directory listings.
+#[tauri::command]
+#[specta::specta]
+pub async fn intake_preview(
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+) -> AppResult<IntakePreview> {
+    let roots = state.store.roots().await?;
+    let settings = crate::settings::load(&state.store).await;
+    let types = file_types_of(&settings);
+    let mut out = IntakePreview::default();
+    // Photos grouped by their folder, in the order given.
+    let mut groups: Vec<(String, String, Vec<String>)> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for p in paths {
-        let lower = p
-            .to_lowercase()
-            .replace('/', "\\")
-            .trim_end_matches('\\')
-            .to_string();
+        let lower = norm(&p);
+        if !seen.insert(lower.clone()) {
+            continue;
+        }
         let is_dir = archilog_index::source::stat(Path::new(&p)).is_ok_and(|s| s.is_dir);
         // The whole folder of the library that holds this path, if any.
         let whole = roots.iter().find(|r| {
-            let rl = archilog_store::index_db::normalize_root(&r.path);
+            let rl = norm(&r.path);
             r.picks.is_none() && (lower == rl || lower.starts_with(&format!("{rl}\\")))
         });
-        // Or the root of picked photos whose folder is this file's folder.
+        if is_dir {
+            let (state_name, note) = if let Some(r) = whole {
+                ("inLibrary", Some(r.path.clone()))
+            } else if roots
+                .iter()
+                .any(|r| r.picks.is_some() && norm(&r.path) == lower)
+            {
+                ("widen", None)
+            } else if let Some(r) = roots
+                .iter()
+                .find(|r| r.picks.is_none() && norm(&r.path).starts_with(&format!("{lower}\\")))
+            {
+                ("blocked", Some(r.path.clone()))
+            } else {
+                ("new", None)
+            };
+            if let Some(r) = whole {
+                out.asset_ids
+                    .extend(assets_under(&state, &r.id, &norm(&r.path), &lower).await?);
+            }
+            let (count, capped) = if matches!(state_name, "new" | "widen") {
+                let filter = archilog_index::walk::Filter::new(&types, &[]);
+                let dir = PathBuf::from(&p);
+                tokio::task::spawn_blocking(move || {
+                    archilog_index::walk::count(&dir, &filter, COUNT_CAP)
+                })
+                .await
+                .unwrap_or((0, false))
+            } else {
+                (0, false)
+            };
+            out.items.push(IntakeItem {
+                kind: "folder".into(),
+                label: name_of(&p),
+                path: p,
+                files: vec![],
+                count,
+                capped,
+                state: state_name.into(),
+                note,
+            });
+            continue;
+        }
+        // A file: is it in the library already (in a whole folder, or picked from its own)?
         let picked = roots.iter().find(|r| {
-            let rl = archilog_store::index_db::normalize_root(&r.path);
             r.picks.is_some()
-                && !is_dir
                 && lower
                     .rsplit_once('\\')
-                    .is_some_and(|(folder, _)| folder == rl)
+                    .is_some_and(|(folder, _)| folder == norm(&r.path))
         });
-        let ids: Vec<String> = match whole.or(picked) {
-            Some(r) => {
-                let rl = archilog_store::index_db::normalize_root(&r.path);
-                let rel = lower
-                    .strip_prefix(&rl)
-                    .unwrap_or("")
-                    .trim_start_matches('\\')
-                    .to_string();
-                if rel.is_empty() {
-                    sqlx::query_scalar("SELECT DISTINCT asset_id FROM files WHERE root_id = ? AND asset_id IS NOT NULL LIMIT 10000")
-                        .bind(&r.id)
-                        .fetch_all(&state.store.pool)
-                        .await
-                        .map_err(archilog_store::StoreError::from)?
-                } else {
-                    sqlx::query_scalar(
-                        "SELECT DISTINCT asset_id FROM files WHERE root_id = ? AND asset_id IS NOT NULL AND (rel_path_lower = ? OR rel_path_lower LIKE ? ESCAPE '\\') LIMIT 10000",
-                    )
-                    .bind(&r.id)
-                    .bind(&rel)
-                    .bind(format!("{}\\\\%", archilog_store::util::like_escape(&rel)))
-                    .fetch_all(&state.store.pool)
-                    .await
-                    .map_err(archilog_store::StoreError::from)?
-                }
-            }
-            None => vec![],
-        };
-        if !ids.is_empty() || (whole.is_some() && is_dir) {
+        let mut known = false;
+        if let Some(r) = whole.or(picked) {
+            let ids = assets_under(&state, &r.id, &norm(&r.path), &lower).await?;
+            known = !ids.is_empty();
             out.asset_ids.extend(ids);
-        } else if is_dir {
-            if !out.new_folders.contains(&p) {
-                out.new_folders.push(p);
-            }
+        }
+        if known {
+            out.known += 1;
         } else if lower
             .rsplit_once('.')
             .is_some_and(|(_, ext)| types.iter().any(|t| t.trim_start_matches('.') == ext))
         {
-            // A photo not in the library yet (also one inside a library folder that the scan
-            // has not reached, or that was removed from the library before).
-            out.new_files.push(p);
+            let folder = Path::new(&p)
+                .parent()
+                .map(|f| f.display().to_string())
+                .unwrap_or_default();
+            let key = norm(&folder);
+            match groups.iter_mut().find(|g| g.0 == key) {
+                Some(g) => g.2.push(p),
+                None => groups.push((key, folder, vec![p])),
+            }
         } else {
             out.skipped += 1;
         }
     }
+    for (_, folder, files) in groups {
+        out.items.push(IntakeItem {
+            kind: "photos".into(),
+            label: name_of(&folder),
+            path: folder,
+            count: files.len() as u32,
+            capped: false,
+            files,
+            state: "new".into(),
+            note: None,
+        });
+    }
     out.asset_ids.sort();
     out.asset_ids.dedup();
+    Ok(out)
+}
+
+/// Assets of a root at `lower` (a file or a folder inside it; both normalized).
+async fn assets_under(
+    state: &AppState,
+    root_id: &str,
+    root_lower: &str,
+    lower: &str,
+) -> AppResult<Vec<String>> {
+    let rel = lower
+        .strip_prefix(root_lower)
+        .unwrap_or("")
+        .trim_start_matches('\\')
+        .to_string();
+    let ids: Vec<String> = if rel.is_empty() {
+        sqlx::query_scalar("SELECT DISTINCT asset_id FROM files WHERE root_id = ? AND asset_id IS NOT NULL LIMIT 10000")
+            .bind(root_id)
+            .fetch_all(&state.store.pool)
+            .await
+            .map_err(archilog_store::StoreError::from)?
+    } else {
+        sqlx::query_scalar(
+            "SELECT DISTINCT asset_id FROM files WHERE root_id = ? AND asset_id IS NOT NULL AND (rel_path_lower = ? OR rel_path_lower LIKE ? ESCAPE '\\') LIMIT 10000",
+        )
+        .bind(root_id)
+        .bind(&rel)
+        .bind(format!("{}\\\\%", archilog_store::util::like_escape(&rel)))
+        .fetch_all(&state.store.pool)
+        .await
+        .map_err(archilog_store::StoreError::from)?
+    };
+    Ok(ids)
+}
+
+/// What to set on everything added in one go.
+#[derive(Debug, Clone, Default, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct IntakeFiling {
+    pub project_id: Option<String>,
+    #[serde(default)]
+    pub tag_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct IntakeResult {
+    /// Folders added (or widened).
+    pub folders: u32,
+    /// Photos handed to the indexer.
+    pub photos: u32,
+    /// Folders that could not be added, with the reason.
+    pub errors: Vec<String>,
+}
+
+/// Add folders and single photos where they are (nothing is copied). A building and tags can be
+/// set on everything added: for a folder as a folder rule, so images that arrive later get them
+/// too; for photos once they have been read.
+#[tauri::command]
+#[specta::specta]
+pub async fn intake_add(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    folders: Vec<String>,
+    files: Vec<String>,
+    filing: IntakeFiling,
+) -> AppResult<IntakeResult> {
+    let settings = crate::settings::load(&state.store).await;
+    let s = svc(&state)?;
+    let apply = IntakeApply {
+        project_id: filing.project_id,
+        tag_ids: filing.tag_ids,
+    };
+    let mut out = IntakeResult::default();
+    let mut cs = ChangeSet::default();
+
+    for path in folders {
+        let added = match archilog_index::roots::add_folder(
+            &state.store,
+            Path::new(&path),
+            &settings.file_types,
+        )
+        .await
+        {
+            Ok(a) => a,
+            Err(e) => {
+                out.errors.push(e.to_string());
+                continue;
+            }
+        };
+        for old in &added.absorbed {
+            s.removed_root(old).await;
+            cs.add(EntityKind::Root, old.clone());
+            cs.kind(EntityKind::File);
+        }
+        if !apply.is_empty() {
+            // The rule goes in before the scan starts, so the first images already get it.
+            let rule = state
+                .store
+                .execute(&Command::CreateFolderRule {
+                    root_id: added.id.clone(),
+                    path_glob: "**".into(),
+                    actions: RuleActions {
+                        project_id: apply.project_id.clone(),
+                        tag_ids: apply.tag_ids.clone(),
+                        credits: vec![],
+                    },
+                })
+                .await?;
+            cs.merge(rule.changes);
+            // A widened folder already has images: they get it now.
+            if added.widened
+                && let Some(rule_id) = rule.created.first()
+            {
+                let applied = state
+                    .store
+                    .execute(&Command::ApplyFolderRule {
+                        rule_id: rule_id.clone(),
+                    })
+                    .await?;
+                cs.merge(applied.changes);
+            }
+        }
+        if added.widened
+            && let Ok(root) = state.store.root(&added.id).await
+        {
+            s.widened_root(&root);
+        }
+        s.clone().added_root(added.id.clone()).await;
+        cs.add(EntityKind::Root, added.id);
+        out.folders += 1;
+    }
+
+    if !files.is_empty() {
+        let paths: Vec<PathBuf> = files.into_iter().map(PathBuf::from).collect();
+        let r = archilog_index::roots::add_files(&state.store, &paths, &settings.file_types)
+            .await
+            .map_err(root_err)?;
+        s.refresh_roots().await;
+        for to in r.roots {
+            out.photos += to.paths.len() as u32;
+            cs.add(EntityKind::Root, to.root_id.clone());
+            s.clone().queue_intake(to.root_id, to.paths, apply.clone());
+        }
+    }
+    emit_changed(&app, cs);
     Ok(out)
 }

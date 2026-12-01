@@ -94,6 +94,10 @@ export function GlobalKeys() {
       goMap: go("/map"),
       goInsights: go("/insights"),
       settings: go("/settings"),
+      add: (e) => {
+        e.preventDefault();
+        if (st().add === null) set({ add: [] });
+      },
       sheet: (e) => {
         e.preventDefault();
         set({ shortcutsOpen: !st().shortcutsOpen });

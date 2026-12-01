@@ -4,8 +4,10 @@ import { useExecute, useFacets, useIndexCounts, useTags } from "@/ipc/queries";
 import type { FacetInfo, TagInfo } from "@/ipc/types";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
+import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
+import { IconChevron } from "@/components/icons";
 import { Input, Select, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 
@@ -16,7 +18,10 @@ export function TagManagerScreen() {
   const facets = useFacets();
   const tags = useTags();
   const counts = useIndexCounts();
-  const [facetId, setFacetId] = useState<string | null>(null);
+  // Kept in the UI store so Settings can open the manager on a facet.
+  const facetId = useUiStore((st) => st.tagFacet);
+  const setFacetId = (id: string | null) => useUiStore.getState().set({ tagFacet: id });
+  const navigate = useNavigate();
   const [tagId, setTagId] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const facet = facets.data?.find((f) => f.id === (facetId ?? facets.data?.[0]?.id));
@@ -41,11 +46,22 @@ export function TagManagerScreen() {
   const s = strings.tagManager;
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col">
+      <header className="shrink-0 border-b border-line px-6 pt-5 pb-5">
+        <Button variant="caps" className="h-auto rounded-xs px-0 text-2xs" onClick={() => void navigate({ to: "/settings" })}>
+          <IconChevron dir="left" />
+          {s.back}
+        </Button>
+        <h1 className="display mt-2 text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          {s.title}
+        </h1>
+        <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
+      </header>
+      <div className="flex min-h-0 flex-1">
       <FacetList facets={facets.data ?? []} active={facet?.id ?? null} onPick={(id) => { setFacetId(id); setTagId(null); }} />
       <div className="flex min-w-0 flex-1 flex-col border-r border-line">
         <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-2.5">
-          <h1 className="caps mr-auto text-sm font-semibold">{facet?.name}</h1>
+          <h2 className="caps mr-auto text-sm font-semibold">{facet?.name}</h2>
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={s.filter} aria-label={s.filter} className="w-44" />
           {facet && <NewTag facet={facet} parentId={tag?.facetId === facet.id ? tag.id : null} />}
         </div>
@@ -71,6 +87,7 @@ export function TagManagerScreen() {
         </ul>
       </div>
       <div className="al-scroll w-[380px] shrink-0 px-6 py-5">{tag ? <TagEditor key={tag.id} tag={tag} all={tags.data ?? []} count={countOf.get(tag.id) ?? 0} onGone={() => setTagId(null)} /> : <p className="text-sm text-ink-3">{s.pick}</p>}</div>
+      </div>
     </div>
   );
 }

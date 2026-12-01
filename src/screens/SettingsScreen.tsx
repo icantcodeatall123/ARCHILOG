@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
@@ -6,7 +7,6 @@ import { saveSettings, useAppInfo, useExecute, useFacets, useRoots, useSettings,
 import { keys } from "@/ipc/keys";
 import type { AppSettings, BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
-import { isTauri } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useUiStore, type MotionPref, type ThemePref } from "@/state/ui";
 import { strings } from "@/strings";
@@ -14,12 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Input, Segmented, Select, Slider, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
-import { addFolders, pickFolders, pickPhotos } from "./WelcomeScreen";
+import { addFolders } from "./WelcomeScreen";
+import { openAdd } from "@/components/intake/AddDialog";
 
 const s = strings.settings;
 
 const SECTIONS = [
   { id: "folders", label: s.sections.folders },
+  { id: "tags", label: s.sections.tags },
   { id: "appearance", label: s.sections.appearance },
   { id: "browsing", label: s.sections.browsing },
   { id: "keyboard", label: s.sections.keyboard },
@@ -81,6 +83,7 @@ export function SettingsScreen() {
       <div ref={scrollRef} className="al-scroll min-w-0 flex-1 px-10 pb-24">
         <div className="max-w-3xl">
           <Folders />
+          <TagsSection />
           <Appearance />
           <Browsing />
           <Keyboard />
@@ -185,11 +188,8 @@ function Folders() {
         ))}
       </ul>
       <div className="mt-4 flex items-center gap-3">
-        <Button variant="primary" onClick={() => void pickFolders(client)} disabled={!isTauri()}>
+        <Button variant="primary" onClick={() => openAdd()}>
           {s.addFolder}
-        </Button>
-        <Button variant="secondary" onClick={() => void pickPhotos(client)} disabled={!isTauri()}>
-          {s.addPhotos}
         </Button>
         <span className="text-sm text-ink-3">{s.readOnlyNote}</span>
       </div>
@@ -398,6 +398,49 @@ function Keyboard() {
           </ul>
         </div>
       ))}
+    </Section>
+  );
+}
+
+// ---- Tags ----------------------------------------------------------------------------------------
+
+/** The facets at a glance, and the way into the tag manager. */
+function TagsSection() {
+  const tags = useTags();
+  const facets = useFacets();
+  const navigate = useNavigate();
+  const set = useUiStore((st) => st.set);
+  const open = (facetId: string | null) => {
+    set({ tagFacet: facetId });
+    void navigate({ to: "/tags" });
+  };
+  const count = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const t of tags.data ?? []) m.set(t.facetId, (m.get(t.facetId) ?? 0) + 1);
+    return m;
+  }, [tags.data]);
+  return (
+    <Section id="tags" title={s.sections.tags} intro={s.tagsIntro}>
+      <ul className="divide-y divide-line border-y border-line">
+        {[...(facets.data ?? [])]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((f) => (
+            <li key={f.id}>
+              <button type="button" aria-label={s.openFacet(f.name)} onClick={() => open(f.id)} className="group flex w-full items-baseline justify-between gap-6 py-2.5 text-left">
+                <span className="text-base text-ink group-hover:text-brand">{f.name}</span>
+                <span className="flex items-baseline gap-4 text-sm text-ink-3">
+                  {!f.showInIndex && <span>{s.facetHidden}</span>}
+                  <span className="tabular">{s.tagCount(count.get(f.id) ?? 0)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+      </ul>
+      <div className="mt-4">
+        <Button variant="primary" onClick={() => open(null)}>
+          {s.manageTags}
+        </Button>
+      </div>
     </Section>
   );
 }

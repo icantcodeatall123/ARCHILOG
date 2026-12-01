@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { IconSearch } from "@/components/icons";
-import { pickFolders } from "@/screens/WelcomeScreen";
+import { openAdd } from "@/components/intake/AddDialog";
 
 const t = strings.tour;
 
@@ -52,7 +52,6 @@ function Tour({ onClose, overrides }: { onClose: () => void; overrides?: Record<
   const [dir, setDir] = useState<1 | -1>(1);
   const reduce = useReduceMotion();
   const m = motionTokens();
-  const client = useQueryClient();
   const n = t.steps.length;
   const last = step === n - 1;
   const s = t.steps[step]!;
@@ -126,7 +125,7 @@ function Tour({ onClose, overrides }: { onClose: () => void; overrides?: Record<
               {step === 1 && (
                 <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
                   {isTauri() && (
-                    <Button variant="secondary" onClick={() => void pickFolders(client)}>
+                    <Button variant="secondary" onClick={() => openAdd()}>
                       {t.addFolders}
                     </Button>
                   )}

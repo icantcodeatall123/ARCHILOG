@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use archilog_core::command::{ChangeSet, EntityKind};
+use archilog_core::command::{ChangeSet, Command, EntityKind, Target};
 use archilog_index::jobs::{self, JobControl, ScanReport};
 use archilog_index::watcher::{self, RootWatcher, WatchMessage};
 use archilog_index::{Indexer, ScanError, Scope};
@@ -36,6 +36,19 @@ impl IndexHandle {
     }
     pub fn get(&self) -> Option<Arc<IndexService>> {
         self.inner.get().cloned()
+    }
+}
+
+/// What to set on photos as they are added (chosen in the Add dialog).
+#[derive(Debug, Clone, Default)]
+pub struct IntakeApply {
+    pub project_id: Option<String>,
+    pub tag_ids: Vec<String>,
+}
+
+impl IntakeApply {
+    pub fn is_empty(&self) -> bool {
+        self.project_id.is_none() && self.tag_ids.is_empty()
     }
 }
 
@@ -260,19 +273,44 @@ impl IndexService {
 
     /// Queue a full reconcile of one root as a background job.
     pub fn queue_scan(self: Arc<Self>, root_id: String, label: &'static str) {
+        self.queue_reconcile(root_id, label, Scope::All, None);
+    }
+
+    /// Queue a look at just these files of a root (photos added one at a time), then set the
+    /// building and tags chosen for them.
+    pub fn queue_intake(self: Arc<Self>, root_id: String, paths: Vec<PathBuf>, apply: IntakeApply) {
+        self.queue_reconcile(
+            root_id,
+            "Adding photos from",
+            Scope::Paths(paths),
+            Some(apply),
+        );
+    }
+
+    fn queue_reconcile(
+        self: Arc<Self>,
+        root_id: String,
+        label: &'static str,
+        scope: Scope,
+        apply: Option<IntakeApply>,
+    ) {
         tauri::async_runtime::spawn(async move {
             let Ok(root) = self.store.root(&root_id).await else {
                 return;
             };
             // Don't stack two scans of the same root.
-            if self.jobs.lock().values().any(|j| {
-                j.progress.root_id.as_deref() == Some(root_id.as_str())
-                    && matches!(j.progress.status.as_str(), "queued" | "running" | "paused")
-            }) {
+            if scope == Scope::All
+                && self.jobs.lock().values().any(|j| {
+                    j.progress.root_id.as_deref() == Some(root_id.as_str())
+                        && j.progress.kind == "scan"
+                        && matches!(j.progress.status.as_str(), "queued" | "running" | "paused")
+                })
+            {
                 return;
             }
+            let kind = if scope == Scope::All { "scan" } else { "add" };
             let payload = serde_json::json!({ "rootId": root_id });
-            let Ok(job_id) = jobs::create_job(&self.store, "scan", &payload).await else {
+            let Ok(job_id) = jobs::create_job(&self.store, kind, &payload).await else {
                 return;
             };
             let control = JobControl::default();
@@ -282,7 +320,7 @@ impl IndexService {
                     control: control.clone(),
                     progress: JobProgress {
                         id: job_id.clone(),
-                        kind: "scan".into(),
+                        kind: kind.into(),
                         status: "queued".into(),
                         label: format!("{label} {}", root.label),
                         root_id: Some(root_id.clone()),
@@ -302,7 +340,7 @@ impl IndexService {
             let _ = jobs::set_job(&self.store, &job_id, "running", 0, 0, 0, None).await;
             let result = self
                 .indexer
-                .reconcile(&root, Scope::All, &control, |report, cs| {
+                .reconcile(&root, scope.clone(), &control, |report, cs| {
                     self.set_progress(&job_id, |p| apply_report(p, report));
                     self.push_changes(cs);
                     self.emit_jobs(false);
@@ -318,6 +356,12 @@ impl IndexService {
                 ),
                 Err(e) => ("failed", ScanReport::default(), Some(e.to_string())),
             };
+            if status == "done"
+                && let (Scope::Paths(paths), Some(apply)) = (&scope, &apply)
+                && !apply.is_empty()
+            {
+                self.apply_intake(&root, paths, apply).await;
+            }
             if status == "done" {
                 tracing::info!(root = %root.path, found = report.found, analyzed = report.new + report.changed, files_per_second = report.files_per_second, elapsed_ms = report.elapsed_ms, "scan finished");
                 self.start_watcher(&self.store.root(&root_id).await.unwrap_or(root.clone()));
@@ -366,6 +410,48 @@ impl IndexService {
         });
     }
 
+    /// Set the chosen building and tags on the photos just added (those that were indexed).
+    async fn apply_intake(&self, root: &RootInfo, paths: &[PathBuf], apply: &IntakeApply) {
+        let base = archilog_store::index_db::normalize_root(&root.path);
+        let mut assets = Vec::new();
+        for p in paths {
+            let lower = p.to_string_lossy().to_lowercase().replace('/', "\\");
+            let Some(rel) = lower.strip_prefix(&base) else {
+                continue;
+            };
+            let rel = rel.trim_start_matches('\\');
+            if let Ok(Some(row)) = self.store.file_by_path(&root.id, rel).await
+                && let Some(a) = row.asset_id
+            {
+                assets.push(a);
+            }
+        }
+        assets.sort();
+        assets.dedup();
+        if assets.is_empty() {
+            return;
+        }
+        let mut commands = Vec::new();
+        if let Some(p) = &apply.project_id {
+            commands.push(Command::SetBuilding {
+                asset_ids: assets.clone(),
+                project_id: Some(p.clone()),
+            });
+        }
+        if !apply.tag_ids.is_empty() {
+            commands.push(Command::AddTags {
+                targets: assets.iter().cloned().map(Target::Asset).collect(),
+                tag_ids: apply.tag_ids.clone(),
+            });
+        }
+        for c in commands {
+            match self.store.execute(&c).await {
+                Ok(out) => self.push_changes(out.changes),
+                Err(e) => tracing::warn!(root = %root.path, "could not file added photos: {e}"),
+            }
+        }
+    }
+
     fn set_progress(&self, job_id: &str, f: impl FnOnce(&mut JobProgress)) {
         if let Some(j) = self.jobs.lock().get_mut(job_id) {
             f(&mut j.progress);
@@ -400,21 +486,15 @@ impl IndexService {
     // ---- roots ------------------------------------------------------------------------------
 
     pub async fn added_root(self: Arc<Self>, root_id: String) {
-        let roots = self.store.roots().await.unwrap_or_default();
-        self.cache
-            .set_library_roots(roots.iter().map(|r| r.path.clone()).collect());
+        self.refresh_roots().await;
         self.queue_scan(root_id, "Scanning");
     }
 
-    /// Single photos were added to `root_id`: look at just those files. A root created for them
-    /// gets a first scan (which also starts its watcher); an existing one reconciles the paths
-    /// in the scan lane, behind any scan already running.
-    pub async fn added_files(self: Arc<Self>, root_id: String, created: bool, paths: Vec<PathBuf>) {
-        if created {
-            self.added_root(root_id).await;
-        } else {
-            let _ = self.watch_tx.send(WatchMessage::Paths { root_id, paths });
-        }
+    /// Tell the image cache which folders originals may be read from.
+    pub async fn refresh_roots(&self) {
+        let roots = self.store.roots().await.unwrap_or_default();
+        self.cache
+            .set_library_roots(roots.iter().map(|r| r.path.clone()).collect());
     }
 
     /// A folder that held picked photos now covers everything in it: watch its subfolders too.

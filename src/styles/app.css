@@ -152,6 +152,11 @@
     height: 100%;
   }
 
+  /* The window never scrolls, not even from code (scrollIntoView): only its panes do. */
+  #root {
+    overflow: clip;
+  }
+
   html {
     font-family: var(--al-font-sans);
     font-size: var(--al-text-base);
@@ -199,6 +204,9 @@
 
   /* Scroll containers: stable gutters, contained overscroll, thin scrollbars */
   .al-scroll {
+    /* A containing block: visually hidden controls inside (position: absolute) belong to this
+       scroller, not to the page, so the window itself never has anything to scroll to. */
+    position: relative;
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
