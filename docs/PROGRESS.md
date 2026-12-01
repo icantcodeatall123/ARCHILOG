@@ -154,6 +154,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Rail values are toggles: selected ones are marked, and a second click removes just that filter (D-070).
 
+## Phase 19: Filter tokens (done)
+
+- A search shows its filters as icon tokens instead of a long title; named pages keep their title (D-071).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

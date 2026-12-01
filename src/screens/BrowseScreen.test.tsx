@@ -77,3 +77,35 @@ describe("facet sidebar", () => {
     window.location.hash = "";
   });
 });
+
+describe("search header", () => {
+  it("shows a search as removable tokens instead of a long title, and keeps a named page's title", async () => {
+    installBrowserMocks();
+    window.location.hash = `#/browse?q=${encodeURIComponent('architect:"Peter Zumthor" element:Beam+Column')}`;
+    const view = render(<App />);
+    const user = userEvent.setup();
+    const q = () => new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("q") ?? "";
+
+    // The sentence stays as the heading for screen readers; the tokens are what is seen.
+    const heading = await screen.findByRole("heading", { level: 1, name: "Architect: Peter Zumthor / Element: Beam + Column" });
+    expect(heading).toHaveClass("sr-only");
+    const filters = screen.getByLabelText("Filters");
+    expect(within(filters).getByRole("button", { name: "Remove filter architect:Peter Zumthor" })).toHaveTextContent("Peter Zumthor");
+    expect(within(filters).getByRole("button", { name: "Remove filter element:Column" })).toBeInTheDocument();
+
+    // A token takes just its own value out.
+    await user.click(within(filters).getByRole("button", { name: "Remove filter element:Beam" }));
+    await waitFor(() => expect(q()).toBe('architect:"Peter Zumthor" element:Column'));
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await waitFor(() => expect(q()).toBe(""));
+    view.unmount();
+
+    // A page opened by name keeps its title, with its filter as a small token under it.
+    window.location.hash = `#/browse?q=${encodeURIComponent('element:"Beam"')}&title=Beam`;
+    render(<App />);
+    const named = await screen.findByRole("heading", { level: 1, name: "Beam" });
+    expect(named).not.toHaveClass("sr-only");
+    expect(screen.getByRole("button", { name: "Remove filter element:Beam" })).toBeInTheDocument();
+    window.location.hash = "";
+  });
+});
