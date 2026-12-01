@@ -17,6 +17,45 @@ export const IconImage = () => (
     <path d="M2 11l3.5-3.5 3 3 2-2L14 11.5" />
   </svg>
 );
+export const IconPerson = () => (
+  <svg {...base}>
+    <circle cx="8" cy="5.2" r="2.6" />
+    <path d="M2.8 13.6c.5-2.6 2.6-4 5.2-4s4.7 1.4 5.2 4" />
+  </svg>
+);
+export const IconBuilding = () => (
+  <svg {...base}>
+    <path d="M3 13.500V2.500h7v11M10 6.500h3v7M1.5 13.500h13M5.5 5.200h2M5.5 8h2M5.5 10.800h2" />
+  </svg>
+);
+export const IconPin = () => (
+  <svg {...base}>
+    <path d="M8 14.200c2.8-3 4.2-5.3 4.2-7.400a4.2 4.2 0 0 0-8.4 0c0 2.1 1.4 4.4 4.2 7.400z" />
+    <circle cx="8" cy="6.8" r="1.5" />
+  </svg>
+);
+export const IconClock = () => (
+  <svg {...base}>
+    <circle cx="8" cy="8" r="5.8" />
+    <path d="M8 4.800V8l2.2 1.5" />
+  </svg>
+);
+export const IconTag = () => (
+  <svg {...base}>
+    <path d="M2.5 2.500h5l6 6-5 5-6-6z" />
+    <circle cx="5.3" cy="5.3" r=".9" />
+  </svg>
+);
+export const IconStack = () => (
+  <svg {...base}>
+    <path d="M8 2.200l6 3-6 3-6-3zM2 8l6 3 6-3M2 10.800l6 3 6-3" />
+  </svg>
+);
+export const IconFlag = () => (
+  <svg {...base}>
+    <path d="M3.5 14V2.500M3.5 3h8.500l-2 2.8 2 2.800H3.5" />
+  </svg>
+);
 export const IconEdit = () => (
   <svg {...base}>
     <path d="M10.8 2.7l2.5 2.5-7.6 7.6-3 .5.5-3z" />

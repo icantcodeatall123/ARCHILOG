@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useMemo, useState, Fragment } from "react";
+import { useMemo, useState } from "react";
 import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
 import { useFacetCounts, useSearch } from "@/ipc/queries";
 import type { FacetCounts, GroupBy, ResultMode, SortKey } from "@/ipc/types";
@@ -11,13 +11,14 @@ import { Segmented, Slider } from "@/components/ui/controls";
 import { DropdownMenu } from "@/components/ui/menu";
 import { Button } from "@/components/ui/button";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
-import { clauseState, partsOf, removeGroup, toggleClause } from "@/lib/queryText";
+import { clauseState, toggleClause } from "@/lib/queryText";
+import { FilterTokens } from "@/components/grid/FilterTokens";
 import { cn } from "@/lib/utils";
 import { useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
 
-export function BrowseScreen({ query, title, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange }: { query: string; title: string; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void }) {
+export function BrowseScreen({ query, title, titleFromQuery = false, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange }: { query: string; title: string; /** The title only restates the query: show the filters themselves as the header instead. */ titleFromQuery?: boolean; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void }) {
   const navigate = useNavigate();
   const ui = useUiStore();
   const group = groupDefault && ui.group === "none" ? groupDefault : ui.group;
@@ -34,7 +35,7 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
   const showSkeleton = useSkeleton(search.isPending);
   const reduce = useReduceMotion();
   const m = motionTokens();
-  const filters = partsOf(query);
+  const compact = titleFromQuery && !onQueryChange && query.trim().length > 0;
   const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
 
@@ -46,6 +47,17 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
           {lead}
           <div className="flex items-end justify-between gap-6">
             <div className="min-w-0">
+              {compact ? (
+                // A search has no name of its own: its filters are the header, each with an icon
+                // for what it is and a way out. The sentence form stays as the page's heading
+                // for screen readers.
+                <div>
+                  <h1 className="sr-only">{title}</h1>
+                  <FilterTokens query={query} onQuery={setQuery} size="lg">
+                    {search.data && <span className="tabular text-md text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</span>}
+                  </FilterTokens>
+                </div>
+              ) : (
               <div className="flex items-start gap-2">
               <motion.h1
                 layoutId={reduce ? undefined : layoutId}
@@ -58,42 +70,13 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
               </motion.h1>
               {search.data && <span className="tabular shrink-0 pt-1 text-md text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</span>}
               </div>
+              )}
               {facts && <div className="caps mt-2 text-xs text-ink-2">{facts}</div>}
             </div>
             {children}
           </div>
           {below}
-          {filters.length > 0 && !onQueryChange && (
-            // One group per field: the field named once, then a chip per value that must match.
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Filters">
-              {filters.map((p, pi) => (
-                <div key={`${p.field ?? p.raw}-${pi}`} className="flex flex-wrap items-center gap-1.5">
-                  {p.field && <span className={cn("caps mr-0.5 text-2xs", p.negated ? "text-danger" : "text-ink-3")}>{p.negated ? `${strings.grid.not} ${p.field}` : p.field}</span>}
-                  {p.groups.map((g, gi) => {
-                    const label = g.join(` ${strings.grid.or} `);
-                    return (
-                      <Fragment key={`${label}-${gi}`}>
-                        {gi > 0 && (
-                          <span aria-hidden className="text-sm text-ink-4">
-                            +
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setQuery(removeGroup(query, pi, gi))}
-                          className={cn("group inline-flex h-7 items-center gap-2 rounded-full border px-3 text-sm transition-colors duration-[var(--al-dur-fast)]", p.negated ? "border-danger/40 text-danger" : "border-line-strong text-ink hover:border-ink")}
-                          aria-label={`Remove filter ${p.field ? `${p.negated ? "-" : ""}${p.field}:` : ""}${p.field ? g.join(",") : (p.raw ?? label)}`}
-                        >
-                          {label}
-                          <span aria-hidden className="text-ink-4 group-hover:text-ink">×</span>
-                        </button>
-                      </Fragment>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          )}
+          {!compact && !onQueryChange && <FilterTokens query={query} onQuery={setQuery} className="mt-4" />}
           <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
         <div className="relative min-h-0 flex-1">

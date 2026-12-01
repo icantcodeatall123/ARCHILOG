@@ -255,6 +255,8 @@ export const strings = {
     paddingValue: (p: number) => (p === 0 ? "None" : `${Math.round(p * 100)}%`),
     or: "or",
     not: "not",
+    filters: "Filters",
+    clearAll: "Clear all",
     pickHint: "Alt+click to exclude",
     pickedHint: "click to remove",
     sorts: {
