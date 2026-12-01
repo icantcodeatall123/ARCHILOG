@@ -1,4 +1,5 @@
 import { BrowseScreen } from "@/screens/BrowseScreen";
+import { titleOf } from "@/lib/queryText";
 import { LibraryScreen } from "@/screens/LibraryScreen";
 import { MissingScreen } from "@/screens/MissingScreen";
 import { DevUiScreen } from "@/screens/dev/DevUiScreen";
@@ -24,7 +25,7 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   const q = typeof search.q === "string" ? search.q : "";
   const title = typeof search.title === "string" ? search.title : undefined;
   if (pathname === "/") return <LibraryScreen />;
-  if (pathname === "/browse") return <BrowseScreen query={q} title={title ?? (q || strings.shell.library)} layoutId={title ? `index-${title}` : undefined} />;
+  if (pathname === "/browse") return <BrowseScreen query={q} title={title ?? (q ? titleOf(q, { or: strings.grid.or, not: strings.grid.not }) : strings.shell.library)} layoutId={title ? `index-${title}` : undefined} />;
   if (pathname === "/inbox") return <InboxScreen />;
   if (pathname === "/missing") return <MissingScreen />;
   const m = pathname.match(/^\/(building|person|tag)\/([^/]+)$/);

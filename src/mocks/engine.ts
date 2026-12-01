@@ -53,19 +53,31 @@ function appError(e: AppError): never {
 
 export function parseQuery(text: string): Clause[] {
   const out: Clause[] = [];
-  const re = /(-?)(?:([A-Za-z][\w-]*):)?("([^"]*)"|[^\s,"]+(?:,(?:"[^"]*"|[^\s,"]+))*)/g;
+  const re = /(-?)(?:([A-Za-z][\w-]*):)?("([^"]*)"(?:[,+](?:"[^"]*"|[^\s,+"]+))*|[^\s,+"]+(?:[,+](?:"[^"]*"|[^\s,+"]+))*)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     const field = m[2]?.toLowerCase() ?? null;
     const raw = m[3] ?? "";
-    const values = field
-      ? raw.split(",").map((v) => v.replace(/^"|"$/g, ""))
-      : [raw.replace(/^"|"$/g, "")];
+    // `+` joins groups that must all match; `,` joins alternatives inside a group.
+    const pieces = (s: string, sep: string) => {
+      const out: string[] = [];
+      let cur = "";
+      let quoted = false;
+      for (const ch of s) {
+        if (ch === '"') quoted = !quoted;
+        if (ch === sep && !quoted) {
+          out.push(cur);
+          cur = "";
+        } else cur += ch;
+      }
+      return [...out, cur].filter(Boolean);
+    };
+    const groups = field ? pieces(raw, "+").map((g) => pieces(g, ",").map((v) => v.replace(/^"|"$/g, ""))) : [[raw.replace(/^"|"$/g, "")]];
     if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "photographer", "city", "country", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
       const start = m.index + (m[1] ? 1 : 0);
       appError({ kind: "query", message: `Unknown field \`${field}\``, start, end: start + field.length });
     }
-    out.push({ negated: m[1] === "-", field, values, start: m.index, end: m.index + m[0].length });
+    for (const values of groups) out.push({ negated: m[1] === "-", field, values, start: m.index, end: m.index + m[0].length });
   }
   return out;
 }

@@ -40,6 +40,8 @@ Tags you create have no seed key.
 
 Query semantics: `material:stone` matches an asset with Stone directly, an asset whose building has Stone, and (in snip results) a box tagged Stone or whose asset matches.
 
+Free text also counts tags that carry the word in their name or an alias: `arch` finds Arch and Ornamental arch, while `element:arch` is exact. Inside a field, `,` means either and `+` means both: `element:arch+ceiling`.
+
 ## Seed upgrade rules
 
 The seed has a `version`. The database stores the applied seed version and, per seeded tag, a `seed_hash` of the seeded fields (name, parent seed key, aliases, sort order, color).

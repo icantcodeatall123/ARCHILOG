@@ -246,6 +246,8 @@ export const strings = {
     padding: "Padding",
     paddingHint: "Space around each box in snip cards",
     paddingValue: (p: number) => (p === 0 ? "None" : `${Math.round(p * 100)}%`),
+    or: "or",
+    not: "not",
     sorts: {
       added: "Date added",
       taken: "Date taken",
@@ -410,6 +412,7 @@ export const strings = {
     suggestions: "Suggestions",
     help: "Search syntax",
     either: "either one",
+    both: "both",
     exclude: "leave out",
     range: "a range",
     phrase: "these words together",

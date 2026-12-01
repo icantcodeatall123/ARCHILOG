@@ -1,0 +1,64 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(r#\"-material:concrete,\"exposed concrete\"+steel year:1990..2005\"#)"
+---
+input: "-material:concrete,\"exposed concrete\"+steel year:1990..2005"
+sources:
+  - "-material:concrete,\"exposed concrete\""
+  - steel
+  - "year:1990..2005"
+query:
+  clauses:
+    - negated: true
+      kind:
+        Field:
+          name: material
+          name_span:
+            start: 1
+            end: 9
+          values:
+            - text: concrete
+              quoted: false
+              span:
+                start: 10
+                end: 18
+            - text: exposed concrete
+              quoted: true
+              span:
+                start: 19
+                end: 37
+      span:
+        start: 0
+        end: 37
+    - negated: true
+      kind:
+        Field:
+          name: material
+          name_span:
+            start: 1
+            end: 9
+          values:
+            - text: steel
+              quoted: false
+              span:
+                start: 38
+                end: 43
+      span:
+        start: 38
+        end: 43
+    - negated: false
+      kind:
+        Field:
+          name: year
+          name_span:
+            start: 44
+            end: 48
+          values:
+            - text: 1990..2005
+              quoted: false
+              span:
+                start: 49
+                end: 59
+      span:
+        start: 44
+        end: 59

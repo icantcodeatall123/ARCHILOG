@@ -296,3 +296,14 @@ One entry per decision: context, decision, reason. Newest last.
 - Builds carry an id (`ARCHILOG_BUILD_ID`, time and commit) so the app can tell a staged build from the one running. The build script also reruns when the icon files change (the icon is compiled into the program).
 - `archilog.exe --apply-update` asks a running copy to restart into a staged update (`pnpm push:update --restart`).
 - The CRC is for a cut-off or damaged copy, not for security: anything able to write the updates folder can already replace the program itself, since both are in the user's own profile.
+
+## D-064 Several values in one field: `element:arch+ceiling`
+- Asked for: picking several elements should read "Element: Arch + Ceiling + ...", not repeat the field for each one. The query language gains `+` inside a field: `element:arch+ceiling` means both, exactly like `element:arch element:ceiling`. The parser turns each `+` group into its own clause (same field, same sign), so nothing after the parser changes. `,` stays "either" and binds tighter: `material:brick,stone+steel` is (brick or stone) and steel. Values that contain a plus must be quoted.
+- A value picked in the sidebar joins the field's existing clause (`addClause` in `src/lib/queryText.ts`) instead of adding another one, and picking it twice changes nothing.
+- The page title names each field once (`titleOf`): "Element: Arch + Ceiling / not Material: Glass". The chips are grouped the same way: the field as a small label, then one removable chip per value. A query typed with repeated fields is shown merged too; its text is left as typed.
+- Search suggestions now work after a comma or a plus (they used to stop after the first value).
+
+## D-065 Structural arch and ornamental arch
+- Asked for: an "arch structure" and an "arch design" tag, unless they should not differ. They should: an arch that carries load and an arch used as a surface motif are different things to look up. The seed (version 2) keeps **Arch** under Structure as the structural one (aliases "Structural arch", "Arch structure") and adds **Ornamental arch** under Details and junctions (aliases "Arch design", "Decorative arch", "Blind arch").
+- They are two tags rather than "Arch" plus a role tag, so one click says which. `element:arch` stays exact (the structural one); typing `arch` as a word finds both, because a text search now also counts tags that carry the word in their name or an alias (it follows the sub-tag rule of D-060: boxes show as boxes).
+- The seed format has two levels (group, tag), so the pair are siblings in different groups, not children of one parent. In a library they can be nested by hand in the tag manager.

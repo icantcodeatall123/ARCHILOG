@@ -7,6 +7,7 @@
 //! - fields: `element:beam`, `building:"therme vals"`, `year:1990..2005`, `is:favorite`
 //! - minus negates a clause: `-media:render`
 //! - comma means OR inside one field: `element:beam,column`
+//! - plus means AND inside one field: `element:arch+ceiling` (the same as two clauses)
 //! - clauses combine with AND
 
 use serde::{Deserialize, Serialize};

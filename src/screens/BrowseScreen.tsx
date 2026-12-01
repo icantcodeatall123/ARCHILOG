@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, Fragment } from "react";
 import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
 import { useFacetCounts, useSearch } from "@/ipc/queries";
 import type { FacetCounts, GroupBy, ResultMode, SortKey } from "@/ipc/types";
@@ -11,14 +11,11 @@ import { Segmented, Slider } from "@/components/ui/controls";
 import { DropdownMenu } from "@/components/ui/menu";
 import { Button } from "@/components/ui/button";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { addClause, partsOf, removeGroup } from "@/lib/queryText";
 import { cn } from "@/lib/utils";
 import { useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
-/** Split a query into clauses for removable filter chips. */
-export function clausesOf(q: string): string[] {
-  return q.match(/-?[A-Za-z][\w-]*:(?:"[^"]*"|[^\s"]+)(?:,(?:"[^"]*"|[^\s",]+))*|"[^"]*"|\S+/g) ?? [];
-}
 
 export function BrowseScreen({ query, title, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange }: { query: string; title: string; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void }) {
   const navigate = useNavigate();
@@ -37,7 +34,7 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
   const showSkeleton = useSkeleton(search.isPending);
   const reduce = useReduceMotion();
   const m = motionTokens();
-  const chips = clausesOf(query);
+  const filters = partsOf(query);
   const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
 
@@ -66,19 +63,34 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
             {children}
           </div>
           {below}
-          {chips.length > 0 && !onQueryChange && (
-            <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Filters">
-              {chips.map((c, i) => (
-                <button
-                  key={`${c}-${i}`}
-                  type="button"
-                  onClick={() => setQuery(chips.filter((_, j) => j !== i).join(" "))}
-                  className={cn("group inline-flex h-7 items-center gap-2 rounded-full border px-3 text-sm transition-colors duration-[var(--al-dur-fast)]", c.startsWith("-") ? "border-danger/40 text-danger" : "border-line-strong text-ink hover:border-ink")}
-                  aria-label={`Remove filter ${c}`}
-                >
-                  {c}
-                  <span aria-hidden className="text-ink-4 group-hover:text-ink">×</span>
-                </button>
+          {filters.length > 0 && !onQueryChange && (
+            // One group per field: the field named once, then a chip per value that must match.
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Filters">
+              {filters.map((p, pi) => (
+                <div key={`${p.field ?? p.raw}-${pi}`} className="flex flex-wrap items-center gap-1.5">
+                  {p.field && <span className={cn("caps mr-0.5 text-2xs", p.negated ? "text-danger" : "text-ink-3")}>{p.negated ? `${strings.grid.not} ${p.field}` : p.field}</span>}
+                  {p.groups.map((g, gi) => {
+                    const label = g.join(` ${strings.grid.or} `);
+                    return (
+                      <Fragment key={`${label}-${gi}`}>
+                        {gi > 0 && (
+                          <span aria-hidden className="text-sm text-ink-4">
+                            +
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setQuery(removeGroup(query, pi, gi))}
+                          className={cn("group inline-flex h-7 items-center gap-2 rounded-full border px-3 text-sm transition-colors duration-[var(--al-dur-fast)]", p.negated ? "border-danger/40 text-danger" : "border-line-strong text-ink hover:border-ink")}
+                          aria-label={`Remove filter ${p.field ? `${p.negated ? "-" : ""}${p.field}:` : ""}${p.field ? g.join(",") : (p.raw ?? label)}`}
+                        >
+                          {label}
+                          <span aria-hidden className="text-ink-4 group-hover:text-ink">×</span>
+                        </button>
+                      </Fragment>
+                    );
+                  })}
+                </div>
               ))}
             </div>
           )}
@@ -180,8 +192,9 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
   const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
   const add = (clause: string, exclude: boolean) => {
     const c = exclude ? `-${clause.replace(/^-/, "")}` : clause;
-    if (clausesOf(query).includes(c)) return;
-    onQuery(`${query} ${c}`.trim());
+    // A field already filtered on gains the value (element:arch+ceiling) instead of a repeat.
+    const next = addClause(query, c);
+    if (next !== query.trim()) onQuery(next);
   };
   return (
     <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-4 py-6" aria-label="Facets">

@@ -5,10 +5,11 @@
 //! ```text
 //! query  = ws* (clause (ws+ clause)*)? ws*
 //! clause = "-"? (quoted | field | word)        a lone "-" is an error
-//! field  = name ":" value ("," value)*         no spaces around commas
+//! field  = name ":" group ("+" group)*         each group is its own clause: `a+b` is a AND b
+//! group  = value ("," value)*                  no spaces around commas or pluses
 //! name   = [A-Za-z] [A-Za-z0-9_-]*             lowercased
 //! value  = quoted | bare
-//! bare   = a run of characters up to ws or ","
+//! bare   = a run of characters up to ws, "," or "+"
 //! quoted = '"' [^"]+ '"'                       no escapes, so Windows paths work as typed
 //! word   = a run of characters up to ws
 //! ```
@@ -29,7 +30,7 @@ pub fn parse(input: &str) -> Result<RawQuery, QueryError> {
         if parser.pos >= input.len() {
             return Ok(RawQuery { clauses });
         }
-        clauses.push(parser.clause()?);
+        clauses.extend(parser.clause()?);
     }
 }
 
@@ -70,7 +71,9 @@ impl<'a> Parser<'a> {
         &rest[..len]
     }
 
-    fn clause(&mut self) -> Result<RawClause, QueryError> {
+    /// One clause as typed. A field with `+` (`element:arch+ceiling`) gives one clause per group,
+    /// all with the same field and sign: both must match.
+    fn clause(&mut self) -> Result<Vec<RawClause>, QueryError> {
         let start = self.pos;
         let negated = self.peek() == Some('-');
         if negated {
@@ -80,25 +83,46 @@ impl<'a> Parser<'a> {
             }
         }
 
-        let kind = if self.peek() == Some('"') {
+        let kinds = if self.peek() == Some('"') {
             let text = self.quoted()?.to_owned();
             self.expect_end_after_quote(false)?;
-            RawClauseKind::Text { text, quoted: true }
+            vec![RawClauseKind::Text { text, quoted: true }]
         } else if let Some(colon) = self.field_colon() {
             self.field(colon)?
         } else {
             let text = self.take_until(char::is_whitespace).to_owned();
-            RawClauseKind::Text {
+            vec![RawClauseKind::Text {
                 text,
                 quoted: false,
-            }
+            }]
         };
 
-        Ok(RawClause {
-            negated,
-            kind,
-            span: Span::new(start, self.pos),
-        })
+        // One clause covers what was typed. With `+` groups, the first clause runs from the
+        // start (sign and field name included) to the end of its group, and each later one
+        // covers its own group, so spans stay in order and never overlap.
+        let end = self.pos;
+        Ok(kinds
+            .into_iter()
+            .enumerate()
+            .map(|(i, kind)| {
+                let span = match &kind {
+                    RawClauseKind::Field { values, .. } if !values.is_empty() => {
+                        let from = if i == 0 {
+                            start
+                        } else {
+                            values[0].span.start as usize
+                        };
+                        Span::new(from, values[values.len() - 1].span.end as usize)
+                    }
+                    _ => Span::new(start, end),
+                };
+                RawClause {
+                    negated,
+                    kind,
+                    span,
+                }
+            })
+            .collect())
     }
 
     /// If the cursor is at `name:`, return the byte offset of the colon.
@@ -125,38 +149,59 @@ impl<'a> Parser<'a> {
         Some(colon)
     }
 
-    fn field(&mut self, colon: usize) -> Result<RawClauseKind, QueryError> {
+    fn field(&mut self, colon: usize) -> Result<Vec<RawClauseKind>, QueryError> {
         let name_start = self.pos;
         let name = self.src[name_start..colon].to_ascii_lowercase();
         self.pos = colon + 1;
 
+        // Groups joined by `+` (AND); inside a group, values joined by `,` (OR).
+        let mut groups = Vec::new();
         let mut values = Vec::new();
+        let mut after = None;
         loop {
-            values.push(self.value(&name, values.is_empty())?);
-            if self.peek() == Some(',') {
-                self.pos += 1;
-            } else {
-                // `value` only returns at a comma or at the end of the clause.
-                break;
+            values.push(self.value(&name, after)?);
+            match self.peek() {
+                Some(',') => after = Some(','),
+                Some('+') => {
+                    after = Some('+');
+                    groups.push(std::mem::take(&mut values));
+                }
+                // `value` only returns at a separator or at the end of the clause.
+                _ => break,
             }
+            self.pos += 1;
         }
+        groups.push(values);
 
-        Ok(RawClauseKind::Field {
-            name,
-            name_span: Span::new(name_start, colon),
-            values,
-        })
+        Ok(groups
+            .into_iter()
+            .map(|values| RawClauseKind::Field {
+                name: name.clone(),
+                name_span: Span::new(name_start, colon),
+                values,
+            })
+            .collect())
     }
 
-    /// Parse one field value at the cursor. `first` is false after a comma.
-    fn value(&mut self, field: &str, first: bool) -> Result<RawValue, QueryError> {
+    /// Parse one field value at the cursor. `after` is the separator just consumed (`,` or `+`),
+    /// or None for the first value.
+    fn value(&mut self, field: &str, after: Option<char>) -> Result<RawValue, QueryError> {
         let start = self.pos;
+        let first = after.is_none();
+        let name = |c: char| if c == '+' { "plus" } else { "comma" };
         match self.peek() {
-            Some(',') => {
-                let message = if first {
-                    format!("Missing value before the comma in `{field}:`")
-                } else {
-                    format!("Missing value between commas in `{field}:`")
+            Some(c @ (',' | '+')) => {
+                let message = match after {
+                    None => format!("Missing value before the {} in `{field}:`", name(c)),
+                    Some(a) if a == c && c == ',' => {
+                        format!("Missing value between commas in `{field}:`")
+                    }
+                    Some(a) if a == c => format!("Missing value between pluses in `{field}:`"),
+                    Some(a) => format!(
+                        "Missing value between the {} and the {} in `{field}:`",
+                        name(a),
+                        name(c)
+                    ),
                 };
                 Err(error(message, start, start + 1))
             }
@@ -171,7 +216,7 @@ impl<'a> Parser<'a> {
             }
             Some(c) if !c.is_whitespace() => {
                 let text = self
-                    .take_until(|c| c.is_whitespace() || c == ',')
+                    .take_until(|c| c.is_whitespace() || c == ',' || c == '+')
                     .to_owned();
                 Ok(RawValue {
                     text,
@@ -185,9 +230,12 @@ impl<'a> Parser<'a> {
                 start,
                 start,
             )),
-            // Not first, so the byte before the cursor is the comma just consumed.
+            // Not first, so the byte before the cursor is the separator just consumed.
             _ => Err(error(
-                format!("Missing value after the comma in `{field}:`"),
+                format!(
+                    "Missing value after the {} in `{field}:`",
+                    name(after.unwrap_or(','))
+                ),
                 start - 1,
                 start,
             )),
@@ -211,14 +259,14 @@ impl<'a> Parser<'a> {
         Ok(inner)
     }
 
-    /// After a closing quote the clause must end (or, inside a field, a comma may follow).
+    /// After a closing quote the clause must end (or, inside a field, a comma or plus may follow).
     fn expect_end_after_quote(&self, in_field: bool) -> Result<(), QueryError> {
         match self.peek() {
             None => Ok(()),
-            Some(c) if c.is_whitespace() || (in_field && c == ',') => Ok(()),
+            Some(c) if c.is_whitespace() || (in_field && (c == ',' || c == '+')) => Ok(()),
             Some(c) => {
                 let expected = if in_field {
-                    "a space or comma"
+                    "a space, comma, or plus"
                 } else {
                     "a space"
                 };

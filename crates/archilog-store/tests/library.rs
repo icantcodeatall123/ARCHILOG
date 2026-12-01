@@ -869,3 +869,90 @@ tags = ["Beam", "Column", "Truss"]
             .is_none()
     );
 }
+
+/// Several values in one field (`+`), and the two arch tags: the structural one and the
+/// ornamental one are separate, and typing "arch" finds boxes of either.
+#[tokio::test]
+async fn plus_in_a_field_and_the_two_arches() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let hall = insert_test_asset(&mut conn, &root, r"Union Station\hall.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    let other = insert_test_asset(&mut conn, &root, r"Union Station\other.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    drop(conn);
+
+    let arch = tag(s, "elements.structure.arch").await;
+    let ornamental = tag(s, "elements.details-and-junctions.ornamental-arch").await;
+    let ceiling = tag(s, "elements.interior.ceiling").await;
+    run(
+        s,
+        Command::AddTags {
+            targets: vec![Target::Asset(hall.clone())],
+            tag_ids: vec![arch.clone(), ceiling.clone()],
+        },
+    )
+    .await;
+    run(
+        s,
+        Command::AddTags {
+            targets: vec![Target::Asset(other.clone())],
+            tag_ids: vec![ceiling],
+        },
+    )
+    .await;
+    let rect = NormRect {
+        x: 0.1,
+        y: 0.1,
+        w: 0.3,
+        h: 0.3,
+    };
+    let (ids, _) = run(
+        s,
+        Command::CreateRegion {
+            asset_id: other.clone(),
+            rect,
+            tag_ids: vec![ornamental],
+            label: None,
+        },
+    )
+    .await;
+    let ornament_box = ids[0].clone();
+
+    // `+` is AND inside the field, the same as writing the field twice.
+    let both = search(s, "element:arch+ceiling", ResultMode::FullImages).await;
+    assert_eq!(both, vec![('a', hall.clone())]);
+    assert_eq!(
+        both,
+        search(s, "element:arch element:ceiling", ResultMode::FullImages).await
+    );
+    // `,` stays OR.
+    assert_eq!(
+        search(s, "element:arch,ceiling", ResultMode::FullImages)
+            .await
+            .len(),
+        2
+    );
+    // The field search is exact: the structural arch only.
+    assert_eq!(
+        search(s, "element:arch", ResultMode::SnipsAndImages).await,
+        vec![('a', hall.clone())]
+    );
+    // Typed as a word, "arch" names both tags: the photo tagged Arch and the ornamental box.
+    let mut typed = search(s, "arch", ResultMode::SnipsAndImages).await;
+    typed.sort();
+    let mut expected = vec![('a', hall), ('r', ornament_box)];
+    expected.sort();
+    assert_eq!(typed, expected);
+    // An alias finds the ornamental one too.
+    assert_eq!(
+        search(s, "element:\"arch design\"", ResultMode::SnipsOnly)
+            .await
+            .len(),
+        1
+    );
+}

@@ -1,0 +1,42 @@
+---
+source: crates/archilog-core/tests/query_parser.rs
+expression: "parsed(\"element:arch+ceiling\")"
+---
+input: "element:arch+ceiling"
+sources:
+  - "element:arch"
+  - ceiling
+query:
+  clauses:
+    - negated: false
+      kind:
+        Field:
+          name: element
+          name_span:
+            start: 0
+            end: 7
+          values:
+            - text: arch
+              quoted: false
+              span:
+                start: 8
+                end: 12
+      span:
+        start: 0
+        end: 12
+    - negated: false
+      kind:
+        Field:
+          name: element
+          name_span:
+            start: 0
+            end: 7
+          values:
+            - text: ceiling
+              quoted: false
+              span:
+                start: 13
+                end: 20
+      span:
+        start: 13
+        end: 20

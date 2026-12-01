@@ -175,7 +175,7 @@ export function TopBar() {
           <div className="absolute top-full left-0 z-40 mt-2 w-[max(100%,36rem)] rounded-lg border border-line bg-raised p-5 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
             <div className="caps mb-3 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
             <ul className="grid grid-cols-2 gap-x-8 gap-y-0.5">
-              {[...FIELDS.slice(0, 8).map((f) => [f.example, ""] as const), ["element:beam,column", strings.search.either], ["-material:glass", strings.search.exclude], ["year:1960..1975", strings.search.range], [`"${strings.search.phraseExample}"`, strings.search.phrase]].map(([ex, note]) => (
+              {[...FIELDS.slice(0, 8).map((f) => [f.example, ""] as const), ["element:beam,column", strings.search.either], ["element:arch+ceiling", strings.search.both], ["-material:glass", strings.search.exclude], ["year:1960..1975", strings.search.range], [`"${strings.search.phraseExample}"`, strings.search.phrase]].map(([ex, note]) => (
                 <li key={ex}>
                   <button type="button" className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-2 rounded-sm px-2 py-1 text-left text-sm text-ink hover:bg-hover" onClick={() => insertExample(ex)}>
                     <span className="whitespace-nowrap">{ex}</span>

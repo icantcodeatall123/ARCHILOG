@@ -108,6 +108,8 @@ parse_ok! {
     whitespace_only: "  \t\n ";
     free_text_words: "zumthor  stair\tconcrete";
     quoted_phrase: r#""therme vals""#;
+    plus_is_and_in_a_field: "element:arch+ceiling";
+    plus_and_comma_groups: r#"-material:concrete,"exposed concrete"+steel year:1990..2005"#;
     field: "element:beam";
     field_name_lowercased_value_keeps_case: "Element:Steel_Beam";
     field_name_with_dash_and_underscore: "building-type:museum cad_layer:A-WALL";
@@ -135,6 +137,9 @@ parse_ok! {
 }
 
 parse_err! {
+    plus_without_a_value_before: "element:+beam";
+    plus_without_a_value_after: "element:beam+";
+    plus_then_comma: "element:beam+,column";
     unterminated_quote: r#"zumthor "therme vals"#;
     unterminated_quote_in_value: r#"folder:"D:\Refs"#;
     unterminated_quote_after_negation: r#"-"therme"#;

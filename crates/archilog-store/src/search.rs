@@ -350,7 +350,20 @@ async fn people_with_firms(
 async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<Resolved> {
     let kind = match &c.predicate {
         Predicate::Text { text, prefix } => {
-            let named = tag_ids_for(conn, None, text).await?;
+            let mut named = tag_ids_for(conn, None, text).await?;
+            // Also tags that carry the word in their name or an alias: "arch" names
+            // "Ornamental arch" as well as "Arch".
+            let word = fold(text);
+            if !word.is_empty() && !word.contains(' ') {
+                let more: Vec<String> = sqlx::query_scalar(
+                    "SELECT id FROM tags WHERE (' ' || name_fold || ' ') LIKE ?1 ESCAPE '\\'
+                        OR (' ' || replace(aliases_fold, ' | ', ' ') || ' ') LIKE ?1 ESCAPE '\\'",
+                )
+                .bind(format!("% {} %", like_escape(&word)))
+                .fetch_all(&mut *conn)
+                .await?;
+                named.extend(more);
+            }
             let mut box_tags = expand_tags(conn, &named).await?;
             if !box_tags.is_empty() {
                 let sql = format!(
