@@ -114,6 +114,7 @@ export const api = {
   intakePreview: (paths: string[]) => unwrap(commands.intakePreview(paths)),
   intakeAdd: (folders: string[], files: string[], filing: { projectId: string | null; tagIds: string[] }) => unwrap(commands.intakeAdd(folders, files, filing)),
   tagStates: (assetIds: string[]) => unwrap(commands.tagStates(assetIds)),
+  editState: (assetIds: string[]) => unwrap(commands.editState(assetIds)),
   folderRules: () => unwrap(commands.folderRules()),
   previewRule: (rootId: string, glob: string) => unwrap(commands.previewRule(rootId, glob)),
   suggestRules: () => unwrap(commands.suggestRules()),

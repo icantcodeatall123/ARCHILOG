@@ -37,6 +37,11 @@ export function useViewerItem(assetId: string | null) {
   return useQuery({ queryKey: keys.viewer(assetId ?? ""), queryFn: () => api.viewerItem(assetId!), enabled: !!assetId });
 }
 
+/** What one image or a selection carries: works, tags, credits, collections (the edit panel). */
+export function useEditState(assetIds: string[]) {
+  return useQuery({ queryKey: keys.editState(assetIds), queryFn: () => api.editState(assetIds), enabled: assetIds.length > 0, placeholderData: keepPreviousData });
+}
+
 /** Prefetch a viewer item (next/previous). */
 export function usePrefetchViewer() {
   const client = useQueryClient();

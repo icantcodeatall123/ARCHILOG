@@ -1,4 +1,4 @@
-// Project team: who designed, engineered, built and commissioned a building.
+// A work's team: who designed, made, engineered, built and commissioned it.
 // The dialog edits a draft; Save writes the whole list in one command, so one undo restores it.
 import { useId, useMemo, useRef, useState } from "react";
 import type { CreditRole, CreditView, PersonInfo, ProjectInfo } from "@/ipc/types";
@@ -14,7 +14,7 @@ import { IconChevron, IconClose } from "@/components/icons";
 
 /** Roles in the order the editor offers them, grouped by discipline. */
 export const ROLE_GROUPS: { label: string; roles: CreditRole[] }[] = [
-  { label: strings.team.groups.design, roles: ["architect", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer"] },
+  { label: strings.team.groups.design, roles: ["architect", "artist", "designer", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer"] },
   { label: strings.team.groups.engineering, roles: ["structural_engineer", "services_engineer", "facade_engineer", "lighting_designer"] },
   { label: strings.team.groups.delivery, roles: ["contractor", "client", "collaborator", "other"] },
 ];
@@ -26,9 +26,9 @@ export function roleLabel(role: string): string {
   return strings.team.roles[role] ?? role.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
-/** The lead architects shown beside a building's name. */
+/** Who a work is by, shown beside its name: its architects, artists, or designers. */
 export function leadArchitects(credits: CreditView[]): CreditView[] {
-  const lead = credits.filter((c) => c.role === "architect" || c.role === "design_architect");
+  const lead = credits.filter((c) => c.role === "architect" || c.role === "design_architect" || c.role === "artist" || c.role === "designer");
   const pick = lead.length ? lead : credits.filter((c) => ARCHITECT_ROLES.has(c.role));
   return pick.filter((c, i) => pick.findIndex((x) => x.personId === c.personId) === i);
 }
@@ -45,7 +45,7 @@ export function groupCredits(credits: CreditView[]): { role: string; label: stri
   return out;
 }
 
-function RoleOptions() {
+export function RoleOptions() {
   return ROLE_GROUPS.map((g) => (
     <optgroup key={g.label} label={g.label}>
       {g.roles.map((r) => (

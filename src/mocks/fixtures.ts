@@ -36,6 +36,8 @@ export type MockAsset = {
   note: string | null;
   addedAt: string;
   photographerId: string | null;
+  /** Other image credits (drawing author, source). */
+  credits?: { personId: string; role: string }[];
   status: string;
 };
 
@@ -53,6 +55,8 @@ export type MockPerson = {
 export type MockProject = {
   id: string;
   name: string;
+  /** What the work is; a building when absent. */
+  kind?: string;
   yearEnd: number | null;
   city: string | null;
   country: string | null;

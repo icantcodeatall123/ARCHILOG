@@ -5,6 +5,8 @@ import type { GroupBy, ResultMode, SortKey } from "@/ipc/types";
 export type GridView = "justified" | "uniform" | "list";
 export type ThemePref = "light" | "dark" | "system";
 export type MotionPref = "system" | "reduce" | "full";
+/** The pickers of the details panel. */
+export type EditSection = "work" | "tags" | "credit" | "collection" | "snip";
 
 type UiState = {
   theme: ThemePref;
@@ -39,7 +41,12 @@ type UiState = {
   /** The Add dialog: the paths staged in it, or null when it is closed. */
   add: string[] | null;
   jobsOpen: boolean;
+  /** The details panel beside an open image. */
   infoOpen: boolean;
+  /** The picker to open in the details panel (set by a shortcut; the panel takes it and clears it). */
+  editSection: EditSection | null;
+  /** Bulk edit: the images being edited together, or null when it is closed. */
+  bulkEdit: string[] | null;
   overlayOn: boolean;
   annotate: boolean;
   quickLook: string | null;
@@ -84,7 +91,9 @@ export const useUiStore = create<UiState>((set, get) => ({
   add: null,
   tagFacet: null,
   jobsOpen: false,
-  infoOpen: false,
+  infoOpen: true,
+  editSection: null,
+  bulkEdit: null,
   overlayOn: false,
   annotate: false,
   quickLook: null,

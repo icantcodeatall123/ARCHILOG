@@ -7,7 +7,7 @@ import { copyFilePath, copyImage, openWithDefaultApp, revealInExplorer } from "@
 import { motionTokens } from "@/lib/motion";
 import { EDITABLE, effectiveKeys, toTinykeys, typing } from "@/lib/shortcuts";
 import { useUiStore } from "@/state/ui";
-import { openTagger } from "@/components/tagging/bus";
+import { openEditor } from "@/components/edit/BulkEdit";
 import { searchFieldId } from "./TopBar";
 
 /** True when the key comes from inside an open dialog or menu: grid keys don't reach through it. */
@@ -59,7 +59,7 @@ export function GlobalKeys() {
     const st = useUiStore.getState;
     const set = st().set;
     const grid = (f: (e: KeyboardEvent) => void) => (e: KeyboardEvent) => {
-      if (typing(e) || st().viewer || st().presenting || inOverlay(e)) return;
+      if (typing(e) || st().viewer || st().bulkEdit || st().presenting || inOverlay(e)) return;
       f(e);
     };
     const go = (to: string, search?: Record<string, string>) => (e: KeyboardEvent) => {
@@ -133,14 +133,14 @@ export function GlobalKeys() {
       }),
       tag: grid((e) => {
         e.preventDefault();
-        // A focused snip on its own: tag the box, as its menu says.
+        // A focused snip on its own: its own tags, in the panel beside it.
         const f = focusedItem();
         if (f?.regionId && st().selection.size <= 1) {
-          openTagger({ kind: "tags", assetIds: [f.assetId], regionId: f.regionId });
+          set({ viewer: { assetId: f.assetId, regionId: f.regionId, from: "snip" }, infoOpen: true, editSection: "snip" });
           return;
         }
-        const ids = selectedAssets();
-        if (ids.length) openTagger({ kind: "tags", assetIds: ids });
+        // One image opens with its panel on the tag picker; several open in bulk edit.
+        openEditor(selectedAssets(), "tags");
       }),
       a: grid((e) => {
         const f = focusedItem();
@@ -156,8 +156,7 @@ export function GlobalKeys() {
       }),
       building: grid((e) => {
         e.preventDefault();
-        const ids = selectedAssets();
-        if (ids.length) openTagger({ kind: "building", assetIds: ids });
+        openEditor(selectedAssets(), "work");
       }),
       openDefault: grid(() => {
         const f = focusedItem();

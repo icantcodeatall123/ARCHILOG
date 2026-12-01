@@ -166,6 +166,12 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - The draw bar under the image has a button for every command, with its key after its name; Pan is a switch (D-073).
 
+## Phase 22: Works, the details panel, bulk edit (done)
+
+- A work has a kind (building, folly, installation, sculpture, or any word) and can be by an artist or designer; `kind:` filter and facet (D-074).
+- The panel beside an open image is the one place to change it; right-click only opens and copies; triage has the same panel (D-075).
+- Bulk edit: the selection on a black wall with the same panel, showing what all or only some of it carries (D-076).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -173,7 +179,8 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Arrange mode renders every item of a collection (fine up to a few hundred; the grid view is virtualized).
 - Smart collection covers run one search each on the Collections page.
 - Present mode and compare fill the window; they do not switch Windows to full screen.
-- The viewer takes focus and blocks grid keys but does not trap Tab.
+- The viewer and bulk edit take focus and block grid keys but do not trap Tab.
+- Bulk edit draws the first 240 images of a selection (the rest are still edited); a work's year and place are edited on its page, not in the panel.
 - Exact duplicates show every file but offer no "stop indexing this copy" action yet (remove from library works per image).
 - Only app-wide shortcuts can be rebound; grid, viewer, and annotate keys are fixed.
 - Import never overwrites titles or notes that already exist (by design); there is no merge view.
@@ -182,7 +189,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Performance was measured on the synthetic stress library, not on real 100k photo collections. After a change, the first whole-library search and counts take ~0.3 s and ~0.8 s (previous results stay on screen meanwhile).
 - A photo added on its own that is later renamed or moved in Explorer shows as missing until it is dropped in again.
 - Without a system frame, hovering the maximize button does not show Windows 11 snap layouts (Win+Z and dragging to a screen edge still work).
-- The building and tags chosen in the Add dialog are not on the undo stack (remove them like any other tag, or delete the folder rule).
+- The work and tags chosen in the Add dialog are not on the undo stack (remove them like any other tag, or delete the folder rule).
 - A folder that contains a library folder can't be added; add its subfolders instead.
 - Updates come from this PC only (the folder `pnpm push:update` writes to); there is no update server, by design.
 - Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.

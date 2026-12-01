@@ -979,3 +979,223 @@ async fn plus_in_a_field_and_the_two_arches() {
         1
     );
 }
+
+#[tokio::test]
+async fn a_work_is_not_always_a_building() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let arc = insert_test_asset(&mut conn, &root, r"Serra\arc.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    let arc2 = insert_test_asset(&mut conn, &root, r"Serra\arc-2.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    let baths = insert_test_asset(&mut conn, &root, r"Vals\baths.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    drop(conn);
+
+    let (ids, _) = run(
+        s,
+        Command::CreatePerson {
+            input: PersonInput {
+                name: "Richard Serra".into(),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    let serra = ids[0].clone();
+    let (ids, _) = run(
+        s,
+        Command::CreatePerson {
+            input: PersonInput {
+                name: "Peter Zumthor".into(),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    let zumthor = ids[0].clone();
+
+    // A sculpture by an artist, and a building by an architect. The kind is one spelling.
+    let (ids, _) = run(
+        s,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Tilted Arc".into(),
+                kind: Some(" Sculpture".into()),
+                ..Default::default()
+            },
+            credits: vec![CreditInput {
+                person_id: serra.clone(),
+                role: CreditRole::Artist,
+            }],
+        },
+    )
+    .await;
+    let tilted = ids[0].clone();
+    let (ids, _) = run(
+        s,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Therme Vals".into(),
+                ..Default::default()
+            },
+            credits: vec![CreditInput {
+                person_id: zumthor,
+                role: CreditRole::Architect,
+            }],
+        },
+    )
+    .await;
+    let therme = ids[0].clone();
+    assert_eq!(s.project(&tilted).await.unwrap().kind, "sculpture");
+    assert_eq!(s.project(&therme).await.unwrap().kind, "building");
+
+    run(
+        s,
+        Command::SetBuilding {
+            asset_ids: vec![arc.clone(), arc2.clone()],
+            project_id: Some(tilted.clone()),
+        },
+    )
+    .await;
+    run(
+        s,
+        Command::SetBuilding {
+            asset_ids: vec![baths.clone()],
+            project_id: Some(therme.clone()),
+        },
+    )
+    .await;
+
+    // The kind is a filter, and an artist is found the way an architect is.
+    let mut sculptures = search(s, "kind:Sculpture", ResultMode::FullImages).await;
+    sculptures.sort();
+    let mut expected = vec![('a', arc.clone()), ('a', arc2.clone())];
+    expected.sort();
+    assert_eq!(sculptures, expected);
+    assert_eq!(
+        search(s, "kind:building", ResultMode::FullImages).await,
+        vec![('a', baths.clone())]
+    );
+    for q in [
+        "artist:serra",
+        "by:serra",
+        "architect:serra",
+        "work:\"tilted arc\"",
+    ] {
+        assert_eq!(
+            search(s, q, ResultMode::FullImages).await.len(),
+            2,
+            "query {q}"
+        );
+    }
+    // The card's byline is the artist.
+    let cards = s.cards("a", std::slice::from_ref(&arc)).await.unwrap();
+    assert_eq!(
+        cards[0].architect.as_ref().map(|a| a.name.as_str()),
+        Some("Richard Serra")
+    );
+
+    // Changing other fields leaves the kind alone; naming a kind changes it.
+    run(
+        s,
+        Command::UpdateProject {
+            project_id: tilted.clone(),
+            input: ProjectInput {
+                name: "Tilted Arc".into(),
+                year_end: Some(1981),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    assert_eq!(s.project(&tilted).await.unwrap().kind, "sculpture");
+    run(
+        s,
+        Command::UpdateProject {
+            project_id: tilted.clone(),
+            input: ProjectInput {
+                name: "Tilted Arc".into(),
+                kind: Some("Installation".into()),
+                year_end: Some(1981),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    assert_eq!(s.project(&tilted).await.unwrap().kind, "installation");
+
+    // The edit panel's state: what the selection carries, and how much of it.
+    let stair = tag(s, "elements.interior.ceiling").await;
+    run(
+        s,
+        Command::AddTags {
+            targets: vec![Target::Asset(arc.clone())],
+            tag_ids: vec![stair.clone()],
+        },
+    )
+    .await;
+    run(
+        s,
+        Command::AddAssetCredit {
+            asset_ids: vec![arc.clone(), baths.clone()],
+            person_id: serra.clone(),
+            role: AssetCreditRole::Photographer,
+        },
+    )
+    .await;
+    let (ids, _) = run(
+        s,
+        Command::CreateCollection {
+            name: "Steel".into(),
+            kind: CollectionKind::Manual,
+            query: None,
+        },
+    )
+    .await;
+    let steel = ids[0].clone();
+    run(
+        s,
+        Command::AddToCollection {
+            collection_id: steel.clone(),
+            items: vec![ItemRef::Asset(arc.clone())],
+        },
+    )
+    .await;
+
+    let state = s
+        .edit_state(&[arc.clone(), arc2.clone(), baths.clone(), arc.clone()])
+        .await
+        .unwrap();
+    assert_eq!(state.total, 3);
+    assert_eq!(state.works.len(), 2);
+    assert_eq!(
+        (state.works[0].work.name.as_str(), state.works[0].count),
+        ("Tilted Arc", 2)
+    );
+    assert_eq!(state.works[0].work.kind, "installation");
+    assert_eq!(state.works[1].count, 1);
+    assert_eq!(state.tags.len(), 1);
+    assert_eq!(
+        (state.tags[0].tag.id.as_str(), state.tags[0].count),
+        (stair.as_str(), 1)
+    );
+    assert_eq!(state.credits.len(), 1);
+    assert_eq!(
+        (state.credits[0].role.as_str(), state.credits[0].count),
+        ("photographer", 2)
+    );
+    assert_eq!(state.collections.len(), 1);
+    assert_eq!(state.collections[0].id, steel);
+    assert_eq!(state.collections[0].item_ids.len(), 1);
+
+    let one = s.edit_state(std::slice::from_ref(&arc2)).await.unwrap();
+    assert_eq!(one.total, 1);
+    assert_eq!(one.works.len(), 1);
+    assert!(one.tags.is_empty() && one.credits.is_empty() && one.collections.is_empty());
+}

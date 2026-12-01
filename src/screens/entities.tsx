@@ -1,3 +1,4 @@
+import { kindLabel } from "@/lib/works";
 import { cardName } from "@/lib/names";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -67,7 +68,7 @@ export function BuildingScreen({ id }: { id: string }) {
   const counts = useFacetCounts(base);
   const first = useSearch({ query: base, mode: "fullImages" });
   const elements = counts.data?.find((f) => f.key === "elements")?.values.filter((v) => v.parentId) ?? [];
-  if (p.isError) return <EmptyState title={strings.errors.notFound("building")} />;
+  if (p.isError) return <EmptyState title={strings.errors.notFound("work")} />;
   if (!p.data) return null;
   const b = p.data;
   const architects = leadArchitects(b.credits);
@@ -79,7 +80,7 @@ export function BuildingScreen({ id }: { id: string }) {
       {architects.map((a, i) => (
         <PersonLink key={a.personId} id={a.personId} name={a.name} last={i === architects.length - 1} />
       ))}
-      {[b.yearStart && b.yearEnd && b.yearStart !== b.yearEnd ? `${b.yearStart}–${b.yearEnd}` : (b.yearEnd ?? b.yearStart), [b.city, b.country].filter(Boolean).join(", "), types.map((t) => t.name).join(", "), b.status?.replace("_", " ")]
+      {[b.kind !== "building" ? kindLabel(b.kind) : null, b.yearStart && b.yearEnd && b.yearStart !== b.yearEnd ? `${b.yearStart}–${b.yearEnd}` : (b.yearEnd ?? b.yearStart), [b.city, b.country].filter(Boolean).join(", "), types.map((t) => t.name).join(", "), b.status?.replace("_", " ")]
         .filter(Boolean)
         .map((x) => (
           <span key={String(x)}> / {x}</span>

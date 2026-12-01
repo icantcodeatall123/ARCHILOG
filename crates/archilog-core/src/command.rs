@@ -52,6 +52,9 @@ pub struct PersonInput {
 #[serde(rename_all = "camelCase")]
 pub struct ProjectInput {
     pub name: String,
+    /// What the work is (building, folly, installation, sculpture, or any other word). Missing
+    /// on create: a building. Missing on update: unchanged.
+    pub kind: Option<String>,
     pub aliases: Option<Vec<String>>,
     pub year_start: Option<i32>,
     pub year_end: Option<i32>,
@@ -247,7 +250,7 @@ pub enum Command {
         person_ids: Vec<String>,
     },
 
-    // Buildings (projects)
+    // Works (projects): buildings, and things that are not buildings
     CreateProject {
         input: ProjectInput,
         credits: Vec<CreditInput>,
@@ -398,12 +401,12 @@ impl Command {
             Self::UpdatePerson { .. } => "Edit person",
             Self::DeletePerson { .. } => "Delete person",
             Self::SetFirmMembers { .. } => "Edit firm members",
-            Self::CreateProject { .. } => "Add building",
-            Self::UpdateProject { .. } => "Edit building",
+            Self::CreateProject { .. } => "Add work",
+            Self::UpdateProject { .. } => "Edit work",
             Self::SetProjectCredits { .. } => "Edit credits",
             Self::SetHeroAsset { .. } => "Set hero image",
-            Self::DeleteProject { .. } => "Delete building",
-            Self::SetBuilding { .. } => "Set building",
+            Self::DeleteProject { .. } => "Delete work",
+            Self::SetBuilding { .. } => "Set work",
             Self::AddAssetCredit { .. } => "Add credit",
             Self::RemoveAssetCredit { .. } => "Remove credit",
             Self::SetFavorite { favorite: true, .. } => "Favorite",

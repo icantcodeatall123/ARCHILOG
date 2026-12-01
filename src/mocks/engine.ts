@@ -3,6 +3,7 @@
 // in Rust; this exists so the UI can run without Tauri.
 import { contextFrame } from "@/lib/snipFrame";
 import type {
+  EditState,
   LibraryStats,
   AppError,
   CardView,
@@ -38,7 +39,12 @@ export const fold = (s: string) =>
     .trim();
 
 /** Roles that count as the architect of a building (the Rust store uses the same set). */
-const ARCHITECT_ROLES = new Set(["architect", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer"]);
+// Who a work is by: architects, artists, designers (CreditRole::AUTHORS in the backend).
+const ARCHITECT_ROLES = new Set(["architect", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer", "artist", "designer"]);
+/** A kind of work as it is stored: lowercase, single spaces; a building when empty. */
+const workKind = (kind: string | null | undefined) => (kind ?? "").trim().split(/\s+/).join(" ").toLowerCase().slice(0, 40) || "building";
+/** The query fields that mean the same thing. */
+const FIELD_ALIASES: Record<string, string> = { artist: "architect", artists: "architect", designer: "architect", by: "architect", architects: "architect", work: "building", works: "building", buildings: "building", project: "building", kinds: "kind" };
 
 const FIELD_FACETS: Record<string, string> = {
   element: "elements", elements: "elements", material: "materiality", materials: "materiality", materiality: "materiality",
@@ -57,7 +63,8 @@ export function parseQuery(text: string): Clause[] {
   const re = /(-?)(?:([A-Za-z][\w-]*):)?("([^"]*)"(?:[,+](?:"[^"]*"|[^\s,+"]+))*|[^\s,+"]+(?:[,+](?:"[^"]*"|[^\s,+"]+))*)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    const field = m[2]?.toLowerCase() ?? null;
+    const named = m[2]?.toLowerCase() ?? null;
+    const field = named ? (FIELD_ALIASES[named] ?? named) : null;
     const raw = m[3] ?? "";
     // `+` joins groups that must all match; `,` joins alternatives inside a group.
     const pieces = (s: string, sep: string) => {
@@ -74,7 +81,7 @@ export function parseQuery(text: string): Clause[] {
       return [...out, cur].filter(Boolean);
     };
     const groups = field ? pieces(raw, "+").map((g) => pieces(g, ",").map((v) => v.replace(/^"|"$/g, ""))) : [[raw.replace(/^"|"$/g, "")]];
-    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "photographer", "city", "country", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
+    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "country", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
       const start = m.index + (m[1] ? 1 : 0);
       appError({ kind: "query", message: `Unknown field \`${field}\``, start, end: start + field.length });
     }
@@ -170,6 +177,8 @@ export class MockEngine {
       ok = !!a.photographerId && c.values.some((v) => fold(name).includes(fold(v)));
     } else if (field === "building") {
       ok = !!p && c.values.some((v) => fold(p.name).startsWith(fold(v)) || p.id === v);
+    } else if (field === "kind") {
+      ok = !!p && c.values.some((v) => workKind(p.kind) === workKind(v));
     } else if (field === "city") {
       ok = !!p?.city && c.values.some((v) => fold(p.city ?? "").startsWith(fold(v)));
     } else if (field === "country") {
@@ -266,9 +275,15 @@ export class MockEngine {
     }
     const ent = (key: string, name: string, field: string, rows: { id: string; label: string; count: number }[]) =>
       out.push(finish(key, name, rows.filter((r) => allValues || r.count > 0).map((r) => ({ id: r.id, label: r.label, clause: `${field}:${quote(r.label)}`, count: r.count, parentId: null })), allValues));
-    ent("architects", "Architects", "architect", this.db.people.filter((p) => p.professions.includes("architect")).map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => this.project(a.projectId)?.architectIds.includes(p.id)).length })));
+    ent("architects", "Architects and artists", "architect", this.db.people.filter((p) => p.professions.includes("architect") || this.db.projects.some((w) => w.architectIds.includes(p.id))).map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => this.project(a.projectId)?.architectIds.includes(p.id)).length })));
     ent("photographers", "Photographers", "photographer", this.db.people.filter((p) => p.professions.includes("photographer")).map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => a.photographerId === p.id).length })));
-    ent("buildings", "Buildings", "building", this.db.projects.map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => a.projectId === p.id).length })));
+    ent("buildings", "Works", "building", this.db.projects.map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => a.projectId === p.id).length })));
+    ent(
+      "kinds",
+      "Kind of work",
+      "kind",
+      [...new Set(this.db.projects.map((p) => workKind(p.kind)))].sort().map((k) => ({ id: k, label: k.replace(/^./, (ch) => ch.toUpperCase()), count: assets.filter((a) => workKind(this.project(a.projectId)?.kind) === k && !!a.projectId).length })),
+    );
     const cities = new Map<string, number>();
     const countries = new Map<string, number>();
     for (const p of this.db.projects) {
@@ -409,9 +424,9 @@ export class MockEngine {
   }
 
   projectInfo(id: string): ProjectInfo {
-    const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "building", id });
+    const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "work", id });
     return {
-      id: p.id, name: p.name, aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: null,
+      id: p.id, name: p.name, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: null,
       country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: null, isStarter: false,
       credits: (p.credits ?? p.architectIds.map((pid) => ({ personId: pid, role: "architect" }))).map((c) => ({ personId: c.personId, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "", role: c.role })),
       tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
@@ -465,12 +480,47 @@ export class MockEngine {
       sourceNote: null, licenseNote: null, needsReview: false, addedAt: a.addedAt, fileName: a.fileName, subjects: this.subjectsOf(a.tagIds),
       locations: [{ fileId: `f-${a.id}`, rootId: "root-1", rootLabel: "Refs", rootStatus: "online", path: `D:\\${a.folder}\\${a.fileName}`, relPath: `${a.folder.replace(/^Refs\\/, "")}\\${a.fileName}`, size: 245_000, status: a.status, isPrimary: true }],
       buildings: p ? [this.projectInfo(p.id)] : [],
-      credits: a.photographerId ? [{ personId: a.photographerId, name: this.db.people.find((x) => x.id === a.photographerId)?.name ?? "", role: "photographer" }] : [],
+      credits: this.assetCredits(a).map((c) => ({ ...c, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "" })),
       directTags: a.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
       inheritedTags: (p?.tagIds ?? []).filter((t) => !a.tagIds.includes(t)).map((t) => this.tagRef(t, { kind: "building", id: p?.id ?? "", name: p?.name ?? "" })).filter((t): t is TagRef => !!t),
       regions,
       collections: this.db.collections.filter((c) => c.items.some((i) => i.assetId === a.id)).map((c) => ({ id: c.id, name: c.name })),
       dominantColors: [],
+    };
+  }
+
+  /** An image's credits: its photographer, then any others. */
+  private assetCredits(a: MockDb["assets"][number]): { personId: string; role: string }[] {
+    return [...(a.photographerId ? [{ personId: a.photographerId, role: "photographer" }] : []), ...(a.credits ?? [])];
+  }
+
+  /** What a set of images carries, with how many of them carry each thing (the edit panel). */
+  editState(assetIds: string[]): EditState {
+    const assets = [...new Set(assetIds)].map((id) => this.db.assets.find((a) => a.id === id)).filter((a): a is MockDb["assets"][number] => !!a);
+    const works = new Map<string, number>();
+    const tags = new Map<string, number>();
+    const credits = new Map<string, { personId: string; role: string; count: number }>();
+    for (const a of assets) {
+      if (a.projectId) works.set(a.projectId, (works.get(a.projectId) ?? 0) + 1);
+      for (const t of a.tagIds) tags.set(t, (tags.get(t) ?? 0) + 1);
+      for (const c of this.assetCredits(a)) {
+        const k = `${c.personId}:${c.role}`;
+        credits.set(k, { ...c, count: (credits.get(k)?.count ?? 0) + 1 });
+      }
+    }
+    const inSet = new Set(assets.map((a) => a.id));
+    return {
+      total: assets.length,
+      works: [...works].map(([id, count]) => ({ work: this.projectInfo(id), count })).sort((x, y) => y.count - x.count),
+      tags: [...tags].flatMap(([id, count]) => {
+        const tag = this.tagRef(id);
+        return tag ? [{ tag, count }] : [];
+      }),
+      credits: [...credits.values()].map((c) => ({ ...c, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "" })),
+      collections: this.db.collections.flatMap((c) => {
+        const items = c.items.filter((i) => i.assetId && inSet.has(i.assetId));
+        return items.length ? [{ id: c.id, name: c.name, count: items.length, itemIds: items.map((i) => i.id) }] : [];
+      }),
     };
   }
 
@@ -549,13 +599,30 @@ export class MockEngine {
         }
         break;
       case "setBuilding":
-        label = "Set building";
+        label = "Set work";
         for (const id of cmd.assetIds) {
           asset(id).projectId = cmd.projectId ?? null;
           touch("asset", id);
         }
         touch("project");
         break;
+      case "addAssetCredit":
+      case "removeAssetCredit": {
+        label = cmd.type === "addAssetCredit" ? "Add credit" : "Remove credit";
+        for (const id of cmd.assetIds) {
+          const a = asset(id);
+          if (cmd.role === "photographer") {
+            if (cmd.type === "addAssetCredit") a.photographerId = cmd.personId;
+            else if (a.photographerId === cmd.personId) a.photographerId = null;
+          } else {
+            const rest = (a.credits ?? []).filter((c) => !(c.personId === cmd.personId && c.role === cmd.role));
+            a.credits = cmd.type === "addAssetCredit" ? [...rest, { personId: cmd.personId, role: cmd.role }] : rest;
+          }
+          touch("asset", id);
+        }
+        touch("person", cmd.personId);
+        break;
+      }
       case "updateAsset": {
         label = "Edit image";
         const a = asset(cmd.assetId);
@@ -639,24 +706,25 @@ export class MockEngine {
         break;
       }
       case "createProject": {
-        label = "Add building";
+        label = "Add work";
         const id = this.nextId("b");
-        this.db.projects.push({ id, name: cmd.input.name, yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).map((c) => c.personId), tagIds: [] });
+        this.db.projects.push({ id, name: cmd.input.name, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => ARCHITECT_ROLES.has(c.role)).map((c) => c.personId), tagIds: [] });
         created.push(id);
         touch("project", id);
         break;
       }
       case "updateProject": {
-        label = "Edit building";
-        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "building", id: cmd.projectId });
+        label = "Edit work";
+        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "work", id: cmd.projectId });
         const i = cmd.input;
+        if (i.kind != null) p.kind = workKind(i.kind);
         Object.assign(p, { name: i.name, yearEnd: i.yearEnd ?? null, city: i.city ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
         touch("project", p.id);
         break;
       }
       case "setProjectCredits": {
         label = "Edit team";
-        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "building", id: cmd.projectId });
+        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "work", id: cmd.projectId });
         p.credits = cmd.credits.map((c) => ({ personId: c.personId, role: c.role }));
         p.architectIds = [...new Set(cmd.credits.filter((c) => ARCHITECT_ROLES.has(c.role)).map((c) => c.personId))];
         touch("project", p.id);

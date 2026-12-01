@@ -3,11 +3,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { ProjectInfo, ProjectInput, ProjectStatus } from "@/ipc/types";
+import type { ProjectInfo, ProjectInput } from "@/ipc/types";
 import { useExecute, useProjects, useSearch } from "@/ipc/queries";
 import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { scoreAll } from "@/lib/fuzzy";
+import { workInput } from "@/lib/works";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -22,21 +23,7 @@ const round = (v: number) => Math.round(v * 1e6) / 1e6;
 
 /** The full input for updateProject (it replaces every field), with new coordinates. */
 export function withCoordinates(p: ProjectInfo, lat: number | null, lon: number | null): ProjectInput {
-  return {
-    name: p.name,
-    aliases: p.aliases,
-    yearStart: p.yearStart ?? null,
-    yearEnd: p.yearEnd ?? null,
-    status: (p.status ?? null) as ProjectStatus | null,
-    city: p.city ?? null,
-    region: p.region ?? null,
-    country: p.country ?? null,
-    address: p.address ?? null,
-    lat,
-    lon,
-    website: p.website ?? null,
-    note: p.note ?? null,
-  };
+  return workInput(p, { lat, lon });
 }
 
 const facts = (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, p.city ?? p.country].filter(Boolean).join(" / ");

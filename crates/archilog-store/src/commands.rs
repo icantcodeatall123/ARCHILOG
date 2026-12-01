@@ -285,10 +285,11 @@ async fn insert_project(conn: &mut SqliteConnection, input: &ProjectInput) -> St
     let now = now_iso();
     let name = clean_name(&input.name)?;
     let aliases = input.aliases.clone().unwrap_or_default();
-    sqlx::query("INSERT INTO projects (id, name, name_fold, aliases, aliases_fold, year_start, year_end, status, city, city_fold, region, country, country_fold, address, lat, lon, website, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    sqlx::query("INSERT INTO projects (id, name, name_fold, kind, aliases, aliases_fold, year_start, year_end, status, city, city_fold, region, country, country_fold, address, lat, lon, website, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&id)
         .bind(&name)
         .bind(fold(&name))
+        .bind(archilog_core::model::work_kind(input.kind.as_deref()))
         .bind(json_list(&aliases))
         .bind(aliases_fold(&aliases))
         .bind(input.year_start)
@@ -779,12 +780,13 @@ async fn run(
             created.push(id);
         }
         Command::UpdateProject { project_id, input } => {
-            require(conn, "projects", "building", project_id).await?;
+            require(conn, "projects", "work", project_id).await?;
             let name = clean_name(&input.name)?;
             let aliases = input.aliases.clone().unwrap_or_default();
-            sqlx::query("UPDATE projects SET name = ?, name_fold = ?, aliases = ?, aliases_fold = ?, year_start = ?, year_end = ?, status = ?, city = ?, city_fold = ?, region = ?, country = ?, country_fold = ?, address = ?, lat = ?, lon = ?, website = ?, note = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE projects SET name = ?, name_fold = ?, kind = coalesce(?, kind), aliases = ?, aliases_fold = ?, year_start = ?, year_end = ?, status = ?, city = ?, city_fold = ?, region = ?, country = ?, country_fold = ?, address = ?, lat = ?, lon = ?, website = ?, note = ?, updated_at = ? WHERE id = ?")
                 .bind(&name)
                 .bind(fold(&name))
+                .bind(input.kind.as_deref().map(|k| archilog_core::model::work_kind(Some(k))))
                 .bind(json_list(&aliases))
                 .bind(aliases_fold(&aliases))
                 .bind(input.year_start)
@@ -809,14 +811,14 @@ async fn run(
             project_id,
             credits,
         } => {
-            require(conn, "projects", "building", project_id).await?;
+            require(conn, "projects", "work", project_id).await?;
             set_credits(conn, project_id, credits).await?;
         }
         Command::SetHeroAsset {
             project_id,
             asset_id,
         } => {
-            require(conn, "projects", "building", project_id).await?;
+            require(conn, "projects", "work", project_id).await?;
             sqlx::query("UPDATE projects SET hero_asset_id = ?, updated_at = ? WHERE id = ?")
                 .bind(asset_id)
                 .bind(&now)
@@ -825,7 +827,7 @@ async fn run(
                 .await?;
         }
         Command::DeleteProject { project_id } => {
-            require(conn, "projects", "building", project_id).await?;
+            require(conn, "projects", "work", project_id).await?;
             sqlx::query("DELETE FROM projects WHERE id = ?")
                 .bind(project_id)
                 .execute(&mut *conn)
@@ -837,7 +839,7 @@ async fn run(
             project_id,
         } => {
             if let Some(p) = project_id {
-                require(conn, "projects", "building", p).await?;
+                require(conn, "projects", "work", p).await?;
             }
             for a in asset_ids {
                 sqlx::query(

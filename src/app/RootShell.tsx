@@ -16,7 +16,7 @@ import { DropHandler } from "@/components/shell/DropHandler";
 import { Viewer } from "@/components/viewer/Viewer";
 import { QuickLook } from "@/components/grid/QuickLook";
 import { Compare } from "@/components/compare/Compare";
-import { Tagger } from "@/components/tagging/Tagger";
+import { BulkEdit } from "@/components/edit/BulkEdit";
 import { DragLayer } from "@/components/grid/drag";
 import { Button } from "@/components/ui/button";
 import { renderScreen } from "./screens";
@@ -93,7 +93,7 @@ export function RootShell() {
       <Compare />
       <CommandPalette />
       <ShortcutSheet />
-      <Tagger />
+      <BulkEdit />
       <StarterPrompt />
       <GettingStarted />
       <AddDialog />

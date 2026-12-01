@@ -55,6 +55,11 @@ export const commands = {
 	setSettings: (settings: AppSettings_Deserialize, options?: InvokeOptions) => typedError<AppSettings_Serialize, AppError>(__TAURI_INVOKE("set_settings", { settings }, options)),
 	/**  For batch tagging: on all, on some, or on none of the selection. */
 	tagStates: (assetIds: string[], options?: InvokeOptions) => typedError<TagState[], AppError>(__TAURI_INVOKE("tag_states", { assetIds }, options)),
+	/**
+	 *  What the edit panel shows for one image or a selection: works, tags, credits, and
+	 *  collections, each with how many of the images carry it.
+	 */
+	editState: (assetIds: string[], options?: InvokeOptions) => typedError<EditState_Serialize, AppError>(__TAURI_INVOKE("edit_state", { assetIds }, options)),
 	folderRules: (options?: InvokeOptions) => typedError<FolderRuleInfo_Serialize[], AppError>(__TAURI_INVOKE("folder_rules", undefined, options)),
 	/**  What a rule would touch, before it is saved or applied. */
 	previewRule: (rootId: string, pathGlob: string, options?: InvokeOptions) => typedError<RulePreview, AppError>(__TAURI_INVOKE("preview_rule", { rootId, pathGlob }, options)),
@@ -466,8 +471,8 @@ export type CreditInput = {
 	role: CreditRole,
 };
 
-/**  A person's role on a building. */
-export type CreditRole = "architect" | "design_architect" | "associate_architect" | "project_architect" | "landscape_architect" | "interior_designer" | "structural_engineer" | "services_engineer" | "facade_engineer" | "lighting_designer" | "contractor" | "client" | "collaborator" | "other";
+/**  A person's role on a work. */
+export type CreditRole = "architect" | "design_architect" | "associate_architect" | "project_architect" | "landscape_architect" | "interior_designer" | "artist" | "designer" | "structural_engineer" | "services_engineer" | "facade_engineer" | "lighting_designer" | "contractor" | "client" | "collaborator" | "other";
 
 export type CreditView = {
 	personId: string,
@@ -505,6 +510,79 @@ export type DuplicateMember = {
 	files: DuplicateFile[],
 	/**  Hash distance to the first member (0 for identical files). */
 	distance: number,
+};
+
+export type EditCollection = {
+	id: string,
+	name: string,
+	count: number,
+	/**  The collection's entries for these images (what "remove" takes out). */
+	itemIds: string[],
+};
+
+export type EditCredit = {
+	personId: string,
+	name: string,
+	role: string,
+	count: number,
+};
+
+/**
+ *  What a set of images carries, with how many of them carry each thing. One image gives
+ *  counts of 1; a selection shows what is on all of it and what is on only part.
+ */
+export type EditState = EditState_Serialize | EditState_Deserialize;
+
+/**
+ *  What a set of images carries, with how many of them carry each thing. One image gives
+ *  counts of 1; a selection shows what is on all of it and what is on only part.
+ */
+export type EditState_Deserialize = {
+	/**  How many of the given images are in the library. */
+	total: number,
+	works: EditWork_Deserialize[],
+	/**  Tags the images carry themselves (not the ones they get from their work). */
+	tags: EditTag_Deserialize[],
+	credits: EditCredit[],
+	collections: EditCollection[],
+};
+
+/**
+ *  What a set of images carries, with how many of them carry each thing. One image gives
+ *  counts of 1; a selection shows what is on all of it and what is on only part.
+ */
+export type EditState_Serialize = {
+	/**  How many of the given images are in the library. */
+	total: number,
+	works: EditWork_Serialize[],
+	/**  Tags the images carry themselves (not the ones they get from their work). */
+	tags: EditTag_Serialize[],
+	credits: EditCredit[],
+	collections: EditCollection[],
+};
+
+export type EditTag = EditTag_Serialize | EditTag_Deserialize;
+
+export type EditTag_Deserialize = {
+	tag: TagRef_Deserialize,
+	count: number,
+};
+
+export type EditTag_Serialize = {
+	tag: TagRef_Serialize,
+	count: number,
+};
+
+export type EditWork = EditWork_Serialize | EditWork_Deserialize;
+
+export type EditWork_Deserialize = {
+	work: ProjectInfo_Deserialize,
+	count: number,
+};
+
+export type EditWork_Serialize = {
+	work: ProjectInfo_Serialize,
+	count: number,
 };
 
 export type EntityChange = {
@@ -928,6 +1006,8 @@ export type ProjectInfo = ProjectInfo_Serialize | ProjectInfo_Deserialize;
 export type ProjectInfo_Deserialize = {
 	id: string,
 	name: string,
+	/**  What the work is: building, folly, installation, sculpture, or any other word (lowercase). */
+	kind: string,
 	aliases: string[],
 	yearStart?: number | null,
 	yearEnd?: number | null,
@@ -950,6 +1030,8 @@ export type ProjectInfo_Deserialize = {
 export type ProjectInfo_Serialize = {
 	id: string,
 	name: string,
+	/**  What the work is: building, folly, installation, sculpture, or any other word (lowercase). */
+	kind: string,
 	aliases: string[],
 	yearStart: number | null,
 	yearEnd: number | null,
@@ -973,6 +1055,11 @@ export type ProjectInput = ProjectInput_Serialize | ProjectInput_Deserialize;
 
 export type ProjectInput_Deserialize = {
 	name: string,
+	/**
+	 *  What the work is (building, folly, installation, sculpture, or any other word). Missing
+	 *  on create: a building. Missing on update: unchanged.
+	 */
+	kind?: string | null,
 	aliases?: string[] | null,
 	yearStart?: number | null,
 	yearEnd?: number | null,
@@ -989,6 +1076,11 @@ export type ProjectInput_Deserialize = {
 
 export type ProjectInput_Serialize = {
 	name: string,
+	/**
+	 *  What the work is (building, folly, installation, sculpture, or any other word). Missing
+	 *  on create: a building. Missing on update: unchanged.
+	 */
+	kind: string | null,
 	aliases: string[] | null,
 	yearStart: number | null,
 	yearEnd: number | null,
@@ -1003,7 +1095,7 @@ export type ProjectInput_Serialize = {
 	note: string | null,
 };
 
-/**  A building's status. */
+/**  A work's status. */
 export type ProjectStatus = "built" | "unbuilt" | "competition" | "under_construction" | "demolished" | "renovated";
 
 /**  A parse or resolve error that points at the bad token. */
@@ -1559,6 +1651,7 @@ export type MockCommandHandlers = {
     getSettings: () => AppSettings_Serialize | Promise<AppSettings_Serialize>,
     setSettings: (args: { settings: AppSettings_Deserialize }) => AppSettings_Serialize | Promise<AppSettings_Serialize>,
     tagStates: (args: { assetIds: string[] }) => TagState[] | Promise<TagState[]>,
+    editState: (args: { assetIds: string[] }) => EditState_Serialize | Promise<EditState_Serialize>,
     folderRules: () => FolderRuleInfo_Serialize[] | Promise<FolderRuleInfo_Serialize[]>,
     previewRule: (args: { rootId: string; pathGlob: string }) => RulePreview | Promise<RulePreview>,
     suggestRules: () => RuleSuggestion_Serialize[] | Promise<RuleSuggestion_Serialize[]>,
@@ -1647,6 +1740,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
             case "tag_states": return mockCommandHandler(mockHandlers.tagStates, "tag_states", args);
+            case "edit_state": return mockCommandHandler(mockHandlers.editState, "edit_state", args);
             case "folder_rules": return mockCommandHandler(mockHandlers.folderRules, "folder_rules", args);
             case "preview_rule": return mockCommandHandler(mockHandlers.previewRule, "preview_rule", args);
             case "suggest_rules": return mockCommandHandler(mockHandlers.suggestRules, "suggest_rules", args);

@@ -226,9 +226,9 @@ export function TagPicker({
             onClick={() => toggle(r)}
           >
             <Checkbox checked={r.state === "all"} indeterminate={r.state === "some"} onChange={() => toggle(r)} label={r.tag.name} />
-            {/* The pop-up is as wide as its longest row; if the window can't give that, the path gives way first. */}
-            <span className="min-w-0 flex-1 truncate text-base">{r.tag.name}</span>
-            <span className="caps min-w-12 shrink-[100] truncate pl-3 text-2xs text-ink-3">{r.path}</span>
+            {/* The name keeps its width; where there is little room (the side panel), the path gives way first. */}
+            <span className="min-w-0 truncate text-base">{r.tag.name}</span>
+            <span className="caps ml-auto min-w-0 shrink-[100] truncate pl-3 text-2xs text-ink-3">{r.path}</span>
           </li>
         ))}
         {canCreate && (
