@@ -146,6 +146,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - The box feature is called a snip everywhere; the word Annotate is gone; `has:snips` (D-068).
 
+## Phase 17: Names, not file names (done)
+
+- Photos go by a title or a generated name (what they show, and where); file names moved to quiet places; Rename in the info panel (D-069).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

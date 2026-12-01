@@ -1,6 +1,7 @@
 // Compare: two to four images side by side on black. Zoom and pan are linked by default, so the
 // same detail lines up across photos (L unlinks). Wheel zooms at the cursor, drag pans, 0 fits.
 // Direct manipulation: transforms follow the input with no easing.
+import { itemName } from "@/lib/names";
 import { Dialog as D } from "radix-ui";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useViewerItem } from "@/ipc/queries";
@@ -213,7 +214,7 @@ function PaneImage({ item, regionId, size, view, onView, onInit }: { item: Viewe
     el.addEventListener("pointercancel", up);
     el.addEventListener("lostpointercapture", up);
   };
-  const caption = item.buildings[0]?.name ? `${item.fileName} / ${item.buildings[0].name}` : item.fileName;
+  const caption = itemName(item);
   return (
     <div
       ref={area}
@@ -226,7 +227,7 @@ function PaneImage({ item, regionId, size, view, onView, onInit }: { item: Viewe
     >
       <img
         src={imageUrls.preview(item.id, item.contentHash).split("#")[0]}
-        alt={item.title ?? item.fileName}
+        alt={itemName(item)}
         draggable={false}
         className="absolute top-0 left-0 max-w-none select-none"
         style={{ width: img.w, height: img.h, transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "0 0" }}

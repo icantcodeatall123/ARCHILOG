@@ -1,10 +1,11 @@
+import { cardName } from "@/lib/names";
 import type { CardView } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { cardImage } from "./Card";
 import { Thumb } from "./Thumb";
 
-/** A row in the list view: file, folder, building, architect, city, boxes. */
+/** A row in the list view: name, file (small, for finding it on disk), building, architect, city. */
 export function ListRow({ card, selected, focused, onPointerDown, onOpen, padding }: { card: CardView | undefined; selected: boolean; focused: boolean; onPointerDown: (e: React.PointerEvent) => void; onOpen: () => void; padding: number }) {
   return (
     <div
@@ -19,10 +20,12 @@ export function ListRow({ card, selected, focused, onPointerDown, onOpen, paddin
       )}
     >
       <div className="h-10 w-14">{card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" className="h-10 w-14 rounded-sm" />}</div>
-      <span className="truncate" title={card?.fileName}>
-        {card?.kind === "r" ? [card.element, card.fileName].filter(Boolean).join(" / ") : card?.fileName}
+      <span className="truncate" title={card ? cardName(card) : undefined}>
+        {card ? cardName(card) : ""}
       </span>
-      <span className="truncate text-ink-3" title={card?.folder}>{card?.folder}</span>
+      <span className="truncate text-sm text-ink-3" title={card ? `${card.folder}\\${card.fileName}` : undefined}>
+        {card ? `${card.folder}\\${card.fileName}` : ""}
+      </span>
       <span className="truncate">{card?.building?.name ?? <span className="text-ink-4">{strings.grid.noBuilding}</span>}</span>
       <span className="truncate text-ink-2">{card?.architect?.name}</span>
       <span className="truncate text-ink-3">{card?.city}</span>

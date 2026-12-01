@@ -435,11 +435,20 @@ export class MockEngine {
         title: a.title, width: a.width, height: a.height, favorite: a.favorite,
         boxCount: this.db.regions.filter((r) => r.assetId === a.id).length, status: a.status,
         building: p ? { id: p.id, name: p.name } : null, architect: arch ? { id: arch.id, name: arch.name } : null,
-        city: p?.city ?? null, element: el?.name ?? region?.label ?? null, elementColor: el ? this.colorOf(el.id) : null,
+        city: p?.city ?? null, subjects: region ? this.subjectsOf(region.tagIds, region.label) : this.subjectsOf(a.tagIds), element: el?.name ?? region?.label ?? null, elementColor: el ? this.colorOf(el.id) : null,
         rect: region ? { ...region.rect } : null, regionVersion: region?.version ?? null, contentHash: `mock${a.id}`,
       });
     });
     return out;
+  }
+
+  /** Up to two tags that name a picture: from the first facet that has any (elements first), parents left out when a child is there. */
+  private subjectsOf(tagIds: string[], label?: string | null): string[] {
+    const tags = tagIds.map((id) => this.db.tags.find((t) => t.id === id)).filter((t): t is NonNullable<typeof t> => !!t);
+    const leaves = tags.filter((t) => !tags.some((c) => c.parentId === t.id)).sort((a, b) => Number(a.facetKey !== "elements") - Number(b.facetKey !== "elements") || a.name.localeCompare(b.name));
+    const first = leaves[0];
+    if (!first) return label ? [label] : [];
+    return leaves.filter((t) => t.facetKey === first.facetKey).slice(0, 2).map((t) => t.name);
   }
 
   viewerItem(assetId: string): ViewerItem {
@@ -455,7 +464,7 @@ export class MockEngine {
     return {
       id: a.id, contentHash: `mock${a.id}`, width: a.width, height: a.height, orientation: 1, format: "png", takenAt: null,
       camera: null, lens: null, gpsLat: null, gpsLon: null, title: a.title, note: a.note, favorite: a.favorite, sourceUrl: null,
-      sourceNote: null, licenseNote: null, needsReview: false, addedAt: a.addedAt, fileName: a.fileName,
+      sourceNote: null, licenseNote: null, needsReview: false, addedAt: a.addedAt, fileName: a.fileName, subjects: this.subjectsOf(a.tagIds),
       locations: [{ fileId: `f-${a.id}`, rootId: "root-1", rootLabel: "Refs", rootStatus: "online", path: `D:\\${a.folder}\\${a.fileName}`, relPath: `${a.folder.replace(/^Refs\\/, "")}\\${a.fileName}`, size: 245_000, status: a.status, isPrimary: true }],
       buildings: p ? [this.projectInfo(p.id)] : [],
       credits: a.photographerId ? [{ personId: a.photographerId, name: this.db.people.find((x) => x.id === a.photographerId)?.name ?? "", role: "photographer" }] : [],

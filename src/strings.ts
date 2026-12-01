@@ -93,6 +93,13 @@ export const strings = {
     adding: (folders: number, photos: number) => `Adding ${[folders ? plural(folders, "folder", "folders") : "", photos ? plural(photos, "photo", "photos") : ""].filter(Boolean).join(" and ")}`,
     show: "Show",
   },
+  names: {
+    and: "and",
+    untitled: "Untitled",
+    rename: "Rename",
+    title: "Title",
+    titleHint: "Leave empty to name it after its tags",
+  },
   update: {
     ready: "Update ready",
     title: "An update is ready",

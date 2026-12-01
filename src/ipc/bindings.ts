@@ -298,6 +298,11 @@ export type CardView_Deserialize = {
 	building?: NameRef | null,
 	architect?: NameRef | null,
 	city?: string | null,
+	/**
+	 *  What it shows, for a name that is not the file name: up to two tags of its own (an
+	 *  image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
+	 */
+	subjects: string[],
 	/**  For snips: the element name (first box tag), the rect, the box version. */
 	element?: string | null,
 	elementColor?: string | null,
@@ -324,6 +329,11 @@ export type CardView_Serialize = {
 	building: NameRef | null,
 	architect: NameRef | null,
 	city: string | null,
+	/**
+	 *  What it shows, for a name that is not the file name: up to two tags of its own (an
+	 *  image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
+	 */
+	subjects: string[],
 	/**  For snips: the element name (first box tag), the rect, the box version. */
 	element: string | null,
 	elementColor: string | null,
@@ -1423,6 +1433,8 @@ export type ViewerItem_Deserialize = {
 	regions: RegionView_Deserialize[],
 	collections: NameRef[],
 	dominantColors: string[],
+	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
+	subjects: string[],
 };
 
 export type ViewerItem_Serialize = {
@@ -1454,6 +1466,8 @@ export type ViewerItem_Serialize = {
 	regions: RegionView_Serialize[],
 	collections: NameRef[],
 	dominantColors: string[],
+	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
+	subjects: string[],
 };
 
 export type YearCount = {

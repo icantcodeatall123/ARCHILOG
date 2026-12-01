@@ -38,7 +38,7 @@ describe("annotate mode", () => {
     const before = boxes().length;
 
     openViewer("a-01");
-    await screen.findByText("frame-1.jpg");
+    await screen.findByRole("button", { name: "Draw snips" });
     await user.keyboard("a");
     const layer = await screen.findByTestId("annotator");
 
@@ -126,7 +126,7 @@ describe("box overlay", () => {
     await screen.findByRole("grid");
     const user = userEvent.setup();
     openViewer("a-01");
-    await screen.findByText("frame-1.jpg");
+    await screen.findByRole("button", { name: "Draw snips" });
     expect(screen.queryByRole("button", { name: "Beam" })).toBeNull();
     await user.keyboard("o");
     expect(await screen.findByRole("button", { name: "Beam" })).toBeInTheDocument();

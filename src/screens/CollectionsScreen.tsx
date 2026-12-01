@@ -1,3 +1,4 @@
+import { cardName } from "@/lib/names";
 import { useNavigate } from "@tanstack/react-router";
 import { MotionConfig, Reorder } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -382,7 +383,7 @@ function ArrangeList({ view }: { view: CollectionView }) {
         {order.map((itemId, pos) => {
           const i = index.get(itemId) ?? 0;
           const card = byId.get(r.ids[i]!);
-          const label = card ? [card.kind === "r" ? card.element : null, card.building?.name ?? card.fileName].filter(Boolean).join(" / ") : "";
+          const label = card ? cardName(card) : "";
           return (
             <Reorder.Item
               key={itemId}

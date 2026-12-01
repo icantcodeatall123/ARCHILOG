@@ -1,6 +1,7 @@
 // Present mode: one item at a time on black, full window. Arrows or Space step, Esc closes.
 // A modal: focus stays inside, the screen behind is hidden from keys and screen readers.
 // Images crossfade (a short opacity change; none with reduced motion).
+import { cardName } from "@/lib/names";
 import { Dialog as D } from "radix-ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
@@ -98,7 +99,7 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
                     <span className="caps text-sm text-viewer-ink-2">{strings.grid.unreadable}</span>
                   ) : (
                     <div className="max-h-full max-w-full" style={{ aspectRatio: String(aspect), height: aspect >= 1 ? undefined : "100%", width: aspect >= 1 ? "100%" : undefined }}>
-                      <Thumb src={src} alt={card.title ?? card.fileName} fit="contain" skeleton={false} fade={false} className="h-full w-full" onError={() => setFailed(card.id)} />
+                      <Thumb src={src} alt={cardName(card)} fit="contain" skeleton={false} fade={false} className="h-full w-full" onError={() => setFailed(card.id)} />
                     </div>
                   )}
                 </motion.div>

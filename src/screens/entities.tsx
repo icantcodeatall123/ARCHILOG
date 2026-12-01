@@ -1,3 +1,4 @@
+import { cardName } from "@/lib/names";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useFacetCounts, usePerson, useProject, useProjects, useTags } from "@/ipc/queries";
@@ -49,7 +50,7 @@ function Hero({ assetId }: { assetId: string | null }) {
       type="button"
       className="mb-6 block h-[200px] w-full overflow-hidden rounded-lg bg-skeleton"
       onClick={() => useUiStore.getState().set({ viewer: { assetId: c.assetId, regionId: null, from: "grid" } })}
-      aria-label={c.title ?? c.fileName}
+      aria-label={cardName(c)}
     >
       <img src={imageUrls.preview(c.assetId, c.contentHash).split("#")[0]} alt="" className="h-full w-full object-cover" />
     </button>
