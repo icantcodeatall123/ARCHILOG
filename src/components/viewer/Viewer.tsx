@@ -19,7 +19,7 @@ import { IconChevron, IconClose, IconFolder, IconInfo, IconStar } from "@/compon
 import { BoxOverlay } from "./BoxOverlay";
 import { InfoPanel } from "./InfoPanel";
 import { useZoomPan } from "./useZoomPan";
-import { Annotator, isSpaceHeld, type AnnotatorKeys, type AnnotatorPointer } from "@/components/annotate/Annotator";
+import { Annotator, isSpaceHeld, setPanLocked, type AnnotatorKeys, type AnnotatorPointer } from "@/components/annotate/Annotator";
 import { typing } from "@/lib/shortcuts";
 import { Kbd } from "@/components/ui/kbd";
 
@@ -127,33 +127,60 @@ function snipName(r: RegionView, item: ViewerItem): string {
   return generatedName(subjects, item.buildings[0]?.name, true);
 }
 
-/** The annotate mode key strip: a bar of its own under the image, so it never covers what is being boxed. */
-function AnnotateHints({ count }: { count: number }) {
+/**
+ * The draw bar, under the image: every command is a button with its key after its name. The two
+ * gestures (drag to draw, click to select) are shown the same way, as plain hints. Commands that
+ * act on a snip wait for one to be selected. Secondary items step aside when the bar is narrow
+ * (they keep their keys, and the shortcut sheet lists everything).
+ */
+function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: number; selected: boolean; panning: boolean; onPan: () => void; onKey: (key: string, ctrl?: boolean) => void; onDone: () => void }) {
   const a = strings.annotate;
-  // [keys, label, secondary]: secondary hints step aside when the bar is narrow (the full
-  // list is in the shortcut sheet).
-  const hints: [string, string, boolean][] = [
-    [a.keyDrag, a.hintDraw, false],
-    [a.keyClick, a.hintSelect, false],
-    ["Enter", a.hintTag, false],
-    ["Del", a.hintDelete, false],
-    ["Ctrl+D", a.hintDuplicate, true],
-    ["[", a.hintBack, true],
-    ["]", a.hintFront, true],
-    ["Space", a.hintPan, true],
-    ["Esc", a.hintDone, false],
-  ];
+  const item = "inline-flex h-7 items-center gap-1.5 rounded-md px-2";
+  const button = cn(item, "transition-colors duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:text-viewer-ink disabled:pointer-events-none disabled:opacity-40");
+  const secondary = "hidden @[920px]:inline-flex";
+  // Focus stays on the image, so the keys keep working after a click on the bar.
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+  const command = (label: string, keys: string, run: () => void, opts: { needsSnip?: boolean; secondary?: boolean; pressed?: boolean } = {}) => (
+    <button
+      key={label}
+      type="button"
+      disabled={opts.needsSnip && !selected}
+      title={opts.needsSnip && !selected ? a.needsSnip : undefined}
+      aria-pressed={opts.pressed}
+      // Named by its label alone; the key is announced as its shortcut, not as part of the name.
+      aria-label={label}
+      aria-keyshortcuts={keys.replace("Ctrl+", "Control+").replace("Del", "Delete").replace("Esc", "Escape")}
+      onMouseDown={keepFocus}
+      onClick={run}
+      className={cn(button, opts.secondary && secondary, opts.pressed && "bg-viewer-hover text-viewer-ink")}
+    >
+      {label}
+      <Kbd keys={keys} tone="inverse" />
+    </button>
+  );
   return (
-    <div className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome">
-      <div className="flex h-11 flex-nowrap items-center justify-center gap-x-4 overflow-hidden px-4 text-xs whitespace-nowrap text-viewer-ink-2">
-        <span className="caps text-2xs text-viewer-ink">{a.mode}</span>
-        <span className="tabular">{a.boxCount(count)}</span>
-        {hints.map(([k, label, secondary]) => (
-          <span key={k} className={secondary ? "hidden items-center gap-1.5 @[920px]:inline-flex" : "inline-flex items-center gap-1.5"}>
-            <Kbd keys={k} tone="inverse" />
+    <div role="toolbar" aria-label={a.mode} className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome">
+      <div className="flex h-11 flex-nowrap items-center justify-center gap-x-1 overflow-hidden px-4 text-xs whitespace-nowrap text-viewer-ink-2">
+        <span aria-hidden className="caps mr-2 text-2xs text-viewer-ink">{a.mode}</span>
+        <span className="tabular mr-2">{a.boxCount(count)}</span>
+        {[
+          [a.hintDraw, a.keyDrag],
+          [a.hintSelect, a.keyClick],
+        ].map(([label, keys]) => (
+          <span key={label} className={item}>
             {label}
+            <Kbd keys={keys!} tone="inverse" />
           </span>
         ))}
+        <span aria-hidden className="mx-2 h-4 w-px bg-viewer-line" />
+        {command(a.hintTag, "Enter", () => onKey("Enter"), { needsSnip: true })}
+        {command(a.hintDelete, "Del", () => onKey("Delete"), { needsSnip: true })}
+        {command(a.hintDuplicate, "Ctrl+D", () => onKey("d", true), { needsSnip: true, secondary: true })}
+        {command(a.hintBack, "[", () => onKey("["), { needsSnip: true, secondary: true })}
+        {command(a.hintFront, "]", () => onKey("]"), { needsSnip: true, secondary: true })}
+        {command(a.hintPan, "Space", onPan, { secondary: true, pressed: panning })}
+        <span aria-hidden className="mx-2 h-4 w-px bg-viewer-line" />
+        {command(a.hintDone, "Esc", onDone)}
       </div>
     </div>
   );
@@ -228,10 +255,19 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     set({ overlayOn: true });
     zp.fit();
   }, [set, zp]);
+  // The Pan button: drag pans instead of drawing until it is turned off, or draw mode ends.
+  const [panning, setPanning] = useState(false);
+  useEffect(() => {
+    setPanLocked(annotate && panning);
+    return () => setPanLocked(false);
+  }, [annotate, panning]);
   // Leaving draw mode with a snip still selected would throw it into focus: clear it instead.
   const wasDrawing = useRef(annotate);
   useEffect(() => {
-    if (wasDrawing.current && !annotate) setSelectedBox(null);
+    if (wasDrawing.current && !annotate) {
+      setSelectedBox(null);
+      setPanning(false);
+    }
     wasDrawing.current = annotate;
   }, [annotate]);
 
@@ -356,7 +392,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
         </div>
         <div
           ref={stageRef}
-          className={cn("@container relative flex-1 overflow-hidden", annotate ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+          className={cn("@container relative flex-1 overflow-hidden", annotate && !panning ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
           onPointerDown={(e) => {
             // Presses in portals (the tag popover) bubble here through React: not ours.
             if (!e.currentTarget.contains(e.target as Node)) return;
@@ -404,7 +440,17 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
           )}
         </div>
         {/* Under the stage, not over it: the image refits to the space that is left. */}
-        {annotate && <AnnotateHints count={item.regions.length} />}
+        {annotate && (
+          <DrawBar
+            count={item.regions.length}
+            selected={!!selectedBox && item.regions.some((r) => r.id === selectedBox)}
+            panning={panning}
+            onPan={() => setPanning((p) => !p)}
+            // The bar runs the same handler as the keys, so a button and its key can't drift apart.
+            onKey={(key, ctrl) => void annotKeys.current?.(new KeyboardEvent("keydown", { key, ctrlKey: !!ctrl }))}
+            onDone={() => set({ annotate: false })}
+          />
+        )}
       </div>
       <AnimatePresence initial={false}>
         {infoOpen && (

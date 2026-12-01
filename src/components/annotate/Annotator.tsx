@@ -27,7 +27,13 @@ const SMALL_BOX_PX = 40;
 
 // Space held: the stage pans instead of drawing (read by the viewer's pan gate).
 let spaceHeld = false;
-export const isSpaceHeld = () => spaceHeld;
+let panLocked = false;
+/** Dragging pans instead of drawing: Space is held, or the Pan button is on. */
+export const isSpaceHeld = () => spaceHeld || panLocked;
+/** The Pan button in the draw bar: the same as holding Space, until it is turned off. */
+export const setPanLocked = (on: boolean) => {
+  panLocked = on;
+};
 
 export type AnnotatorKeys = (e: KeyboardEvent) => boolean;
 export type AnnotatorPointer = (e: React.PointerEvent) => void;
@@ -146,7 +152,7 @@ export function Annotator({
     // Events from the tag popover reach here through the React tree (it is a portal): ignore.
     const host = fromStage ? (e.currentTarget as Element) : rootRef.current;
     if (!host?.contains(e.target as Node)) return;
-    if (e.button !== 0 || spaceHeld || !rootRef.current) return; // Space: let the stage pan
+    if (e.button !== 0 || isSpaceHeld() || !rootRef.current) return; // Space or Pan: let the stage pan
     e.stopPropagation();
     flushRef.current();
     const el = (fromStage ? e.currentTarget : rootRef.current) as HTMLElement;

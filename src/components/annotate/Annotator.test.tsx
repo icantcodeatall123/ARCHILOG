@@ -119,6 +119,50 @@ describe("annotate mode", () => {
   });
 });
 
+describe("draw bar", () => {
+  it("has a button for every command, with its key after its name, that does what the key does", async () => {
+    const ctx = installBrowserMocks();
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+    const snips = () => ctx.engine.db.regions.filter((r) => r.assetId === "a-01");
+    const before = snips().length;
+
+    openViewer("a-01");
+    await user.click(await screen.findByRole("button", { name: "Draw snips" }));
+    // Name first, then the key. Commands on a snip wait for one to be selected.
+    const bar = within(await screen.findByRole("toolbar", { name: "Draw snips" }));
+    const tag = bar.getByRole("button", { name: "Tag" });
+    const del = bar.getByRole("button", { name: "Delete" });
+    const dup = bar.getByRole("button", { name: "Duplicate" });
+    expect(tag).toHaveAttribute("aria-keyshortcuts", "Enter");
+    expect(tag).toHaveTextContent(/^Tags*Enter/);
+    expect(tag).toBeDisabled();
+    expect(del).toBeDisabled();
+
+    await user.keyboard("{Tab}");
+    await waitFor(() => expect(del).toBeEnabled());
+    await user.click(dup);
+    await waitFor(() => expect(snips()).toHaveLength(before + 1));
+    await user.click(del);
+    await waitFor(() => expect(snips()).toHaveLength(before));
+
+    // Tag opens the tag pop-up for the selected snip.
+    await user.keyboard("{Tab}");
+    await waitFor(() => expect(tag).toBeEnabled());
+    await user.click(tag);
+    expect(await screen.findByRole("dialog", { name: "Tag this snip" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    // Pan is a switch; Done leaves draw mode and takes the bar with it.
+    const pan = bar.getByRole("button", { name: "Pan" });
+    await user.click(pan);
+    expect(pan).toHaveAttribute("aria-pressed", "true");
+    await user.click(bar.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Draw snips" })).toBeNull());
+  });
+});
+
 describe("box overlay", () => {
   it("toggles with O in the viewer", async () => {
     installBrowserMocks();

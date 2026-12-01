@@ -162,6 +162,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Snip cards show the snip inside its faded photo; the viewer focuses a snip and has Show full image; Context replaces Padding in results (D-072).
 
+## Phase 21: Draw bar buttons (done)
+
+- The draw bar under the image has a button for every command, with its key after its name; Pan is a switch (D-073).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
