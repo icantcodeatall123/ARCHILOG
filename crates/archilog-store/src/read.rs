@@ -1,6 +1,6 @@
 //! Read models shaped for screens. The UI never joins data itself.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use archilog_core::geometry::NormRect;
 use serde::{Deserialize, Serialize};
@@ -109,6 +109,8 @@ pub struct CreditView {
 pub struct ProjectInfo {
     pub id: String,
     pub name: String,
+    /// What the work is: building, folly, installation, sculpture, or any other word (lowercase).
+    pub kind: String,
     pub aliases: Vec<String>,
     pub year_start: Option<i32>,
     pub year_end: Option<i32>,
@@ -476,6 +478,7 @@ async fn load_projects(
     struct Row {
         id: String,
         name: String,
+        kind: String,
         aliases: String,
         year_start: Option<i32>,
         year_end: Option<i32>,
@@ -492,7 +495,7 @@ async fn load_projects(
         is_starter: i64,
         asset_count: i64,
     }
-    let base = "SELECT p.id, p.name, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.is_starter,
+    let base = "SELECT p.id, p.name, p.kind, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.is_starter,
                 (SELECT COUNT(*) FROM asset_projects ap WHERE ap.project_id = p.id) AS asset_count FROM projects p";
     let rows: Vec<Row> = match ids {
         Some(ids) if !ids.is_empty() => {
@@ -557,6 +560,7 @@ async fn load_projects(
             tags: tags.remove(&r.id).unwrap_or_default(),
             id: r.id,
             name: r.name,
+            kind: r.kind,
             aliases: parse_json_list(&r.aliases),
             year_start: r.year_start,
             year_end: r.year_end,
@@ -583,7 +587,8 @@ fn split_path(rel: &str) -> (String, String) {
     }
 }
 
-const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer')";
+/// Who a work is by (`CreditRole::AUTHORS`): architects, artists, designers.
+const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer','artist','designer')";
 
 /// How many tags name an image or a snip.
 const SUBJECTS: usize = 2;
@@ -1075,4 +1080,178 @@ pub fn join_path(root: &str, rel: &str) -> String {
 
 pub fn file_and_folder(rel: &str) -> (String, String) {
     split_path(rel)
+}
+
+// ---------------------------------------------------------------------------------------------
+// The edit panel: what one image, or a selection, carries
+// ---------------------------------------------------------------------------------------------
+
+/// What a set of images carries, with how many of them carry each thing. One image gives
+/// counts of 1; a selection shows what is on all of it and what is on only part.
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EditState {
+    /// How many of the given images are in the library.
+    pub total: u32,
+    pub works: Vec<EditWork>,
+    /// Tags the images carry themselves (not the ones they get from their work).
+    pub tags: Vec<EditTag>,
+    pub credits: Vec<EditCredit>,
+    pub collections: Vec<EditCollection>,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EditWork {
+    pub work: ProjectInfo,
+    pub count: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EditTag {
+    pub tag: TagRef,
+    pub count: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EditCredit {
+    pub person_id: String,
+    pub name: String,
+    pub role: String,
+    pub count: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EditCollection {
+    pub id: String,
+    pub name: String,
+    pub count: u32,
+    /// The collection's entries for these images (what "remove" takes out).
+    pub item_ids: Vec<String>,
+}
+
+impl Store {
+    pub async fn edit_state(&self, asset_ids: &[String]) -> StoreResult<EditState> {
+        let mut seen = HashSet::new();
+        let ids: Vec<String> = asset_ids
+            .iter()
+            .filter(|id| seen.insert(id.as_str()))
+            .cloned()
+            .collect();
+        let mut conn = self.pool.acquire().await?;
+        let mut total = 0u32;
+        let mut work_counts: HashMap<String, u32> = HashMap::new();
+        let mut tags: Vec<EditTag> = Vec::new();
+        let mut tag_at: HashMap<String, usize> = HashMap::new();
+        let mut credits: Vec<EditCredit> = Vec::new();
+        let mut collections: Vec<EditCollection> = Vec::new();
+
+        for chunk in ids.chunks(500) {
+            let ph = placeholders(chunk.len());
+
+            let sql = format!("SELECT COUNT(*) FROM assets WHERE id IN ({ph})");
+            let mut q = sqlx::query_scalar::<_, i64>(::sqlx::AssertSqlSafe(sql));
+            for id in chunk {
+                q = q.bind(id);
+            }
+            total += q.fetch_one(&mut *conn).await? as u32;
+
+            let sql = format!(
+                "SELECT project_id, COUNT(DISTINCT asset_id) FROM asset_projects WHERE asset_id IN ({ph}) GROUP BY project_id"
+            );
+            let mut q = sqlx::query_as::<_, (String, i64)>(::sqlx::AssertSqlSafe(sql));
+            for id in chunk {
+                q = q.bind(id);
+            }
+            for (project, n) in q.fetch_all(&mut *conn).await? {
+                *work_counts.entry(project).or_default() += n as u32;
+            }
+
+            for (_, tag) in tag_refs_for(
+                &mut conn,
+                "SELECT x.asset_id, t.id, t.name, f.key, f.name, x.source FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id
+                 WHERE x.asset_id IN ({}) ORDER BY f.sort_order, t.name_fold",
+                chunk,
+            )
+            .await?
+            {
+                match tag_at.get(&tag.id) {
+                    Some(&i) => tags[i].count += 1,
+                    None => {
+                        tag_at.insert(tag.id.clone(), tags.len());
+                        tags.push(EditTag { tag, count: 1 });
+                    }
+                }
+            }
+
+            let sql = format!(
+                "SELECT ac.person_id, pe.name, ac.role, COUNT(DISTINCT ac.asset_id) FROM asset_credits ac JOIN people pe ON pe.id = ac.person_id
+                 WHERE ac.asset_id IN ({ph}) GROUP BY ac.person_id, ac.role ORDER BY ac.role, pe.sort_name"
+            );
+            let mut q =
+                sqlx::query_as::<_, (String, String, String, i64)>(::sqlx::AssertSqlSafe(sql));
+            for id in chunk {
+                q = q.bind(id);
+            }
+            for (person_id, name, role, n) in q.fetch_all(&mut *conn).await? {
+                match credits
+                    .iter_mut()
+                    .find(|c| c.person_id == person_id && c.role == role)
+                {
+                    Some(c) => c.count += n as u32,
+                    None => credits.push(EditCredit {
+                        person_id,
+                        name,
+                        role,
+                        count: n as u32,
+                    }),
+                }
+            }
+
+            let sql = format!(
+                "SELECT c.id, c.name, ci.id FROM collection_items ci JOIN collections c ON c.id = ci.collection_id
+                 WHERE ci.asset_id IN ({ph}) ORDER BY c.name_fold"
+            );
+            let mut q = sqlx::query_as::<_, (String, String, String)>(::sqlx::AssertSqlSafe(sql));
+            for id in chunk {
+                q = q.bind(id);
+            }
+            for (id, name, item) in q.fetch_all(&mut *conn).await? {
+                match collections.iter_mut().find(|c| c.id == id) {
+                    Some(c) => {
+                        c.count += 1;
+                        c.item_ids.push(item);
+                    }
+                    None => collections.push(EditCollection {
+                        id,
+                        name,
+                        count: 1,
+                        item_ids: vec![item],
+                    }),
+                }
+            }
+        }
+
+        let work_ids: Vec<String> = work_counts.keys().cloned().collect();
+        let mut works: Vec<EditWork> = load_projects(&mut conn, Some(&work_ids))
+            .await?
+            .into_iter()
+            .map(|work| EditWork {
+                count: work_counts.get(&work.id).copied().unwrap_or(0),
+                work,
+            })
+            .collect();
+        // What most of the selection has comes first.
+        works.sort_by_key(|w| std::cmp::Reverse(w.count));
+        Ok(EditState {
+            total,
+            works,
+            tags,
+            credits,
+            collections,
+        })
+    }
 }

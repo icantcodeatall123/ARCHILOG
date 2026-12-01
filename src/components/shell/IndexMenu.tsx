@@ -14,7 +14,7 @@ import { IconChevron } from "@/components/icons";
 
 type RailEntry = { key: string; label: string; kind: "facet" } | { key: string; label: string; kind: "link"; to: string; query?: string };
 
-const FACET_ORDER = ["elements", "architects", "buildings", "cities", "materiality", "types", "spaces", "media", "styles", "ideas", "collections"];
+const FACET_ORDER = ["elements", "architects", "buildings", "kinds", "cities", "materiality", "types", "spaces", "media", "styles", "ideas", "collections"];
 const HIERARCHICAL = new Set(["elements", "materiality", "types", "spaces", "media"]);
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base" });

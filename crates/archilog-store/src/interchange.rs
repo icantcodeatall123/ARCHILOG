@@ -50,6 +50,8 @@ pub struct CreditJ {
 #[serde(rename_all = "camelCase", default)]
 pub struct BuildingJ {
     pub name: String,
+    /// What the work is; missing in older exports, where everything was a building.
+    pub kind: Option<String>,
     pub aliases: Vec<String>,
     pub year_start: Option<i32>,
     pub year_end: Option<i32>,
@@ -230,11 +232,11 @@ impl Store {
                 .await?;
         let mut project_names = HashMap::new();
         let mut buildings = Vec::new();
-        for (id, name, aliases, ys, ye, status, city, region, country, address, lat, lon, website, note) in sqlx::query_as::<
+        for (id, name, kind, aliases, ys, ye, status, city, region, country, address, lat, lon, website, note) in sqlx::query_as::<
             _,
-            (String, String, String, Option<i64>, Option<i64>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<f64>, Option<f64>, Option<String>, Option<String>),
+            (String, String, String, String, Option<i64>, Option<i64>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<f64>, Option<f64>, Option<String>, Option<String>),
         >(
-            "SELECT id, name, aliases, year_start, year_end, status, city, region, country, address, lat, lon, website, note FROM projects ORDER BY name_fold",
+            "SELECT id, name, kind, aliases, year_start, year_end, status, city, region, country, address, lat, lon, website, note FROM projects ORDER BY name_fold",
         )
         .fetch_all(&self.pool)
         .await?
@@ -242,6 +244,7 @@ impl Store {
             project_names.insert(id.clone(), name.clone());
             buildings.push(BuildingJ {
                 name,
+                kind: Some(kind),
                 aliases: json_list(&aliases),
                 year_start: ys.map(|v| v as i32),
                 year_end: ye.map(|v| v as i32),
@@ -595,6 +598,7 @@ impl Store {
                     report.buildings_created += 1;
                     let input = ProjectInput {
                         name: b.name.clone(),
+                        kind: b.kind.clone(),
                         aliases: (!b.aliases.is_empty()).then(|| b.aliases.clone()),
                         year_start: b.year_start,
                         year_end: b.year_end,

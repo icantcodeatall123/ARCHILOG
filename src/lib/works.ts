@@ -1,0 +1,72 @@
+// A work is what an image shows: a building, or something that is not one. The backend keeps the
+// kind as a lowercase word (archilog_core::model::work_kind); any word is allowed.
+import type { CreditRole, CreditView, ProjectInfo, ProjectInput, ProjectStatus } from "@/ipc/types";
+import { strings } from "@/strings";
+
+/** The kinds offered first, in this order. */
+export const WORK_KINDS = Object.keys(strings.works.kinds);
+
+/** A kind as it is stored: lowercase, single spaces. */
+export const foldKind = (kind: string) => kind.trim().split(/\s+/).join(" ").toLowerCase();
+
+/** A kind for display: the known ones by name, any other with a capital. */
+export function kindLabel(kind: string): string {
+  return strings.works.kinds[kind] ?? kind.replace(/^./, (c) => c.toUpperCase());
+}
+
+/** Who a work is by: its architects, artists, and designers (CreditRole::AUTHORS). */
+export const AUTHOR_ROLES: CreditRole[] = ["architect", "artist", "designer", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer"];
+const AUTHORS = new Set<string>(AUTHOR_ROLES);
+export const isAuthor = (role: string) => AUTHORS.has(role);
+
+/** The role a new credit starts with: a sculpture is by an artist, a building by an architect. */
+export function defaultRole(kind: string): CreditRole {
+  switch (kind) {
+    case "building":
+    case "pavilion":
+    case "folly":
+    case "infrastructure":
+      return "architect";
+    case "landscape":
+      return "landscape_architect";
+    case "interior":
+      return "interior_designer";
+    case "furniture":
+    case "object":
+      return "designer";
+    default:
+      return "artist";
+  }
+}
+
+/** The people a work is by, each once, leads first. */
+export function authors(credits: CreditView[]): CreditView[] {
+  const by = credits.filter((c) => isAuthor(c.role));
+  return by.filter((c, i) => by.findIndex((x) => x.personId === c.personId) === i);
+}
+
+/** The full input for updateProject (it replaces every field), with some fields changed. */
+export function workInput(p: ProjectInfo, patch: Partial<ProjectInput> = {}): ProjectInput {
+  return {
+    name: p.name,
+    kind: p.kind,
+    aliases: p.aliases,
+    yearStart: p.yearStart ?? null,
+    yearEnd: p.yearEnd ?? null,
+    status: (p.status ?? null) as ProjectStatus | null,
+    city: p.city ?? null,
+    region: p.region ?? null,
+    country: p.country ?? null,
+    address: p.address ?? null,
+    lat: p.lat ?? null,
+    lon: p.lon ?? null,
+    website: p.website ?? null,
+    note: p.note ?? null,
+    ...patch,
+  };
+}
+
+/** One line of facts under a work's name: kind, year, place. */
+export function workFacts(p: ProjectInfo): string {
+  return [kindLabel(p.kind), p.yearEnd ?? p.yearStart, [p.city, p.country].filter(Boolean).join(", ")].filter(Boolean).join(" / ");
+}

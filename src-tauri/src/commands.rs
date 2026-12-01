@@ -3,7 +3,9 @@
 use std::sync::atomic::Ordering;
 
 use archilog_core::command::{ChangeSet, Command};
-use archilog_store::read::{CardView, FacetInfo, PersonInfo, ProjectInfo, TagInfo, ViewerItem};
+use archilog_store::read::{
+    CardView, EditState, FacetInfo, PersonInfo, ProjectInfo, TagInfo, ViewerItem,
+};
 use archilog_store::search::{FacetCounts, SearchRequest, SearchResult};
 use serde::Serialize;
 use specta::Type;
@@ -421,6 +423,17 @@ pub async fn tag_states(
         .into_iter()
         .map(|(tag_id, count)| TagState { tag_id, count })
         .collect())
+}
+
+/// What the edit panel shows for one image or a selection: works, tags, credits, and
+/// collections, each with how many of the images carry it.
+#[tauri::command]
+#[specta::specta]
+pub async fn edit_state(
+    state: State<'_, AppState>,
+    asset_ids: Vec<String>,
+) -> AppResult<EditState> {
+    Ok(state.store.edit_state(&asset_ids).await?)
 }
 
 #[tauri::command]

@@ -10,6 +10,8 @@ pub enum FixedFacet {
     Architects,
     Photographers,
     Buildings,
+    /// What the works are: building, folly, installation, sculpture.
+    Kinds,
     Cities,
     Countries,
     Collections,
@@ -25,6 +27,7 @@ impl FixedFacet {
             Self::Architects => "architects",
             Self::Photographers => "photographers",
             Self::Buildings => "buildings",
+            Self::Kinds => "kinds",
             Self::Cities => "cities",
             Self::Countries => "countries",
             Self::Collections => "collections",
@@ -37,9 +40,10 @@ impl FixedFacet {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Architects => "Architects",
+            Self::Architects => "Architects and artists",
             Self::Photographers => "Photographers",
-            Self::Buildings => "Buildings",
+            Self::Buildings => "Works",
+            Self::Kinds => "Kind of work",
             Self::Cities => "Cities",
             Self::Countries => "Countries",
             Self::Collections => "Collections",
@@ -56,6 +60,7 @@ impl FixedFacet {
             Self::Architects => "architect",
             Self::Photographers => "photographer",
             Self::Buildings => "building",
+            Self::Kinds => "kind",
             Self::Cities => "city",
             Self::Countries => "country",
             Self::Collections => "collection",

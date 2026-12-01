@@ -53,7 +53,7 @@ text_enum!(
 );
 
 text_enum!(
-    /// A building's status.
+    /// A work's status.
     ProjectStatus {
         Built => "built",
         Unbuilt => "unbuilt",
@@ -65,7 +65,7 @@ text_enum!(
 );
 
 text_enum!(
-    /// A person's role on a building.
+    /// A person's role on a work.
     CreditRole {
         Architect => "architect",
         DesignArchitect => "design_architect",
@@ -73,6 +73,8 @@ text_enum!(
         ProjectArchitect => "project_architect",
         LandscapeArchitect => "landscape_architect",
         InteriorDesigner => "interior_designer",
+        Artist => "artist",
+        Designer => "designer",
         StructuralEngineer => "structural_engineer",
         ServicesEngineer => "services_engineer",
         FacadeEngineer => "facade_engineer",
@@ -85,12 +87,42 @@ text_enum!(
 );
 
 impl CreditRole {
-    /// Roles that make someone show up under ARCHITECTS.
-    pub fn is_architect(self) -> bool {
-        matches!(
-            self,
-            Self::Architect | Self::DesignArchitect | Self::AssociateArchitect
-        )
+    /// The roles that say who a work is by: its architects, artists, and designers. These people
+    /// show under "Architects and artists" and give a card its byline.
+    pub const AUTHORS: &'static [CreditRole] = &[
+        Self::Architect,
+        Self::DesignArchitect,
+        Self::AssociateArchitect,
+        Self::ProjectArchitect,
+        Self::LandscapeArchitect,
+        Self::InteriorDesigner,
+        Self::Artist,
+        Self::Designer,
+    ];
+
+    pub fn is_author(self) -> bool {
+        Self::AUTHORS.contains(&self)
+    }
+}
+
+/// The kind a work has when nothing says otherwise.
+pub const DEFAULT_WORK_KIND: &str = "building";
+
+/// What a work is: a building, or something that is not one (a folly, an installation, a
+/// sculpture). Free text, so any kind can be used; kept lowercase with single spaces so
+/// "Sculpture" and "sculpture " are one kind. Empty gives the default.
+pub fn work_kind(input: Option<&str>) -> String {
+    let kind = input
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
+    let kind: String = kind.chars().take(40).collect();
+    if kind.is_empty() {
+        DEFAULT_WORK_KIND.to_owned()
+    } else {
+        kind
     }
 }
 
@@ -191,6 +223,22 @@ mod tests {
             Some(ProjectStatus::UnderConstruction)
         );
         assert_eq!(ProjectStatus::parse("nope"), None);
+    }
+
+    #[test]
+    fn work_kinds_are_one_spelling() {
+        assert_eq!(work_kind(None), "building");
+        assert_eq!(work_kind(Some("  ")), "building");
+        assert_eq!(work_kind(Some("Sculpture ")), "sculpture");
+        assert_eq!(work_kind(Some("Land   Art")), "land art");
+    }
+
+    #[test]
+    fn artists_and_designers_are_authors() {
+        assert!(CreditRole::Artist.is_author());
+        assert!(CreditRole::Designer.is_author());
+        assert!(CreditRole::Architect.is_author());
+        assert!(!CreditRole::Contractor.is_author());
     }
 
     #[test]

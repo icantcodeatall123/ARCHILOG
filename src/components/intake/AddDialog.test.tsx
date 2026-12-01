@@ -30,7 +30,7 @@ describe("add to the library", () => {
     expect(within(dialog).getByText("1 file is not an image type Archilog reads.")).toBeInTheDocument();
 
     // File everything under a building and a tag.
-    await user.type(within(dialog).getByRole("combobox", { name: "Building" }), "salk{Enter}");
+    await user.type(within(dialog).getByRole("combobox", { name: "Work" }), "salk{Enter}");
     expect(within(dialog).getByRole("button", { name: "Remove Salk Institute" })).toBeInTheDocument();
     await user.type(within(dialog).getByRole("combobox", { name: "Tags" }), "concrete{Enter}");
 

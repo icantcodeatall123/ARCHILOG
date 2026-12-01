@@ -20,6 +20,7 @@ export const keys = {
   backups: ["backups"] as const,
   cards: (kinds: string, ids: readonly string[]) => ["cards", kinds, ids] as const,
   viewer: (assetId: string) => ["viewer", assetId] as const,
+  editState: (assetIds: readonly string[]) => ["editState", assetIds] as const,
   facets: ["facets"] as const,
   tags: ["tags"] as const,
   people: ["people"] as const,
@@ -32,15 +33,15 @@ export const keys = {
 
 /** Query key prefixes affected by a change of each entity kind. */
 const AFFECTS: Record<EntityKind, readonly QueryKey[]> = {
-  asset: [["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["indexCombinations"], ["cards"], ["viewer"], ["collection"], ["duplicates"]],
+  asset: [["editState"], ["tagStates"], ["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["indexCombinations"], ["cards"], ["viewer"], ["collection"], ["duplicates"]],
   file: [["search"], ["cards"], ["viewer"], ["roots"], ["duplicates"], ["libraryStats"]],
   root: [["roots"], ["search"], ["cards"]],
   region: [["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["cards"], ["viewer"], ["collection"]],
-  tag: [["tags"], ["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["indexCombinations"], ["cards"], ["viewer"], ["project"], ["projects"]],
+  tag: [["editState"], ["tagStates"], ["tags"], ["search"], ["facetCounts"], ["indexCounts"], ["libraryStats"], ["indexCombinations"], ["cards"], ["viewer"], ["project"], ["projects"]],
   facet: [["facets"], ["tags"], ["facetCounts"], ["indexCounts"]],
-  person: [["people"], ["person"], ["project"], ["projects"], ["cards"], ["viewer"], ["indexCounts"], ["facetCounts"]],
-  project: [["projects"], ["project"], ["libraryStats"], ["cards"], ["viewer"], ["search"], ["indexCounts"], ["indexCombinations"], ["facetCounts"]],
-  collection: [["indexCounts"], ["facetCounts"], ["viewer"], ["collections"], ["collection"], ["search"]],
+  person: [["editState"], ["people"], ["person"], ["project"], ["projects"], ["cards"], ["viewer"], ["indexCounts"], ["facetCounts"]],
+  project: [["editState"], ["projects"], ["project"], ["libraryStats"], ["cards"], ["viewer"], ["search"], ["indexCounts"], ["indexCombinations"], ["facetCounts"]],
+  collection: [["editState"], ["indexCounts"], ["facetCounts"], ["viewer"], ["collections"], ["collection"], ["search"]],
   folderRule: [["folderRules"]],
   // Keyword mappings report as settings; the cache limit lives in settings.
   setting: [["settings"], ["keywordMappings"], ["cacheInfo"]],

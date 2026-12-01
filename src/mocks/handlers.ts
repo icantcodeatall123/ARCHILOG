@@ -165,6 +165,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         for (const a of c.engine.db.assets.filter((x) => assetIds.includes(x.id))) for (const t of a.tagIds) counts.set(t, (counts.get(t) ?? 0) + 1);
         return [...counts].map(([tagId, count]) => ({ tagId, count }));
       }),
+    editState: ({ assetIds }) => rec("editState", assetIds, () => c.engine.editState(assetIds)),
     folderRules: () => rec("folderRules", null, () => []),
     previewRule: ({ rootId, pathGlob }) => rec("previewRule", { rootId, pathGlob }, () => ({ fileCount: 0, assetCount: 0, sample: [] })),
     suggestRules: () => rec("suggestRules", null, () => []),

@@ -211,8 +211,11 @@ fn builtin_facet(name: &str) -> Option<&'static str> {
 
 fn entity_field(name: &str) -> Option<EntityField> {
     Some(match name {
-        "architect" | "architects" => EntityField::Architect,
-        "building" | "buildings" | "project" => EntityField::Building,
+        "architect" | "architects" | "artist" | "artists" | "designer" | "designers" | "by" => {
+            EntityField::Architect
+        }
+        "building" | "buildings" | "project" | "work" | "works" => EntityField::Building,
+        "kind" | "kinds" => EntityField::Kind,
         "photographer" | "photographers" => EntityField::Photographer,
         "city" => EntityField::City,
         "country" => EntityField::Country,

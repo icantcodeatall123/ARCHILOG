@@ -34,7 +34,7 @@ Tags you create have no seed key.
 
 ## Inheritance (calculated at query time; no copied rows)
 
-- An **asset** inherits from its buildings: building tags (`project_tags`), building credits (architects), city, country, year, status.
+- An **asset** inherits from its works (a building, or anything else: see `projects.kind`): the work's tags (`project_tags`), its credits (architects, artists, designers), city, country, year, status.
 - A **box** (region) inherits everything from its asset, plus its own `region_tags`.
 - The info panel shows direct tags and inherited tags in two styles and names the source ("from Therme Vals").
 

@@ -155,6 +155,8 @@ pub enum Predicate {
 pub enum EntityField {
     Architect,
     Building,
+    /// The kind of work an image belongs to (`kind:sculpture`).
+    Kind,
     Photographer,
     City,
     Country,

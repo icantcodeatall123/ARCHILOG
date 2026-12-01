@@ -348,3 +348,24 @@ One entry per decision: context, decision, reason. Newest last.
 - Commands that act on a snip are disabled until one is selected. Pan is a switch: while it is on, dragging pans instead of drawing, the same as holding Space (`setPanLocked`). Done leaves draw mode.
 - Drag (draw) and Click (select) are gestures, not commands, so they stay as hints, written the same way: name, then gesture.
 - Clicking a bar button leaves keyboard focus on the image, so the keys keep working (and Space never re-presses the last button). Each button is named by its label, with the key in `aria-keyshortcuts`; the bar is a toolbar.
+
+## D-074 A work is not always a building
+- Asked for: not everything is a building by an architect. Some images show a sculpture, a folly, an installation; let people pick what it is, then set an architect or an artist. Keep it flexible.
+- The thing an image belongs to is now called a **work** in the interface. The table is still `projects` and the command still `SetBuilding`; only the words people read changed ("Work", "Works", "Set work").
+- A work has a **kind** (`projects.kind`, migration `0003_work_kind.sql`, default `building`). It is free text kept as one spelling (lowercase, single spaces: `archilog_core::model::work_kind`), so any word can be a kind. The interface offers Building, Interior, Landscape, Pavilion, Folly, Installation, Sculpture, Monument, Infrastructure, Furniture and Object first, then any other kind the library already uses, then "Something else…" for a new word. `UpdateProject` leaves the kind alone when the input has none, so older callers can't reset it.
+- Who a work is **by**: `artist` and `designer` are credit roles beside the architect roles, and all of them are authors (`CreditRole::AUTHORS`). Authors give a card its byline, show under the people facet (now "Architects and artists"), and are found by `architect:`, `artist:`, `designer:` or `by:`. A new credit starts with the role the kind suggests (a sculpture is by an artist, a building by an architect, furniture by a designer) and can be changed to any role.
+- Finding: `kind:sculpture` filters by kind, "Kind of work" is a facet in the sidebar and the index, and `work:` is another word for `building:`. Exports carry the kind; an older export without one imports as buildings.
+
+## D-075 One place to change an image: the panel on its right
+- Asked for: the right sidebar should be the only point for changing an image's tags and the rest; no right-clicking in the gallery to modify; virtually all controls of an image's tagging should come out of the right sidebar.
+- The details panel (`src/components/edit/EditPanel.tsx`) beside an open image holds everything that can be changed about it: its title, the work it shows (find one or make one in place, with its kind and who it is by; the work's kind and credits are edited right there), its own tags (each with a remove button; the picker opens in place), image credits, collections, note and source, and Remove from library. File facts are at the bottom, read only. The panel is open by default (I toggles it).
+- A picker opens inside the panel, under what it adds to, never as a pop-up over the image. One is open at a time (`editSection` in the UI store), which lets a shortcut ask for one: T opens the image with the tag picker ready, B with the work picker.
+- A snip keeps its own controls: the snip in focus has a section at the top of the same panel (its tags, add to a collection, copy, export, delete), and drawing stays in draw mode.
+- The right-click menu on a card only opens, shows and copies. "Edit details" (or "Edit N images") takes you to the panel. Tag, Set building, Add credit, Add to collection, Delete snip and Remove from library are gone from it. The pop-up tagger dialog is removed.
+- Triage has the same panel on its right (in the app's theme; in the viewer it takes the dark tokens because the viewer is always black).
+
+## D-076 Bulk edit
+- Asked for: a bulk edit mode where the selection comes up in the black gallery view and its parameters are changed together in the right sidebar.
+- With images selected, Edit in the toolbar (or T, B, or "Edit N images") opens them on a black wall with the same panel. One selected image simply opens with its panel.
+- The panel reads one view model for one image or many (`edit_state`): works, own tags, credits and collections, each with how many of the images carry it. Something only part of the selection has is dashed with its share ("3/4"); clicking it puts it on all, its remove button takes it off all. Different works are listed with "Set for all" on each.
+- A click on a thumbnail takes that image out of the edit (and back in); the panel then acts on the rest. Done or Esc closes. Each change is one command, so one undo restores it for the whole selection.

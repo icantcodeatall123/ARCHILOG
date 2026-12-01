@@ -1,3 +1,4 @@
+import { openEditor } from "@/components/edit/BulkEdit";
 import { CONTEXTS } from "@/lib/snipFrame";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -107,6 +108,17 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
 }
 
 
+/** The images of the selection (a selected snip counts as its image), each once. */
+function selectedAssetIds(): string[] {
+  const st = useUiStore.getState();
+  if (!st.result) return [];
+  const out = new Set<string>();
+  st.result.ids.forEach((id, n) => {
+    if (st.selection.has(id)) out.add(st.result!.assetIds[n]!);
+  });
+  return [...out];
+}
+
 function Toolbar({ result, query, title }: { result: { imageCount: number; snipCount: number; snipsActive: boolean } | null; query: string; title: string }) {
   const ui = useUiStore();
   const [saving, setSaving] = useState(false);
@@ -118,6 +130,12 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
         {result ? strings.grid.count(result.imageCount, result.snipCount) : " "}
         {ui.selection.size > 0 && <span className="ml-3 text-ink">{strings.grid.selected(ui.selection.size)}</span>}
       </span>
+      {/* Changing what is selected happens in one place: the panel of an open image, or bulk edit. */}
+      {ui.selection.size > 0 && (
+        <Button variant="primary" size="sm" className="-my-0.5 shrink-0" title={strings.edit.bulkHint} onClick={() => openEditor(selectedAssetIds())}>
+          {strings.edit.bulkAction(selectedAssetIds().length)}
+        </Button>
+      )}
       {/* The controls wrap as one right-aligned group, so a narrow window never strands one of them on the left. */}
       <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-6 gap-y-2">
       {query.trim() && (
@@ -170,7 +188,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
 }
 
 function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
-  const order = ["elements", "architects", "buildings", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
+  const order = ["elements", "architects", "buildings", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
   const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
   // A pick adds the value to its field (element:arch+ceiling); picking it again takes it out.
   const pick = (clause: string, exclude: boolean) => {

@@ -19,7 +19,7 @@ describe("index menu", () => {
     // Down to Architects, right into its values, down one, Enter opens that person.
     await user.keyboard("{ArrowDown}");
     expect(within(rail).getByRole("menuitem", { name: /architects/i })).toHaveAttribute("aria-current", "true");
-    const values = await screen.findByRole("menu", { name: "Architects" });
+    const values = await screen.findByRole("menu", { name: "Architects and artists" });
     const names = within(values).getAllByRole("menuitem").map((b) => b.textContent ?? "");
     await user.keyboard("{ArrowRight}{ArrowDown}{Enter}");
     await waitFor(() => expect(useUiStore.getState().indexOpen).toBe(false));

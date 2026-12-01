@@ -198,6 +198,8 @@ enum RKind {
     Tags(Vec<String>),
     Architects(Vec<String>),
     Buildings(Vec<String>),
+    /// Kinds of work, as stored (lowercase).
+    Kinds(Vec<String>),
     Photographers(Vec<String>),
     Place {
         city: bool,
@@ -410,6 +412,12 @@ async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<
                     }
                     RKind::Buildings(ids)
                 }
+                EntityField::Kind => RKind::Kinds(
+                    values
+                        .iter()
+                        .map(|v| archilog_core::model::work_kind(Some(v)))
+                        .collect(),
+                ),
                 EntityField::City | EntityField::Country => {
                     let folds: Vec<String> = values.iter().map(|v| fold(v)).collect();
                     let mut tag_ids = Vec::new();
@@ -500,7 +508,8 @@ enum Scope {
     Region,
 }
 
-const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer')";
+/// Who a work is by (`CreditRole::AUTHORS`): architects, artists, designers.
+const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer','artist','designer')";
 const BUILDING_YEAR: &str = "coalesce(p.year_end, p.year_start)";
 
 fn tags_sql(ids: &[String], scope: Scope) -> Sql {
@@ -598,6 +607,18 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
                     "EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id AND ap.project_id IN ",
                 );
                 s.ids_in(ids);
+                s.push(")");
+                s
+            }
+        }
+        RKind::Kinds(kinds) => {
+            if kinds.is_empty() {
+                Sql::raw("0")
+            } else {
+                let mut s = Sql::raw(
+                    "EXISTS (SELECT 1 FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id AND p.kind IN ",
+                );
+                s.ids_in(kinds);
                 s.push(")");
                 s
             }
@@ -1200,6 +1221,34 @@ pub(crate) async fn counts_over_res(
     out.push(entity_counts(
         FixedFacet::Buildings,
         buildings,
+        limit,
+        all_values,
+    ));
+
+    // Kinds of work: the label is the kind with a capital (they are stored lowercase).
+    let kinds: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT k.kind, coalesce(c.n, 0) FROM (SELECT DISTINCT kind FROM projects) k
+         LEFT JOIN (SELECT p.kind AS kind, COUNT(DISTINCT ap.asset_id) AS n FROM temp.res
+                    JOIN asset_projects ap ON ap.asset_id = temp.res.id
+                    JOIN projects p ON p.id = ap.project_id
+                    GROUP BY p.kind) c ON c.kind = k.kind
+         ORDER BY k.kind",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    out.push(entity_counts(
+        FixedFacet::Kinds,
+        kinds
+            .into_iter()
+            .map(|(k, n)| {
+                let mut label = k.clone();
+                if let Some(first) = label.get(0..1) {
+                    let upper = first.to_uppercase();
+                    label.replace_range(0..1, &upper);
+                }
+                (k, label, n)
+            })
+            .collect(),
         limit,
         all_values,
     ));

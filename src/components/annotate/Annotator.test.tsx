@@ -165,6 +165,8 @@ describe("draw bar", () => {
 
 describe("box overlay", () => {
   it("toggles with O in the viewer", async () => {
+    // The details panel lists the snips by name too: closed here, so only the overlay is counted.
+    useUiStore.getState().set({ viewer: null, infoOpen: false });
     installBrowserMocks();
     render(<App />);
     await screen.findByRole("grid");
@@ -177,6 +179,6 @@ describe("box overlay", () => {
     expect(screen.getByRole("button", { name: "Snips" })).toHaveAttribute("aria-pressed", "true");
     await user.keyboard("o");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Beam" })).toBeNull());
-    act(() => useUiStore.getState().set({ viewer: null }));
+    act(() => useUiStore.getState().set({ viewer: null, infoOpen: true }));
   });
 });

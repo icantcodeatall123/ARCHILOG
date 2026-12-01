@@ -30,7 +30,7 @@ describe("map style", () => {
   });
 
   it("puts only buildings with coordinates on the map, as lon, lat", () => {
-    const base = { aliases: [], isStarter: false, credits: [], tags: [], assetCount: 0, yearStart: null, yearEnd: null, status: null, city: null, region: null, country: null, address: null, website: null, note: null, heroAssetId: null };
+    const base = { kind: "building", aliases: [], isStarter: false, credits: [], tags: [], assetCount: 0, yearStart: null, yearEnd: null, status: null, city: null, region: null, country: null, address: null, website: null, note: null, heroAssetId: null };
     const fc = buildingFeatures([
       { ...base, id: "a", name: "A", lat: 10, lon: 20 },
       { ...base, id: "b", name: "B", lat: null, lon: null },
@@ -47,7 +47,7 @@ describe("map screen", () => {
     render(<App />);
     const user = userEvent.setup();
     const panel = await screen.findByRole("complementary", { name: "Map" });
-    expect(within(panel).getByText("5 of 6 buildings on the map")).toBeInTheDocument();
+    expect(within(panel).getByText("5 of 6 works on the map")).toBeInTheDocument();
 
     await user.click(within(panel).getByRole("radio", { name: /Not placed/ }));
     await user.click(within(panel).getByRole("button", { name: "Place" }));
@@ -59,11 +59,11 @@ describe("map screen", () => {
       const p = ctx.engine.db.projects.find((x) => x.id === "b-sendai");
       expect([p?.lat, p?.lon]).toEqual([38.2656, 140.8651]);
     });
-    expect(await within(panel).findByText("6 of 6 buildings on the map")).toBeInTheDocument();
+    expect(await within(panel).findByText("6 of 6 works on the map")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "salk pin" }));
     const card = await within(panel).findByRole("region", { name: "Salk Institute" });
-    expect(within(card).getByRole("button", { name: "Open building" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Open work" })).toBeInTheDocument();
     window.location.hash = "";
   });
 });
