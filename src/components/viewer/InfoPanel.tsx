@@ -155,7 +155,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
         ) : (
           <ul>
             {item.regions.map((r) => {
-              const label = r.tags.map((t) => t.name).join(", ") || r.label || "—";
+              const label = r.tags.map((t) => t.name).join(", ") || r.label || v.untaggedBox;
               return (
                 <li key={r.id}>
                   <button

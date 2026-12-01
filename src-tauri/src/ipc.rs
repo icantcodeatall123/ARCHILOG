@@ -70,6 +70,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             files::missing_files,
             files::relink,
             files::classify_drop,
+            files::add_files,
         ])
         .events(collect_events![events::ChangedEvent, events::JobsEvent])
         // Every i64 that crosses IPC is a count, sort order, z-index, or version: far below

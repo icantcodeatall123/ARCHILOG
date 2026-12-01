@@ -74,6 +74,7 @@
   --text-base: var(--al-text-base);
   --text-md: var(--al-text-md);
   --text-lg: var(--al-text-lg);
+  --text-logo: var(--al-text-logo);
   --text-xl: var(--al-text-xl);
   --text-2xl: var(--al-text-2xl);
   --text-3xl: var(--al-text-3xl);

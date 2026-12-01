@@ -29,7 +29,7 @@ How Archilog looks and moves, where every value lives, and how to change it. For
 | Map | `markerColors()` in `src/components/map/style.ts` | Pins read the accent and canvas tokens when the style is built |
 | Space | `--al-space-0` … `--al-space-16` | 4 px grid |
 | Type | `--al-font-*`, `--al-text-2xs` … `--al-text-display`, `--al-leading-*`, `--al-tracking-*` | Index values are `text-md` on 26 px rows |
-| Layout | `--al-titlebar-h`, `--al-topbar-h`, `--al-rail-w`, `--al-index-row-h`, `--al-panel-w` | |
+| Layout | `--al-topbar-h`, `--al-titlebar-h`, `--al-caption-btn-w`, `--al-rail-w`, `--al-index-row-h`, `--al-panel-w` | The top bar (56 px) is the title bar; `--al-titlebar-h` is the viewer's caption strip. Pages start on a 24 px gutter (`px-6`), under the wordmark |
 | Motion | `--al-ease-*`, `--al-dur-*`, `--al-spring-*` | Read by `src/lib/motion.ts`; `/dev/motion` edits them live |
 
 `src/app.css` maps the tokens into Tailwind v4 theme names (`bg-canvas`, `text-ink-2`, `border-line`, `bg-brand`…).

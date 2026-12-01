@@ -119,12 +119,13 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
   const sorts = strings.grid.sorts;
   const groups = strings.grid.groups;
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-2">
-      <span className="tabular text-sm text-ink-3" aria-live="polite">
+    <div className="mt-5 flex items-start gap-x-6 border-b border-line pb-2">
+      <span className="tabular shrink-0 text-sm leading-6 text-ink-3" aria-live="polite">
         {result ? strings.grid.count(result.imageCount, result.snipCount) : " "}
         {ui.selection.size > 0 && <span className="ml-3 text-ink">{strings.grid.selected(ui.selection.size)}</span>}
       </span>
-      <div className="flex-1" />
+      {/* The controls wrap as one right-aligned group, so a narrow window never strands one of them on the left. */}
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-6 gap-y-2">
       {query.trim() && (
         <>
           <button type="button" className="caps text-xs text-ink-2 hover:text-ink" onClick={() => setSaving(true)}>
@@ -160,13 +161,16 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
           {strings.grid.group}: <span className="text-ink">{groups[ui.group]}</span>
         </button>
       </DropdownMenu>
-      <Segmented<GridView>
-        label="View"
-        value={ui.gridView}
-        onChange={(gridView) => ui.set({ gridView })}
-        options={(["justified", "uniform", "list"] as const).map((v) => ({ value: v, label: strings.grid.views[v] }))}
-      />
-      <Slider label={strings.grid.size} min={120} max={420} step={10} value={ui.gridSize} onChange={(gridSize) => ui.set({ gridSize })} />
+      <div className="flex shrink-0 items-center gap-6">
+        <Segmented<GridView>
+          label="View"
+          value={ui.gridView}
+          onChange={(gridView) => ui.set({ gridView })}
+          options={(["justified", "uniform", "list"] as const).map((v) => ({ value: v, label: strings.grid.views[v] }))}
+        />
+        <Slider label={strings.grid.size} min={120} max={420} step={10} value={ui.gridSize} onChange={(gridSize) => ui.set({ gridSize })} />
+      </div>
+      </div>
     </div>
   );
 }
@@ -180,7 +184,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
     onQuery(`${query} ${c}`.trim());
   };
   return (
-    <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-3 py-6" aria-label="Facets">
+    <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-4 py-6" aria-label="Facets">
       {facets.map((f) => (
         <section key={f.key} className="mb-6">
           <h2 className="caps mb-1.5 px-2 text-2xs font-semibold text-ink-2">{f.name}</h2>
@@ -216,8 +220,7 @@ function dropTarget(facetKey: string, id: string): string | undefined {
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex h-full flex-col items-start justify-center px-10 pb-24">
-      <div className="mb-5 h-1 w-10 bg-brand" />
+    <div className="flex h-full flex-col items-start justify-center px-6 pb-24">
       <h2 className="display max-w-xl text-2xl font-medium">{title}</h2>
       {hint && <p className="mt-2 max-w-xl text-md text-ink-2">{hint}</p>}
       {action && <div className="mt-6">{action}</div>}

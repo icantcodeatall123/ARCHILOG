@@ -129,6 +129,7 @@ impl IndexService {
         match watcher::watch_root(
             &root.id,
             std::path::Path::new(&root.path),
+            root.picks.is_none(),
             self.watch_tx.clone(),
         ) {
             Ok(d) => {
@@ -403,6 +404,24 @@ impl IndexService {
         self.cache
             .set_library_roots(roots.iter().map(|r| r.path.clone()).collect());
         self.queue_scan(root_id, "Scanning");
+    }
+
+    /// Single photos were added to `root_id`: look at just those files. A root created for them
+    /// gets a first scan (which also starts its watcher); an existing one reconciles the paths
+    /// in the scan lane, behind any scan already running.
+    pub async fn added_files(self: Arc<Self>, root_id: String, created: bool, paths: Vec<PathBuf>) {
+        if created {
+            self.added_root(root_id).await;
+        } else {
+            let _ = self.watch_tx.send(WatchMessage::Paths { root_id, paths });
+        }
+    }
+
+    /// A folder that held picked photos now covers everything in it: watch its subfolders too.
+    pub fn widened_root(&self, root: &RootInfo) {
+        if self.watchers.lock().contains_key(&root.id) {
+            self.restart_watcher(root);
+        }
     }
 
     pub async fn removed_root(&self, root_id: &str) {

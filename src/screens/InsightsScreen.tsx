@@ -52,7 +52,7 @@ export default function InsightsScreen() {
     return (
       <div className="al-scroll h-full">
         <Header />
-        <div className="px-6 py-16">
+        <div className="px-6 py-12">
           <p className="text-lg text-ink">{s.empty}</p>
           <p className="mt-2 max-w-xl text-base text-ink-3">{s.emptyHint}</p>
         </div>
@@ -62,16 +62,16 @@ export default function InsightsScreen() {
 
   return (
     <div className="al-scroll h-full">
-      <Header />
-      <div className="space-y-14 px-6 pb-16">
-        {/* Headline figures */}
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-8 gap-y-6 border-y border-line py-6">
+      <Header>
+        <dl className="flex flex-wrap gap-x-10 gap-y-4">
           <Figure label={s.images} value={st?.images} />
           <Figure label={s.snips} value={st?.snips} />
           <Figure label={s.buildings} value={counts.data ? buildings.length : undefined} />
           <Figure label={s.architects} value={counts.data ? architects.length : undefined} />
           <Figure label={s.favorites} value={st?.favorites} />
         </dl>
+      </Header>
+      <div className="space-y-14 px-6 pt-10 pb-16">
 
         {/* Coverage: three ratios against the same whole */}
         {st && (
@@ -106,23 +106,27 @@ export default function InsightsScreen() {
   );
 }
 
-function Header() {
+/** Title on the left; the library's counts (children) on the right, on the title's baseline. */
+function Header({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="px-6 pt-7 pb-6">
-      <h1 className="display text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
-        {s.title}
-      </h1>
-      <p className="mt-2 text-md text-ink-2">{s.intro}</p>
+    <header className="mx-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-7 pb-5">
+      <div className="min-w-0">
+        <h1 className="display text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          {s.title}
+        </h1>
+        <p className="mt-2 text-md text-ink-2">{s.intro}</p>
+      </div>
+      {children}
     </header>
   );
 }
 
-/** A stat tile: label, then the value in the UI sans (proportional figures, not the display face). */
+/** One count: the figure over its label (the label comes first in the markup, as the term). */
 function Figure({ label, value }: { label: string; value: number | undefined }) {
   return (
-    <div>
-      <dt className="text-sm text-ink-3">{label}</dt>
-      <dd className="mt-1 text-3xl leading-none font-semibold text-ink">{value === undefined ? " " : value.toLocaleString()}</dd>
+    <div className="flex min-w-14 flex-col-reverse">
+      <dt className="mt-1.5 text-sm text-ink-3">{label}</dt>
+      <dd className="tabular text-xl leading-none font-medium text-ink">{value === undefined ? " " : value.toLocaleString()}</dd>
     </div>
   );
 }

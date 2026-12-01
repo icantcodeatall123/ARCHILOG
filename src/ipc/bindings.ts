@@ -119,7 +119,16 @@ export const commands = {
 	 *  hash), or "prefix" (replace `from` with `to` in every missing path).
 	 */
 	relink: (mode: string, fileIds: string[], path: string | null, from: string | null, to: string | null, options?: InvokeOptions) => typedError<RelinkResult, AppError>(__TAURI_INVOKE("relink", { mode, fileIds, path, from, to }, options)),
+	/**
+	 *  Sort dropped paths: what is in the library already, which folders are new, and which single
+	 *  photos are new. Nothing is added here.
+	 */
 	classifyDrop: (paths: string[], options?: InvokeOptions) => typedError<DropResult, AppError>(__TAURI_INVOKE("classify_drop", { paths }, options)),
+	/**
+	 *  Add single photos where they are (nothing is copied). Their folder is not scanned: only the
+	 *  listed files join the library.
+	 */
+	addFiles: (paths: string[], options?: InvokeOptions) => typedError<AddFilesResult, AppError>(__TAURI_INVOKE("add_files", { paths }, options)),
 };
 
 /** Events */
@@ -129,6 +138,15 @@ export const events = {
 };
 
 /* Types */
+export type AddFilesResult = {
+	/**  Photos newly added to the library's list. */
+	added: number,
+	/**  Photos inside a library folder already (its scan covers them). */
+	covered: number,
+	/**  Paths that are not files of a library file type. */
+	skipped: number,
+};
+
 export type AppError = { kind: "notFound"; entity: string; id: string } | { kind: "invalid"; message: string } | { kind: "query"; message: string; start: number; end: number } | { kind: "fileMissing"; path: string } | { kind: "rootOffline"; root: string } | { kind: "nothingToUndo" } | { kind: "undoConflict"; message: string } | { kind: "database"; message: string } | { kind: "io"; message: string } | { kind: "internal"; message: string };
 
 export type AppInfo = {
@@ -450,10 +468,14 @@ export type DeleteTagMode =
 { mode: "replaceWith"; tagId: string };
 
 export type DropResult = {
-	/**  Assets inside existing roots: select them in the grid. */
+	/**  Assets already in the library: select them in the grid. */
 	assetIds: string[],
-	/**  Folders outside every root: offer to add them as roots. */
+	/**  Folders outside every library folder: offer to add them. */
 	newFolders: string[],
+	/**  Single photos not in the library yet: add them with `add_files`. */
+	newFiles: string[],
+	/**  Files that are not of a library file type. */
+	skipped: number,
 };
 
 export type DuplicateFile = {
@@ -972,6 +994,11 @@ export type RootInfo_Deserialize = {
 	exclusions: string[],
 	fileTypes: string[],
 	lastScanAt?: string | null,
+	/**
+	 *  Photos added one at a time: only these files (names relative to the folder) are in the
+	 *  library. None means the whole folder.
+	 */
+	picks?: string[] | null,
 	fileCount: number,
 	missingCount: number,
 	cloudCount: number,
@@ -989,6 +1016,11 @@ export type RootInfo_Serialize = {
 	exclusions: string[],
 	fileTypes: string[],
 	lastScanAt: string | null,
+	/**
+	 *  Photos added one at a time: only these files (names relative to the folder) are in the
+	 *  library. None means the whole folder.
+	 */
+	picks: string[] | null,
 	fileCount: number,
 	missingCount: number,
 	cloudCount: number,
@@ -1421,6 +1453,7 @@ export type MockCommandHandlers = {
     missingFiles: () => MissingFile_Serialize[] | Promise<MissingFile_Serialize[]>,
     relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
     classifyDrop: (args: { paths: string[] }) => DropResult | Promise<DropResult>,
+    addFiles: (args: { paths: string[] }) => AddFilesResult | Promise<AddFilesResult>,
 };
 
 /**
@@ -1506,6 +1539,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "missing_files": return mockCommandHandler(mockHandlers.missingFiles, "missing_files", args);
             case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);
             case "classify_drop": return mockCommandHandler(mockHandlers.classifyDrop, "classify_drop", args);
+            case "add_files": return mockCommandHandler(mockHandlers.addFiles, "add_files", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);
         }
     }, { shouldMockEvents: true });

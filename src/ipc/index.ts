@@ -110,6 +110,7 @@ export const api = {
   relink: (mode: "file" | "search" | "prefix", fileIds: string[], path: string | null, from: string | null, to: string | null) =>
     unwrap(commands.relink(mode, fileIds, path, from, to)),
   classifyDrop: (paths: string[]) => unwrap(commands.classifyDrop(paths)),
+  addFiles: (paths: string[]) => unwrap(commands.addFiles(paths)),
   tagStates: (assetIds: string[]) => unwrap(commands.tagStates(assetIds)),
   folderRules: () => unwrap(commands.folderRules()),
   previewRule: (rootId: string, glob: string) => unwrap(commands.previewRule(rootId, glob)),

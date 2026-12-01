@@ -1,6 +1,6 @@
 # Archilog
 
-A local Windows app for architecture images. It reads your folders (and never changes them), lets you tag images with elements, buildings, architects, materials, and drawing types, draw boxes around details, and browse everything through a typographic index, a map of buildings, and an insights page. Offline: no accounts, no network, no telemetry; the map's basemap ships with the app.
+A local Windows app for architecture images. It reads your folders (and never changes them), lets you tag images with elements, buildings, architects, materials, and drawing types, add single photos by dropping them in, draw boxes around details, and browse everything through a typographic index, a map of buildings, and an insights page. Offline: no accounts, no network, no telemetry; the map's basemap ships with the app.
 
 ## Install
 

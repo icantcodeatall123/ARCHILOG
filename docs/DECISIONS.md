@@ -248,3 +248,23 @@ One entry per decision: context, decision, reason. Newest last.
 - Charts are Bklit UI (shadcn registry, MIT), vendored into `src/components/charts` and excluded from lint. Its CSS variables map onto Archilog tokens in `app.css`, so dark mode follows the theme. Two local changes: y-axis labels use the whole label column, and grids are solid hairlines.
 - Method (dataviz skill): every chart is one series, so every mark is the accent, validated in both modes (lightness band, chroma floor, contrast on the canvas). Ranked bars for facets (top 8, leaves only so parents don't double count), columns for decades built and years taken, a meter list for coverage, stat tiles for counts. Each chart has a table view, and its rows open the matching images.
 - `library_stats` is one read-only aggregate: images, snips, tagged (a tag on the image or on one of its boxes), building set, boxed, favorites, and images per year taken. Facet tops come from the cached whole-library index counts.
+
+## D-056 The top bar is the title bar
+- Asked for: the logo, search, and navigation at the top of the window, level with the minimize, maximize, and close buttons, instead of in a second row under them. The empty 32 px title strip is gone; the top bar (56 px) carries the caption buttons at its right edge, full height.
+- Dragging: the bar has `data-tauri-drag-region="deep"`, so its empty areas drag the window and a double-click maximizes (Tauri's own handler; the React double-click handler was removed so the two can't toggle twice). The search field, the navigation, and the status group opt out with `data-tauri-drag-region="false"`, so a click inside the search help or a suggestion list never starts a drag.
+- The viewer covers the whole window, so it has its own 32 px black caption strip (`--al-titlebar-h`). Compare and present mode cover the window as before.
+- The marked item in the bar (the open index, or the current route when the index is closed) carries a 2 px accent rule on the bar's bottom edge. The wordmark is 22 px (`--al-text-logo`) with a 14 px mark. The scan status moved out of the navigation to the right, beside the caption buttons.
+
+## D-057 Single photos
+- Asked for: dropping individual photos, not only folders. A photo stays where it is (rule 1); its folder becomes a root with `picks`: a list of file names, and only those files are in the library. The folder is never walked (each pick is looked at on its own) and is watched without its subfolders. Migration `0002_root_picks.sql` adds the column; `NULL` means a whole folder.
+- A picked root holds direct children of its folder only, which settles the overlap rules: a folder inside it can be added, adding the same folder widens the root to the whole folder, and a folder added around it takes its file rows and exact-path exclusions over (same assets, so tags, boxes, and favorites stay) before the old root is dropped.
+- Drop: photos already in the library are selected; new ones are added at once (it is undone with Remove from library or by removing the folder in Settings), with a toast that opens the inbox. Files of other types are counted and reported, not added. Dropping a photo that was removed from the library brings it back. Folders still ask first.
+- Also from Settings and the first-run screen: "Add photos" (a file dialog filtered to the library's file types).
+- Not done: a picked photo that is renamed or moved in Explorer shows as missing until it is dropped in again (the scan then relinks it by content).
+
+## D-058 Design pass: one gutter, fewer templates
+- One left edge: the wordmark, every page title, the browse rail's labels, the tag manager's rail, the rules page, and empty states all start on the 24 px page gutter. The map panel's title, field, tabs, and rows share one edge, and so do the tagger's title and field.
+- The results toolbar wraps as one right-aligned group (the size slider stays with the view switch), so a narrow window never strands a control on the left.
+- Insights: the five counts moved into the page header, on the title's baseline, instead of a band of large numbers under it. Building pages: the note, website, and coordinates sit under the chips; the team is a ruled block that runs in two columns when there is room.
+- Removed as decoration that carried no information: the accent bar above empty states (the first-run screen keeps the one), the middle dot in list rows (the slash used everywhere else), and the dash for an untagged box (now "Untagged box"). Search help is wide enough that no example is cut off.
+- The map panel's title is uppercase like every other page title.

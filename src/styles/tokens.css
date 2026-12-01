@@ -178,6 +178,7 @@
   --al-text-base: 13px;
   --al-text-md: 15px;             /* index values */
   --al-text-lg: 18px;
+  --al-text-logo: 22px;           /* the wordmark in the top bar */
   --al-text-xl: 24px;
   --al-text-2xl: 32px;
   --al-text-3xl: 44px;
@@ -198,10 +199,9 @@
   --al-weight-semibold: 600;
 
   /* Layout */
-  --al-titlebar-h: 32px;
+  --al-topbar-h: 56px;            /* the top bar is the title bar: it drags the window */
+  --al-titlebar-h: 32px;          /* the caption strip over the viewer */
   --al-caption-btn-w: 46px;
-  --al-caption-inset: 138px;      /* 3 caption buttons; content never goes under them */
-  --al-topbar-h: 52px;
   --al-rail-w: 300px;
   --al-index-row-h: 48px;
   --al-panel-w: 360px;

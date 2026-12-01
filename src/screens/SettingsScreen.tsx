@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Segmented, Select, Slider, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
-import { pickFolders } from "./WelcomeScreen";
+import { addFolders, pickFolders, pickPhotos } from "./WelcomeScreen";
 
 const s = strings.settings;
 
@@ -141,7 +141,7 @@ function Folders() {
                 <div className="text-base text-ink [overflow-wrap:anywhere]">{r.path}</div>
                 <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-ink-3">
                   <span className={cn(r.status === "offline" && "text-danger")}>{s.rootStatus[r.status] ?? r.status}</span>
-                  <span className="tabular">{s.files(r.fileCount)}</span>
+                  {r.picks ? <span className="tabular">{s.picked(r.picks.length)}</span> : <span className="tabular">{s.files(r.fileCount)}</span>}
                   {r.missingCount > 0 && <span className="tabular text-danger">{s.missing(r.missingCount)}</span>}
                   {r.cloudCount > 0 && <span className="tabular">{s.cloud(r.cloudCount)}</span>}
                   {r.errorCount > 0 && <span className="tabular">{s.errors(r.errorCount)}</span>}
@@ -149,6 +149,11 @@ function Folders() {
                 </div>
               </div>
               <div className="flex shrink-0 gap-1">
+                {r.picks && (
+                  <Button variant="ghost" size="sm" aria-label={s.addWholeFolderFor(r.path)} onClick={() => void addFolders([r.path], client)}>
+                    {s.addWholeFolder}
+                  </Button>
+                )}
                 <Button variant="ghost" size="sm" aria-label={s.rescanFor(r.path)} onClick={() => act(() => api.rescanRoot(r.id))}>
                   {s.rescan}
                 </Button>
@@ -174,7 +179,7 @@ function Folders() {
                 <Switch checked={r.readCloudOnly} onChange={(v) => act(() => api.updateRoot(r.id, { readCloudOnly: v }))} label={`${s.readCloud}: ${r.path}`} />
                 {s.readCloud}
               </label>
-              <Exclusions value={r.exclusions} onSave={(ex) => act(() => api.updateRoot(r.id, { exclusions: ex }))} />
+              {!r.picks && <Exclusions value={r.exclusions} onSave={(ex) => act(() => api.updateRoot(r.id, { exclusions: ex }))} />}
             </div>
           </li>
         ))}
@@ -182,6 +187,9 @@ function Folders() {
       <div className="mt-4 flex items-center gap-3">
         <Button variant="primary" onClick={() => void pickFolders(client)} disabled={!isTauri()}>
           {s.addFolder}
+        </Button>
+        <Button variant="secondary" onClick={() => void pickPhotos(client)} disabled={!isTauri()}>
+          {s.addPhotos}
         </Button>
         <span className="text-sm text-ink-3">{s.readOnlyNote}</span>
       </div>

@@ -112,6 +112,12 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Insights (Ctrl+8): counts, coverage, decades built, years taken, and the top elements, materials, styles, types, buildings, architects, and countries, each with a table view (D-055).
 - Proposed and not built (not approved): timeline, find similar, search by color, OCR, measure, mood boards, PDF sheets, markup.
 
+## Phase 10: Title bar, single photos, design pass (done)
+
+- The top bar is the title bar: logo, search, navigation, status, and the caption buttons in one row; the viewer has its own black caption strip (D-056).
+- Single photos can be dropped in or picked from a dialog; only those files join the library, and the folder can be widened or absorbed later (D-057).
+- Design pass: one page gutter, a toolbar that wraps as a group, Insights counts in the header, a two-column team block, aligned overlays, and decoration removed (D-058).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -126,6 +132,8 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - HEIC and AVIF need the Windows codecs (HEIF/AV1 extensions); without them those files show "codec not installed".
 - The installer is not code-signed, so Windows SmartScreen warns on first run.
 - Performance was measured on the synthetic stress library, not on real 100k photo collections. After a change, the first whole-library search and counts take ~0.3 s and ~0.8 s (previous results stay on screen meanwhile).
+- A photo added on its own that is later renamed or moved in Explorer shows as missing until it is dropped in again.
+- Without a system frame, hovering the maximize button does not show Windows 11 snap layouts (Win+Z and dragging to a screen edge still work).
 - Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.
 - The offline map stops at zoom 5 data (cities, major roads); pins are placed by hand; non-Latin map labels lose the characters outside the bundled Latin glyphs.
 - Insights' coverage figures are one aggregate over every image; not yet timed on the 100k stress library.

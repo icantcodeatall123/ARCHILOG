@@ -34,7 +34,7 @@ function TagsPanel({ assetIds, regionId, onDone }: { assetIds: string[]; regionI
   const counts = useMemo(() => new Map((states.data ?? []).map((s) => [s.tagId, s.count])), [states.data]);
   const targets = regionId ? [{ kind: "region" as const, id: regionId }] : assetIds.map((id) => ({ kind: "asset" as const, id }));
   return (
-    <div className="px-inset-list pb-inset-list">
+    <div>
       <TagPicker targets={targets} counts={counts} appliesTo={regionId ? "region" : "asset"} onDone={onDone} onChanged={() => void client.invalidateQueries({ queryKey: ["tagStates"] })} />
     </div>
   );

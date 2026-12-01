@@ -44,9 +44,9 @@ export function TagManagerScreen() {
     <div className="flex h-full">
       <FacetList facets={facets.data ?? []} active={facet?.id ?? null} onPick={(id) => { setFacetId(id); setTagId(null); }} />
       <div className="flex min-w-0 flex-1 flex-col border-r border-line">
-        <div className="flex h-14 shrink-0 items-center gap-4 border-b border-line px-6">
-          <h1 className="caps text-sm font-semibold">{facet?.name}</h1>
-          <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={s.filter} aria-label={s.filter} className="max-w-xs" />
+        <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-2.5">
+          <h1 className="caps mr-auto text-sm font-semibold">{facet?.name}</h1>
+          <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={s.filter} aria-label={s.filter} className="w-44" />
           {facet && <NewTag facet={facet} parentId={tag?.facetId === facet.id ? tag.id : null} />}
         </div>
         {facet && <FacetSettings key={facet.id} facet={facet} />}
@@ -88,10 +88,10 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
   };
   return (
     <aside className="al-scroll flex w-[260px] shrink-0 flex-col border-r border-line bg-surface">
-      <h2 className="caps px-5 pt-5 pb-2 text-2xs font-semibold text-ink-3">{s.facets}</h2>
+      <h2 className="caps px-6 pt-6 pb-2 text-2xs font-semibold text-ink-3">{s.facets}</h2>
       <ul className="flex-1">
         {facets.map((f, i) => (
-          <li key={f.id} className={cn("group flex items-center gap-2 px-5", f.id === active ? "bg-canvas" : "hover:bg-hover")}>
+          <li key={f.id} className={cn("group flex items-center gap-2 px-6", f.id === active ? "bg-canvas" : "hover:bg-hover")}>
             <button type="button" className={cn("caps h-10 flex-1 truncate text-left text-xs", f.id === active ? "text-ink" : "text-ink-2")} onClick={() => onPick(f.id)}>
               {f.name}
             </button>
@@ -104,7 +104,7 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
         ))}
       </ul>
       <form
-        className="border-t border-line p-4"
+        className="border-t border-line px-6 py-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) execute.mutate({ type: "createFacet", name: name.trim(), hierarchical: false, appliesTo: "any" }, { onSuccess: () => setName("") });

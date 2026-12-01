@@ -9,10 +9,16 @@ import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Tooltip } from "@/components/ui/tooltip";
 import { IconSearch } from "@/components/icons";
+import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
+import { WindowControls } from "./WindowControls";
 
 /** Focus the search field from anywhere (/ or Ctrl+F). */
 export const searchFieldId = "archilog-search";
+
+/** A top bar item fills the bar's height; the marked one carries a 2px accent rule on the bar's bottom edge. */
+const navItem =
+  "caps relative flex h-full items-center text-xs font-semibold text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-brand after:opacity-0 after:transition-opacity after:duration-[var(--al-dur-fast)]";
 
 export function TopBar() {
   const navigate = useNavigate();
@@ -75,13 +81,19 @@ export function TopBar() {
     inputRef.current?.blur();
   };
 
+  const native = isTauri();
+  // A route's underline steps aside while the index menu is open, so only one item is marked.
+  const routeItem = cn(navItem, !indexOpen && "[&.active]:text-ink [&.active]:after:opacity-100");
+
   return (
-    <header className="relative z-30 flex shrink-0 items-center gap-6 border-b border-line bg-canvas px-6" style={{ height: "var(--al-topbar-h)" }}>
-      <Link to="/" className="display flex items-center gap-2 text-lg font-semibold tracking-[-0.01em] text-ink" onClick={() => set({ indexOpen: false })}>
-        <span aria-hidden className="block size-3 bg-brand" />
+    // The window has no system frame: this bar is the title bar. Empty areas drag the window
+    // (double-click maximizes); links, buttons, and the search field don't.
+    <header className="drag-region relative z-30 flex shrink-0 items-stretch border-b border-line bg-canvas pl-6" style={{ height: "var(--al-topbar-h)" }} data-tauri-drag-region="deep">
+      <Link to="/" className="no-drag display mr-7 flex shrink-0 items-center gap-2.5 self-center text-logo leading-none font-semibold tracking-[-0.02em] text-ink" onClick={() => set({ indexOpen: false })}>
+        <span aria-hidden className="block size-3.5 bg-brand" />
         {strings.app.name}
       </Link>
-      <div className="relative flex h-9 min-w-0 flex-1 items-center" style={{ maxWidth: 640 }}>
+      <div className="no-drag relative mr-7 flex h-9 min-w-0 flex-1 items-center self-center" style={{ maxWidth: 560 }} data-tauri-drag-region="false">
         <span className="pointer-events-none absolute left-3 text-ink-3">
           <IconSearch />
         </span>
@@ -158,14 +170,14 @@ export function TopBar() {
             ))}
           </ul>
         ) : showHelp ? (
-          <div className="absolute top-full right-0 left-0 z-40 mt-2 rounded-lg border border-line bg-raised p-5 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
+          <div className="absolute top-full left-0 z-40 mt-2 w-[max(100%,36rem)] rounded-lg border border-line bg-raised p-5 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
             <div className="caps mb-3 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+            <ul className="grid grid-cols-2 gap-x-8 gap-y-0.5">
               {[...FIELDS.slice(0, 8).map((f) => [f.example, ""] as const), ["element:beam,column", strings.search.either], ["-material:glass", strings.search.exclude], ["year:1960..1975", strings.search.range], [`"${strings.search.phraseExample}"`, strings.search.phrase]].map(([ex, note]) => (
                 <li key={ex}>
                   <button type="button" className="-mx-2 flex w-[calc(100%+16px)] items-baseline gap-2 rounded-sm px-2 py-1 text-left text-sm text-ink hover:bg-hover" onClick={() => insertExample(ex)}>
-                    <span className="truncate">{ex}</span>
-                    {note && <span className="shrink-0 text-xs text-ink-3">{note}</span>}
+                    <span className="whitespace-nowrap">{ex}</span>
+                    {note && <span className="truncate text-xs text-ink-3">{note}</span>}
                   </button>
                 </li>
               ))}
@@ -177,37 +189,36 @@ export function TopBar() {
           </div>
         ) : null}
       </div>
-      <nav className="flex items-center gap-5" aria-label="Main">
+      <nav className="no-drag flex shrink-0 items-stretch gap-6" aria-label="Main" data-tauri-drag-region="false">
         <Tooltip label={strings.shell.index} shortcut="Ctrl+2">
-          <button
-            type="button"
-            aria-expanded={indexOpen}
-            aria-controls="index-menu"
-            onClick={() => set({ indexOpen: !indexOpen })}
-            className={cn("caps relative py-1 text-xs font-semibold transition-colors duration-[var(--al-dur-fast)]", indexOpen ? "text-ink" : "text-ink-2 hover:text-ink")}
-          >
+          <button type="button" aria-expanded={indexOpen} aria-controls="index-menu" onClick={() => set({ indexOpen: !indexOpen })} className={cn(navItem, indexOpen && "text-ink after:opacity-100")}>
             {strings.shell.index}
-            <span aria-hidden className={cn("absolute right-0 -bottom-[17px] left-0 h-[2px] bg-brand transition-opacity duration-[var(--al-dur-fast)]", indexOpen ? "opacity-100" : "opacity-0")} />
           </button>
         </Tooltip>
         <Tooltip label={strings.shell.map} shortcut="Ctrl+7">
-          <Link to="/map" className="caps py-1 text-xs font-semibold text-ink-2 hover:text-ink [&.active]:text-ink" onClick={() => set({ indexOpen: false })}>
+          <Link to="/map" className={routeItem} onClick={() => set({ indexOpen: false })}>
             {strings.shell.map}
           </Link>
         </Tooltip>
         <Tooltip label={strings.shell.insights} shortcut="Ctrl+8">
-          <Link to="/insights" className="caps py-1 text-xs font-semibold text-ink-2 hover:text-ink [&.active]:text-ink" onClick={() => set({ indexOpen: false })}>
+          <Link to="/insights" className={routeItem} onClick={() => set({ indexOpen: false })}>
             {strings.shell.insights}
           </Link>
         </Tooltip>
         <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
-          <Link to="/inbox" className="caps py-1 text-xs font-semibold text-ink-2 hover:text-ink [&.active]:text-ink" onClick={() => set({ indexOpen: false })}>
+          <Link to="/inbox" className={routeItem} onClick={() => set({ indexOpen: false })}>
             {strings.shell.inbox}
             {inbox.data && inbox.data.imageCount > 0 && <span className="tabular ml-1.5 text-brand">{inbox.data.imageCount.toLocaleString()}</span>}
           </Link>
         </Tooltip>
-        <JobsButton jobs={jobs.data ?? []} />
       </nav>
+      <div className={cn("ml-auto flex shrink-0 items-stretch pl-6", !native && "pr-6")}>
+        <div className="no-drag flex items-center gap-4 self-center pr-4" data-tauri-drag-region="false">
+          {!native && <span className="text-xs text-ink-3">{strings.shell.browserMode}</span>}
+          <JobsButton jobs={jobs.data ?? []} />
+        </div>
+        <WindowControls />
+      </div>
     </header>
   );
 }
