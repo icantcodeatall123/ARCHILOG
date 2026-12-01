@@ -152,7 +152,7 @@ export function TopBar() {
           )}
         />
         {suggestions.length > 0 ? (
-          <ul id="search-suggestions" role="listbox" aria-label={strings.search.suggestions} className="absolute top-full right-0 left-0 z-40 mt-2 rounded-lg border border-line bg-raised p-inset-list shadow-popover">
+          <ul id="search-suggestions" role="listbox" aria-label={strings.search.suggestions} className="absolute top-full left-0 z-40 mt-2 w-max max-w-[min(44rem,calc(100vw-32px))] min-w-full rounded-lg border border-line bg-raised p-inset-list shadow-popover">
             {suggestions.map((sg, i) => (
               <li
                 key={`${sg.insert}-${i}`}
@@ -166,7 +166,7 @@ export function TopBar() {
                 className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-3", i === active && "bg-hover")}
               >
                 <span className="min-w-0 truncate text-base text-ink">{sg.label}</span>
-                <span className="caps min-w-0 flex-1 truncate text-2xs text-ink-3">{sg.detail}</span>
+                <span className="caps min-w-12 flex-1 shrink-[100] truncate text-2xs text-ink-3">{sg.detail}</span>
                 {sg.count !== undefined && <span className="tabular text-sm text-ink-3">{sg.count.toLocaleString()}</span>}
               </li>
             ))}

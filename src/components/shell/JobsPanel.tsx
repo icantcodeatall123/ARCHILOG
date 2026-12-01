@@ -22,7 +22,7 @@ export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
           <span className="tabular">{active.length ? `${Math.round(pct * 100)}%` : strings.shell.jobsIdle}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent open={open} align="end" className="w-[380px] p-0">
+      <PopoverContent open={open} align="end" className="w-max max-w-[min(36rem,calc(100vw-32px))] min-w-[380px] p-0">
         <div className="caps border-b border-line px-5 py-3.5 text-2xs font-semibold text-ink-2">{strings.jobs.title}</div>
         {jobs.length === 0 ? (
           <p className="px-5 py-8 text-base text-ink-3">{strings.jobs.none}</p>

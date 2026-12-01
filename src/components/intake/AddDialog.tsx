@@ -227,7 +227,7 @@ function Finder<T extends { id: string }>({ label, placeholder, hits, render, on
         spellCheck={false}
       />
       {open && (
-        <ul id={listId} role="listbox" aria-label={label} className="al-scroll absolute inset-x-0 top-full z-10 mt-1.5 max-h-[216px] rounded-lg border border-line bg-raised p-inset-list shadow-popover">
+        <ul id={listId} role="listbox" aria-label={label} className="al-scroll absolute top-full left-0 z-10 mt-1.5 max-h-[216px] w-max max-w-[min(44rem,calc(100vw-32px))] min-w-full rounded-lg border border-line bg-raised p-inset-list shadow-popover">
           {hits.length === 0 && <li className="px-2.5 py-2 text-sm text-ink-3">{s.noMatch}</li>}
           {hits.map((t, i) => (
             <li

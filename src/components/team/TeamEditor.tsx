@@ -179,7 +179,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
             }}
           />
           {listOpen && (
-            <ul id={listId} role="listbox" aria-label={t.search} className="al-scroll absolute inset-x-0 top-full z-10 mt-1.5 max-h-[264px] rounded-lg border border-line bg-raised p-inset-list shadow-popover">
+            <ul id={listId} role="listbox" aria-label={t.search} className="al-scroll absolute top-full left-0 z-10 mt-1.5 max-h-[264px] w-max max-w-[min(44rem,calc(100vw-32px))] min-w-full rounded-lg border border-line bg-raised p-inset-list shadow-popover">
               {options.map((o, i) => (
                 <li
                   key={o.kind === "person" ? o.person.id : o.firm ? "create-firm" : "create-person"}
