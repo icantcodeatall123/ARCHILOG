@@ -116,10 +116,10 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
   );
 }
 
-/** The annotate mode key strip at the bottom of the stage. */
+/** The annotate mode key strip: a bar of its own under the image, so it never covers what is being boxed. */
 function AnnotateHints({ count }: { count: number }) {
   const a = strings.annotate;
-  // [keys, label, secondary]: secondary hints step aside when the stage is narrow (the full
+  // [keys, label, secondary]: secondary hints step aside when the bar is narrow (the full
   // list is in the shortcut sheet).
   const hints: [string, string, boolean][] = [
     [a.keyDrag, a.hintDraw, false],
@@ -133,15 +133,17 @@ function AnnotateHints({ count }: { count: number }) {
     ["Esc", a.hintDone, false],
   ];
   return (
-    <div className="pointer-events-none absolute bottom-4 left-1/2 flex max-w-[calc(100%-32px)] -translate-x-1/2 flex-nowrap items-center gap-x-4 overflow-hidden rounded-full border border-viewer-line bg-viewer-chrome px-5 py-2.5 text-xs whitespace-nowrap text-viewer-ink-2 backdrop-blur-md">
-      <span className="caps text-2xs text-viewer-ink">{a.mode}</span>
-      <span className="tabular">{a.boxCount(count)}</span>
-      {hints.map(([k, label, secondary]) => (
-        <span key={k} className={secondary ? "hidden items-center gap-1.5 @[920px]:inline-flex" : "inline-flex items-center gap-1.5"}>
-          <Kbd keys={k} tone="inverse" />
-          {label}
-        </span>
-      ))}
+    <div className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome">
+      <div className="flex h-11 flex-nowrap items-center justify-center gap-x-4 overflow-hidden px-4 text-xs whitespace-nowrap text-viewer-ink-2">
+        <span className="caps text-2xs text-viewer-ink">{a.mode}</span>
+        <span className="tabular">{a.boxCount(count)}</span>
+        {hints.map(([k, label, secondary]) => (
+          <span key={k} className={secondary ? "hidden items-center gap-1.5 @[920px]:inline-flex" : "inline-flex items-center gap-1.5"}>
+            <Kbd keys={k} tone="inverse" />
+            {label}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -362,7 +364,6 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} keyRef={annotKeys} pointerRef={annotPointer} onReveal={zp.reveal} />}
           </motion.div>
           {!previewLoaded && <div className="absolute inset-0 flex items-center justify-center" aria-hidden />}
-          {annotate && <AnnotateHints count={item.regions.length} />}
           {index > 0 && !annotate && (
             <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="left" />
@@ -374,6 +375,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             </button>
           )}
         </div>
+        {/* Under the stage, not over it: the image refits to the space that is left. */}
+        {annotate && <AnnotateHints count={item.regions.length} />}
       </div>
       <AnimatePresence initial={false}>
         {infoOpen && (

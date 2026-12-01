@@ -50,7 +50,7 @@ export function CollectionsScreen() {
     <div className="al-scroll h-full">
       <header className="flex items-end justify-between gap-6 px-6 pt-7 pb-6">
         <div className="flex items-start gap-2">
-          <h1 className="display text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          <h1 className="display text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
             {s.title}
           </h1>
           {list.data && <span className="tabular pt-1 text-md text-brand">{data.length}</span>}
@@ -292,7 +292,7 @@ function ManualCollection({ view }: { view: CollectionView }) {
         <div className="flex items-end justify-between gap-6">
           <div className="min-w-0">
             <div className="flex items-start gap-2">
-              <h1 className="display line-clamp-2 min-w-0 text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }} title={info.name}>
+              <h1 className="display line-clamp-2 min-w-0 text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }} title={info.name}>
                 {info.name}
               </h1>
               <span className="tabular shrink-0 pt-1 text-md text-brand">{r.ids.length.toLocaleString()}</span>

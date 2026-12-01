@@ -253,7 +253,7 @@
 }
 
 @layer utilities {
-  /* Small uppercase label: navigation, facets, captions, page titles */
+  /* Small uppercase label: navigation, facets, captions (page titles keep their own case) */
   .caps {
     text-transform: uppercase;
     letter-spacing: var(--al-tracking-caps);

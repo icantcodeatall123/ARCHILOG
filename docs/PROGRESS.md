@@ -134,6 +134,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - `element:arch+ceiling`: a plus inside a field means both. Sidebar picks join the field's clause; the title and the chips name each field once (D-064).
 - Arch (structural) and Ornamental arch are separate seed tags; typing "arch" finds both (D-065).
 
+## Phase 14: Annotate strip, title case (done)
+
+- The annotate key strip is a bar under the image; page titles show in their own case (D-066).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

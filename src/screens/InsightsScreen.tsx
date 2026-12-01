@@ -111,7 +111,7 @@ function Header({ children }: { children?: React.ReactNode }) {
   return (
     <header className="mx-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-7 pb-5">
       <div className="min-w-0">
-        <h1 className="display text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
           {s.title}
         </h1>
         <p className="mt-2 text-md text-ink-2">{s.intro}</p>

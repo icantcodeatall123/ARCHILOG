@@ -52,7 +52,7 @@ export function TagManagerScreen() {
           <IconChevron dir="left" />
           {s.back}
         </Button>
-        <h1 className="display mt-2 text-3xl font-medium uppercase" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display mt-2 text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
           {s.title}
         </h1>
         <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>

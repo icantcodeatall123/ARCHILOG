@@ -50,7 +50,7 @@ export function BrowseScreen({ query, title, facts, layoutId, children, lead, be
               <motion.h1
                 layoutId={reduce ? undefined : layoutId}
                 transition={m.springMove}
-                className="display line-clamp-2 min-w-0 text-3xl font-medium uppercase"
+                className="display line-clamp-2 min-w-0 text-3xl font-medium"
                 style={{ letterSpacing: "var(--al-tracking-display)" }}
                 title={title}
               >
