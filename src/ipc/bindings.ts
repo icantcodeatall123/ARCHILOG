@@ -170,8 +170,13 @@ export type AppSettings_Deserialize = {
 	reducedMotion?: string,
 	uiScale?: number | null,
 	captions?: boolean,
-	/**  Crop padding for snips: 0, 0.05, 0.1, or 0.25. */
+	/**  Padding when a snip is copied or exported: 0, 0.05, 0.1, 0.2, or 0.35 of its size. */
 	cropPadding?: number | null,
+	/**
+	 *  How much of the photo shows, faded, around a snip in results: 0 (none), 0.25, 0.5, or 1
+	 *  (the whole image).
+	 */
+	snipContext?: number | null,
 	thumbSize?: number,
 	previewSize?: number,
 	hideEmptyIndexValues?: boolean,
@@ -202,8 +207,13 @@ export type AppSettings_Serialize = {
 	reducedMotion: string,
 	uiScale: number | null,
 	captions: boolean,
-	/**  Crop padding for snips: 0, 0.05, 0.1, or 0.25. */
+	/**  Padding when a snip is copied or exported: 0, 0.05, 0.1, 0.2, or 0.35 of its size. */
 	cropPadding: number | null,
+	/**
+	 *  How much of the photo shows, faded, around a snip in results: 0 (none), 0.25, 0.5, or 1
+	 *  (the whole image).
+	 */
+	snipContext: number | null,
 	thumbSize: number,
 	previewSize: number,
 	hideEmptyIndexValues: boolean,
@@ -1202,7 +1212,10 @@ export type SearchRequest_Deserialize = {
 	group?: GroupBy,
 	/**  Seed for the stable random sort. */
 	seed?: number,
-	/**  Crop padding for snip aspect ratios (0, 0.05, 0.1, 0.25). */
+	/**
+	 *  How much of the image shows around a snip in its card, for snip aspect ratios: 0 (the
+	 *  snip alone) to 1 (the whole image). See `NormRect::context`.
+	 */
 	padding?: number | null,
 };
 
@@ -1215,7 +1228,10 @@ export type SearchRequest_Serialize = {
 	group: GroupBy,
 	/**  Seed for the stable random sort. */
 	seed: number,
-	/**  Crop padding for snip aspect ratios (0, 0.05, 0.1, 0.25). */
+	/**
+	 *  How much of the image shows around a snip in its card, for snip aspect ratios: 0 (the
+	 *  snip alone) to 1 (the whole image). See `NormRect::context`.
+	 */
 	padding: number | null,
 };
 

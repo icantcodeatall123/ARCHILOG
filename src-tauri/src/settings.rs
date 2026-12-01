@@ -15,8 +15,11 @@ pub struct AppSettings {
     pub reduced_motion: String,
     pub ui_scale: f32,
     pub captions: bool,
-    /// Crop padding for snips: 0, 0.05, 0.1, or 0.25.
+    /// Padding when a snip is copied or exported: 0, 0.05, 0.1, 0.2, or 0.35 of its size.
     pub crop_padding: f64,
+    /// How much of the photo shows, faded, around a snip in results: 0 (none), 0.25, 0.5, or 1
+    /// (the whole image).
+    pub snip_context: f64,
     pub thumb_size: u32,
     pub preview_size: u32,
     pub hide_empty_index_values: bool,
@@ -48,6 +51,7 @@ impl Default for AppSettings {
             ui_scale: 1.0,
             captions: true,
             crop_padding: 0.05,
+            snip_context: 0.5,
             thumb_size: 512,
             preview_size: 2560,
             hide_empty_index_values: false,

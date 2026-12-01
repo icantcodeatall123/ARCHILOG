@@ -72,7 +72,8 @@ pub struct SearchRequest {
     /// Seed for the stable random sort.
     #[serde(default)]
     pub seed: u32,
-    /// Crop padding for snip aspect ratios (0, 0.05, 0.1, 0.25).
+    /// How much of the image shows around a snip in its card, for snip aspect ratios: 0 (the
+    /// snip alone) to 1 (the whole image). See `NormRect::context`.
     #[serde(default)]
     pub padding: f64,
 }
@@ -970,7 +971,7 @@ pub async fn run_search(
         snips_active,
         ..Default::default()
     };
-    let padding = req.padding.clamp(0.0, 0.5);
+    let context = req.padding;
     let mut last_group: Option<Option<String>> = None;
     for (i, (kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp)) in rows.into_iter().enumerate() {
         let (w, h) = (aw.max(1) as u32, ah.max(1) as u32);
@@ -983,7 +984,7 @@ pub async fn run_search(
                 w: rw,
                 h: rh,
             }
-            .padded(padding)
+            .context(context, w, h)
             .aspect(w, h)
         } else {
             out.image_count += 1;

@@ -172,7 +172,9 @@ impl Store {
                 (Some(_), Some(x), Some(y), Some(rw), Some(rh)) => {
                     result.snip_count += 1;
                     result.kinds.push('r');
-                    NormRect { x, y, w: rw, h: rh }.padded(padding).aspect(w, h)
+                    NormRect { x, y, w: rw, h: rh }
+                        .context(padding, w, h)
+                        .aspect(w, h)
                 }
                 _ => {
                     result.image_count += 1;

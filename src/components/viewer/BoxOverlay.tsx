@@ -15,8 +15,12 @@ export function groupInk(token: string | null | undefined): string {
 }
 
 /**
- * Box outlines inside the image transform. Strokes keep a constant screen width; labels are
- * counter-scaled so they stay legible at any zoom. Hovering a box dims the rest of the image.
+ * Snip outlines inside the image transform. Strokes keep a constant screen width; labels are
+ * counter-scaled so they stay legible at any zoom.
+ *
+ * Two states. With a snip selected it is in focus: the rest of the photo is ghosted and the
+ * other snips step aside, so only the one being looked at is marked. With none selected every
+ * snip is outlined, and hovering one dims the rest lightly as a preview of picking it.
  */
 export function BoxOverlay({
   regions,
@@ -40,8 +44,10 @@ export function BoxOverlay({
   filter?: (r: RegionView) => boolean;
 }) {
   const inv = useTransform(scale, (v) => 1 / Math.max(0.0001, v));
-  const shown = filter ? regions.filter(filter) : regions;
-  const focus = shown.find((r) => r.id === (hovered ?? selected));
+  const all = filter ? regions.filter(filter) : regions;
+  const focused = all.find((r) => r.id === selected) ?? null;
+  const shown = focused ? [focused] : all;
+  const focus = focused ?? all.find((r) => r.id === hovered);
   const rx = (r: RegionView) => ({ x: (r.rect.x ?? 0) * width, y: (r.rect.y ?? 0) * height, w: (r.rect.w ?? 0) * width, h: (r.rect.h ?? 0) * height });
   return (
     <>
@@ -49,7 +55,7 @@ export function BoxOverlay({
         {focus && (
           <path
             fillRule="evenodd"
-            style={{ fill: "var(--al-viewer-dim)" }}
+            style={{ fill: focused ? "var(--al-viewer-ghost)" : "var(--al-viewer-dim)" }}
             d={`M0 0H${width}V${height}H0Z M${rx(focus).x} ${rx(focus).y}h${rx(focus).w}v${rx(focus).h}h${-rx(focus).w}Z`}
           />
         )}

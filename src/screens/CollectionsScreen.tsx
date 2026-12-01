@@ -91,7 +91,7 @@ export function CollectionsScreen() {
 
 /** One collection: manual (ordered items with notes) or smart (a saved search). */
 export function CollectionScreen({ id }: { id: string }) {
-  const padding = useUiStore((st) => st.cropPadding);
+  const padding = useUiStore((st) => st.snipContext);
   const view = useCollection(id, padding);
   if (view.isError) return <EmptyState title={strings.errors.notFound("collection")} />;
   if (!view.data) return null;
@@ -247,7 +247,7 @@ function SmartCollection({ view }: { view: CollectionView }) {
   const [editing, setEditing] = useState(false);
   const query = info.query ?? "";
   // Same request as the grid below, so the result is shared from the cache.
-  const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.cropPadding });
+  const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext });
   usePresentKey(() => result.data?.ids.length && setPresenting(true));
   return (
     <>

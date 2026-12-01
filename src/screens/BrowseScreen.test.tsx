@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { App } from "@/app/App";
 import { installBrowserMocks } from "@/mocks/browser";
+import { useUiStore } from "@/state/ui";
 
 const cardIds = () => [...document.querySelectorAll<HTMLElement>("[data-card]")].map((el) => el.dataset.card ?? "");
 
@@ -106,6 +107,41 @@ describe("search header", () => {
     const named = await screen.findByRole("heading", { level: 1, name: "Beam" });
     expect(named).not.toHaveClass("sr-only");
     expect(screen.getByRole("button", { name: "Remove filter element:Beam" })).toBeInTheDocument();
+    window.location.hash = "";
+  });
+});
+
+describe("snips in their photo", () => {
+  it("shows a snip card inside its faded photo, and opens it in focus with a way to the full image", async () => {
+    installBrowserMocks();
+    // An earlier test may have left the results on Full images.
+    useUiStore.getState().set({ mode: "snipsAndImages", snipContext: 0.5 });
+    window.location.hash = `#/browse?q=${encodeURIComponent("element:Beam")}`;
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+
+    // A snip card: the photo around it under a veil, the snip itself on top.
+    await waitFor(() => expect(cardIds().some((id) => id.startsWith("r-"))).toBe(true));
+    const card = document.querySelector<HTMLElement>('[data-card^="r-"]')!;
+    await waitFor(() => expect(card.querySelector(".bg-ghost")).not.toBeNull());
+    expect(card.querySelectorAll("img").length).toBe(2);
+
+    // Opened, the snip is in focus: it alone is outlined, and the bar offers the full image.
+    await user.dblClick(card);
+    const viewer = await screen.findByRole("dialog");
+    const outlines = () => viewer.querySelectorAll("svg rect").length;
+    const full = await within(viewer).findByRole("button", { name: "Show full image" });
+    expect(outlines()).toBe(1);
+    expect(within(viewer).queryByRole("button", { name: "Fit" })).toBeNull();
+
+    // The full image outlines every snip; picking another one puts that one in focus.
+    await user.click(full);
+    await waitFor(() => expect(outlines()).toBeGreaterThan(1));
+    expect(within(viewer).getByRole("button", { name: "Fit" })).toBeInTheDocument();
+    await user.click(within(viewer).getByRole("button", { name: "Door" }));
+    await waitFor(() => expect(outlines()).toBe(1));
+    expect(within(viewer).getByRole("button", { name: "Show full image" })).toBeInTheDocument();
     window.location.hash = "";
   });
 });

@@ -22,6 +22,7 @@
   --al-hover: rgba(0, 0, 0, 0.045);
   --al-press: rgba(0, 0, 0, 0.08);
   --al-scrim: rgba(13, 13, 13, 0.4);
+  --al-ghost: rgba(255, 255, 255, 0.64);   /* the veil over the photo around a snip */
 
   /* Ink */
   --al-ink: #0d0d0d;
@@ -70,6 +71,7 @@
   --al-hover: rgba(255, 255, 255, 0.05);
   --al-press: rgba(255, 255, 255, 0.09);
   --al-scrim: rgba(0, 0, 0, 0.55);
+  --al-ghost: rgba(22, 22, 22, 0.64);
 
   --al-ink: #f2f2f2;
   --al-ink-2: #b4b4b4;
@@ -110,7 +112,8 @@
   --al-viewer-ink-2: #a8a8a8;
   --al-viewer-line: rgba(255, 255, 255, 0.14);
   --al-viewer-chrome: rgba(0, 0, 0, 0.72);
-  --al-viewer-dim: rgba(0, 0, 0, 0.35);  /* dims the image around a hovered box */
+  --al-viewer-dim: rgba(0, 0, 0, 0.35);  /* dims the image around a hovered snip */
+  --al-viewer-ghost: rgba(0, 0, 0, 0.74); /* the photo around the snip in focus */
   --al-viewer-hover: rgba(255, 255, 255, 0.08);
   --al-viewer-press: rgba(255, 255, 255, 0.14);
 

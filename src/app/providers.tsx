@@ -57,7 +57,7 @@ function ChangeEvents() {
 }
 
 /** Preferences the UI changes in place, saved to settings (and loaded from them at start). */
-const SYNCED = ["theme", "reducedMotion", "gridView", "gridSize", "captions", "cropPadding", "uiScale"] as const;
+const SYNCED = ["theme", "reducedMotion", "gridView", "gridSize", "captions", "cropPadding", "snipContext", "uiScale"] as const;
 
 function SettingsSync() {
   const client = useQueryClient();
@@ -73,6 +73,7 @@ function SettingsSync() {
         gridSize: s.gridSize ?? 220,
         captions: s.captions ?? true,
         cropPadding: s.cropPadding ?? 0.05,
+        snipContext: s.snipContext ?? 0.5,
         uiScale: s.uiScale ?? 1,
       });
       loaded.current = true;
@@ -84,7 +85,7 @@ function SettingsSync() {
       // Sliders change many times a second: save once they settle.
       timer = setTimeout(() => {
         const st = useUiStore.getState();
-        void saveSettings(client, { theme: st.theme, reducedMotion: st.reducedMotion, gridView: st.gridView, gridSize: st.gridSize, captions: st.captions, cropPadding: st.cropPadding, uiScale: st.uiScale }).catch(() => {});
+        void saveSettings(client, { theme: st.theme, reducedMotion: st.reducedMotion, gridView: st.gridView, gridSize: st.gridSize, captions: st.captions, cropPadding: st.cropPadding, snipContext: st.snipContext, uiScale: st.uiScale }).catch(() => {});
       }, 400);
     });
     return () => {

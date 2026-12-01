@@ -51,8 +51,8 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
   const view = useUiStore((s) => s.gridView);
   const size = useUiStore((s) => s.gridSize);
   const captions = useUiStore((s) => s.captions);
-  // Crop URLs follow the padding the layout was computed with (no swap before the reflow).
-  const storePadding = useUiStore((s) => s.cropPadding);
+  // Snip cards follow the context the layout was computed with (no swap before the reflow).
+  const storePadding = useUiStore((s) => s.snipContext);
   const padding = shownPadding ?? storePadding;
   const selection = useUiStore((s) => s.selection);
   const focus = useUiStore((s) => s.focus);
@@ -131,7 +131,7 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
     const ahead: string[] = [];
     for (let i = lastIndex + 1; i < Math.min(result.ids.length, lastIndex + 1 + span); i++) {
       const c = cards.get(result.ids[i]!);
-      if (c && c.width > 0) ahead.push(cardImage(c, padding));
+      if (c && c.width > 0) ahead.push(cardImage(c, 0));
     }
     const imgs = ahead.map((src) => {
       const im = new Image();
@@ -140,7 +140,7 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
       return im;
     });
     return () => imgs.forEach((im) => (im.src = ""));
-  }, [lastIndex, span, cards, result.ids, padding]);
+  }, [lastIndex, span, cards, result.ids]);
 
   const indexOf = useMemo(() => {
     const m = new Map<string, number>();
@@ -270,7 +270,7 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
                   return (
                     <div key={id} className="pointer-events-auto absolute right-0 left-0" style={{ height: it.h }}>
                       <CardMenu card={card} assetId={assetId} id={id}>
-                        <ListRow card={card} selected={selection.has(id)} focused={focus === id} onPointerDown={(e) => onItemPointerDown(e, id)} onOpen={() => onOpen(it.index)} padding={padding} />
+                        <ListRow card={card} selected={selection.has(id)} focused={focus === id} onPointerDown={(e) => onItemPointerDown(e, id)} onOpen={() => onOpen(it.index)} padding={0} />
                       </CardMenu>
                     </div>
                   );
