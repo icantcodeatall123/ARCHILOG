@@ -132,13 +132,26 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     // Browser mode has no save dialog: behave as if it was cancelled.
     exportSnip: ({ regionId }) => rec("exportSnip", regionId, () => null),
     missingFiles: () => rec("missingFiles", null, () => []),
-    classifyDrop: ({ paths }) =>
-      rec("classifyDrop", paths, () => {
+    // Browser mode has no disk: a path with an image extension is a photo, one with no extension a folder.
+    intakePreview: ({ paths }) =>
+      rec("intakePreview", paths, () => {
         const hasExt = (p: string) => /\.[a-z0-9]+$/i.test(p);
         const photo = (p: string) => /\.(jpe?g|png|webp|tiff?|gif|bmp|heic|heif|avif)$/i.test(p);
-        return { assetIds: [], newFolders: paths.filter((p) => !hasExt(p)), newFiles: paths.filter(photo), skipped: paths.filter((p) => hasExt(p) && !photo(p)).length };
+        const name = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+        const parent = (p: string) => p.replace(/[\\/][^\\/]+$/, "");
+        const groups = new Map<string, string[]>();
+        for (const p of paths.filter(photo)) groups.set(parent(p), [...(groups.get(parent(p)) ?? []), p]);
+        return {
+          items: [
+            ...paths.filter((p) => !hasExt(p)).map((p) => ({ kind: "folder", path: p, label: name(p), files: [], count: 248, capped: false, state: /refs$/i.test(p) ? "inLibrary" : "new", note: /refs$/i.test(p) ? "D:\\Refs" : null })),
+            ...[...groups].map(([folder, files]) => ({ kind: "photos", path: folder, label: name(folder), files, count: files.length, capped: false, state: "new", note: null })),
+          ],
+          assetIds: [],
+          known: 0,
+          skipped: paths.filter((p) => hasExt(p) && !photo(p)).length,
+        };
       }),
-    addFiles: ({ paths }) => rec("addFiles", paths, () => ({ added: paths.length, covered: 0, skipped: 0 })),
+    intakeAdd: ({ folders, files, filing }) => rec("intakeAdd", { folders, files, filing }, () => ({ folders: folders.length, photos: files.length, errors: [] })),
     tagStates: ({ assetIds }) =>
       rec("tagStates", assetIds, () => {
         const counts = new Map<string, number>();

@@ -9,6 +9,7 @@ export type AppSettingsInput = B.AppSettings_Deserialize;
 export type CardView = B.CardView_Serialize;
 export type ChangeSet = B.ChangeSet;
 export type LibraryStats = B.LibraryStats;
+export type IntakeItem = B.IntakeItem;
 export type CreditRole = B.CreditRole;
 export type CreditView = B.CreditView;
 export type Command = B.Command_Deserialize;

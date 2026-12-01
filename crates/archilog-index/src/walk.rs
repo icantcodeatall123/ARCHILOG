@@ -117,6 +117,32 @@ pub fn walk(
     out
 }
 
+/// Count the files `filter` wants under `start`, stopping at `cap`. Returns the count and whether
+/// it stopped early. Reads directory listings only, like [`walk`].
+pub fn count(start: &Path, filter: &Filter, cap: u32) -> (u32, bool) {
+    let mut n = 0u32;
+    let mut stack = vec![start.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = source::list_dir(&dir) else {
+            continue;
+        };
+        for e in entries {
+            let rel = rel_path(start, &e.path);
+            if e.stat.is_dir {
+                if filter.wants_dir(&rel, &e.name, &e.stat) {
+                    stack.push(e.path);
+                }
+            } else if filter.wants_file(&rel, &e.name, &e.stat) {
+                n += 1;
+                if n >= cap {
+                    return (n, true);
+                }
+            }
+        }
+    }
+    (n, false)
+}
+
 /// Relative path under the root with backslashes.
 pub fn rel_path(root: &Path, abs: &Path) -> String {
     abs.strip_prefix(root)
@@ -150,5 +176,18 @@ mod tests {
             ..Default::default()
         };
         assert!(!f.wants_dir("x", "x", &hidden));
+    }
+
+    #[test]
+    fn counts_wanted_files_up_to_a_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.jpg", "b.png", "notes.txt", "sub/c.jpg", ".git/d.jpg"] {
+            let p = dir.path().join(name);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, b"x").unwrap();
+        }
+        let f = Filter::new(&["jpg".into(), "png".into()], &[]);
+        assert_eq!(count(dir.path(), &f, 100), (3, false));
+        assert_eq!(count(dir.path(), &f, 2), (2, true));
     }
 }

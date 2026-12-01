@@ -186,7 +186,13 @@ fn bind_exec<'q>(
 
 #[derive(Debug, Clone)]
 enum RKind {
-    Text(String),
+    /// Free text. `box_tags`: tags the text names that at least one box carries (with their
+    /// descendants). When set, the text behaves like a tag search: the boxes show as snips and
+    /// an image shows only for what it carries itself.
+    Text {
+        expr: String,
+        box_tags: Vec<String>,
+    },
     /// Expanded tag ids (tag + descendants). Empty matches nothing.
     Tags(Vec<String>),
     Architects(Vec<String>),
@@ -343,7 +349,27 @@ async fn people_with_firms(
 
 async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<Resolved> {
     let kind = match &c.predicate {
-        Predicate::Text { text, prefix } => RKind::Text(fts::match_expr(text, *prefix)),
+        Predicate::Text { text, prefix } => {
+            let named = tag_ids_for(conn, None, text).await?;
+            let mut box_tags = expand_tags(conn, &named).await?;
+            if !box_tags.is_empty() {
+                let sql = format!(
+                    "SELECT EXISTS (SELECT 1 FROM region_tags WHERE tag_id IN ({}))",
+                    placeholders(box_tags.len())
+                );
+                let mut q = sqlx::query_scalar::<_, i64>(::sqlx::AssertSqlSafe(sql.clone()));
+                for id in &box_tags {
+                    q = q.bind(id);
+                }
+                if q.fetch_one(&mut *conn).await? == 0 {
+                    box_tags.clear();
+                }
+            }
+            RKind::Text {
+                expr: fts::match_expr(text, *prefix),
+                box_tags,
+            }
+        }
         Predicate::Tag { facet, values } => {
             let mut ids = Vec::new();
             for v in values {
@@ -516,12 +542,26 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
         (_, s) => s,
     };
     let mut s = match &r.kind {
-        RKind::Text(expr) => {
+        RKind::Text { expr, box_tags } => {
             let mut s =
                 Sql::raw("a.id IN (SELECT asset_id FROM assets_fts WHERE assets_fts MATCH ");
             s.text(expr.clone());
             s.push(")");
-            s
+            // The text names a tag that boxes carry, and the boxes are shown as snips: an image
+            // whose only match is such a box steps aside for it. It still shows when it carries
+            // the tag itself (directly or through its building).
+            if !box_tags.is_empty() && matches!(scope, Scope::Image { via_boxes: false }) {
+                let mut t = Sql::raw("((");
+                t.append(s);
+                t.push(" AND NOT EXISTS (SELECT 1 FROM regions rx JOIN region_tags rtx ON rtx.region_id = rx.id WHERE rx.asset_id = a.id AND rtx.tag_id IN ");
+                t.ids_in(box_tags);
+                t.push(")) OR ");
+                t.append(tags_sql(box_tags, Scope::Image { via_boxes: false }));
+                t.push(")");
+                t
+            } else {
+                s
+            }
         }
         RKind::Tags(ids) => tags_sql(ids, scope),
         RKind::Architects(ids) => {
@@ -720,13 +760,15 @@ fn where_sql(clauses: &[Resolved], scope: Scope) -> Sql {
     s
 }
 
-/// The "driving" condition for snips: a box's OWN tags satisfy at least one positive tag clause.
+/// The "driving" condition for snips: a box's OWN tags satisfy at least one positive tag clause,
+/// or one positive text clause that names a tag boxes carry.
 fn driving_sql(clauses: &[Resolved]) -> Option<Sql> {
     let positive: Vec<&Vec<String>> = clauses
         .iter()
         .filter(|c| !c.negated)
         .filter_map(|c| match &c.kind {
             RKind::Tags(ids) => Some(ids),
+            RKind::Text { box_tags, .. } if !box_tags.is_empty() => Some(box_tags),
             _ => None,
         })
         .collect();

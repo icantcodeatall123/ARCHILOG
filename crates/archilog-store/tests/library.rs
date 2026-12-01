@@ -302,6 +302,15 @@ async fn queries_with_inheritance_snips_and_facets() {
         search(s, "element:beam", ResultMode::SnipsAndImages).await,
         vec![('r', beam_box.clone())]
     );
+    // The same without a field: typing a box's tag shows the box, not its image.
+    assert_eq!(
+        search(s, "beam", ResultMode::SnipsAndImages).await,
+        vec![('r', beam_box.clone())]
+    );
+    assert_eq!(
+        search(s, "beam", ResultMode::FullImages).await,
+        vec![('a', vals_photo.clone())]
+    );
     // A parent tag matches its children.
     assert_eq!(
         search(s, "element:structure", ResultMode::SnipsAndImages).await,

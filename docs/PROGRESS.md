@@ -118,6 +118,13 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Single photos can be dropped in or picked from a dialog; only those files join the library, and the folder can be widened or absorbed later (D-057).
 - Design pass: one page gutter, a toolbar that wraps as a group, Insights counts in the header, a two-column team block, aligned overlays, and decoration removed (D-058).
 
+## Phase 11: Icon, sub-tag search, Add dialog, tags in Settings (done)
+
+- The app icon is the plain red square (D-059).
+- Typing a box's tag as plain text returns the box, not its photo (D-060).
+- One Add dialog for folders and single photos: preview with counts, optional building and tags for everything added, a drop overlay that explains itself (D-061).
+- Settings has a Tags section that opens the tag manager; the window itself can no longer scroll (D-062).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -134,6 +141,8 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Performance was measured on the synthetic stress library, not on real 100k photo collections. After a change, the first whole-library search and counts take ~0.3 s and ~0.8 s (previous results stay on screen meanwhile).
 - A photo added on its own that is later renamed or moved in Explorer shows as missing until it is dropped in again.
 - Without a system frame, hovering the maximize button does not show Windows 11 snap layouts (Win+Z and dragging to a screen edge still work).
+- The building and tags chosen in the Add dialog are not on the undo stack (remove them like any other tag, or delete the folder rule).
+- A folder that contains a library folder can't be added; add its subfolders instead.
 - Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.
 - The offline map stops at zoom 5 data (cities, major roads); pins are placed by hand; non-Latin map labels lose the characters outside the bundled Latin glyphs.
 - Insights' coverage figures are one aggregate over every image; not yet timed on the 100k stress library.

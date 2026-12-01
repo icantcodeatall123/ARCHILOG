@@ -39,6 +39,7 @@ Your folders are the source of truth for image files. Archilog reads them and ne
 - Paths written by the allowlisted modules are checked at runtime: `cache` and `store` refuse a target that is inside any registered root, and `export.rs` refuses an export target inside a root ("Archilog never writes inside your library folders").
 - The map's basemap is read from the app's own resources folder by the `archilog://` scheme (`/map/`): plain names only, never a path outside that folder, read-only, and never a library root.
 - Single photos (dropped or picked) are indexed where they are: nothing is copied, and the rest of their folder is neither listed in the library nor read. The folder is watched for changes to those files only.
+- The Add dialog's preview counts a folder's images from directory listings only: no file is opened, and cloud placeholders are not hydrated.
 - Import reads the chosen JSON file through `archilog-index::source::read_all` (share flags), takes a backup first, and only adds metadata.
 - Restore never replaces the open database: it writes a marker, restarts, backs up the current library ("before-restore"), then swaps the file before the store opens.
 

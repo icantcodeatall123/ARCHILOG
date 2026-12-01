@@ -109,8 +109,8 @@ export const api = {
   missingFiles: () => unwrap(commands.missingFiles()),
   relink: (mode: "file" | "search" | "prefix", fileIds: string[], path: string | null, from: string | null, to: string | null) =>
     unwrap(commands.relink(mode, fileIds, path, from, to)),
-  classifyDrop: (paths: string[]) => unwrap(commands.classifyDrop(paths)),
-  addFiles: (paths: string[]) => unwrap(commands.addFiles(paths)),
+  intakePreview: (paths: string[]) => unwrap(commands.intakePreview(paths)),
+  intakeAdd: (folders: string[], files: string[], filing: { projectId: string | null; tagIds: string[] }) => unwrap(commands.intakeAdd(folders, files, filing)),
   tagStates: (assetIds: string[]) => unwrap(commands.tagStates(assetIds)),
   folderRules: () => unwrap(commands.folderRules()),
   previewRule: (rootId: string, glob: string) => unwrap(commands.previewRule(rootId, glob)),

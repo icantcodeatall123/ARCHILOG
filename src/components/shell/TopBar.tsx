@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconSearch } from "@/components/icons";
+import { IconPlus, IconSearch } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
 import { WindowControls } from "./WindowControls";
@@ -216,6 +217,12 @@ export function TopBar() {
         <div className="no-drag flex items-center gap-4 self-center pr-4" data-tauri-drag-region="false">
           {!native && <span className="text-xs text-ink-3">{strings.shell.browserMode}</span>}
           <JobsButton jobs={jobs.data ?? []} />
+          <Tooltip label={strings.add.openHint} shortcut="Ctrl+O">
+            <Button size="sm" className="gap-1.5 pr-3 pl-2" onClick={() => set({ add: [], indexOpen: false })}>
+              <IconPlus />
+              {strings.add.open}
+            </Button>
+          </Tooltip>
         </div>
         <WindowControls />
       </div>

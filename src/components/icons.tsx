@@ -11,6 +11,17 @@ export const IconFolder = () => (
     <path d="M1.8 4.2h4.3l1.4 1.5h6.7v7.3H1.8z" />
   </svg>
 );
+export const IconImage = () => (
+  <svg {...base}>
+    <rect x="2" y="3" width="12" height="10" />
+    <path d="M2 11l3.5-3.5 3 3 2-2L14 11.5" />
+  </svg>
+);
+export const IconPlus = () => (
+  <svg {...base}>
+    <path d="M8 3v10M3 8h10" />
+  </svg>
+);
 export const IconBox = () => (
   <svg {...base}>
     <rect x="2.5" y="3.5" width="11" height="9" />

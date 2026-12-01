@@ -78,6 +78,9 @@ export function CommandPalette() {
             <Command.Item className={item} onSelect={() => { close(); set({ shortcutsOpen: true }); }}>
               {strings.shell.shortcuts} <Kbd keys="Ctrl+/" />
             </Command.Item>
+            <Command.Item className={item} onSelect={() => { close(); set({ add: [] }); }}>
+              {strings.add.openHint} <Kbd keys="Ctrl+O" />
+            </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); set({ tourOpen: true }); }}>
               {strings.tour.open}
             </Command.Item>

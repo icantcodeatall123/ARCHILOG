@@ -31,6 +31,10 @@ type UiState = {
   shortcutsOpen: boolean;
   /** The getting-started walkthrough. */
   tourOpen: boolean;
+  /** The facet open in the tag manager (null: the first one). */
+  tagFacet: string | null;
+  /** The Add dialog: the paths staged in it, or null when it is closed. */
+  add: string[] | null;
   jobsOpen: boolean;
   infoOpen: boolean;
   overlayOn: boolean;
@@ -73,6 +77,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   paletteOpen: false,
   shortcutsOpen: false,
   tourOpen: false,
+  add: null,
+  tagFacet: null,
   jobsOpen: false,
   infoOpen: false,
   overlayOn: false,
