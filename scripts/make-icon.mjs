@@ -1,12 +1,12 @@
-// Draws the Archilog app icon (a red field with a white annotation box and a corner handle)
-// as a 1024x1024 PNG, with no dependencies. Run: node scripts/make-icon.mjs, then pnpm tauri icon.
+// Draws the Archilog app icon: the red square that sits beside the wordmark in the top bar
+// (--al-accent, square corners), as a 1024x1024 PNG with no dependencies.
+// Run: node scripts/make-icon.mjs, then pnpm tauri icon app-icon.png.
 import { writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 
 const S = 1024;
 const px = Buffer.alloc(S * S * 4);
 const RED = [0xe4, 0x2b, 0x0c, 255];
-const WHITE = [255, 255, 255, 255];
 const CLEAR = [0, 0, 0, 0];
 
 function set(x, y, c) {
@@ -22,15 +22,6 @@ function rect(x0, y0, x1, y1, c) {
 
 rect(0, 0, S, S, CLEAR);
 rect(64, 64, S - 64, S - 64, RED);
-// Box outline
-const b0 = 250, b1 = S - 250, t = 56;
-rect(b0, b0, b1, b0 + t, WHITE);
-rect(b0, b1 - t, b1, b1, WHITE);
-rect(b0, b0, b0 + t, b1, WHITE);
-rect(b1 - t, b0, b1, b1, WHITE);
-// Corner handle, bottom right
-rect(b1 - 40, b1 - 40, b1 + 80, b1 + 80, WHITE);
-
 function crc32(buf) {
   let c, crc = 0xffffffff;
   for (let n = 0; n < buf.length; n++) {
