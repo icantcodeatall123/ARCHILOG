@@ -13,6 +13,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         .commands(collect_commands![
             commands::app_info,
             commands::app_ready,
+            commands::update_status,
+            commands::restart_to_update,
             commands::execute,
             commands::undo,
             commands::redo,

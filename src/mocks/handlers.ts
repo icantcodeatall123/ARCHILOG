@@ -1,5 +1,5 @@
 import type { MockCommandHandlers } from "@/ipc/bindings";
-import type { AppSettings } from "@/ipc/types";
+import type { AppSettings, UpdateStatus } from "@/ipc/types";
 import { createFixtureDb } from "./fixtures";
 import { MockEngine } from "./engine";
 
@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export type MockContext = {
   engine: MockEngine;
   settings: AppSettings;
+  /** What the updater reports (tests stage an update by setting `ready`). */
+  update: UpdateStatus;
   /** Calls recorded for tests (command name and arguments). */
   calls: { cmd: string; args: unknown }[];
 };
@@ -39,6 +41,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     engine: ctx?.engine ?? new MockEngine(createFixtureDb()),
     settings: ctx?.settings ?? { ...DEFAULT_SETTINGS },
     calls: ctx?.calls ?? [],
+    update: ctx?.update ?? { build: "dev", enabled: false, ready: null },
   };
   const delay = async () => {
     const ms = c.settings.devLatencyMs;
@@ -53,6 +56,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
       rec("appInfo", null, () => ({
         name: "Archilog",
         version: "0.1.0",
+        build: "dev",
         dataDir: "C:\\Users\\demo\\AppData\\Roaming\\Archilog",
         cacheDir: "C:\\Users\\demo\\AppData\\Local\\Archilog\\cache",
         logsDir: "C:\\Users\\demo\\AppData\\Roaming\\Archilog\\logs",
@@ -62,6 +66,8 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         smoke: false,
       })),
     appReady: () => undefined,
+    updateStatus: () => c.update,
+    restartToUpdate: () => rec("restartToUpdate", null, () => null),
     execute: ({ command }) => rec("execute", command, () => c.engine.execute(command)),
     undo: () => rec("undo", null, () => c.engine.undo()),
     redo: () => rec("redo", null, () => c.engine.redo()),

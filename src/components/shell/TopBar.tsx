@@ -12,6 +12,7 @@ import { IconPlus, IconSearch } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
+import { UpdateButton } from "./UpdateButton";
 import { WindowControls } from "./WindowControls";
 
 /** Focus the search field from anywhere (/ or Ctrl+F). */
@@ -217,6 +218,7 @@ export function TopBar() {
         <div className="no-drag flex items-center gap-4 self-center pr-4" data-tauri-drag-region="false">
           {!native && <span className="text-xs text-ink-3">{strings.shell.browserMode}</span>}
           <JobsButton jobs={jobs.data ?? []} />
+          <UpdateButton />
           <Tooltip label={strings.add.openHint} shortcut="Ctrl+O">
             <Button size="sm" className="gap-1.5 pr-3 pl-2" onClick={() => set({ add: [], indexOpen: false })}>
               <IconPlus />

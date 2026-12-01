@@ -18,7 +18,8 @@ Requires Rust (stable, MSVC), Node 24, pnpm, and the Visual Studio C++ build too
 | `pnpm bindings` | Regenerates `src/ipc/bindings.ts` after changing commands or IPC types |
 | `pnpm demo small\|medium\|stress` | Builds a synthetic library (200 / 5,000 / 100,000 images) and prints scan and query timings |
 | `pnpm tauri build` | Builds the release app and the NSIS installer |
-| `pnpm install:app --build` | Builds, then installs it on this PC (silent, per-user; closes a running copy first) |
+| `pnpm install:app --build` | Builds, then installs it on this PC (silent, per-user; closes a running copy first). Needed once |
+| `pnpm push:update` | Builds, then stages an update for the installed app: it shows "Update ready" and applies it on restart. `--restart` restarts it now |
 
 ## Where things are
 

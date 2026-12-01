@@ -45,6 +45,8 @@ const ALLOWLIST: &[&str] = &[
     "src-tauri/src/backup.rs",
     // Exports: only to a target picked in a save dialog
     "src-tauri/src/export.rs",
+    // In-app updates: Archilog's own program files in its install folder (D-063)
+    "src-tauri/src/update.rs",
     // Cache housekeeping: %LOCALAPPDATA%\Archilog\cache
     "src-tauri/src/cache.rs",
     // Synthetic demo library: a temp folder that is never a root

@@ -15,6 +15,25 @@ pub struct AppPaths {
     pub cache: PathBuf,
 }
 
+/// The install folder, for a copy that was installed (the uninstaller sits beside the program):
+/// the in-app updater replaces program files here and nowhere else. None for development
+/// builds and for test runs that redirect the data folders.
+pub fn install_dir() -> Option<PathBuf> {
+    if ["ARCHILOG_SMOKE", "ARCHILOG_DATA_DIR", "ARCHILOG_CACHE_DIR"]
+        .iter()
+        .any(|v| std::env::var_os(v).is_some())
+    {
+        return None;
+    }
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    let installed = exe
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("archilog.exe"))
+        && dir.join("uninstall.exe").exists();
+    installed.then(|| dir.to_path_buf())
+}
+
 impl AppPaths {
     pub fn resolve<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Self> {
         // The Tauri path API gives %APPDATA% (data_dir) and %LOCALAPPDATA% (local_data_dir).

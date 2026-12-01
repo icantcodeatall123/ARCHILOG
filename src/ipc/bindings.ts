@@ -18,6 +18,10 @@ export const commands = {
 	 *  reports its end-to-end check ("image:ok", "image:none", or "image:fail ..."); a failure exits 3.
 	 */
 	appReady: (report: string | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { report }, options),
+	/**  Whether an update is staged and waiting for a restart. Reads one small local file. */
+	updateStatus: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus_Serialize>("update_status", undefined, options),
+	/**  Apply the staged update and restart into it. */
+	restartToUpdate: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("restart_to_update", undefined, options)),
 	/**  Run one metadata command in one transaction. It goes on the undo stack. */
 	execute: (command: Command_Deserialize, options?: InvokeOptions) => typedError<CommandResult_Serialize, AppError>(__TAURI_INVOKE("execute", { command }, options)),
 	undo: (options?: InvokeOptions) => typedError<UndoResult_Serialize, AppError>(__TAURI_INVOKE("undo", undefined, options)),
@@ -144,6 +148,8 @@ export type AppError = { kind: "notFound"; entity: string; id: string } | { kind
 export type AppInfo = {
 	name: string,
 	version: string,
+	/**  The build id ("dev" for local builds). */
+	build: string,
 	dataDir: string,
 	cacheDir: string,
 	logsDir: string,
@@ -1360,6 +1366,32 @@ export type UndoState_Serialize = {
 	redoLabel: string | null,
 };
 
+export type UpdateReady = {
+	build: string,
+	notes: string[],
+	createdAt: string,
+};
+
+export type UpdateStatus = UpdateStatus_Serialize | UpdateStatus_Deserialize;
+
+export type UpdateStatus_Deserialize = {
+	/**  The build that is running. */
+	build: string,
+	/**  False for copies that can't update themselves (not installed, or a test run). */
+	enabled: boolean,
+	/**  An update staged and waiting for a restart. */
+	ready?: UpdateReady | null,
+};
+
+export type UpdateStatus_Serialize = {
+	/**  The build that is running. */
+	build: string,
+	/**  False for copies that can't update themselves (not installed, or a test run). */
+	enabled: boolean,
+	/**  An update staged and waiting for a restart. */
+	ready: UpdateReady | null,
+};
+
 export type ViewerItem = ViewerItem_Serialize | ViewerItem_Deserialize;
 
 export type ViewerItem_Deserialize = {
@@ -1470,6 +1502,8 @@ function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload:
 export type MockCommandHandlers = {
     appInfo: () => AppInfo | Promise<AppInfo>,
     appReady: (args: { report: string | null }) => void | Promise<void>,
+    updateStatus: () => UpdateStatus_Serialize | Promise<UpdateStatus_Serialize>,
+    restartToUpdate: () => null | Promise<null>,
     execute: (args: { command: Command_Deserialize }) => CommandResult_Serialize | Promise<CommandResult_Serialize>,
     undo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
     redo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
@@ -1556,6 +1590,8 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
         switch (cmd) {
             case "app_info": return mockCommandHandler(mockHandlers.appInfo, "app_info", args);
             case "app_ready": return mockCommandHandler(mockHandlers.appReady, "app_ready", args);
+            case "update_status": return mockCommandHandler(mockHandlers.updateStatus, "update_status", args);
+            case "restart_to_update": return mockCommandHandler(mockHandlers.restartToUpdate, "restart_to_update", args);
             case "execute": return mockCommandHandler(mockHandlers.execute, "execute", args);
             case "undo": return mockCommandHandler(mockHandlers.undo, "undo", args);
             case "redo": return mockCommandHandler(mockHandlers.redo, "redo", args);

@@ -14,6 +14,7 @@ pub mod paths;
 pub mod scheme;
 pub mod settings;
 pub mod state;
+pub mod update;
 
 use std::sync::atomic::AtomicU32;
 
@@ -25,15 +26,25 @@ use crate::state::{AppState, DbHealth};
 /// Start the desktop app.
 pub fn run() {
     let builder = ipc::specta_builder();
+    // Started by the program an update replaced: wait for it to exit before anything else.
+    update::settle_after_update();
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // A second start with --apply-update asks this copy to restart into a staged update.
+            if args.iter().any(|a| a == update::APPLY_ARG)
+                && update::restart_into_update(app).is_ok()
+            {
+                return;
+            }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
                 let _ = window.show();
                 let _ = window.set_focus();
             }
         }))
+        // After the single-instance check, before any window: apply an update staged while closed.
+        .plugin(update::plugin())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
