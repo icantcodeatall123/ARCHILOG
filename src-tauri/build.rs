@@ -14,5 +14,8 @@ fn main() {
             manifest.display()
         );
     }
+    // The icon is compiled into the executable's resources here. Without this line a changed
+    // icon file does not rerun the script, and the old icon stays in the binary.
+    println!("cargo:rerun-if-changed=icons");
     tauri_build::build();
 }
