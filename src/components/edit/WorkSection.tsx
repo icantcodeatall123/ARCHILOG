@@ -4,6 +4,7 @@ import { useExecute, usePeople, useProjects } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
 import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, isAuthor, kindLabel, workFacts, workInput } from "@/lib/works";
+import { placeLine } from "@/lib/places";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { IconClose } from "@/components/icons";
 import { RoleOptions, roleLabel } from "@/components/team/TeamEditor";
 import { PersonField } from "./PersonField";
+import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { AddButton, Inline, Section, usePanelGo } from "./shared";
 
 const e = strings.edit;
@@ -86,7 +88,8 @@ function AuthorRoleOptions() {
 function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () => void; onCreated: (projectId: string) => void }) {
   const people = usePeople();
   const execute = useExecute();
-  const [form, setForm] = useState({ name, kind: "building", by: "", year: "", city: "", country: "" });
+  const [form, setForm] = useState({ name, kind: "building", by: "", year: "" });
+  const [place, setPlace] = useState<Place>({ country: "", region: "", city: "" });
   // The role follows the kind (a sculpture is by an artist) until it is picked by hand.
   const [role, setRole] = useState<CreditRole | null>(null);
   const byRole = role ?? defaultRole(form.kind);
@@ -100,7 +103,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       execute.mutate(
         {
           type: "createProject",
-          input: { name: title, kind: form.kind, yearEnd: form.year ? Number(form.year) : null, city: form.city.trim() || null, country: form.country.trim() || null },
+          input: { name: title, kind: form.kind, yearEnd: form.year ? Number(form.year) : null, ...placeInput(place) },
           credits: personId ? [{ personId, role: byRole }] : [],
         },
         { onSuccess: (r) => r.created[0] && onCreated(r.created[0]) },
@@ -109,7 +112,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
     else execute.mutate({ type: "createPerson", input: { name: by, professions: byRole.includes("architect") ? ["architect"] : [] } }, { onSuccess: (r) => proceed(r.created[0] ?? null) });
   };
 
-  const field = (k: "name" | "by" | "year" | "city" | "country", label: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
+  const field = (k: "name" | "by" | "year", label: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="block min-w-0">
       <span className="caps text-2xs text-ink-3">{label}</span>
       <Input className="mt-1" value={form[k]} onChange={(ev) => setForm({ ...form, [k]: ev.target.value })} spellCheck={false} {...extra} />
@@ -129,11 +132,14 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
         }
       }}
     >
-      <div className="col-span-2">{field("name", s.buildingName, { autoFocus: true, required: true })}</div>
-      <label className="col-span-2 block">
+      {/* Where it is comes first: country, then state and city. */}
+      <PlaceFields value={place} onChange={setPlace} autoFocus />
+      <div className="col-span-2">{field("name", s.buildingName, { required: true })}</div>
+      <label className="block min-w-0">
         <span className="caps text-2xs text-ink-3">{s.kind}</span>
         <KindSelect size="md" className="mt-1 w-full" label={s.kind} value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
       </label>
+      {field("year", s.year, { inputMode: "numeric", pattern: "\\d{1,4}" })}
       <div className="col-span-2">
         {field("by", s.by, { list: "archilog-people", placeholder: s.byPlaceholder })}
         <datalist id="archilog-people">
@@ -148,9 +154,6 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
           <AuthorRoleOptions />
         </Select>
       </label>
-      {field("year", s.year, { inputMode: "numeric", pattern: "\\d{1,4}" })}
-      {field("city", s.city)}
-      <div className="col-span-2">{field("country", s.country)}</div>
       <div className="col-span-2 mt-1 flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
           {s.cancel}
@@ -314,11 +317,54 @@ function Credits({ work }: { work: ProjectInfo }) {
   );
 }
 
+/** A work's year and place, edited where they are shown. */
+function PlaceForm({ work, onDone }: { work: ProjectInfo; onDone: () => void }) {
+  const execute = useExecute();
+  const [year, setYear] = useState(String(work.yearEnd ?? work.yearStart ?? ""));
+  const [place, setPlace] = useState<Place>(() => placeOf(work));
+  const save = () => {
+    const yearEnd = /^\d{1,4}$/.test(year.trim()) ? Number(year.trim()) : null;
+    // A start year after the new end year would be a range that runs backwards: drop it.
+    const yearStart = work.yearStart != null && yearEnd != null && work.yearStart > yearEnd ? null : (work.yearStart ?? null);
+    execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { yearStart, yearEnd, ...placeInput(place) }) }, { onSuccess: onDone });
+  };
+  return (
+    <form
+      className="grid grid-cols-2 gap-x-3 gap-y-3 p-4"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        save();
+      }}
+      onKeyDown={(ev) => {
+        if (ev.key === "Escape") {
+          ev.stopPropagation();
+          onDone();
+        }
+      }}
+    >
+      <PlaceFields value={place} onChange={setPlace} autoFocus />
+      <label className="block min-w-0">
+        <span className="caps text-2xs text-ink-3">{s.year}</span>
+        <Input className="mt-1" aria-label={s.year} inputMode="numeric" pattern="\d{1,4}" value={year} onChange={(ev) => setYear(ev.target.value)} />
+      </label>
+      <div className="col-span-2 mt-1 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onDone}>
+          {s.cancel}
+        </Button>
+        <Button variant="primary" type="submit" disabled={execute.isPending}>
+          {e.save}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 /** The one work all the images show: its name, what it is, who it is by. */
 function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: () => void; onRemove: () => void }) {
   const execute = useExecute();
   const go = usePanelGo();
-  const facts = [work.yearEnd ?? work.yearStart, [work.city, work.country].filter(Boolean).join(", ")].filter(Boolean).join(" / ");
+  const [placing, setPlacing] = useState(false);
+  const facts = [work.yearEnd ?? work.yearStart, placeLine(work)].filter(Boolean).join(" / ");
   return (
     <div>
       <div className="flex items-start gap-1">
@@ -334,9 +380,19 @@ function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: (
           </Button>
         </Tooltip>
       </div>
-      <div className="mt-2 flex items-center gap-3">
-        <KindSelect className="w-[152px] shrink-0" label={e.kindOf(work.name)} value={work.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { kind }) })} />
-        {facts && <span className="caps min-w-0 truncate text-2xs text-ink-3">{facts}</span>}
+      {/* The year and place are their own line: a click edits them. */}
+      {!placing && (
+        <button type="button" title={e.editPlace} onClick={() => setPlacing(true)} className={cn("caps mt-0.5 block max-w-full text-left text-2xs [overflow-wrap:anywhere] hover:text-ink", facts ? "text-ink-3" : "text-ink-4")}>
+          {facts || e.addPlace}
+        </button>
+      )}
+      {placing && (
+        <Inline>
+          <PlaceForm work={work} onDone={() => setPlacing(false)} />
+        </Inline>
+      )}
+      <div className="mt-2.5">
+        <KindSelect className="w-[152px]" label={e.kindOf(work.name)} value={work.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { kind }) })} />
       </div>
       <Credits work={work} />
     </div>

@@ -136,7 +136,7 @@ export function GlobalKeys() {
         // A focused snip on its own: its own tags, in the panel beside it.
         const f = focusedItem();
         if (f?.regionId && st().selection.size <= 1) {
-          set({ viewer: { assetId: f.assetId, regionId: f.regionId, from: "snip" }, infoOpen: true, editSection: "snip" });
+          set({ viewer: { assetId: f.assetId, regionId: f.regionId, from: "snip" }, infoOpen: true, infoEditing: true, editSection: "snip" });
           return;
         }
         // One image opens with its panel on the tag picker; several open in bulk edit.

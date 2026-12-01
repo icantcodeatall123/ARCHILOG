@@ -369,3 +369,32 @@ One entry per decision: context, decision, reason. Newest last.
 - With images selected, Edit in the toolbar (or T, B, or "Edit N images") opens them on a black wall with the same panel. One selected image simply opens with its panel.
 - The panel reads one view model for one image or many (`edit_state`): works, own tags, credits and collections, each with how many of the images carry it. Something only part of the selection has is dashed with its share ("3/4"); clicking it puts it on all, its remove button takes it off all. Different works are listed with "Set for all" on each.
 - A click on a thumbnail takes that image out of the edit (and back in); the panel then acts on the rest. Done or Esc closes. Each change is one command, so one undo restores it for the whole selection.
+
+## D-077 Country from a list; a US state from a list
+- Asked for: the country should be a dropdown, and when it is the USA a state box (new) becomes a dropdown of every US state.
+- A work's country is picked from a list of countries (`src/lib/places.ts`), named the way the starter catalog names them ("United States", "United Kingdom"), so a picked country and a catalog country are the same value for filters, facets and the map. Typing the first letters in the open list jumps to a country.
+- The state goes in the work's existing `region` column. For the United States it is picked from the 50 states, the District of Columbia and the five inhabited territories; for any other country it is free text ("State or region"), since a region means different things in different countries. Changing the country clears the state.
+- Values typed before the list existed are kept: "USA" or "U.S." show as United States and "CA" as California when the work is edited, and a country not on the list stays selectable as written.
+- A work's year and place can now be edited too: the line under its name in the panel ("1996 / Vals, Switzerland") opens the same fields. Before this there was no way to change them after the work was made.
+
+## D-078 Keys show on hover, not in the button
+- Asked for: everything button based, keeping the keyboard commands, with the key shown when the button is hovered instead of as part of its text.
+- The draw bar's buttons, Compare's Linked and Fit, the map's Cancel while placing a pin, and bulk edit's Done now carry only their names; the key is in the button's tooltip (and in `aria-keyshortcuts`), and holding Ctrl still shows every visible key at once. A draw bar command that waits for a snip is disabled with `aria-disabled` rather than the attribute, so hovering it still shows its key and says "Select a snip first".
+- Triage's key strip is now a row of buttons (Work, Tag, Draw snips, Favorite; Remove, Previous, Next) that run the same functions as the keys.
+- Menus, the command palette, the shortcut sheet and Settings still list keys beside each item: those are lists of commands, where the key is the information.
+- The drag and click gestures in the draw bar are plain text ("Drag to draw", "Click a snip to select it"): they are not commands, so they are not buttons.
+
+## D-079 Two-line captions; rows further apart
+- Asked for: the caption under each image on two lines, the work and its architect or artist, then the city and state; and 10 to 15 px more space between rows of images.
+- Line one is the work and who it is by; line two is the city with its state, or with its country where no state is set. A snip puts what it marks before the place. The card view carries the work's `region` and `country` (read as one column, since a SQLite row read into a tuple holds at most 16 values).
+- Rows are now 12 px further apart than images in a row (`rowGap` in `computeLayout`), on top of the taller caption; images in a row keep their 6 px gap.
+
+## D-080 The details panel reads first; the pencil edits
+- Asked for: the editing panel should only appear after pressing a pencil at the bottom right of the info pane; before that the pane shows refined, well formatted information.
+- The panel beside an open image now opens on a read-only view (`InfoView`): the image's name; the work written out (its name, kind and year, who it is by with their role, and where it is); tags by facet, with the work's own tags dashed under "From the work"; image credits, collections, note and source only when there are any; the snips; the file. Every name is a link to everything else with it.
+- A round pencil button sits at the panel's bottom right. It opens the editor (D-075) in the same place, and becomes a check (Done) that goes back to reading. T opens the editor on the tag picker and B on the work picker; Esc leaves the editor before it closes the viewer.
+- Ways in that are about changing something open the editor directly: "Edit details" in the right-click menu, T or B on a card, and "Edit snip tags". Bulk edit and triage stay editors, since changing things is what they are for.
+- Draw mode, editing and an open picker now end when the viewer or bulk edit closes, through a store subscription rather than an unmount effect (React's development double mount ran the old cleanup right after an open).
+
+## D-081 Tests run only when asked
+- Asked for: don't run the full test suite; run it only with permission, with a reminder every few edits. Edits now get a typecheck and lint of the touched code; `pnpm check` waits for a yes. Since `pnpm check` must pass before a commit, commits wait for it too; `pnpm push:update` (a build, not tests) still goes out after each change.

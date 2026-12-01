@@ -33,7 +33,7 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
     const snipItems: MenuItem[] = [
       { label: s.open, shortcut: "Enter", onSelect: () => ui().set({ viewer: { assetId, regionId, from: "snip" } }) },
       { label: s.openFull, onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" } }) },
-      { label: s.editSnip, shortcut: "T", onSelect: () => ui().set({ viewer: { assetId, regionId, from: "snip" }, infoOpen: true, editSection: "snip" }) },
+      { label: s.editSnip, shortcut: "T", onSelect: () => ui().set({ viewer: { assetId, regionId, from: "snip" }, infoOpen: true, infoEditing: true, editSection: "snip" }) },
       { label: s.editBox, shortcut: "A", onSelect: () => ui().set({ viewer: { assetId, regionId, from: "snip" }, annotate: true, overlayOn: true }) },
       { type: "separator" },
       { label: s.showInExplorer, shortcut: "E", onSelect: () => void revealInExplorer(assetId) },

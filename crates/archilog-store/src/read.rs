@@ -150,6 +150,9 @@ pub struct CardView {
     pub building: Option<NameRef>,
     pub architect: Option<NameRef>,
     pub city: Option<String>,
+    /// The work's state (in the US) or region, and its country: the caption's second line.
+    pub region: Option<String>,
+    pub country: Option<String>,
     /// What it shows, for a name that is not the file name: up to two tags of its own (an
     /// image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
     pub subjects: Vec<String>,
@@ -252,6 +255,17 @@ type TagRow = (
     i64,
     i64,
 );
+
+/// One part of "region, unit separator, country"; empty parts are none.
+fn place_part(joined: &Option<String>, i: usize) -> Option<String> {
+    joined
+        .as_deref()?
+        .split('\u{1f}')
+        .nth(i)
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+}
 
 /// Color tokens resolved through ancestors (element group colors).
 async fn tag_colors(conn: &mut SqliteConnection) -> StoreResult<HashMap<String, String>> {
@@ -755,6 +769,7 @@ pub async fn load_cards(
         Option<String>,
         Option<String>,
         Option<String>,
+        Option<String>,
     );
     let mut assets: HashMap<String, A> = HashMap::new();
     for chunk in asset_ids.chunks(400) {
@@ -769,7 +784,8 @@ pub async fn load_cards(
                (SELECT p.name FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1),
                (SELECT p.city FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1),
                (SELECT pe.id FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1),
-               (SELECT pe.name FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1)
+               (SELECT pe.name FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1),
+               (SELECT coalesce(p.region, '') || char(31) || coalesce(p.country, '') FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)
              FROM assets a WHERE a.id IN ({})",
             placeholders(chunk.len())
         );
@@ -824,6 +840,9 @@ pub async fn load_cards(
                 .zip(a.14.clone())
                 .map(|(id, name)| NameRef { id, name }),
             city: a.12.clone(),
+            // State and country come as one value (a row holds at most 16 columns).
+            region: place_part(&a.15, 0),
+            country: place_part(&a.15, 1),
             subjects: match region {
                 // A snip: its own tags, else its label (already folded into the element name).
                 Some(r) => snip_subjects

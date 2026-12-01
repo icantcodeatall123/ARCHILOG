@@ -35,6 +35,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "favorite", keys: "F", label: "Favorite", group: "Grid" },
   { id: "compare", keys: "C", label: "Compare selected (2 to 4)", group: "Grid" },
   { id: "info", keys: "I", label: "Details panel", group: "Viewer" },
+  { id: "editDetails", keys: "T", label: "Edit details (tags; B for the work)", group: "Viewer" },
   { id: "overlay", keys: "O", label: "Show snips", group: "Viewer" },
   { id: "annotate", keys: "A", label: "Draw snips", group: "Viewer" },
   { id: "prevNext", keys: "← →", label: "Previous and next", group: "Viewer" },

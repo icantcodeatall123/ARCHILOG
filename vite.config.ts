@@ -80,5 +80,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    // Most tests render the whole app in jsdom; run in parallel they take 2 to 5 s each.
+    testTimeout: 15_000,
   },
 });

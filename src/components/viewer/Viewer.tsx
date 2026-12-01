@@ -21,7 +21,6 @@ import { InfoPanel } from "./InfoPanel";
 import { useZoomPan } from "./useZoomPan";
 import { Annotator, isSpaceHeld, setPanLocked, type AnnotatorKeys, type AnnotatorPointer } from "@/components/annotate/Annotator";
 import { typing } from "@/lib/shortcuts";
-import { Kbd } from "@/components/ui/kbd";
 
 const PREVIEW_EDGE = 2560;
 const GRID_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Delete", "Backspace", "Home", "End", "PageUp", "PageDown"]);
@@ -76,9 +75,7 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
     return () => imgs.forEach((im) => (im.src = ""));
   }, [result, index, prefetch, client]);
 
-  const close = useCallback(() => set({ viewer: null, annotate: false }), [set]);
-  // However the viewer closes (a tag link, a shortcut, the palette), annotate mode ends with it.
-  useEffect(() => () => useUiStore.getState().set({ annotate: false }), []);
+  const close = useCallback(() => set({ viewer: null }), [set]);
   // Take focus so keys don't reach the grid underneath; give it back on close.
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -128,50 +125,45 @@ function snipName(r: RegionView, item: ViewerItem): string {
 }
 
 /**
- * The draw bar, under the image: every command is a button with its key after its name. The two
- * gestures (drag to draw, click to select) are shown the same way, as plain hints. Commands that
- * act on a snip wait for one to be selected. Secondary items step aside when the bar is narrow
- * (they keep their keys, and the shortcut sheet lists everything).
+ * The draw bar, under the image: every command is a button, and its key shows when the button is
+ * hovered (or with Ctrl held, like every shortcut). The two gestures (drag to draw, click to
+ * select) are plain text. Commands that act on a snip wait for one to be selected; hovering one
+ * then says so. Secondary items step aside when the bar is narrow (they keep their keys, and
+ * the shortcut sheet lists everything).
  */
 function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: number; selected: boolean; panning: boolean; onPan: () => void; onKey: (key: string, ctrl?: boolean) => void; onDone: () => void }) {
   const a = strings.annotate;
   const item = "inline-flex h-7 items-center gap-1.5 rounded-md px-2";
-  const button = cn(item, "transition-colors duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:text-viewer-ink disabled:pointer-events-none disabled:opacity-40");
+  const button = cn(item, "transition-colors duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:text-viewer-ink aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-viewer-ink-2");
   const secondary = "hidden @[920px]:inline-flex";
   // Focus stays on the image, so the keys keep working after a click on the bar.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
-  const command = (label: string, keys: string, run: () => void, opts: { needsSnip?: boolean; secondary?: boolean; pressed?: boolean } = {}) => (
-    <button
-      key={label}
-      type="button"
-      disabled={opts.needsSnip && !selected}
-      title={opts.needsSnip && !selected ? a.needsSnip : undefined}
-      aria-pressed={opts.pressed}
-      // Named by its label alone; the key is announced as its shortcut, not as part of the name.
-      aria-label={label}
-      aria-keyshortcuts={keys.replace("Ctrl+", "Control+").replace("Del", "Delete").replace("Esc", "Escape")}
-      onMouseDown={keepFocus}
-      onClick={run}
-      className={cn(button, opts.secondary && secondary, opts.pressed && "bg-viewer-hover text-viewer-ink")}
-    >
-      {label}
-      <Kbd keys={keys} tone="inverse" />
-    </button>
-  );
+  const command = (label: string, keys: string, run: () => void, opts: { needsSnip?: boolean; secondary?: boolean; pressed?: boolean } = {}) => {
+    // Disabled by aria, not the attribute, so hovering it can still show its key and why it waits.
+    const off = !!opts.needsSnip && !selected;
+    return (
+      <Tooltip key={label} label={off ? a.needsSnip : label} shortcut={keys} side="top">
+        <button
+          type="button"
+          aria-disabled={off || undefined}
+          aria-pressed={opts.pressed}
+          aria-keyshortcuts={keys.replace("Ctrl+", "Control+").replace("Del", "Delete").replace("Esc", "Escape")}
+          onMouseDown={keepFocus}
+          onClick={() => !off && run()}
+          className={cn(button, opts.secondary && secondary, opts.pressed && "bg-viewer-hover text-viewer-ink")}
+        >
+          {label}
+        </button>
+      </Tooltip>
+    );
+  };
   return (
     <div role="toolbar" aria-label={a.mode} className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome">
       <div className="flex h-11 flex-nowrap items-center justify-center gap-x-1 overflow-hidden px-4 text-xs whitespace-nowrap text-viewer-ink-2">
         <span aria-hidden className="caps mr-2 text-2xs text-viewer-ink">{a.mode}</span>
         <span className="tabular mr-2">{a.boxCount(count)}</span>
-        {[
-          [a.hintDraw, a.keyDrag],
-          [a.hintSelect, a.keyClick],
-        ].map(([label, keys]) => (
-          <span key={label} className={item}>
-            {label}
-            <Kbd keys={keys!} tone="inverse" />
-          </span>
-        ))}
+        <span className={item}>{a.dragToDraw}</span>
+        <span className={item}>{a.clickToSelect}</span>
         <span aria-hidden className="mx-2 h-4 w-px bg-viewer-line" />
         {command(a.hintTag, "Enter", () => onKey("Enter"), { needsSnip: true })}
         {command(a.hintDelete, "Del", () => onKey("Delete"), { needsSnip: true })}
@@ -301,10 +293,13 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       }
       if (k === "Escape") {
         if (st.annotate) set({ annotate: false });
+        else if (st.infoEditing) set({ infoEditing: false, editSection: null });
         else onClose();
       } else if (k === "ArrowRight" && !st.annotate) onStep(1);
       else if (k === "ArrowLeft" && !st.annotate) onStep(-1);
       else if (k === "i" || k === "I") set({ infoOpen: !st.infoOpen });
+      else if ((k === "t" || k === "T") && !e.ctrlKey) set({ infoOpen: true, infoEditing: true, editSection: "tags" });
+      else if ((k === "b" || k === "B") && !e.ctrlKey) set({ infoOpen: true, infoEditing: true, editSection: "work" });
       else if ((k === "o" || k === "O") && !e.ctrlKey) set({ overlayOn: !st.overlayOn });
       else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true });
       else if (k === "0") showFull();

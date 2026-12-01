@@ -43,6 +43,8 @@ type UiState = {
   jobsOpen: boolean;
   /** The details panel beside an open image. */
   infoOpen: boolean;
+  /** The panel shows the editor (the pencil) instead of the details to read. */
+  infoEditing: boolean;
   /** The picker to open in the details panel (set by a shortcut; the panel takes it and clears it). */
   editSection: EditSection | null;
   /** Bulk edit: the images being edited together, or null when it is closed. */
@@ -92,6 +94,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   tagFacet: null,
   jobsOpen: false,
   infoOpen: true,
+  infoEditing: false,
   editSection: null,
   bulkEdit: null,
   overlayOn: false,
@@ -127,3 +130,10 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   clearSelection: () => set({ selection: new Set(), anchor: null }),
 }));
+
+// Closing the viewer or bulk edit, however it happens (Esc, a link in the panel, a shortcut),
+// ends what was going on in it: draw mode, editing, an open picker. A store subscription rather
+// than an unmount effect, so React's development double mount can't undo an open.
+useUiStore.subscribe((s, prev) => {
+  if ((prev.viewer && !s.viewer) || (prev.bulkEdit && !s.bulkEdit)) s.set({ annotate: false, infoEditing: false, editSection: null });
+});

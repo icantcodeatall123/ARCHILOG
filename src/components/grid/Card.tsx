@@ -33,9 +33,15 @@ export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 51
   return imageUrls.thumb(card.assetId, card.contentHash, 512);
 }
 
-function caption(card: CardView): string {
-  const parts = card.kind === "r" ? [card.element, card.building?.name, card.architect?.name] : [card.building?.name, card.architect?.name, card.city];
-  return parts.filter(Boolean).join(" / ");
+/**
+ * The caption: the work and who it is by, then where it is (the city with its state, or with its
+ * country where there is no state). A snip puts what it marks before the place.
+ */
+export function captionLines(card: CardView): [string, string] {
+  const work = [card.building?.name, card.architect?.name].filter(Boolean).join(" / ");
+  const place = [card.city, card.region || card.country].filter(Boolean).join(", ");
+  const second = card.kind === "r" ? [card.element, place].filter(Boolean).join(" / ") : place;
+  return [work, second];
 }
 
 /** A grid card: image or snip, with hover actions and an optional caption. */
@@ -116,11 +122,17 @@ export const Card = memo(function Card(p: CardProps) {
           </>
         )}
       </div>
-      {p.captions && card && (
-        <div className="caps truncate pt-1.5 text-2xs text-ink-3" style={{ height: p.captionHeight }} title={caption(card)}>
-          {caption(card) || (card.kind === "a" ? strings.grid.noBuilding : "")}
-        </div>
-      )}
+      {p.captions && card && <Caption card={card} height={p.captionHeight} />}
     </div>
   );
 });
+
+function Caption({ card, height }: { card: CardView; height: number }) {
+  const [work, place] = captionLines(card);
+  return (
+    <div className="caps pt-1.5 text-2xs leading-[var(--al-leading-normal)]" style={{ height }} title={[work, place].filter(Boolean).join("\n")}>
+      <div className="truncate text-ink-2">{work || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
+      {place && <div className="truncate text-ink-3">{place}</div>}
+    </div>
+  );
+}

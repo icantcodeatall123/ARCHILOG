@@ -23,10 +23,12 @@ function drag(el: Element, from: [number, number], to: [number, number]) {
 describe("annotate mode", () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(BOX as DOMRect);
+    // These tests are about drawing: the details panel beside the image is left closed.
+    useUiStore.getState().set({ infoOpen: false });
   });
   afterEach(() => {
     vi.restoreAllMocks();
-    act(() => useUiStore.getState().set({ viewer: null, annotate: false, overlayOn: false }));
+    act(() => useUiStore.getState().set({ viewer: null, annotate: false, overlayOn: false, infoOpen: true }));
   });
 
   it("draws a box, tags it, then moves, duplicates, and deletes it", async () => {
@@ -120,7 +122,7 @@ describe("annotate mode", () => {
 });
 
 describe("draw bar", () => {
-  it("has a button for every command, with its key after its name, that does what the key does", async () => {
+  it("has a button for every command, its key shown on hover, that does what the key does", async () => {
     const ctx = installBrowserMocks();
     render(<App />);
     await screen.findByRole("grid");
@@ -130,18 +132,24 @@ describe("draw bar", () => {
 
     openViewer("a-01");
     await user.click(await screen.findByRole("button", { name: "Draw snips" }));
-    // Name first, then the key. Commands on a snip wait for one to be selected.
+    // The button says what it does; its key shows on hover. Commands on a snip wait for one to be selected.
     const bar = within(await screen.findByRole("toolbar", { name: "Draw snips" }));
     const tag = bar.getByRole("button", { name: "Tag" });
     const del = bar.getByRole("button", { name: "Delete" });
     const dup = bar.getByRole("button", { name: "Duplicate" });
     expect(tag).toHaveAttribute("aria-keyshortcuts", "Enter");
-    expect(tag).toHaveTextContent(/^Tags*Enter/);
-    expect(tag).toBeDisabled();
-    expect(del).toBeDisabled();
+    expect(tag).toHaveTextContent(/^Tag$/);
+    expect(tag).toHaveAttribute("aria-disabled", "true");
+    expect(del).toHaveAttribute("aria-disabled", "true");
+    await user.hover(del);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Select a snip first.*Del/);
+    await user.unhover(del);
 
     await user.keyboard("{Tab}");
-    await waitFor(() => expect(del).toBeEnabled());
+    await waitFor(() => expect(del).not.toHaveAttribute("aria-disabled"));
+    await user.hover(del);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Delete.*Del/);
+    await user.unhover(del);
     await user.click(dup);
     await waitFor(() => expect(snips()).toHaveLength(before + 1));
     await user.click(del);
@@ -149,7 +157,7 @@ describe("draw bar", () => {
 
     // Tag opens the tag pop-up for the selected snip.
     await user.keyboard("{Tab}");
-    await waitFor(() => expect(tag).toBeEnabled());
+    await waitFor(() => expect(tag).not.toHaveAttribute("aria-disabled"));
     await user.click(tag);
     expect(await screen.findByRole("dialog", { name: "Tag this snip" })).toBeInTheDocument();
     await user.keyboard("{Escape}");

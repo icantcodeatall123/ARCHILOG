@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/kbd";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Thumb } from "@/components/grid/Thumb";
 import { useCards } from "@/components/grid/useCards";
 import { WindowControls } from "@/components/shell/WindowControls";
@@ -96,10 +96,11 @@ function BulkOverlay({ ids }: { ids: string[] }) {
                 </Button>
               </>
             )}
-            <Button variant="viewer" className="ml-auto text-viewer-ink" onClick={close}>
-              {e.bulkDone}
-              <Kbd keys="Esc" tone="inverse" />
-            </Button>
+            <Tooltip label={e.bulkDone} shortcut="Esc">
+              <Button variant="viewer" className="ml-auto text-viewer-ink" aria-keyshortcuts="Escape" onClick={close}>
+                {e.bulkDone}
+              </Button>
+            </Tooltip>
           </header>
           <div className="al-scroll min-h-0 flex-1 p-6">
             <ul className="flex flex-wrap gap-2">
@@ -151,6 +152,6 @@ function BulkOverlay({ ids }: { ids: string[] }) {
 export function openEditor(assetIds: string[], section: "work" | "tags" | null = null) {
   const set = useUiStore.getState().set;
   if (assetIds.length === 0) return;
-  if (assetIds.length === 1) set({ viewer: { assetId: assetIds[0]!, regionId: null, from: "grid" }, infoOpen: true, editSection: section });
+  if (assetIds.length === 1) set({ viewer: { assetId: assetIds[0]!, regionId: null, from: "grid" }, infoOpen: true, infoEditing: true, editSection: section });
   else set({ bulkEdit: assetIds, editSection: section });
 }

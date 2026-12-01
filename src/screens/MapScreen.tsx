@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Segmented } from "@/components/ui/controls";
-import { Kbd } from "@/components/ui/kbd";
+import { Tooltip } from "@/components/ui/tooltip";
 import { IconClose } from "@/components/icons";
 import { leadArchitects } from "@/components/team/TeamEditor";
 import { BuildingMap, type MapHandle } from "@/components/map/BuildingMap";
@@ -178,10 +178,11 @@ export default function MapScreen() {
         <div className="pointer-events-none absolute top-4 right-4 left-[352px] flex justify-center">
           <div role="status" className="pointer-events-auto flex items-center gap-4 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-sm text-ink-inverse shadow-popover">
             <span className="truncate">{s.placeOn(placing.name)}</span>
-            <button type="button" onClick={() => setPlacing(null)} className="flex h-7 shrink-0 items-center gap-2 rounded-full px-3 text-ink-inverse hover:bg-viewer-hover">
-              {s.cancel}
-              <Kbd keys="Esc" tone="inverse" />
-            </button>
+            <Tooltip label={s.cancel} shortcut="Esc">
+              <button type="button" aria-keyshortcuts="Escape" onClick={() => setPlacing(null)} className="flex h-7 shrink-0 items-center rounded-full px-3 text-ink-inverse hover:bg-viewer-hover">
+                {s.cancel}
+              </button>
+            </Tooltip>
           </div>
         </div>
       )}
