@@ -1306,8 +1306,8 @@ pub(crate) async fn counts_over_res(
     .fetch_one(&mut *conn)
     .await?;
     let values = [
-        ("yes", "With boxes", "has:boxes", boxes.0),
-        ("no", "Without boxes", "-has:boxes", boxes.1),
+        ("yes", "With snips", "has:snips", boxes.0),
+        ("no", "Without snips", "-has:snips", boxes.1),
     ]
     .into_iter()
     .filter(|v| v.3 > 0)

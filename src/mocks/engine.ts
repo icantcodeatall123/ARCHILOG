@@ -189,7 +189,7 @@ export class MockEngine {
         : false;
     } else if (field === "has") {
       const v = c.values[0];
-      ok = v === "boxes" ? this.db.regions.some((r) => r.assetId === a.id) : v === "building" ? !!a.projectId : v === "tags" ? a.tagIds.length > 0 : false;
+      ok = v === "boxes" || v === "snips" ? this.db.regions.some((r) => r.assetId === a.id) : v === "building" ? !!a.projectId : v === "tags" ? a.tagIds.length > 0 : false;
     } else if (field === "orientation") {
       const ar = a.width / a.height;
       const cls = ar >= 2 ? "panorama" : Math.abs(ar - 1) <= 0.05 ? "square" : ar > 1 ? "landscape" : "portrait";

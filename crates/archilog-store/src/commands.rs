@@ -975,7 +975,7 @@ async fn run(
                     .bind(region_id)
                     .fetch_optional(&mut *conn)
                     .await?;
-            let asset = asset.ok_or_else(|| StoreError::not_found("box", region_id))?;
+            let asset = asset.ok_or_else(|| StoreError::not_found("snip", region_id))?;
             if let Some(rect) = patch.rect {
                 let (w, h) = asset_dims(conn, &asset).await?;
                 let r = rect.clamped(w, h);
@@ -1023,7 +1023,7 @@ async fn run(
                 .fetch_optional(&mut *conn)
                 .await?;
             let (asset, x, y, w, h, label, note) =
-                row.ok_or_else(|| StoreError::not_found("box", region_id))?;
+                row.ok_or_else(|| StoreError::not_found("snip", region_id))?;
             let tags: Vec<String> =
                 sqlx::query_scalar("SELECT tag_id FROM region_tags WHERE region_id = ?")
                     .bind(region_id)

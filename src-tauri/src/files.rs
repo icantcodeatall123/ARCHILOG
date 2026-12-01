@@ -333,7 +333,7 @@ pub async fn copy_image(
                 .region_for_crop(r)
                 .await?
                 .ok_or(AppError::NotFound {
-                    entity: "box".into(),
+                    entity: "snip".into(),
                     id: r.clone(),
                 })?
                 .1,

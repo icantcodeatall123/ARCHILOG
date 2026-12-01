@@ -89,6 +89,7 @@ resolve_ok! {
     orientations: "orientation:landscape,Portrait,SQUARE,panorama,pano";
     folder_and_collection: r#"folder:"D:\Refs\Japan",E:\Photos collection:"Studio picks",lisbon"#;
     has_values: "has:boxes has:box has:building has:tags has:tag has:note has:gps has:location";
+    has_snips: "has:snips -has:snip";
     is_values: "is:favorite is:favourite is:fav is:untagged is:missing is:cloud is:duplicate \
         is:dupe is:offline is:FAVORITE";
     needs_review: "needs:review -needs:Review";

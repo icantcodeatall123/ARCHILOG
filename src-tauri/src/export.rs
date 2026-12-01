@@ -109,7 +109,7 @@ pub async fn export_snip(
             .region_for_crop(&region_id)
             .await?
             .ok_or(AppError::NotFound {
-                entity: "box".into(),
+                entity: "snip".into(),
                 id: region_id.clone(),
             })?;
     let pf = state
