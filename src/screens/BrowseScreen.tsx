@@ -11,7 +11,7 @@ import { Segmented, Slider } from "@/components/ui/controls";
 import { DropdownMenu } from "@/components/ui/menu";
 import { Button } from "@/components/ui/button";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
-import { addClause, partsOf, removeGroup } from "@/lib/queryText";
+import { clauseState, partsOf, removeGroup, toggleClause } from "@/lib/queryText";
 import { cn } from "@/lib/utils";
 import { useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
@@ -190,10 +190,9 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
 function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
   const order = ["elements", "architects", "buildings", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
   const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
-  const add = (clause: string, exclude: boolean) => {
-    const c = exclude ? `-${clause.replace(/^-/, "")}` : clause;
-    // A field already filtered on gains the value (element:arch+ceiling) instead of a repeat.
-    const next = addClause(query, c);
+  // A pick adds the value to its field (element:arch+ceiling); picking it again takes it out.
+  const pick = (clause: string, exclude: boolean) => {
+    const next = toggleClause(query, clause, exclude);
     if (next !== query.trim()) onQuery(next);
   };
   return (
@@ -202,20 +201,31 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
         <section key={f.key} className="mb-6">
           <h2 className="caps mb-1.5 px-2 text-2xs font-semibold text-ink-2">{f.name}</h2>
           <ul>
-            {f.values.slice(0, 8).map((v) => (
-              <li key={v.id}>
-                <button
-                  type="button"
-                  data-drop={dropTarget(f.key, v.id)}
-                  title={`${v.clause} (Alt+click to exclude)`}
-                  onClick={(e) => add(v.clause, e.altKey)}
-                  className="flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1 text-left text-sm text-ink transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand"
-                >
-                  <span className="truncate">{v.label}</span>
-                  <span className="tabular text-xs text-ink-3">{v.count.toLocaleString()}</span>
-                </button>
-              </li>
-            ))}
+            {/* What the search is filtered on comes first and is marked; it is never cut off by the limit. */}
+            {[...f.values.filter((v) => clauseState(query, v.clause)), ...f.values.filter((v) => !clauseState(query, v.clause))]
+              .slice(0, Math.max(8, f.values.filter((v) => clauseState(query, v.clause)).length))
+              .map((v) => {
+                const state = clauseState(query, v.clause);
+                return (
+                  <li key={v.id}>
+                    <button
+                      type="button"
+                      data-drop={dropTarget(f.key, v.id)}
+                      aria-pressed={state === "on"}
+                      title={`${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
+                      onClick={(e) => pick(v.clause, e.altKey)}
+                      className={cn(
+                        "relative flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1 text-left text-sm text-ink transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
+                        state === "on" && "bg-canvas font-medium before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
+                        state === "off" && "text-danger line-through",
+                      )}
+                    >
+                      <span className="truncate">{v.label}</span>
+                      <span className="tabular text-xs text-ink-3">{v.count.toLocaleString()}</span>
+                    </button>
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}

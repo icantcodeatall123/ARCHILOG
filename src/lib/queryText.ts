@@ -116,3 +116,43 @@ export function titleOf(query: string, words: { or: string; not: string }): stri
   flush();
   return out.join(" / ");
 }
+
+/** The same clause with the opposite sign. */
+export const negate = (clause: string): string => (clause.startsWith("-") ? clause.slice(1) : `-${clause}`);
+
+/** Where a one-value clause (`element:Arch`, `-has:snips`) sits in a query, if it is there. */
+export function findClause(query: string, clause: string): { part: number; group: number } | null {
+  const want = parseClause(clause);
+  const value = want.groups[0];
+  if (!want.field || !value) return null;
+  const parts = partsOf(query);
+  for (let pi = 0; pi < parts.length; pi++) {
+    const p = parts[pi]!;
+    if (p.field !== want.field || p.negated !== want.negated) continue;
+    const gi = p.groups.findIndex((g) => sameGroup(g, value));
+    if (gi >= 0) return { part: pi, group: gi };
+  }
+  return null;
+}
+
+/** "on" when the query filters on the clause, "off" when it excludes it, null when neither. */
+export function clauseState(query: string, clause: string): "on" | "off" | null {
+  return findClause(query, clause) ? "on" : findClause(query, negate(clause)) ? "off" : null;
+}
+
+/**
+ * A pick in the sidebar. A value that is not in the query is added (excluded, with `exclude`).
+ * Picking one that is there takes it out again, whichever way it was in; picking a filtered-on
+ * value with `exclude` turns it into an exclusion.
+ */
+export function toggleClause(query: string, clause: string, exclude = false): string {
+  const state = clauseState(query, clause);
+  const without = (q: string, c: string) => {
+    const at = findClause(q, c);
+    return at ? removeGroup(q, at.part, at.group) : q;
+  };
+  const rest = without(without(query, clause), negate(clause));
+  if (!state) return addClause(rest, exclude ? negate(clause) : clause);
+  if (state === "on" && exclude) return addClause(rest, negate(clause));
+  return textOf(partsOf(rest));
+}
