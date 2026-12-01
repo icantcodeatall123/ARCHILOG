@@ -1,5 +1,5 @@
 // The keyboard map. Labels and defaults live here; Settings can override keys per action.
-export type ShortcutGroup = "General" | "Grid" | "Viewer" | "Annotate";
+export type ShortcutGroup = "General" | "Grid" | "Viewer" | "Snips";
 
 export type Shortcut = { id: string; keys: string; label: string; group: ShortcutGroup };
 
@@ -35,15 +35,15 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "favorite", keys: "F", label: "Favorite", group: "Grid" },
   { id: "compare", keys: "C", label: "Compare selected (2 to 4)", group: "Grid" },
   { id: "info", keys: "I", label: "Info panel", group: "Viewer" },
-  { id: "overlay", keys: "O", label: "Box overlay", group: "Viewer" },
-  { id: "annotate", keys: "A", label: "Annotate mode", group: "Viewer" },
+  { id: "overlay", keys: "O", label: "Show snips", group: "Viewer" },
+  { id: "annotate", keys: "A", label: "Draw snips", group: "Viewer" },
   { id: "prevNext", keys: "← →", label: "Previous and next", group: "Viewer" },
   { id: "fit", keys: "0", label: "Fit", group: "Viewer" },
   { id: "actual", keys: "1", label: "100%", group: "Viewer" },
   { id: "zoom", keys: "+ -", label: "Zoom in and out", group: "Viewer" },
-  { id: "deleteBox", keys: "Delete", label: "Delete box", group: "Annotate" },
-  { id: "duplicateBox", keys: "Ctrl+D", label: "Duplicate box", group: "Annotate" },
-  { id: "nudge", keys: "Arrows", label: "Nudge box (Shift: 10×)", group: "Annotate" },
+  { id: "deleteBox", keys: "Delete", label: "Delete snip", group: "Snips" },
+  { id: "duplicateBox", keys: "Ctrl+D", label: "Duplicate snip", group: "Snips" },
+  { id: "nudge", keys: "Arrows", label: "Nudge snip (Shift: 10×)", group: "Snips" },
 ];
 
 /** True when focus is in a text field (single-key shortcuts must not fire). */

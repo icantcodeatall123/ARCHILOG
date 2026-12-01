@@ -35,7 +35,7 @@ const FIELD_FACET: Record<string, string> = {
 
 const FIXED: Record<string, string[]> = {
   is: ["favorite", "untagged", "missing", "cloud", "duplicate", "offline"],
-  has: ["boxes", "building", "tags", "note", "gps"],
+  has: ["snips", "building", "tags", "note", "gps"],
   needs: ["review"],
 };
 
@@ -59,7 +59,7 @@ export const FIELDS: { name: string; example: string }[] = [
   { name: "folder", example: 'folder:"refs/stairs"' },
   { name: "orientation", example: "orientation:portrait" },
   { name: "is", example: "is:favorite" },
-  { name: "has", example: "has:boxes" },
+  { name: "has", example: "has:snips" },
   { name: "needs", example: "needs:review" },
 ];
 

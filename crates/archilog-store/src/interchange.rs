@@ -930,7 +930,7 @@ impl Store {
         .fetch_all(&mut *conn)
         .await?;
         let mut out = String::from(
-            "\u{feff}file,building,architects,city,country,year,tags,favorite,boxes,title,note,width,height,added\r\n",
+            "\u{feff}file,building,architects,city,country,year,tags,favorite,snips,title,note,width,height,added\r\n",
         );
         for (
             root,

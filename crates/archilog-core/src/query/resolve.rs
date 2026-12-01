@@ -22,6 +22,9 @@ const ORIENTATIONS: &[(&str, Orientation)] = &[
 ];
 
 const HAS: &[(&str, HasWhat)] = &[
+    ("snips", HasWhat::Boxes),
+    ("snip", HasWhat::Boxes),
+    // The feature's earlier name: saved searches and old habits keep working.
     ("boxes", HasWhat::Boxes),
     ("box", HasWhat::Boxes),
     ("building", HasWhat::Building),
@@ -156,7 +159,7 @@ fn resolve_field(
         "has" => {
             let value = single(name, name_span, values, "Use one value for `has:`")?;
             Predicate::Has {
-                what: keyword(name, value, HAS, "boxes, building, tags, note or gps")?,
+                what: keyword(name, value, HAS, "snips, building, tags, note or gps")?,
             }
         }
         "is" => {

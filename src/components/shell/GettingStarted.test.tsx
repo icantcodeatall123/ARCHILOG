@@ -16,8 +16,8 @@ describe("getting started", () => {
     await user.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(await within(dialog).findByText("Step 2 of 6")).toBeInTheDocument();
     // The rail jumps straight to a step; the keys shown are the action's own.
-    await user.click(within(dialog).getByRole("button", { name: /Box the details/ }));
-    expect(await within(dialog).findByText("Draw boxes")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: /Snip the details/ }));
+    expect(await within(dialog).findByText("Draw snips")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Skip" }));
     await waitFor(() => expect(ctx.settings.tourDone).toBe(true));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Getting started" })).not.toBeInTheDocument());

@@ -45,7 +45,7 @@ impl FixedFacet {
             Self::Collections => "Collections",
             Self::Decade => "Decade",
             Self::Orientation => "Orientation",
-            Self::HasBoxes => "Has boxes",
+            Self::HasBoxes => "Snips",
             Self::Status => "Status",
         }
     }

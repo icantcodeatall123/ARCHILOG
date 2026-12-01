@@ -49,11 +49,11 @@ describe("annotate mode", () => {
     expect(created.rect.x).toBeCloseTo(0.1, 3);
     expect(created.rect.y).toBeCloseTo(0.4, 3);
     expect(created.rect.w).toBeCloseTo(0.2, 3);
-    const popover = await screen.findByRole("dialog", { name: "Tag this box" });
+    const popover = await screen.findByRole("dialog", { name: "Tag this snip" });
     await user.type(within(popover).getByRole("combobox"), "door{Enter}");
     const door = T("elements", "Openings", "Door");
     await waitFor(() => expect(created.tagIds).toContain(door));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Tag this box" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Tag this snip" })).toBeNull());
 
     // Move it by dragging inside it (it stays selected after drawing).
     drag(layer, [200, 450], [300, 450]);
@@ -76,7 +76,7 @@ describe("annotate mode", () => {
     // The next box preselects the last element: Enter applies it.
     drag(layer, [600, 100], [800, 300]);
     await waitFor(() => expect(boxes()).toHaveLength(before + 2));
-    const second = await screen.findByRole("dialog", { name: "Tag this box" });
+    const second = await screen.findByRole("dialog", { name: "Tag this snip" });
     expect(within(second).getAllByRole("option")[0]).toHaveTextContent("Door");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(boxes().at(-1)!.tagIds).toContain(door));
@@ -130,7 +130,7 @@ describe("box overlay", () => {
     expect(screen.queryByRole("button", { name: "Beam" })).toBeNull();
     await user.keyboard("o");
     expect(await screen.findByRole("button", { name: "Beam" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Boxes" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Snips" })).toHaveAttribute("aria-pressed", "true");
     await user.keyboard("o");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Beam" })).toBeNull());
     act(() => useUiStore.getState().set({ viewer: null }));

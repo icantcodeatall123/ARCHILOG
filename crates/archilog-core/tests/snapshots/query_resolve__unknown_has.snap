@@ -3,7 +3,7 @@ source: crates/archilog-core/tests/query_resolve.rs
 expression: "failed(\"has:roof\")"
 ---
 input: "has:roof"
-message: "Unknown value `roof` for `has:`. Use boxes, building, tags, note or gps"
+message: "Unknown value `roof` for `has:`. Use snips, building, tags, note or gps"
 span:
   start: 4
   end: 8

@@ -142,6 +142,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Pop-up lists are as wide as their longest row needs, up to the window (D-067).
 
+## Phase 16: Snips (done)
+
+- The box feature is called a snip everywhere; the word Annotate is gone; `has:snips` (D-068).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

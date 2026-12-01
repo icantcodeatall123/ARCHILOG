@@ -8,7 +8,7 @@ import { Kbd } from "@/components/ui/kbd";
 export function ShortcutSheet() {
   const open = useUiStore((s) => s.shortcutsOpen);
   const set = useUiStore((s) => s.set);
-  const groups: ShortcutGroup[] = ["General", "Grid", "Viewer", "Annotate"];
+  const groups: ShortcutGroup[] = ["General", "Grid", "Viewer", "Snips"];
   const overrides = useSettings().data?.shortcuts;
   return (
     <Dialog open={open} onOpenChange={(o) => set({ shortcutsOpen: o })} title={strings.shortcutsSheet.title} instant className="w-[min(880px,calc(100vw-48px))]">

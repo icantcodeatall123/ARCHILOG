@@ -316,3 +316,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for, as a general rule: a pop-up list should be as wide as it needs to show its text. The tag pop-up on a box was a fixed 320 px and cut off both tag names and their paths.
 - Pop-up lists now size to their longest row (`w-max`), from a minimum (the field they hang from, or their old width) up to the window's width less a margin: the tag pop-up on a box, the tagger and building dialogs, search suggestions, the team and Add dialog pickers, and the jobs panel. Text is cut only when the window cannot give the room, and then the secondary text (a tag's path) gives way before the name.
 - The tag pop-up on a box only grows while it is open: typing narrows the list, and a pop-up that shrank and grew under the keys would jump. It is placed again whenever its size changes, so it stays inside the window.
+
+## D-068 One word for the feature: snip
+- Asked for: no "annotation" feature, only the boxes, and a better name than "box". There was never text or line markup; "Annotate" was only the name of the mode for drawing boxes, and it read as a markup tool. The feature also had three names: you drew a box in annotate mode and found it as a snip.
+- It is now a snip everywhere the user reads it: a marked part of an image that is tagged and found on its own. Viewer buttons "Snips" (show) and "Draw snips" (the drawing mode), "Tag this snip", "3 snips", the sidebar group "Snips" with "With snips" and "Without snips", Insights "With snips", the walkthrough step "Snip the details", the shortcut group "Snips", undo labels ("Draw snip"), and the CSV export column `snips`.
+- Search: `has:snips` is the keyword the UI writes; `has:boxes` and `has:box` still work, so saved searches keep working.
+- Code keeps its names (`Region`, `BoxOverlay`, `Annotator`, the `regions` table): renaming them would touch the database and the interchange format for no gain to the user.
