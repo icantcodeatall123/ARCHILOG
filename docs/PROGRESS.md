@@ -150,6 +150,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Photos go by a title or a generated name (what they show, and where); file names moved to quiet places; Rename in the info panel (D-069).
 
+## Phase 18: Sidebar selection (done)
+
+- Rail values are toggles: selected ones are marked, and a second click removes just that filter (D-070).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

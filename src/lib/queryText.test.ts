@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addClause, partsOf, removeGroup, titleOf } from "./queryText";
+import { addClause, clauseState, partsOf, removeGroup, titleOf, toggleClause } from "./queryText";
 
 const words = { or: "or", not: "not" };
 
@@ -33,5 +33,28 @@ describe("query text", () => {
     // The last value of a field takes the field with it.
     expect(removeGroup("element:Arch material:brick", 0, 0)).toBe("material:brick");
     expect(removeGroup("zumthor element:Arch", 0, 0)).toBe("element:Arch");
+  });
+
+  it("picks a sidebar value on, and off again with a second pick", () => {
+    let q = toggleClause("", `architect:"Peter Zumthor"`);
+    q = toggleClause(q, `element:"Indoor stair"`);
+    expect(q).toBe(`architect:"Peter Zumthor" element:"Indoor stair"`);
+    expect(clauseState(q, `architect:"Peter Zumthor"`)).toBe("on");
+    expect(clauseState(q, "element:Beam")).toBeNull();
+    // Picking the architect again leaves every indoor stair, whoever designed it.
+    q = toggleClause(q, `architect:"Peter Zumthor"`);
+    expect(q).toBe(`element:"Indoor stair"`);
+    // One of several values in a field comes out on its own.
+    expect(toggleClause("element:Arch+Ceiling+Door", "element:ceiling")).toBe("element:Arch+Door");
+    // Alt-pick excludes; a plain pick on an excluded value clears the exclusion.
+    q = toggleClause("element:Arch", "material:Glass", true);
+    expect(q).toBe("element:Arch -material:Glass");
+    expect(clauseState(q, "material:Glass")).toBe("off");
+    expect(toggleClause(q, "material:Glass")).toBe("element:Arch");
+    // Alt-pick on a filtered-on value turns it into an exclusion.
+    expect(toggleClause("element:Arch", "element:Arch", true)).toBe("-element:Arch");
+    // A value whose own clause is negative ("Without snips") toggles the same way.
+    expect(toggleClause("", "-has:snips")).toBe("-has:snips");
+    expect(toggleClause("-has:snips", "-has:snips")).toBe("");
   });
 });
