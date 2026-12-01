@@ -503,6 +503,7 @@ export const strings = {
     hintFront: "Bring front",
     hintPan: "Pan",
     hintDone: "Done",
+    needsSnip: "Select a snip first",
   },
   viewer: {
     close: "Close",

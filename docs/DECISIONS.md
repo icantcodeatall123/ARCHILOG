@@ -342,3 +342,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Copying and exporting a snip keep their own setting (`cropPadding`, "Padding when copying or exporting a snip"), so a wide context in results never ends up in an export.
 - Viewer: opening a snip focuses it and the bar names it ("Beam, Villa Savoye"). The control for "all of it" reads **Show full image** while a snip is in focus (it and the 0 key lift the focus, fit the photo, and outline every snip) and **Fit** otherwise; the two used to sit side by side doing the same thing. On the full image, clicking a snip, or picking it in the info panel, focuses that one; clicking beside it lets go. Picking a snip no longer opens the info panel by itself (the stage used to jump). Leaving draw mode clears the selection instead of throwing the last drawn snip into focus.
 - A snip in focus takes about half the stage (`FOCUS_MARGIN`), so its surroundings stay in view.
+
+## D-073 The draw bar's commands are buttons
+- Asked for: everything in the draw bar under the image should be a button as well as a key, with the key after the name. Tag, Delete, Duplicate, Send back, Bring front, Pan, and Done are now buttons ("Tag `Enter`"). A button calls the same handler as its key (the bar hands the Annotator a key event), so the two can't drift apart.
+- Commands that act on a snip are disabled until one is selected. Pan is a switch: while it is on, dragging pans instead of drawing, the same as holding Space (`setPanLocked`). Done leaves draw mode.
+- Drag (draw) and Click (select) are gestures, not commands, so they stay as hints, written the same way: name, then gesture.
+- Clicking a bar button leaves keyboard focus on the image, so the keys keep working (and Space never re-presses the last button). Each button is named by its label, with the key in `aria-keyshortcuts`; the bar is a toolbar.
