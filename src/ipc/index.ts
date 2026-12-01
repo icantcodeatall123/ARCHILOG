@@ -55,6 +55,8 @@ export function errorMessage(err: unknown): string {
 
 export const api = {
   appInfo: () => unwrap(commands.appInfo()),
+  updateStatus: () => commands.updateStatus(),
+  restartToUpdate: () => unwrap(commands.restartToUpdate()),
   appReady: (report: string | null = null) => commands.appReady(report),
   execute: (command: Parameters<typeof commands.execute>[0]) => unwrap(commands.execute(command)),
   undo: () => unwrap(commands.undo()),

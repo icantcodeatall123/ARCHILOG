@@ -4,6 +4,7 @@ import type { ChangeSet, EntityKind, SearchRequest } from "./types";
 
 export const keys = {
   appInfo: ["appInfo"] as const,
+  update: ["update"] as const,
   settings: ["settings"] as const,
   undoState: ["undoState"] as const,
   search: (req: SearchRequest) => ["search", req] as const,

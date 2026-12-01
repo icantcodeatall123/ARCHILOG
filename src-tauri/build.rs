@@ -17,5 +17,9 @@ fn main() {
     // The icon is compiled into the executable's resources here. Without this line a changed
     // icon file does not rerun the script, and the old icon stays in the binary.
     println!("cargo:rerun-if-changed=icons");
+    // The build id the in-app updater compares (set by `pnpm push:update`; "dev" otherwise).
+    println!("cargo:rerun-if-env-changed=ARCHILOG_BUILD_ID");
+    let build_id = std::env::var("ARCHILOG_BUILD_ID").unwrap_or_else(|_| "dev".into());
+    println!("cargo:rustc-env=ARCHILOG_BUILD_ID={build_id}");
     tauri_build::build();
 }

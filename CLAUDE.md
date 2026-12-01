@@ -5,7 +5,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 ## Hard rules (these come first)
 
 1. **Library roots are read-only.** Archilog never writes, renames, moves, or deletes anything inside a root. Only `archilog-index::source` opens files in roots, and only for reading, with share flags (read, write, delete) so other apps are never locked out.
-2. Everything Archilog writes goes to `%APPDATA%\Archilog` (db, backups, settings, logs) or `%LOCALAPPDATA%\Archilog\cache` (thumbnails, previews, crops). Paths come from `src-tauri/src/paths.rs`.
+2. Everything Archilog writes goes to `%APPDATA%\Archilog` (db, backups, settings, logs) or `%LOCALAPPDATA%\Archilog\cache` (thumbnails, previews, crops). Paths come from `src-tauri/src/paths.rs`. One exception: the in-app updater (`src-tauri/src/update.rs`) replaces Archilog's own program files in its install folder, from `updates\pending` there (D-063).
 3. Never re-encode, rotate, or strip metadata of an original. Apply EXIF orientation only when reading or displaying.
 4. "Remove from library" removes the index entry and adds an exclusion. There is no feature that deletes user files.
 5. Files outside Archilog's folders are created only for an explicit export with a save dialog.
@@ -26,6 +26,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 - `pnpm dev` browser mode (mock IPC + fixtures) at http://localhost:1520
 - `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Must pass before every commit.
 - `pnpm check:fast` same without the smoke start
+- `pnpm push:update` build and stage an update for the installed app (it applies on restart; no installer). Run it from PowerShell
 - `pnpm bindings` regenerate TypeScript bindings
 
 ## Design

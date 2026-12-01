@@ -7,6 +7,8 @@ import type { AppSettings, Command, SearchRequest } from "./types";
 import { strings } from "@/strings";
 
 export const useAppInfo = () => useQuery({ queryKey: keys.appInfo, queryFn: api.appInfo });
+/** Whether an update is staged. The backend reads one small local file, so asking often is cheap. */
+export const useUpdateStatus = () => useQuery({ queryKey: keys.update, queryFn: api.updateStatus, staleTime: 0, refetchInterval: 15_000, refetchOnWindowFocus: true });
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.getSettings });
 export const useRoots = () => useQuery({ queryKey: keys.roots, queryFn: api.roots });
 export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: api.jobs, staleTime: 0 });

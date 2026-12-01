@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
-import { saveSettings, useAppInfo, useExecute, useFacets, useRoots, useSettings, useTags } from "@/ipc/queries";
+import { saveSettings, useAppInfo, useExecute, useFacets, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
 import { keys } from "@/ipc/keys";
 import type { AppSettings, BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
@@ -16,6 +16,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { addFolders } from "./WelcomeScreen";
 import { openAdd } from "@/components/intake/AddDialog";
+import { restartToUpdate } from "@/components/shell/UpdateButton";
 
 const s = strings.settings;
 
@@ -681,18 +682,34 @@ function Data() {
 
 function About() {
   const info = useAppInfo();
+  const update = useUpdateStatus();
   const d = info.data;
+  const u = update.data;
+  const up = strings.update;
   return (
     <Section id="about" title={s.sections.about}>
       <dl className="grid grid-cols-[160px_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
         <dt className="text-ink-3">{s.version}</dt>
         <dd className="tabular text-ink">{d ? `${d.name} ${d.version}` : " "}</dd>
+        <dt className="text-ink-3">{up.build}</dt>
+        <dd className="tabular text-ink">{d?.build}</dd>
+        <dt className="text-ink-3">{up.updates}</dt>
+        <dd className="text-ink">
+          {!u ? " " : !u.enabled ? up.unavailable : u.ready ? up.waiting : up.upToDate}
+          {u?.ready && (
+            <Button variant="primary" size="sm" className="ml-3" onClick={() => void restartToUpdate()}>
+              {up.restart}
+            </Button>
+          )}
+        </dd>
         <dt className="text-ink-3">{s.dataFolder}</dt>
         <dd className="text-ink [overflow-wrap:anywhere]">{d?.dataDir}</dd>
         <dt className="text-ink-3">{s.cacheFolder}</dt>
         <dd className="text-ink [overflow-wrap:anywhere]">{d?.cacheDir}</dd>
       </dl>
-      <p className="mt-4 max-w-2xl text-sm text-ink-3">{s.privacy}</p>
+      <p className="mt-4 max-w-2xl text-sm text-ink-3">
+        {s.privacy} {up.how}
+      </p>
       <Button className="mt-5" onClick={() => useUiStore.getState().set({ tourOpen: true })}>
         {strings.tour.open}
       </Button>

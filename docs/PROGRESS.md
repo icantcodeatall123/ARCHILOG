@@ -125,6 +125,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - One Add dialog for folders and single photos: preview with counts, optional building and tags for everything added, a drop overlay that explains itself (D-061).
 - Settings has a Tags section that opens the tag manager; the window itself can no longer scroll (D-062).
 
+## Phase 12: In-app updates (done)
+
+- `pnpm push:update` stages a build for the installed app; the app shows "Update ready" and applies it on restart or at its next start, with no installer and no network (D-063).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -143,6 +147,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Without a system frame, hovering the maximize button does not show Windows 11 snap layouts (Win+Z and dragging to a screen edge still work).
 - The building and tags chosen in the Add dialog are not on the undo stack (remove them like any other tag, or delete the folder rule).
 - A folder that contains a library folder can't be added; add its subfolders instead.
+- Updates come from this PC only (the folder `pnpm push:update` writes to); there is no update server, by design.
 - Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.
 - The offline map stops at zoom 5 data (cities, major roads); pins are placed by hand; non-Latin map labels lose the characters outside the bundled Latin glyphs.
 - Insights' coverage figures are one aggregate over every image; not yet timed on the 100k stress library.

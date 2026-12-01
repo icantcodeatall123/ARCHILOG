@@ -19,6 +19,8 @@ use crate::state::{AppState, DbHealth, UndoEntry, UndoState};
 pub struct AppInfo {
     pub name: String,
     pub version: String,
+    /// The build id ("dev" for local builds).
+    pub build: String,
     pub data_dir: String,
     pub cache_dir: String,
     pub logs_dir: String,
@@ -30,6 +32,22 @@ pub struct AppInfo {
     pub smoke: bool,
 }
 
+/// Whether an update is staged and waiting for a restart. Reads one small local file.
+#[tauri::command]
+#[specta::specta]
+pub fn update_status() -> crate::update::UpdateStatus {
+    crate::update::status()
+}
+
+/// Apply the staged update and restart into it.
+#[tauri::command]
+#[specta::specta]
+pub fn restart_to_update(app: AppHandle) -> AppResult<()> {
+    crate::update::restart_into_update(&app).map_err(|e| AppError::Invalid {
+        message: e.to_string(),
+    })
+}
+
 /// Basic facts about the running app.
 #[tauri::command]
 #[specta::specta]
@@ -38,6 +56,7 @@ pub async fn app_info(state: State<'_, AppState>) -> AppResult<AppInfo> {
     Ok(AppInfo {
         name: archilog_core::APP_NAME.to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
+        build: crate::update::BUILD_ID.to_string(),
         data_dir: state.paths.data.display().to_string(),
         cache_dir: state.paths.cache.display().to_string(),
         logs_dir: state.paths.logs.display().to_string(),
