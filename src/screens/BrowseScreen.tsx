@@ -1,3 +1,4 @@
+import { CONTEXTS } from "@/lib/snipFrame";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
@@ -23,8 +24,8 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
   const ui = useUiStore();
   const group = groupDefault && ui.group === "none" ? groupDefault : ui.group;
   const req = useMemo(
-    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group, seed: ui.randomSeed, padding: ui.cropPadding }),
-    [query, ui.mode, ui.sort, ui.reverse, group, ui.randomSeed, ui.cropPadding],
+    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group, seed: ui.randomSeed, padding: ui.snipContext }),
+    [query, ui.mode, ui.sort, ui.reverse, group, ui.randomSeed, ui.snipContext],
   );
   const search = useSearch(req);
   // The padding behind the results on screen (the previous one while new results load).
@@ -105,8 +106,6 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
   );
 }
 
-/** Space around a box in its snip card, as a fraction of the box size. */
-const CROP_PADDINGS = [0, 0.05, 0.1, 0.2, 0.35];
 
 function Toolbar({ result, query, title }: { result: { imageCount: number; snipCount: number; snipsActive: boolean } | null; query: string; title: string }) {
   const ui = useUiStore();
@@ -138,9 +137,9 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
         />
       ) : null}
       {result && result.snipCount > 0 && ui.mode !== "fullImages" && (
-        <DropdownMenu items={CROP_PADDINGS.map((p) => ({ label: strings.grid.paddingValue(p), onSelect: () => ui.set({ cropPadding: p }) }))}>
-          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" title={strings.grid.paddingHint}>
-            {strings.grid.padding}: <span className="tabular text-ink">{strings.grid.paddingValue(ui.cropPadding)}</span>
+        <DropdownMenu items={CONTEXTS.map((c) => ({ label: strings.grid.contextValue(c), onSelect: () => ui.set({ snipContext: c }) }))}>
+          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" title={strings.grid.contextHint}>
+            {strings.grid.context}: <span className="text-ink">{strings.grid.contextValue(ui.snipContext)}</span>
           </button>
         </DropdownMenu>
       )}

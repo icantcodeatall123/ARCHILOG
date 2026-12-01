@@ -88,6 +88,37 @@ impl NormRect {
         }
     }
 
+    /// The part of the image a snip is shown in: the box, grown on every side by `amount` times
+    /// its longer side in pixels (so a thin box gets as much room above and below as beside
+    /// it), limited by the image edges. `amount` of 1 or more is the whole image; 0 is the box.
+    /// Results and collections size snip cards with this; `src/lib/snipFrame.ts` mirrors it.
+    pub fn context(self, amount: f64, width: u32, height: u32) -> Self {
+        if amount.is_nan() || amount <= 0.0 {
+            return self;
+        }
+        if amount >= 1.0 {
+            return Self {
+                x: 0.0,
+                y: 0.0,
+                w: 1.0,
+                h: 1.0,
+            };
+        }
+        let (wf, hf) = (width.max(1) as f64, height.max(1) as f64);
+        let pad = amount * (self.w * wf).max(self.h * hf);
+        let (dx, dy) = (pad / wf, pad / hf);
+        let x0 = (self.x - dx).max(0.0);
+        let y0 = (self.y - dy).max(0.0);
+        let x1 = (self.x + self.w + dx).min(1.0);
+        let y1 = (self.y + self.h + dy).min(1.0);
+        Self {
+            x: x0,
+            y: y0,
+            w: x1 - x0,
+            h: y1 - y0,
+        }
+    }
+
     pub fn aspect(self, width: u32, height: u32) -> f64 {
         let w = self.w * width as f64;
         let h = self.h * height as f64;
@@ -220,6 +251,51 @@ mod tests {
         }
         .clamped(100, 100);
         assert!(nan.x.is_finite() && nan.h.is_finite());
+    }
+
+    #[test]
+    fn context_grows_by_the_longer_side_and_stops_at_the_edges() {
+        // A beam: 800 x 40 px in a 1000 x 500 image. Half its longer side is 400 px all round.
+        let beam = NormRect {
+            x: 0.1,
+            y: 0.2,
+            w: 0.8,
+            h: 0.08,
+        };
+        let c = beam.context(0.5, 1000, 500);
+        assert_eq!((c.x, c.y, c.w), (0.0, 0.0, 1.0), "limited by three edges");
+        assert!(
+            (c.h - 1.0).abs() < 1e-12,
+            "100 + 40 + 400 px reaches the bottom: {c:?}"
+        );
+        // A small square box keeps its place in the middle of its context.
+        let knob = NormRect {
+            x: 0.4,
+            y: 0.4,
+            w: 0.1,
+            h: 0.2,
+        };
+        let c = knob.context(0.25, 1000, 500);
+        assert!(
+            (c.x - 0.375).abs() < 1e-12 && (c.w - 0.15).abs() < 1e-12,
+            "{c:?}"
+        );
+        assert!(
+            (c.y - 0.35).abs() < 1e-12 && (c.h - 0.3).abs() < 1e-12,
+            "{c:?}"
+        );
+        // None is the box itself; one or more is the whole image.
+        assert_eq!(knob.context(0.0, 1000, 500), knob);
+        assert_eq!(knob.context(f64::NAN, 1000, 500), knob);
+        assert_eq!(
+            knob.context(1.0, 1000, 500),
+            NormRect {
+                x: 0.0,
+                y: 0.0,
+                w: 1.0,
+                h: 1.0
+            }
+        );
     }
 
     #[test]

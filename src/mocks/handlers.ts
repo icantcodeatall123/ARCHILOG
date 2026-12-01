@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   uiScale: 1,
   captions: true,
   cropPadding: 0.05,
+  snipContext: 0.5,
   thumbSize: 512,
   previewSize: 2560,
   hideEmptyIndexValues: false,

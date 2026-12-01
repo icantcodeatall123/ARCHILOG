@@ -1,3 +1,4 @@
+import { SnipThumb } from "./SnipThumb";
 import { cardName } from "@/lib/names";
 import { memo } from "react";
 import { imageUrls } from "@/ipc/images";
@@ -18,6 +19,7 @@ export type CardProps = {
   captions: boolean;
   captionHeight: number;
   fit: "cover" | "contain";
+  /** For a snip: how much of its photo shows around it (see SnipThumb). */
   padding: number;
   onPointerDown: (e: React.PointerEvent) => void;
   onOpen: () => void;
@@ -62,7 +64,8 @@ export const Card = memo(function Card(p: CardProps) {
         onPointerDown={p.onPointerDown}
         onDoubleClick={p.onOpen}
       >
-        {card && !unreadable && <Thumb src={cardImage(card, p.padding)} alt={cardName(card)} fit={p.fit} className="h-full w-full" />}
+        {card && !unreadable && card.kind === "r" && <SnipThumb card={card} context={p.padding} alt={cardName(card)} boxAspect={p.width / Math.max(1, p.height)} className="h-full w-full" />}
+        {card && !unreadable && card.kind !== "r" && <Thumb src={cardImage(card, 0)} alt={cardName(card)} fit={p.fit} className="h-full w-full" />}
         {card && unreadable && (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-3 text-center">
             {status === "cloud_only" ? <IconCloud /> : <IconWarning />}

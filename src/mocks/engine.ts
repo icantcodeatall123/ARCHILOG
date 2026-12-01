@@ -1,6 +1,7 @@
 // In-memory stand-in for the Rust backend, for browser mode and UI tests. It follows the same
 // rules as the store (inheritance, hierarchy, snips) in a simplified form. The real logic lives
 // in Rust; this exists so the UI can run without Tauri.
+import { contextFrame } from "@/lib/snipFrame";
 import type {
   LibraryStats,
   AppError,
@@ -229,11 +230,8 @@ export class MockEngine {
             return r.tagIds.some((t) => ids.has(t));
           });
           if (drives && clauses.every((c) => this.matches(a, c, { region: r }))) {
-            const x0 = Math.max(0, r.rect.x - r.rect.w * padding);
-            const x1 = Math.min(1, r.rect.x + r.rect.w * (1 + padding));
-            const y0 = Math.max(0, r.rect.y - r.rect.h * padding);
-            const y1 = Math.min(1, r.rect.y + r.rect.h * (1 + padding));
-            items.push({ kind: "r", id: r.id, assetId: a.id, aspect: ((x1 - x0) * a.width) / ((y1 - y0) * a.height), sortKey: a.addedAt });
+            const f = contextFrame(r.rect, padding, a.width, a.height);
+            items.push({ kind: "r", id: r.id, assetId: a.id, aspect: (f.w * a.width) / (f.h * a.height), sortKey: a.addedAt });
           }
         }
       }
@@ -359,9 +357,9 @@ export class MockEngine {
       const a = this.db.assets.find((x) => x.id === (region ? region.assetId : it.assetId));
       if (!a) continue;
       if (region) {
-        const p = padding;
-        const w = Math.min(1, region.rect.w * (1 + 2 * p)) * a.width;
-        const h = Math.min(1, region.rect.h * (1 + 2 * p)) * a.height;
+        const f = contextFrame(region.rect, padding, a.width, a.height);
+        const w = f.w * a.width;
+        const h = f.h * a.height;
         result.kinds += "r";
         result.ids.push(region.id);
         result.aspects.push(w / Math.max(1, h));

@@ -1,4 +1,5 @@
-import { itemName } from "@/lib/names";
+import { generatedName, itemName } from "@/lib/names";
+import { contextFrame } from "@/lib/snipFrame";
 import { useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@/lib/platform";
 import { WindowControls } from "@/components/shell/WindowControls";
@@ -117,6 +118,15 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
   );
 }
 
+/** A snip in focus takes about half the stage, so the photo around it stays in view. */
+const FOCUS_MARGIN = 0.55;
+
+/** What a snip in focus is called: what it marks, then the building. */
+function snipName(r: RegionView, item: ViewerItem): string {
+  const subjects = r.tags.length ? r.tags.slice(0, 2).map((t) => t.name) : r.label ? [r.label] : [];
+  return generatedName(subjects, item.buildings[0]?.name, true);
+}
+
 /** The annotate mode key strip: a bar of its own under the image, so it never covers what is being boxed. */
 function AnnotateHints({ count }: { count: number }) {
   const a = strings.annotate;
@@ -183,27 +193,24 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     const target = () => {
       if (region) {
         set({ overlayOn: true });
-        zp.zoomToRect(boxRect(region), !reduce);
+        zp.zoomToRect(boxRect(region), !reduce, FOCUS_MARGIN);
       } else zp.fit(!reduce);
     };
     if (card && !reduce) {
       const cr = card.getBoundingClientRect();
       const rel = { x: cr.left - sr.left, y: cr.top - sr.top, w: cr.width, h: cr.height };
       if (region) {
-        const pad = useUiStore.getState().cropPadding;
-        const b = boxRect(region);
-        const px = Math.max(0, b.x - b.w * pad);
-        const py = Math.max(0, b.y - b.h * pad);
-        const pw = Math.min(W, b.x + b.w * (1 + pad)) - px;
-        const s0 = rel.w / Math.max(1, pw);
-        zp.setInstant({ x: rel.x - px * s0, y: rel.y - py * s0, s: s0 });
+        // The card showed the snip inside this much of the photo: start from exactly there.
+        const f = contextFrame({ x: region.rect.x ?? 0, y: region.rect.y ?? 0, w: region.rect.w ?? 1, h: region.rect.h ?? 1 }, useUiStore.getState().snipContext, W, H);
+        const s0 = rel.w / Math.max(1, f.w * W);
+        zp.setInstant({ x: rel.x - f.x * W * s0, y: rel.y - f.y * H * s0, s: s0 });
       } else {
         const s0 = Math.min(rel.w / W, rel.h / H);
         zp.setInstant({ x: rel.x + (rel.w - W * s0) / 2, y: rel.y + (rel.h - H * s0) / 2, s: s0 });
       }
       requestAnimationFrame(target);
     } else {
-      if (region) zp.zoomToRect(boxRect(region), false);
+      if (region) zp.zoomToRect(boxRect(region), false, FOCUS_MARGIN);
       else zp.fit(false);
       if (region) set({ overlayOn: true });
     }
@@ -213,6 +220,20 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back to the whole photo: the focus lifts, it fits the stage, and every snip is outlined so
+  // another one can be picked.
+  const showFull = useCallback(() => {
+    setSelectedBox(null);
+    set({ overlayOn: true });
+    zp.fit();
+  }, [set, zp]);
+  // Leaving draw mode with a snip still selected would throw it into focus: clear it instead.
+  const wasDrawing = useRef(annotate);
+  useEffect(() => {
+    if (wasDrawing.current && !annotate) setSelectedBox(null);
+    wasDrawing.current = annotate;
+  }, [annotate]);
 
   // Load the full original once the zoom goes past the preview's resolution.
   useEffect(() => {
@@ -250,7 +271,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       else if (k === "i" || k === "I") set({ infoOpen: !st.infoOpen });
       else if ((k === "o" || k === "O") && !e.ctrlKey) set({ overlayOn: !st.overlayOn });
       else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true });
-      else if (k === "0") zp.fit();
+      else if (k === "0") showFull();
       else if (k === "1") zp.actual();
       else if (k === "+" || k === "=") zp.zoomBy(1.25, undefined, false);
       else if (k === "-") zp.zoomBy(0.8, undefined, false);
@@ -272,8 +293,15 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [item, onClose, onStep, set, zp, execute, selectedBox]);
+  }, [item, onClose, onStep, set, zp, execute, selectedBox, showFull]);
 
+  // The snip in focus (opened from a snip card, or picked in the image or the info panel).
+  const focused = annotate ? null : (item.regions.find((r) => r.id === selectedBox) ?? null);
+  const focusOn = (r: RegionView) => {
+    setSelectedBox(r.id);
+    set({ overlayOn: true });
+    zp.zoomToRect(boxRect(r), true, FOCUS_MARGIN);
+  };
   const preview = imageUrls.preview(item.id, item.contentHash).split("#")[0]!;
   const full = imageUrls.original(item.id, item.contentHash).split("#")[0]!;
   const v = strings.viewer;
@@ -287,16 +315,15 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
               <IconClose />
             </Button>
           </Tooltip>
-          <span className="ml-2 min-w-0 truncate text-sm text-viewer-ink-2">{itemName(item)}</span>
+          {/* In focus, the bar names the snip; otherwise the photo. */}
+          <span className="ml-2 min-w-0 truncate text-sm text-viewer-ink-2">{focused ? snipName(focused, item) : itemName(item)}</span>
           {total > 0 && index >= 0 && <span className="tabular ml-3 text-xs text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
           <div className="flex-1" />
-          {region && (
-            <Button variant="viewer" size="sm" className="caps text-2xs" onClick={() => zp.fit()}>
-              {v.showFull}
+          {/* One control for "all of it": out of a snip's focus it reads Show full image. */}
+          <Tooltip label={focused ? v.showFullHint : v.fit} shortcut="0">
+            <Button variant="viewer" size="sm" className={cn("caps text-2xs", focused && "bg-viewer-hover text-viewer-ink")} onClick={showFull}>
+              {focused ? v.showFull : v.fit}
             </Button>
-          )}
-          <Tooltip label={v.fit} shortcut="0">
-            <Button variant="viewer" size="sm" className="caps text-2xs" onClick={() => zp.fit()}>{v.fit}</Button>
           </Tooltip>
           <Tooltip label={v.actual} shortcut="1">
             <Button variant="viewer" size="sm" className="caps text-2xs" onClick={() => zp.actual()}>{v.actual}</Button>
@@ -357,8 +384,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
                 selected={selectedBox}
                 onHover={setHoveredBox}
                 onSelect={(id) => {
-                  setSelectedBox(id);
-                  set({ infoOpen: true });
+                  const r = item.regions.find((x) => x.id === id);
+                  if (r) focusOn(r);
                 }}
               />
             )}
@@ -394,11 +421,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
               hoveredBox={hoveredBox}
               selectedBox={selectedBox}
               onHoverBox={setHoveredBox}
-              onSelectBox={(r) => {
-                setSelectedBox(r.id);
-                set({ overlayOn: true });
-                zp.zoomToRect(boxRect(r));
-              }}
+              onSelectBox={focusOn}
             />
           </motion.aside>
         )}

@@ -1,3 +1,4 @@
+import { CONTEXTS } from "@/lib/snipFrame";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -294,9 +295,17 @@ function Browsing() {
   const [dup, setDup] = useState<number | null>(null);
   return (
     <Section id="browsing" title={s.sections.browsing}>
-      <Row label={strings.grid.padding} hint={strings.grid.paddingHint}>
+      <Row label={strings.grid.contextSetting} hint={strings.grid.contextHint}>
         <Segmented<string>
-          label={strings.grid.padding}
+          label={strings.grid.contextSetting}
+          value={String(ui.snipContext)}
+          onChange={(v) => ui.set({ snipContext: Number(v) })}
+          options={CONTEXTS.map((c) => ({ value: String(c), label: strings.grid.contextValue(c) }))}
+        />
+      </Row>
+      <Row label={strings.grid.paddingSetting} hint={strings.grid.paddingHint}>
+        <Segmented<string>
+          label={strings.grid.paddingSetting}
           value={String(ui.cropPadding)}
           onChange={(v) => ui.set({ cropPadding: Number(v) })}
           options={["0", "0.05", "0.1", "0.2", "0.35"].map((v) => ({ value: v, label: strings.grid.paddingValue(Number(v)) }))}

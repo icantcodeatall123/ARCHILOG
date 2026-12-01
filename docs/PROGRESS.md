@@ -158,6 +158,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - A search shows its filters as icon tokens instead of a long title; named pages keep their title (D-071).
 
+## Phase 20: Snips in their photo (done)
+
+- Snip cards show the snip inside its faded photo; the viewer focuses a snip and has Show full image; Context replaces Padding in results (D-072).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

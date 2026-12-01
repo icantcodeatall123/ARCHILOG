@@ -12,7 +12,10 @@ type UiState = {
   gridView: GridView;
   gridSize: number;
   captions: boolean;
+  /** Padding when a snip is copied or exported. */
   cropPadding: number;
+  /** How much of the photo shows, faded, around a snip in results (0, 0.25, 0.5, 1 = whole image). */
+  snipContext: number;
   /** Interface zoom (0.9–1.25). */
   uiScale: number;
   sort: SortKey;
@@ -64,6 +67,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   gridSize: 220,
   captions: true,
   cropPadding: 0.05,
+  snipContext: 0.5,
   uiScale: 1,
   sort: "added",
   reverse: false,
