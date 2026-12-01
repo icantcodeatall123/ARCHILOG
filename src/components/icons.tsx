@@ -17,6 +17,11 @@ export const IconImage = () => (
     <path d="M2 11l3.5-3.5 3 3 2-2L14 11.5" />
   </svg>
 );
+export const IconEdit = () => (
+  <svg {...base}>
+    <path d="M10.8 2.7l2.5 2.5-7.6 7.6-3 .5.5-3z" />
+  </svg>
+);
 export const IconPlus = () => (
   <svg {...base}>
     <path d="M8 3v10M3 8h10" />

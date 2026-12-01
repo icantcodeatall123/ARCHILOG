@@ -2,10 +2,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { RegionView, TagRef, ViewerItem } from "@/ipc/types";
 import { copyImage, exportSnip, revealInExplorer } from "@/lib/actions";
+import { useExecute } from "@/ipc/queries";
+import { generatedName, itemName } from "@/lib/names";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
-import { IconFolder } from "@/components/icons";
+import { IconEdit, IconFolder } from "@/components/icons";
 import { Tooltip } from "@/components/ui/tooltip";
 import { groupColor } from "./BoxOverlay";
 
@@ -16,6 +18,56 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
     <div className="grid grid-cols-[96px_1fr] gap-3 py-1.5 text-sm">
       <dt className="caps pt-px text-2xs text-viewer-ink-2">{label}</dt>
       <dd className="min-w-0 break-words text-viewer-ink">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * The image's name, with a way to give it a title. Without one it is named after what it shows
+ * (its main tags) and its building; the file name only appears under Locations.
+ */
+function ItemTitle({ item }: { item: ViewerItem }) {
+  const execute = useExecute();
+  const [text, setText] = useState<string | null>(null);
+  const n = strings.names;
+  const save = () => {
+    const title = (text ?? "").trim();
+    if (text !== null && title !== (item.title ?? "")) execute.mutate({ type: "updateAsset", assetId: item.id, patch: { title: title || null } });
+    setText(null);
+  };
+  if (text !== null) {
+    return (
+      <div>
+        <input
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+            else if (e.key === "Escape") {
+              // Cancels the rename; the viewer stays open.
+              e.stopPropagation();
+              setText(null);
+            }
+          }}
+          aria-label={n.title}
+          placeholder={generatedName(item.subjects, item.buildings[0]?.name)}
+          spellCheck={false}
+          className="h-8 w-full rounded-md border border-viewer-line bg-transparent px-2.5 text-md text-viewer-ink placeholder:text-viewer-ink-2 focus:border-[var(--al-focus)] focus:outline-none"
+        />
+        <p className="mt-1.5 text-xs text-viewer-ink-2">{n.titleHint}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <h2 className="min-w-0 text-md [overflow-wrap:anywhere] text-viewer-ink">{itemName(item)}</h2>
+      <Tooltip label={n.rename}>
+        <button type="button" aria-label={n.rename} className="-mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink" onClick={() => setText(item.title ?? "")}>
+          <IconEdit />
+        </button>
+      </Tooltip>
     </div>
   );
 }
@@ -74,7 +126,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
   };
   return (
     <div className="al-scroll h-full px-6 py-6">
-      <h2 className="text-md [overflow-wrap:anywhere] text-viewer-ink">{item.title ?? item.fileName}</h2>
+      <ItemTitle key={item.id} item={item} />
       {selected && (
         <section className="mt-5 rounded-lg border border-viewer-line p-4">
           <div className="caps mb-2 text-2xs text-viewer-ink-2">{v.boxes}</div>

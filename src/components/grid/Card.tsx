@@ -1,3 +1,4 @@
+import { cardName } from "@/lib/names";
 import { memo } from "react";
 import { imageUrls } from "@/ipc/images";
 import type { CardView } from "@/ipc/types";
@@ -51,7 +52,7 @@ export const Card = memo(function Card(p: CardProps) {
         role="gridcell"
         data-card={card?.id}
         aria-selected={p.selected}
-        aria-label={card ? (card.title ?? card.fileName) : undefined}
+        aria-label={card ? cardName(card) : undefined}
         className={cn(
           "relative cursor-default overflow-hidden rounded-md bg-skeleton outline-none",
           p.selected && "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]",
@@ -61,7 +62,7 @@ export const Card = memo(function Card(p: CardProps) {
         onPointerDown={p.onPointerDown}
         onDoubleClick={p.onOpen}
       >
-        {card && !unreadable && <Thumb src={cardImage(card, p.padding)} alt={card.title ?? card.fileName} fit={p.fit} className="h-full w-full" />}
+        {card && !unreadable && <Thumb src={cardImage(card, p.padding)} alt={cardName(card)} fit={p.fit} className="h-full w-full" />}
         {card && unreadable && (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-3 text-center">
             {status === "cloud_only" ? <IconCloud /> : <IconWarning />}

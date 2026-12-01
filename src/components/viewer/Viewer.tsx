@@ -1,3 +1,4 @@
+import { itemName } from "@/lib/names";
 import { useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@/lib/platform";
 import { WindowControls } from "@/components/shell/WindowControls";
@@ -92,7 +93,7 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
       className="fixed inset-0 z-40 flex flex-col outline-none"
       role="dialog"
       aria-modal="true"
-      aria-label={q.data?.fileName ?? strings.viewer.close}
+      aria-label={q.data ? itemName(q.data) : strings.viewer.close}
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: reduce ? 0 : m.durExit, ease: m.easeExit } }}
     >
@@ -286,7 +287,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
               <IconClose />
             </Button>
           </Tooltip>
-          <span className="ml-2 min-w-0 truncate text-sm text-viewer-ink-2">{item.title ?? item.fileName}</span>
+          <span className="ml-2 min-w-0 truncate text-sm text-viewer-ink-2">{itemName(item)}</span>
           {total > 0 && index >= 0 && <span className="tabular ml-3 text-xs text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
           <div className="flex-1" />
           {region && (
@@ -344,7 +345,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             {region && from === "snip" && (
               <img src={preview} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ clipPath: `inset(${(region.rect.y ?? 0) * 100}% ${(1 - (region.rect.x ?? 0) - (region.rect.w ?? 0)) * 100}% ${(1 - (region.rect.y ?? 0) - (region.rect.h ?? 0)) * 100}% ${(region.rect.x ?? 0) * 100}%)` }} />
             )}
-            <motion.img src={preview} alt={item.title ?? item.fileName} draggable={false} onLoad={() => setPreviewLoaded(true)} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
+            <motion.img src={preview} alt={itemName(item)} draggable={false} onLoad={() => setPreviewLoaded(true)} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
             {original && <img src={full} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}
             {(overlayOn || annotate) && !annotate && (
               <BoxOverlay

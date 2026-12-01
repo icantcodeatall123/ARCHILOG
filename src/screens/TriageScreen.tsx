@@ -1,3 +1,4 @@
+import { itemName } from "@/lib/names";
 import { useEffect, useState } from "react";
 import { imageUrls } from "@/ipc/images";
 import { useExecute, useSearch, useViewerItem } from "@/ipc/queries";
@@ -50,12 +51,13 @@ export function TriageScreen() {
       <div className="flex shrink-0 items-baseline gap-4 px-6 pt-5 pb-3">
         <h1 className="display text-2xl font-medium">{s.title}</h1>
         <span className="tabular text-sm text-ink-3">{s.position(i + 1, ids.length)}</span>
-        <span className="min-w-0 flex-1 truncate text-sm text-ink-2" title={it?.locations[0]?.path}>
+        {/* Where the file is, small: in triage the folder is often the only clue to what it shows. */}
+        <span className="min-w-0 flex-1 truncate text-xs text-ink-3" title={it?.locations[0]?.path}>
           {it?.locations[0]?.path}
         </span>
       </div>
       <div className="relative min-h-0 flex-1 bg-viewer">
-        {it && <img key={it.id} src={imageUrls.preview(it.id, it.contentHash).split("#")[0]} alt={it.fileName} className="absolute inset-0 h-full w-full object-contain p-4" />}
+        {it && <img key={it.id} src={imageUrls.preview(it.id, it.contentHash).split("#")[0]} alt={itemName(it)} className="absolute inset-0 h-full w-full object-contain p-4" />}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-t border-line px-6 py-3 text-sm text-ink-2">
         {it?.buildings[0] && <span className="caps text-xs text-ink">{it.buildings[0].name}</span>}

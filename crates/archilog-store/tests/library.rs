@@ -923,6 +923,29 @@ async fn plus_in_a_field_and_the_two_arches() {
     .await;
     let ornament_box = ids[0].clone();
 
+    // Names come from what an image shows, never from its file name: its own tags, without a
+    // parent whose child is also there; a snip is named by its own tags.
+    let structure = tag(s, "elements.structure").await;
+    run(
+        s,
+        Command::AddTags {
+            targets: vec![Target::Asset(hall.clone())],
+            tag_ids: vec![structure],
+        },
+    )
+    .await;
+    let cards = s
+        .cards("aar", &[hall.clone(), other.clone(), ornament_box.clone()])
+        .await
+        .unwrap();
+    assert_eq!(cards[0].subjects, ["Arch", "Ceiling"]);
+    assert_eq!(cards[1].subjects, ["Ceiling"]);
+    assert_eq!(cards[2].subjects, ["Ornamental arch"]);
+    assert_eq!(
+        s.viewer_item(&hall).await.unwrap().subjects,
+        ["Arch", "Ceiling"]
+    );
+
     // `+` is AND inside the field, the same as writing the field twice.
     let both = search(s, "element:arch+ceiling", ResultMode::FullImages).await;
     assert_eq!(both, vec![('a', hall.clone())]);

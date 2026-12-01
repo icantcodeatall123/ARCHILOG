@@ -148,6 +148,9 @@ pub struct CardView {
     pub building: Option<NameRef>,
     pub architect: Option<NameRef>,
     pub city: Option<String>,
+    /// What it shows, for a name that is not the file name: up to two tags of its own (an
+    /// image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
+    pub subjects: Vec<String>,
     /// For snips: the element name (first box tag), the rect, the box version.
     pub element: Option<String>,
     pub element_color: Option<String>,
@@ -224,6 +227,8 @@ pub struct ViewerItem {
     pub regions: Vec<RegionView>,
     pub collections: Vec<NameRef>,
     pub dominant_colors: Vec<String>,
+    /// What the image shows, for its name when it has no title (see [`CardView::subjects`]).
+    pub subjects: Vec<String>,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -580,6 +585,85 @@ fn split_path(rel: &str) -> (String, String) {
 
 const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer')";
 
+/// How many tags name an image or a snip.
+const SUBJECTS: usize = 2;
+
+/// What each image shows, for its name: up to two of its own tags, taken from the first facet
+/// that has any (elements first). A tag is left out when one of its children is on the image
+/// too ("Structure" beside "Arch" adds nothing).
+async fn asset_subjects(
+    conn: &mut SqliteConnection,
+    asset_ids: &[String],
+) -> StoreResult<HashMap<String, Vec<String>>> {
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    for chunk in asset_ids.chunks(400) {
+        let sql = format!(
+            "SELECT x.asset_id, t.id, t.parent_id, t.name, f.id
+             FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id
+             WHERE x.asset_id IN ({})
+             ORDER BY x.asset_id, f.key <> 'elements', f.sort_order, t.name_fold",
+            placeholders(chunk.len())
+        );
+        type R = (String, String, Option<String>, String, String);
+        let mut q = sqlx::query_as::<_, R>(::sqlx::AssertSqlSafe(sql.clone()));
+        for id in chunk {
+            q = q.bind(id);
+        }
+        let rows = q.fetch_all(&mut *conn).await?;
+        let mut by_asset: Vec<(String, Vec<R>)> = Vec::new();
+        for r in rows {
+            match by_asset.last_mut() {
+                Some((id, list)) if *id == r.0 => list.push(r),
+                _ => by_asset.push((r.0.clone(), vec![r])),
+            }
+        }
+        for (asset, tags) in by_asset {
+            let parents: std::collections::HashSet<&str> =
+                tags.iter().filter_map(|t| t.2.as_deref()).collect();
+            let mut leaves = tags.iter().filter(|t| !parents.contains(t.1.as_str()));
+            let Some(first) = leaves.next() else {
+                continue;
+            };
+            let mut names = vec![first.3.clone()];
+            names.extend(
+                leaves
+                    .filter(|t| t.4 == first.4)
+                    .take(SUBJECTS - 1)
+                    .map(|t| t.3.clone()),
+            );
+            out.insert(asset, names);
+        }
+    }
+    Ok(out)
+}
+
+/// What each snip shows: up to two of its own tags, elements first.
+async fn region_subjects(
+    conn: &mut SqliteConnection,
+    region_ids: &[String],
+) -> StoreResult<HashMap<String, Vec<String>>> {
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    for chunk in region_ids.chunks(400) {
+        let sql = format!(
+            "SELECT rt.region_id, t.name FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id
+             WHERE rt.region_id IN ({})
+             ORDER BY rt.region_id, f.key <> 'elements', f.sort_order, t.name_fold",
+            placeholders(chunk.len())
+        );
+        let mut q = sqlx::query_as::<_, (String, String)>(::sqlx::AssertSqlSafe(sql.clone()));
+        for id in chunk {
+            q = q.bind(id);
+        }
+        for (region, name) in q.fetch_all(&mut *conn).await? {
+            let list = out.entry(region).or_default();
+            if list.len() < SUBJECTS {
+                list.push(name);
+            }
+        }
+    }
+    Ok(out)
+}
+
 pub async fn load_cards(
     conn: &mut SqliteConnection,
     kinds: &str,
@@ -697,6 +781,8 @@ pub async fn load_cards(
     } else {
         tag_colors(conn).await?
     };
+    let image_subjects = asset_subjects(conn, &asset_ids).await?;
+    let snip_subjects = region_subjects(conn, &region_ids).await?;
     let mut out = Vec::with_capacity(ids.len());
     for (i, id) in ids.iter().enumerate() {
         let is_region = kinds.get(i) == Some(&'r');
@@ -733,6 +819,15 @@ pub async fn load_cards(
                 .zip(a.14.clone())
                 .map(|(id, name)| NameRef { id, name }),
             city: a.12.clone(),
+            subjects: match region {
+                // A snip: its own tags, else its label (already folded into the element name).
+                Some(r) => snip_subjects
+                    .get(id)
+                    .cloned()
+                    .or_else(|| r.3.clone().map(|label| vec![label]))
+                    .unwrap_or_default(),
+                None => image_subjects.get(&asset_id).cloned().unwrap_or_default(),
+            },
             element: region.and_then(|r| r.3.clone()),
             element_color: region
                 .and_then(|r| r.4.as_ref())
@@ -921,7 +1016,12 @@ pub async fn load_viewer_item(
     .fetch_all(&mut *conn)
     .await?;
 
+    let subjects = asset_subjects(conn, &ids)
+        .await?
+        .remove(asset_id)
+        .unwrap_or_default();
     Ok(ViewerItem {
+        subjects,
         id: r.id,
         content_hash: r.content_hash,
         width: r.width.max(0) as u32,
