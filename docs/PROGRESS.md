@@ -138,6 +138,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - The annotate key strip is a bar under the image; page titles show in their own case (D-066).
 
+## Phase 15: Pop-ups sized to their text (done)
+
+- Pop-up lists are as wide as their longest row needs, up to the window (D-067).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

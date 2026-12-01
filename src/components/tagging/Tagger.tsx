@@ -19,7 +19,7 @@ export function Tagger() {
   const s = strings.tagging;
   const title = !request ? "" : request.kind === "tags" ? s.tagTitle(request.assetIds.length) : request.kind === "building" ? s.buildingTitle(request.assetIds.length) : request.kind === "credit" ? s.creditTitle : s.collectionTitle;
   return (
-    <Dialog open={!!request} onOpenChange={(o) => !o && close()} title={title} flush className="top-[18%] w-[min(560px,calc(100vw-48px))] translate-y-0">
+    <Dialog open={!!request} onOpenChange={(o) => !o && close()} title={title} flush className="top-[18%] w-max max-w-[min(48rem,calc(100vw-48px))] min-w-[min(560px,calc(100vw-48px))] translate-y-0">
       {request?.kind === "tags" && <TagsPanel assetIds={request.assetIds} regionId={request.regionId} onDone={close} />}
       {request?.kind === "building" && <BuildingPicker assetIds={request.assetIds} onDone={close} />}
       {request?.kind === "credit" && <CreditPanel assetIds={request.assetIds} onDone={close} />}

@@ -311,3 +311,8 @@ One entry per decision: context, decision, reason. Newest last.
 ## D-066 Annotate keys under the image; page titles in their own case
 - Asked for: the annotate key strip should sit below the image, not on top of it. It is now a bar of its own under the stage (the image refits to the space left), so it never covers what is being boxed. Secondary keys still step aside when the bar is narrow.
 - Asked for: page titles in proper case, not all caps. Every page title (Library, a building, a person, a search, Settings, and the rest) now shows as written. Small uppercase labels stay for navigation, facet names, and captions, which is the index style.
+
+## D-067 Pop-ups are as wide as their text
+- Asked for, as a general rule: a pop-up list should be as wide as it needs to show its text. The tag pop-up on a box was a fixed 320 px and cut off both tag names and their paths.
+- Pop-up lists now size to their longest row (`w-max`), from a minimum (the field they hang from, or their old width) up to the window's width less a margin: the tag pop-up on a box, the tagger and building dialogs, search suggestions, the team and Add dialog pickers, and the jobs panel. Text is cut only when the window cannot give the room, and then the secondary text (a tag's path) gives way before the name.
+- The tag pop-up on a box only grows while it is open: typing narrows the list, and a pop-up that shrank and grew under the keys would jump. It is placed again whenever its size changes, so it stays inside the window.

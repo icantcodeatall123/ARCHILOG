@@ -428,27 +428,38 @@ function BoxTagPopover({ region, regionId, at, preselect, onClose }: { region: R
       window.removeEventListener("wheel", wheel, true);
     };
   }, [onClose]);
-  // Place below the box, or above it when it doesn't fit; measured, not assumed.
+  // Place below the box, or above it when it doesn't fit; measured, not assumed. The pop-up is
+  // as wide as its longest row, so it is placed again whenever its size changes, and it only
+  // grows: typing narrows the list, and a pop-up that shrank and grew under the keys would jump.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const h = el.offsetHeight;
-    const w = el.offsetWidth;
-    const below = at.bottom + 8;
-    const above = at.top - 8 - h;
-    const fitsBelow = below + h <= window.innerHeight - 16;
-    const top = fitsBelow || above < 16 ? Math.max(16, Math.min(window.innerHeight - 16 - h, below)) : above;
-    el.style.left = `${Math.max(16, Math.min(window.innerWidth - 16 - w, at.x))}px`;
-    el.style.top = `${top}px`;
-    el.style.visibility = "visible";
-  });
+    let widest = 0;
+    const place = () => {
+      widest = Math.max(widest, el.offsetWidth);
+      el.style.minWidth = `${widest}px`;
+      const h = el.offsetHeight;
+      const w = el.offsetWidth;
+      const below = at.bottom + 8;
+      const above = at.top - 8 - h;
+      const fitsBelow = below + h <= window.innerHeight - 16;
+      const top = fitsBelow || above < 16 ? Math.max(16, Math.min(window.innerHeight - 16 - h, below)) : above;
+      el.style.left = `${Math.max(16, Math.min(window.innerWidth - 16 - w, at.x))}px`;
+      el.style.top = `${top}px`;
+      el.style.visibility = "visible";
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [at.x, at.top, at.bottom]);
   return (
     <motion.div
       ref={ref}
       role="dialog"
       aria-label={strings.annotate.tagBox}
       data-annotate-popover
-      className="fixed z-50 w-80 overflow-hidden rounded-lg border border-line bg-raised text-ink shadow-popover"
+      className="fixed z-50 w-max max-w-[min(44rem,calc(100vw-32px))] min-w-80 overflow-hidden rounded-lg border border-line bg-raised text-ink shadow-popover"
       style={{ left: 0, top: 0, visibility: "hidden" }}
       // Opens after every drawn box: a quick fade, no scale.
       initial={{ opacity: 0 }}
