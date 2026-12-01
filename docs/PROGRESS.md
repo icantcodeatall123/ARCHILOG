@@ -129,6 +129,11 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - `pnpm push:update` stages a build for the installed app; the app shows "Update ready" and applies it on restart or at its next start, with no installer and no network (D-063).
 
+## Phase 13: Several values per field, two arches (done)
+
+- `element:arch+ceiling`: a plus inside a field means both. Sidebar picks join the field's clause; the title and the chips name each field once (D-064).
+- Arch (structural) and Ornamental arch are separate seed tags; typing "arch" finds both (D-065).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

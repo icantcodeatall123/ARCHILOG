@@ -3,7 +3,7 @@ source: crates/archilog-core/tests/query_parser.rs
 expression: "failed(r#\"building:\"therme vals\"x\"#)"
 ---
 input: "building:\"therme vals\"x"
-message: "Expected a space or comma after the closing quote, found `x`"
+message: "Expected a space, comma, or plus after the closing quote, found `x`"
 span:
   start: 22
   end: 23

@@ -3,7 +3,7 @@
 # Seed keys are stable: "<facet>.<group-slug>.<tag-slug>" for hierarchical facets and
 # "<facet>.<tag-slug>" for flat ones. A child can override its key with { name, key }.
 # Bump `version` when you change this file. See docs/TAXONOMY.md for the upgrade rules.
-version = 1
+version = 2
 
 [[facet]]
 key = "elements"
@@ -16,7 +16,7 @@ sort_order = 10
 [[facet.group]]
 name = "Structure"
 color = "structure"
-tags = ["Beam", "Girder", "Joist", "Rafter", "Purlin", "Truss", "Space frame", "Column", "Pier", "Pilotis", "Post and beam", "Frame", "Cantilever", "Overhang", "Arch", "Vault", "Dome", "Shell", "Folded plate", "Slab", "Waffle slab", "Coffered slab", "Bearing wall", "Shear wall", "Core", "Bracing", "Diagrid", "Buttress", "Flying buttress", "Tension cable", "Mast", "Exoskeleton", "Transfer structure", "Foundation", "Plinth", "Bracket", "Corbel", "Capital", "Structural connection"]
+tags = ["Beam", "Girder", "Joist", "Rafter", "Purlin", "Truss", "Space frame", "Column", "Pier", "Pilotis", "Post and beam", "Frame", "Cantilever", "Overhang", { name = "Arch", aliases = ["Structural arch", "Arch structure"] }, "Vault", "Dome", "Shell", "Folded plate", "Slab", "Waffle slab", "Coffered slab", "Bearing wall", "Shear wall", "Core", "Bracing", "Diagrid", "Buttress", "Flying buttress", "Tension cable", "Mast", "Exoskeleton", "Transfer structure", "Foundation", "Plinth", "Bracket", "Corbel", "Capital", "Structural connection"]
 
 [[facet.group]]
 name = "Roof"
@@ -61,7 +61,7 @@ tags = ["Chair", "Sofa", "Table", "Bench", "Desk", "Bed", "Design object", "Urba
 [[facet.group]]
 name = "Details and junctions"
 color = "details"
-tags = ["Roof edge detail", "Base detail", "Window detail", "Door detail", "Stair detail", "Handrail detail", "Facade detail", "Joint", "Drip edge", "Flashing", "Anchor"]
+tags = ["Roof edge detail", "Base detail", "Window detail", "Door detail", "Stair detail", "Handrail detail", "Facade detail", "Joint", "Drip edge", "Flashing", "Anchor", { name = "Ornamental arch", aliases = ["Arch design", "Decorative arch", "Blind arch"] }]
 
 [[facet]]
 key = "materiality"

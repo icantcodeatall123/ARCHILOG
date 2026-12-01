@@ -11,9 +11,10 @@ import { strings } from "@/strings";
 import { Segmented } from "@/components/ui/controls";
 import { Button } from "@/components/ui/button";
 import { TeamEditor, groupCredits, leadArchitects } from "@/components/team/TeamEditor";
+import { quoteValue } from "@/lib/queryText";
 import { BrowseScreen, EmptyState } from "./BrowseScreen";
 
-const quote = (v: string) => (/[\s,":]/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
+const quote = quoteValue;
 
 /** A row of chips: label + count, click to filter. */
 export function Chips({ values, active, onPick, max = 14 }: { values: FacetValueCount[]; active?: string | null; onPick: (v: FacetValueCount | null) => void; max?: number }) {

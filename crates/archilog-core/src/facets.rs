@@ -100,7 +100,7 @@ pub fn decade_of(year: i32) -> i32 {
 pub fn quote_value(v: &str) -> String {
     if v.is_empty()
         || v.chars()
-            .any(|c| c.is_whitespace() || c == ',' || c == '"' || c == ':')
+            .any(|c| c.is_whitespace() || c == ',' || c == '+' || c == '"' || c == ':')
     {
         format!("\"{}\"", v.replace('"', ""))
     } else {

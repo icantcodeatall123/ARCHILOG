@@ -288,7 +288,7 @@ mod tests {
     #[test]
     fn default_seed_flattens() {
         let rows = default_seed();
-        assert_eq!(rows.version, 1);
+        assert_eq!(rows.version, 2);
         assert_eq!(rows.facets.len(), 8);
         let beam = rows
             .tags

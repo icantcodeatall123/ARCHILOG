@@ -1,5 +1,6 @@
 // Suggestions for the search field: field names, then values of the field being typed.
 // Pure; the values come from the index counts already loaded for the index menu.
+import { quoteValue } from "@/lib/queryText";
 import type { FacetCounts } from "@/ipc/types";
 
 export type Suggestion = {
@@ -68,9 +69,7 @@ const fold = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
-export function quoteValue(v: string): string {
-  return /[\s,":()]/.test(v) ? `"${v.replace(/"/g, "")}"` : v;
-}
+export { quoteValue };
 
 /** The token under the caret: its start and text (quotes count as part of the token). */
 export function tokenAt(text: string, caret: number): { start: number; token: string } {
@@ -116,11 +115,19 @@ export function suggest(text: string, caret: number, counts: FacetCounts[], limi
 
   if (colon >= 0) {
     const field = body.slice(0, colon).toLowerCase();
-    const q = fold(body.slice(colon + 1).replace(/"/g, ""));
+    // After a comma or a plus, suggest for the value being typed and keep what came before.
+    let cut = colon;
+    let quoted = false;
+    for (let i = colon + 1; i < body.length; i++) {
+      if (body[i] === '"') quoted = !quoted;
+      else if (!quoted && (body[i] === "," || body[i] === "+")) cut = i;
+    }
+    const kept = body.slice(0, cut + 1);
+    const q = fold(body.slice(cut + 1).replace(/"/g, ""));
     if (FIXED[field]) {
       return FIXED[field]
         .filter((v) => v.startsWith(q))
-        .map((v) => ({ label: v, detail: field, insert: `${neg}${field}:${v} ` }));
+        .map((v) => ({ label: v, detail: field, insert: `${neg}${kept}${v} ` }));
     }
     const facet = byKey.get(FIELD_FACET[field] ?? field);
     if (!facet) return [];
@@ -129,7 +136,7 @@ export function suggest(text: string, caret: number, counts: FacetCounts[], limi
       .filter((x) => x.r > 0)
       .sort((a, b) => b.r - a.r || b.v.count - a.v.count || a.v.label.localeCompare(b.v.label))
       .slice(0, limit)
-      .map(({ v }) => ({ label: v.label, detail: facet.name, insert: `${neg}${field}:${quoteValue(v.label)} `, count: v.count }));
+      .map(({ v }) => ({ label: v.label, detail: facet.name, insert: `${neg}${kept}${quoteValue(v.label)} `, count: v.count }));
   }
 
   const q = fold(body.replace(/"/g, ""));
