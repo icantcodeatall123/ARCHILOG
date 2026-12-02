@@ -1,4 +1,5 @@
 import { BrowseScreen } from "@/screens/BrowseScreen";
+import { WorksScreen } from "@/screens/WorksScreen";
 import { titleOf } from "@/lib/queryText";
 import { LibraryScreen } from "@/screens/LibraryScreen";
 import { MissingScreen } from "@/screens/MissingScreen";
@@ -26,6 +27,8 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   const title = typeof search.title === "string" ? search.title : undefined;
   if (pathname === "/") return <LibraryScreen />;
   if (pathname === "/browse") return <BrowseScreen query={q} title={title ?? (q ? titleOf(q, { or: strings.grid.or, not: strings.grid.not }) : strings.shell.library)} titleFromQuery={!title && !!q} layoutId={title ? `index-${title}` : undefined} />;
+  const works = pathname.match(/^\/works\/(.+)$/);
+  if (works) return <WorksScreen kind={decodeURIComponent(works[1]!)} within={q} />;
   if (pathname === "/inbox") return <InboxScreen />;
   if (pathname === "/missing") return <MissingScreen />;
   const m = pathname.match(/^\/(building|person|tag)\/([^/]+)$/);

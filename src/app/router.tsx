@@ -18,6 +18,12 @@ const browseRoute = createRoute({
     title: typeof s.title === "string" ? s.title : undefined,
   }),
 });
+const worksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/works/$kind",
+  component: Empty,
+  validateSearch: (s: Record<string, unknown>): { q?: string } => ({ q: typeof s.q === "string" && s.q ? s.q : undefined }),
+});
 const inboxRoute = createRoute({ getParentRoute: () => rootRoute, path: "/inbox", component: Empty });
 const missingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/missing", component: Empty });
 const collectionsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/collections", component: Empty });
@@ -39,6 +45,7 @@ const devMotionRoute = createRoute({ getParentRoute: () => rootRoute, path: "/de
 const routeTree = rootRoute.addChildren([
   libraryRoute,
   browseRoute,
+  worksRoute,
   inboxRoute,
   missingRoute,
   collectionsRoute,

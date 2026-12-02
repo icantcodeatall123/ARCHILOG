@@ -466,3 +466,11 @@ One entry per decision: context, decision, reason. Newest last.
 - Spacing: facet rows are 32 px (were 28), a facet heading sits 8 px above its list; the jobs progress line is 4 px.
 - Left alone, on purpose: Space Mono bold headings (asked for, D-087); the joined blocks (asked for, D-088); 13 px text and the dense index (the product is an index); springs (critically damped, from the apple-design skill); the skeleton's pulse (it is a loading state).
 - Suggested, not done: let the top bar in each Insights chart carry the accent; shrink the caption band of a block whose caption is one line; mark detail photos on their cards.
+
+## D-091 Works are reached through a gallery, not the facet list
+- Asked for: no Works section in the left sidebar; works belong under Kind of work, where clicking Building shows a gallery of the buildings. Of three options offered (a gallery per kind, kinds that unfold in place, no list at all), the first was chosen.
+- The facet list drops Works. A value under Kind of work no longer filters the page: it opens `/works/$kind`, a page titled with the kind ("Buildings", "Sculptures") that shows one cover for each work of that kind, with its name, who it is by, its place and how many images it has. A cover opens the work's page. Alt+click on a kind still excludes it from the search, as on any facet value.
+- Opened from a search, the gallery keeps that search: only the works with images in it are shown, and the page says so.
+- The page moves between kinds with a row of links (only kinds that have images).
+- No backend change: the covers come from one search grouped by work (the first image of each group, in the current sort), and the names, authors and places from the list of works.
+- Lost with the sidebar's Works list: dropping cards onto a work there to file them. Dragging onto a work is still possible from the editor's work picker.

@@ -1,4 +1,5 @@
 import { openEditor } from "@/components/edit/BulkEdit";
+import { foldKind, kindPlural } from "@/lib/works";
 import { CONTEXTS } from "@/lib/snipFrame";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -189,7 +190,10 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
 }
 
 function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
-  const order = ["elements", "architects", "buildings", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
+  // Works are not listed here: a kind of work opens the gallery of its works (WorksScreen).
+  const navigate = useNavigate();
+  const openWorks = (clause: string) => void navigate({ to: "/works/$kind", params: { kind: foldKind(kindOfClause(clause)) }, search: { q: query.trim() || undefined } });
+  const order = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
   const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
   // A pick adds the value to its field (element:arch+ceiling); picking it again takes it out.
   const pick = (clause: string, exclude: boolean) => {
@@ -214,8 +218,8 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
                       type="button"
                       data-drop={dropTarget(f.key, v.id)}
                       aria-pressed={state === "on"}
-                      title={`${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
-                      onClick={(e) => pick(v.clause, e.altKey)}
+                      title={f.key === "kinds" ? strings.works.seeAll(kindPlural(kindOfClause(v.clause))) : `${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
+                      onClick={(e) => (f.key === "kinds" && !e.altKey ? openWorks(v.clause) : pick(v.clause, e.altKey))}
                       className={cn(
                         "relative flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
                         state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
@@ -234,6 +238,9 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
     </aside>
   );
 }
+
+/** The kind in a `kind:` clause (`kind:"art installation"` gives `art installation`). */
+const kindOfClause = (clause: string) => clause.replace(/^-?kind:/, "").replace(/^"|"$/g, "");
 
 /** Sidebar values that accept dropped cards. */
 function dropTarget(facetKey: string, id: string): string | undefined {
