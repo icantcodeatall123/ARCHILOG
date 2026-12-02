@@ -45,6 +45,6 @@ describe("settings", () => {
     const row = within(section).getByText("Command palette").closest("li")!;
     await user.click(within(row).getByRole("button", { name: "Change keys for Command palette" }));
     await user.keyboard("{Control>}z{/Control}");
-    expect(await within(row).findByText("Ctrl+Z is already used for Undo.")).toBeInTheDocument();
+    expect(await within(row).findByText("Ctrl+Z is already used for Undo")).toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import { kindLabel } from "@/lib/works";
+import { IconArrow } from "@/components/icons";
 import { cardName } from "@/lib/names";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -156,7 +157,7 @@ function TeamBlock({ project }: { project: ProjectInfo }) {
   return (
     <section aria-labelledby="team-heading" className="@container mt-6 border-t border-line pt-4">
       <div className="flex items-baseline gap-4">
-        <h2 id="team-heading" className="text-2xs font-semibold text-ink-2">
+        <h2 id="team-heading" className="text-2xs font-medium text-ink-2">
           {t.heading}
         </h2>
         <Button variant="plain" className="h-auto rounded-xs px-0 text-2xs" onClick={() => setEditing(true)}>
@@ -220,7 +221,7 @@ export function PersonScreen({ id }: { id: string }) {
         <>
           {buildings.length > 0 && (
             <div className="mt-4">
-              <h2 className="mb-2 text-2xs font-semibold text-ink-3">{strings.entities.buildings}</h2>
+              <h2 className="mb-2 text-2xs font-medium text-ink-3">{strings.entities.buildings}</h2>
               <div className="flex flex-wrap gap-x-5 gap-y-1">
                 {buildings.map((b) => (
                   <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
@@ -233,7 +234,7 @@ export function PersonScreen({ id }: { id: string }) {
           )}
           {elements.length > 0 && (
             <>
-              <h2 className="mt-4 text-2xs font-semibold text-ink-3">{strings.entities.snipsByElement}</h2>
+              <h2 className="mt-4 text-2xs font-medium text-ink-3">{strings.entities.snipsByElement}</h2>
               <Chips values={elements} active={element?.id} onPick={setElement} />
             </>
           )}
@@ -271,8 +272,9 @@ export function TagScreen({ id }: { id: string }) {
           {tag.description && <p className="mt-3 max-w-2xl text-md text-ink-2">{tag.description}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {parent && (
-              <button type="button" className="text-xs text-ink-2 hover:text-brand" onClick={() => go(parent.id)}>
-                ↑ {parent.name}
+              <button type="button" className="flex items-center gap-1 text-xs text-ink-2 hover:text-brand" onClick={() => go(parent.id)}>
+                <IconArrow dir="up" />
+                {parent.name}
               </button>
             )}
             {children.map((c) => (

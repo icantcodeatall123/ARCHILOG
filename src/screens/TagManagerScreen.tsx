@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
-import { IconChevron } from "@/components/icons";
+import { IconArrow, IconChevron } from "@/components/icons";
 import { Input, Select, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 
@@ -61,7 +61,7 @@ export function TagManagerScreen() {
       <FacetList facets={facets.data ?? []} active={facet?.id ?? null} onPick={(id) => { setFacetId(id); setTagId(null); }} />
       <div className="flex min-w-0 flex-1 flex-col border-r border-line">
         <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-2.5">
-          <h2 className="mr-auto text-sm font-semibold">{facet?.name}</h2>
+          <h2 className="mr-auto text-sm font-medium">{facet?.name}</h2>
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={s.filter} aria-label={s.filter} className="w-44" />
           {facet && <NewTag facet={facet} parentId={tag?.facetId === facet.id ? tag.id : null} />}
         </div>
@@ -105,7 +105,7 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
   };
   return (
     <aside className="al-scroll flex w-[260px] shrink-0 flex-col border-r border-line bg-surface">
-      <h2 className="px-6 pt-6 pb-2 text-2xs font-semibold text-ink-3">{s.facets}</h2>
+      <h2 className="px-6 pt-6 pb-2 text-2xs font-medium text-ink-3">{s.facets}</h2>
       <ul className="flex-1">
         {facets.map((f, i) => (
           <li key={f.id} className={cn("group flex items-center gap-2 px-6", f.id === active ? "bg-canvas" : "hover:bg-hover")}>
@@ -113,8 +113,12 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
               {f.name}
             </button>
             <span className="hidden gap-1 group-hover:flex">
-              <button type="button" aria-label={s.up} className="text-ink-3 hover:text-ink" onClick={() => move(i, -1)}>↑</button>
-              <button type="button" aria-label={s.down} className="text-ink-3 hover:text-ink" onClick={() => move(i, 1)}>↓</button>
+              <button type="button" aria-label={s.up} className="text-ink-3 hover:text-ink" onClick={() => move(i, -1)}>
+                <IconArrow dir="up" />
+              </button>
+              <button type="button" aria-label={s.down} className="text-ink-3 hover:text-ink" onClick={() => move(i, 1)}>
+                <IconArrow dir="down" />
+              </button>
             </span>
             <Switch checked={f.showInIndex} onChange={(v) => execute.mutate({ type: "updateFacet", facetId: f.id, patch: { showInIndex: v } })} label={s.showInIndex} />
           </li>

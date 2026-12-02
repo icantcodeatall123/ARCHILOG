@@ -90,6 +90,14 @@ export const IconChevron = ({ dir = "right" }: { dir?: "right" | "left" | "down"
     </svg>
   );
 };
+export const IconArrow = ({ dir = "right" }: { dir?: "right" | "left" | "down" | "up" }) => {
+  const r = { right: 0, down: 90, left: 180, up: 270 }[dir];
+  return (
+    <svg {...base} style={{ transform: `rotate(${r}deg)` }}>
+      <path d="M2.5 8h11M9.5 4l4 4-4 4" />
+    </svg>
+  );
+};
 export const IconInfo = () => (
   <svg {...base}>
     <circle cx="8" cy="8" r="6" />

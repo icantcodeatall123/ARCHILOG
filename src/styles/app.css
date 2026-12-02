@@ -270,10 +270,10 @@
   }
 }
 /* Bklit charts (src/components/charts) read these names; they map onto Archilog's tokens, which
-   tokens.css switches for dark mode. Data marks use the accent (validated as a single series in
-   both modes); everything else is ink and hairlines. */
+   tokens.css switches for dark mode. Data marks are a neutral step of the ink, so a page of
+   charts isn't a page of red; the accent is kept for the one figure that matters. */
 :root {
-  --chart-1: var(--al-accent);
+  --chart-1: var(--al-ink-2);
   --chart-2: var(--al-ink-3);
   --chart-3: var(--al-ink-2);
   --chart-4: var(--al-ink-4);

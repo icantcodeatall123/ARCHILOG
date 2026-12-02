@@ -169,7 +169,7 @@ export function TagPicker({
           <button type="button" className="text-xs text-ink-2 hover:text-ink" onClick={() => setCreating(null)}>
             {s.cancel}
           </button>
-          <button type="button" autoFocus className="text-xs font-semibold text-brand hover:text-brand-hover" onClick={create}>
+          <button type="button" autoFocus className="text-xs font-medium text-brand hover:text-brand-hover" onClick={create}>
             {s.create}
           </button>
         </div>

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { IconArrow } from "@/components/icons";
 import { useState } from "react";
 import { api } from "@/ipc";
 import { useExecute, useProjects, useRoots, useTags } from "@/ipc/queries";
@@ -39,7 +40,7 @@ export function RulesScreen() {
       {draft && <RuleForm draft={draft} setDraft={setDraft} onSaved={() => { setDraft(null); refresh(); }} />}
 
       <section className="mt-10">
-        <h2 className="mb-3 text-xs font-semibold text-ink-2">{s.rules}</h2>
+        <h2 className="mb-3 text-xs font-medium text-ink-2">{s.rules}</h2>
         {(rules.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.none}</p>}
         <ul>
           {(rules.data ?? []).map((r) => (
@@ -61,14 +62,19 @@ export function RulesScreen() {
       </section>
 
       <section className="mt-10">
-        <h2 className="mb-3 text-xs font-semibold text-ink-2">{s.suggestions}</h2>
+        <h2 className="mb-3 text-xs font-medium text-ink-2">{s.suggestions}</h2>
         {(suggestions.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.noSuggestions}</p>}
         <ul>
           {(suggestions.data ?? []).map((sg) => (
             <li key={`${sg.rootId}-${sg.folder}`} className="flex flex-wrap items-center gap-4 border-b border-line py-2.5">
               <span className="text-2xs text-ink-3">{sg.rootLabel}</span>
               <code className="text-sm">{sg.folder}</code>
-              <span className="flex-1 text-sm text-ink-2">→ {sg.project ? sg.project.name : sg.person?.name}</span>
+              <span className="flex flex-1 items-center gap-1.5 text-sm text-ink-2">
+                <span className="shrink-0 text-ink-3">
+                  <IconArrow />
+                </span>
+                {sg.project ? sg.project.name : sg.person?.name}
+              </span>
               <span className="tabular text-xs text-ink-3">{s.files(sg.fileCount)}</span>
               <Button
                 size="sm"
