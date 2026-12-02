@@ -13,6 +13,7 @@ const button = cva(
         plain: "text-ink-2 hover:text-ink",
         danger: "bg-danger text-on-brand hover:opacity-90",
         viewer: "text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink",
+        viewerBar: "border border-viewer-line bg-viewer-hover text-viewer-ink hover:bg-viewer-press aria-pressed:border-viewer-ink aria-pressed:bg-viewer-ink aria-pressed:text-viewer",
       },
       size: {
         sm: "h-7 rounded-sm px-3 text-sm",

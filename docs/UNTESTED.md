@@ -13,6 +13,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test changed. `layout.test.ts` should still pass (one box and one caption per work, photos 10 px apart); the packing script was rerun by hand at three widths.
 - To check: an L-shaped box and a step-shaped box in the real library (title over the first photos); a very long title in a narrow first part.
 
+### The viewer's bar is under the image (D-096)
+- Changed: `viewer/Viewer.tsx` (the bar moved after the stage and the draw bar; buttons use `viewerBar`; the draw bar's commands take the same shape), `ui/button.tsx` (`viewerBar` variant), `strings.ts` (`viewer.bar`).
+- No test changed. Viewer and Annotator tests find these buttons by name, which did not change; a test that finds the draw bar as the only toolbar would now find two.
+- To check: the bar at a narrow window (the name is cut first); a toast or the tag popover near the bottom; triage and bulk edit, which have their own bars.
+
 ## Still to check by hand in the installed app
 
 The suite passed, but these were only seen in the browser preview, which runs on sample data:
