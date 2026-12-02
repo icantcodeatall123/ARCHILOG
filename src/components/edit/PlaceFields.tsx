@@ -1,4 +1,5 @@
-import { COUNTRIES, US_STATES, US_TERRITORIES, canonicalCountry, canonicalState, isUnitedStates } from "@/lib/places";
+import { US_STATES, US_TERRITORIES, canonicalCountry, canonicalState, isUnitedStates } from "@/lib/places";
+import { CountrySelect } from "./CountrySelect";
 import { strings } from "@/strings";
 import { Input, Select } from "@/components/ui/controls";
 
@@ -26,29 +27,17 @@ function Label({ children }: { children: React.ReactNode }) {
 export function PlaceFields({ value, onChange, autoFocus }: { value: Place; onChange: (p: Place) => void; autoFocus?: boolean }) {
   const s = strings.tagging;
   const us = isUnitedStates(value.country);
-  // A country written some other way before the list existed stays selectable, so it isn't lost.
-  const extraCountry = value.country && !COUNTRIES.includes(value.country) ? value.country : null;
   const extraState = us && value.region && ![...US_STATES, ...US_TERRITORIES].some(([n]) => n === value.region) ? value.region : null;
   return (
     <>
       <label className="col-span-2 block">
         <Label>{s.country}</Label>
-        <Select
-          wrapperClassName="mt-1 w-full"
+        <CountrySelect
           autoFocus={autoFocus}
-          aria-label={s.country}
           value={value.country}
           // A state from one country means nothing in another.
-          onChange={(ev) => onChange({ ...value, country: ev.target.value, region: ev.target.value === value.country ? value.region : "" })}
-        >
-          <option value="">{s.chooseCountry}</option>
-          {extraCountry && <option value={extraCountry}>{extraCountry}</option>}
-          {COUNTRIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </Select>
+          onChange={(country) => onChange({ ...value, country, region: country === value.country ? value.region : "" })}
+        />
       </label>
       <label className="block min-w-0">
         <Label>{us ? s.state : s.region}</Label>
