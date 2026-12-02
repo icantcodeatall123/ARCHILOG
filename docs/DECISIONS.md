@@ -667,3 +667,8 @@ One entry per decision: context, decision, reason. Newest last.
 - The image runs edge to edge and is cut straight across at its foot. Into its bottom-left corner the page rises as a white tab (`--al-hero-notch`, 72 px into the image), square where it meets the page's left edge and rounded at its top right like the tray's corners; on it sit the kind, the name at display size and the count. The page's buttons stand on the white below the image, at the right. Nothing is masked, blurred or shaded. The fade's mask and its tokens are gone.
 - The name keeps its width, up to three quarters of the row, and the buttons beside it wrap first: a collection's five buttons had squeezed "Stairs" into "Stair / s". Words break only when one is wider than the line.
 - The image's entrance (settling from 104% as it fades in, 1.1 s, strong ease-out) is now a CSS animation run whenever the image is put on screen. It had waited on the image's load event, which can be missed when a page the app kept in the background is shown again, leaving the image invisible. With reduced motion the image is simply there.
+
+## D-118 Wheel scrolling is the browser's own again
+- Asked for: remove the scrolling effects and their code.
+- D-115's wheel engine is removed: `lib/momentumScroll.ts`, its install in `app/providers.tsx`, the wheel tokens (`--al-wheel-deceleration`, `--al-wheel-throw` and their motion-token readers) and the overscroll style. Every scroll area scrolls as WebView2 scrolls it, with its own smooth wheel steps; nothing glides or stretches at the ends.
+- Kept: the large titles' room for descenders (D-115a), and the viewer's drag-to-pan with its release momentum, which is older and separate.

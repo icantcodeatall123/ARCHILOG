@@ -293,12 +293,6 @@
   transition-duration: var(--al-dur-press);
 }
 
-/* Past the end of a scroll area (D-115): its content is drawn a little beyond the edge while the
-   wheel's spring brings it back. Only while that happens, so nothing else's translate is touched. */
-.al-scroll[data-overscroll] > * {
-  translate: 0 var(--al-overscroll);
-}
-
 /* A page hero's image arrives once, settling from slightly large as it fades in: the page's one
    entrance (D-117). With reduced motion it is simply there. */
 @keyframes al-hero-in {
