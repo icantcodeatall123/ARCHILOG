@@ -33,7 +33,7 @@ describe("project team editor", () => {
     expect(within(team).getByText("August Komendant")).toBeInTheDocument();
 
     await user.click(within(team).getByRole("button", { name: "Edit team" }));
-    const dialog = await screen.findByRole("dialog", { name: "Project team" });
+    const dialog = await screen.findByRole("dialog", { name: "Project Team" });
     await user.selectOptions(within(dialog).getByRole("combobox", { name: "Role for the next person" }), "lighting_designer");
     await user.type(within(dialog).getByRole("combobox", { name: "Add a person or firm" }), "Tadao{Enter}");
     expect(within(dialog).getByRole("combobox", { name: "Role of Tadao Ando" })).toHaveValue("lighting_designer");

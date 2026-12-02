@@ -83,9 +83,39 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
 }
 
 /** `onCommit` fires once when the user lets go (or after a key press), for expensive updates. */
-export function Slider({ value, min, max, step = 1, onChange, onCommit, label, className }: { value: number; min: number; max: number; step?: number; onChange: (v: number) => void; onCommit?: (v: number) => void; label: string; className?: string }) {
+export function Slider({
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  onCommit,
+  label,
+  className,
+  resetTo,
+  title,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (v: number) => void;
+  onCommit?: (v: number) => void;
+  label: string;
+  className?: string;
+  /** A double-click goes back to this value. */
+  resetTo?: number;
+  title?: string;
+}) {
+  const reset =
+    resetTo === undefined
+      ? undefined
+      : () => {
+          onChange(resetTo);
+          onCommit?.(resetTo);
+        };
   return (
-    <Sl.Root className={cn("relative flex h-5 w-28 touch-none items-center select-none", className)} value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0] ?? value)} onValueCommit={onCommit ? (v) => onCommit(v[0] ?? value) : undefined} aria-label={label}>
+    <Sl.Root className={cn("relative flex h-5 w-28 touch-none items-center select-none", className)} title={title} onDoubleClick={reset} value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0] ?? value)} onValueCommit={onCommit ? (v) => onCommit(v[0] ?? value) : undefined} aria-label={label}>
       <Sl.Track className="relative h-px grow bg-line-strong">
         <Sl.Range className="absolute h-full bg-ink" />
       </Sl.Track>

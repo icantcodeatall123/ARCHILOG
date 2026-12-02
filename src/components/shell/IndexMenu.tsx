@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { titleCase } from "@/lib/titleCase";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIndexCombinations, useIndexCounts, useSearch, useSettings } from "@/ipc/queries";
@@ -287,7 +288,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
               )}
               style={{ height: "var(--al-index-row-h)" }}
             >
-              {r.label}
+              {titleCase(r.label)}
               {r.kind === "facet" && r.key !== "general" && r.key !== "combinations" && (
                 <span className={cn("text-ink-4", r.key === active && "text-ink")}>
                   <IconChevron />

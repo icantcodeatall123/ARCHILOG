@@ -1,4 +1,5 @@
 import { Dialog as D } from "radix-ui";
+import { titleCase } from "@/lib/titleCase";
 import { AnimatePresence, motion } from "motion/react";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ export function Dialog({
                 exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: reduce ? 1 : m.popoverScaleFrom, transition: { duration: m.durExit, ease: m.easeExit } }}
               >
                 <div className={cn(flush && !hideTitle && "px-4 pt-5")}>
-                  <D.Title className={cn("display text-xl font-bold", hideTitle && "sr-only")}>{title}</D.Title>
+                  <D.Title className={cn("display text-xl font-bold", hideTitle && "sr-only")}>{titleCase(title)}</D.Title>
                   {description ? <D.Description className="mt-2 text-md text-ink-2 [overflow-wrap:anywhere]">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
                 </div>
                 <div className={cn(!hideTitle && (flush ? "mt-2" : "mt-5"))}>{children}</div>

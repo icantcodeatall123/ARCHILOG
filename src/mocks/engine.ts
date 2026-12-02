@@ -763,6 +763,19 @@ export class MockEngine {
         touch("collection", c.id);
         break;
       }
+      case "deletePerson":
+        label = "Delete person";
+        destructive = true;
+        this.db.people = this.db.people.filter((x) => x.id !== cmd.personId);
+        touch("person", cmd.personId);
+        break;
+      case "deleteProject":
+        label = "Delete work";
+        destructive = true;
+        this.db.projects = this.db.projects.filter((x) => x.id !== cmd.projectId);
+        for (const a of this.db.assets) if (a.projectId === cmd.projectId) a.projectId = null;
+        touch("project", cmd.projectId);
+        break;
       case "deleteCollection":
         label = "Delete collection";
         destructive = true;

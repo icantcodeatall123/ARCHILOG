@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { titleCase } from "@/lib/titleCase";
 import { useMemo, useState } from "react";
 import { useExecute, useFacets, useIndexCounts, useTags } from "@/ipc/queries";
 import type { FacetInfo, TagInfo } from "@/ipc/types";
@@ -53,7 +54,7 @@ export function TagManagerScreen() {
           {s.back}
         </Button>
         <h1 className="display mt-2 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
-          {s.title}
+          {titleCase(s.title)}
         </h1>
         <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
       </header>
@@ -61,7 +62,7 @@ export function TagManagerScreen() {
       <FacetList facets={facets.data ?? []} active={facet?.id ?? null} onPick={(id) => { setFacetId(id); setTagId(null); }} />
       <div className="flex min-w-0 flex-1 flex-col border-r border-line">
         <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-2.5">
-          <h2 className="mr-auto text-sm font-medium">{facet?.name}</h2>
+          <h2 className="mr-auto text-sm font-medium">{titleCase(facet?.name)}</h2>
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={s.filter} aria-label={s.filter} className="w-44" />
           {facet && <NewTag facet={facet} parentId={tag?.facetId === facet.id ? tag.id : null} />}
         </div>
@@ -105,12 +106,12 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
   };
   return (
     <aside className="al-scroll flex w-[260px] shrink-0 flex-col border-r border-line bg-surface">
-      <h2 className="px-6 pt-6 pb-2 text-2xs font-medium text-ink-3">{s.facets}</h2>
+      <h2 className="px-6 pt-6 pb-2 text-2xs font-medium text-ink-3">{titleCase(s.facets)}</h2>
       <ul className="flex-1">
         {facets.map((f, i) => (
           <li key={f.id} className={cn("group flex items-center gap-2 px-6", f.id === active ? "bg-canvas" : "hover:bg-hover")}>
             <button type="button" className={cn("h-10 flex-1 truncate text-left text-xs", f.id === active ? "text-ink" : "text-ink-2")} onClick={() => onPick(f.id)}>
-              {f.name}
+              {titleCase(f.name)}
             </button>
             <span className="hidden gap-1 group-hover:flex">
               <button type="button" aria-label={s.up} className="text-ink-3 hover:text-ink" onClick={() => move(i, -1)}>

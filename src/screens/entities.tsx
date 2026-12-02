@@ -1,4 +1,5 @@
 import { kindLabel } from "@/lib/works";
+import { titleCase } from "@/lib/titleCase";
 import { IconArrow } from "@/components/icons";
 import { cardName } from "@/lib/names";
 import { useNavigate } from "@tanstack/react-router";
@@ -158,7 +159,7 @@ function TeamBlock({ project }: { project: ProjectInfo }) {
     <section aria-labelledby="team-heading" className="@container mt-6 border-t border-line pt-4">
       <div className="flex items-baseline gap-4">
         <h2 id="team-heading" className="text-2xs font-medium text-ink-2">
-          {t.heading}
+          {titleCase(t.heading)}
         </h2>
         <Button variant="plain" className="h-auto rounded-xs px-0 text-2xs" onClick={() => setEditing(true)}>
           {groups.length ? t.edit : t.add}
@@ -221,7 +222,7 @@ export function PersonScreen({ id }: { id: string }) {
         <>
           {buildings.length > 0 && (
             <div className="mt-4">
-              <h2 className="mb-2 text-2xs font-medium text-ink-3">{strings.entities.buildings}</h2>
+              <h2 className="mb-2 text-2xs font-medium text-ink-3">{titleCase(strings.entities.buildings)}</h2>
               <div className="flex flex-wrap gap-x-5 gap-y-1">
                 {buildings.map((b) => (
                   <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
@@ -234,7 +235,7 @@ export function PersonScreen({ id }: { id: string }) {
           )}
           {elements.length > 0 && (
             <>
-              <h2 className="mt-4 text-2xs font-medium text-ink-3">{strings.entities.snipsByElement}</h2>
+              <h2 className="mt-4 text-2xs font-medium text-ink-3">{titleCase(strings.entities.snipsByElement)}</h2>
               <Chips values={elements} active={element?.id} onPick={setElement} />
             </>
           )}

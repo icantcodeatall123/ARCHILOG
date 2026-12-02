@@ -69,11 +69,14 @@ type UiState = {
   clearSelection: () => void;
 };
 
+/** The thumbnail size the library starts with; a double-click on the size slider goes back to it. */
+export const DEFAULT_GRID_SIZE = 220;
+
 export const useUiStore = create<UiState>((set, get) => ({
   theme: "light",
   reducedMotion: "system",
   gridView: "justified",
-  gridSize: 220,
+  gridSize: DEFAULT_GRID_SIZE,
   captions: true,
   cropPadding: 0.05,
   snipContext: 0.5,

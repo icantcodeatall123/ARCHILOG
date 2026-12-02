@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { titleCase } from "@/lib/titleCase";
 import { useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useQuery } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
       <header className="px-6 pt-7 pb-4">
         <div className="flex items-start gap-2">
           <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
-            {s.title}
+            {titleCase(s.title)}
           </h1>
           {q.data && <span className="tabular pt-1 text-md text-brand">{groups.length.toLocaleString()}</span>}
         </div>

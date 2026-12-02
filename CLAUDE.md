@@ -35,7 +35,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 - All visual values are CSS variables in `src/styles/tokens.css`. No raw hex, radius, or shadow in components (ESLint blocks hex literals).
 - Layers: tokens → primitives in `src/components/ui` → screens that compose primitives.
 - Motion values follow `.claude/skills/apple-design/SKILL.md`. Read it before writing motion, gesture, zoom, pan, or skeleton code. After a UI phase, run review-animations on new motion and break-ui on new screens.
-- All UI copy lives in `src/strings.ts`.
+- All UI copy lives in `src/strings.ts`, in sentence case. Headers (page, section, panel, facet and dialog titles) are shown in title case through `titleCase()` in `src/lib/titleCase.ts` (D-094); names the user typed are not changed.
 
 ## Docs
 

@@ -12,8 +12,8 @@ describe("collections", () => {
     await screen.findByRole("grid");
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: "Save search as collection" }));
-    const dialog = await screen.findByRole("dialog", { name: "Save search as collection" });
+    await user.click(screen.getByRole("button", { name: "Save Search as Collection" }));
+    const dialog = await screen.findByRole("dialog", { name: "Save Search as Collection" });
     const name = within(dialog).getByRole("textbox", { name: "Name" });
     expect(name).toHaveValue("Beam");
     await user.clear(name);

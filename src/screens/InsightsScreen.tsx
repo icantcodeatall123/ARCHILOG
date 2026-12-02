@@ -2,6 +2,7 @@
 // meter list, two time charts, and ranked bars per facet (Bklit charts, one series each in the
 // accent). Every chart has a table view; its rows open the matching images.
 import { useNavigate } from "@tanstack/react-router";
+import { titleCase } from "@/lib/titleCase";
 import { useMemo, useState } from "react";
 import type { FacetValueCount } from "@/ipc/types";
 import { useIndexCounts, useLibraryStats } from "@/ipc/queries";
@@ -77,7 +78,7 @@ export default function InsightsScreen() {
         {st && (
           <section aria-labelledby="ins-coverage" className="max-w-3xl">
             <h2 id="ins-coverage" className="text-2xs font-medium text-ink-3">
-              {s.coverage}
+              {titleCase(s.coverage)}
             </h2>
             <ul className="mt-4 space-y-3.5">
               <Meter label={s.tagged} value={st.tagged} total={st.images} />
@@ -112,7 +113,7 @@ function Header({ children }: { children?: React.ReactNode }) {
     <header className="mx-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-7 pb-5">
       <div className="min-w-0">
         <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
-          {s.title}
+          {titleCase(s.title)}
         </h1>
         <p className="mt-2 text-md text-ink-2">{s.intro}</p>
       </div>
@@ -125,7 +126,7 @@ function Header({ children }: { children?: React.ReactNode }) {
 function Figure({ label, value }: { label: string; value: number | undefined }) {
   return (
     <div className="flex min-w-14 flex-col-reverse">
-      <dt className="mt-1.5 text-sm text-ink-3">{label}</dt>
+      <dt className="mt-1.5 text-sm text-ink-3">{titleCase(label)}</dt>
       <dd className="tabular text-xl leading-none font-medium text-ink">{value === undefined ? " " : value.toLocaleString()}</dd>
     </div>
   );
@@ -157,7 +158,7 @@ function ChartSection({ id, title, hint, rows, kind }: { id: string; title: stri
       <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
         <div className="min-w-0">
           <h2 id={`ins-${id}`} className="text-md font-medium text-ink">
-            {title}
+            {titleCase(title)}
           </h2>
           <p className="mt-0.5 text-xs text-ink-3">{hint}</p>
         </div>

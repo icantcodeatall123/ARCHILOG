@@ -12,6 +12,9 @@ export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
   const total = active.reduce((a, j) => a + j.total, 0);
   const done = active.reduce((a, j) => a + j.done, 0);
   const pct = total > 0 ? Math.min(1, done / total) : 0;
+  const failed = jobs.reduce((a, j) => a + j.errors, 0);
+  // Nothing running and nothing wrong: the top bar shows nothing (no "Up to date").
+  if (active.length === 0 && failed === 0) return null;
   return (
     <PopoverRoot open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -19,7 +22,7 @@ export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
           <span className="relative block h-1 w-10 overflow-hidden rounded-full bg-line">
             <span className={cn("absolute inset-y-0 left-0 bg-brand", active.length === 0 && "bg-line-strong")} style={{ width: `${active.length ? Math.max(4, pct * 100) : 100}%` }} />
           </span>
-          <span className="tabular">{active.length ? `${Math.round(pct * 100)}%` : strings.shell.jobsIdle}</span>
+          <span className={cn("tabular", active.length === 0 && "text-danger")}>{active.length ? `${Math.round(pct * 100)}%` : strings.jobs.errors(failed)}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent open={open} align="end" className="w-max max-w-[min(36rem,calc(100vw-32px))] min-w-[380px] p-0">

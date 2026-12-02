@@ -217,6 +217,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - A work's images are always one connected box; boxes are packed like interlocking pieces with the same space on every side; headings and work titles are one larger size (D-092).
 - Photos in a box stand 10 px apart so selection rings don't overlap; boxes have a darker fill and a stronger border (D-093).
 
+## Phase 33: Title case headers, quiet header, unused entries (done)
+
+- Headers are in title case; the top bar says nothing when nothing is running; a double-click on the size slider goes back to the usual size; Settings lists unused people and works with a way to delete each (D-094).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
