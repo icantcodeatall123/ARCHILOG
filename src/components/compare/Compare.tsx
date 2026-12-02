@@ -114,7 +114,16 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
   return (
     <D.Root open onOpenChange={(o) => !o && onClose()}>
       <D.Portal>
-        <D.Content className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-ink outline-none" aria-describedby={undefined}>
+        {/* Focus goes to the screen itself, not its first button: on the close button its tooltip would
+            open, and the first Esc would only close the tooltip. */}
+        <D.Content
+          className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-ink outline-none"
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.target as HTMLElement | null)?.focus();
+          }}
+        >
           <D.Title className="sr-only">{titleCase(strings.compare.title(items.length))}</D.Title>
           <div className="flex h-11 shrink-0 items-center gap-4 px-4 text-xs text-viewer-ink-2">
             <Tooltip label={strings.viewer.close} shortcut="Esc">

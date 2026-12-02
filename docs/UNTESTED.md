@@ -2,31 +2,13 @@
 
 Changes are committed and installed right after each edit without a test run (D-084). This file lists everything that has gone in since the last `pnpm check` that passed, so that when the suite does run, it is clear what each failure belongs to and what to check by hand.
 
-- **Last full pass:** 2026-12-02, after `633fde3` Small text 10% larger, with two tests brought up to date in the same commit as this note. 80 frontend tests and every Rust test passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-098 to D-110.
+- **Last full pass:** 2026-12-02, after `0e2e55b` Polish (D-114), with one test brought up to date and the present/compare Escape fix in the same commit as this note. 80 frontend tests and every Rust test passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-111 to D-114.
 - **When to ask for a run:** after about five entries here, or straight away for a change to data safety (roots, `read_only.rs`), the database schema or migrations, the scan, or the updater.
 - **After a passing run:** empty the list below and update the last full pass.
 
 ## Since the last full pass
 
-### Level count under image tiles (D-111)
-- Changed: `ui/count.tsx` (`level`), `grid/Cover.tsx`, `WorksScreen.tsx`, `CollectionsScreen.tsx`.
-- No test needed; no test reads the count's position.
-
-### A work's page opens on its banner; choosing the banner (D-112)
-- Changed: `BrowseScreen.tsx` (`fill`), `grid/Grid.tsx` (`top`, `scrollMargin`, marquee from the list's box, keys), `screens/entities.tsx` (`Hero`, `BannerPicker`), `edit/WorkSection.tsx` (Use as the work's banner), `mocks/engine.ts` and `fixtures.ts` (`setHeroAsset`), `strings.ts`.
-- Tests that may need a look: anything on the work page that expects the header outside the grid, or finds the hero as a single button; box selection tests (now measured from the list).
-- No test written. Worth adding: choosing a banner sets it and the dialog closes; Use as the work's banner.
-- To check in the real app: a work with many images scrolls smoothly from the banner into the photos; box selection and arrow keys on a work's page; the banner at a short window; the set-hero command on the real database.
-
-### Pages about one thing open on a hero (D-113)
-- Changed: `components/PageHero.tsx` (new), `BrowseScreen.tsx` (`hero` replaces `fill`), `screens/entities.tsx` (work, person, tag, place), `CollectionsScreen.tsx` (smart and manual), `styles/app.css` (`.al-hero-fade`), `styles/tokens.css`, `strings.ts` (`entities.kinds`).
-- Tests that may need a look: tests that find the page heading at its old size or the banner as a button; the tag page test if it reads the facts line (the facet key is gone from it); collection tests that find the header above the grid (it is inside the grid's scroll when there are items).
-- To check in the real app: the hero on real photos (a dark image, a bright one, a tall one), dark mode, a long work name over two lines, a short window, a person with no images of their own.
-
-### Polish: move controls, rails, chips, closes, caret (D-114)
-- Changed: `ui/rail.tsx` (new: `MoveButtons`, `railItem`), `team/TeamEditor.tsx`, `CollectionsScreen.tsx` (arrange list), `TagManagerScreen.tsx`, `SettingsScreen.tsx`, `shell/IndexMenu.tsx`, `intake/AddDialog.tsx`, `RulesScreen.tsx`, `grid/FilterTokens.tsx`, `compare/Compare.tsx`, `present/PresentMode.tsx`, `styles/app.css`.
-- Tests that may need a look: `TeamEditor.test.tsx` (move buttons keep their names), collection arrange tests that click "Remove" by text (now a button named Remove with an icon), Add dialog tests that find a chosen item's remove button (now "Remove …" on the chip), tag manager tests that find Move up/down (now always present, shown on hover).
-- To check in the real app: Settings rail and the tag manager's rail in dark mode; the caret colour in inputs.
+Nothing yet.
 
 ## Tests worth writing
 
@@ -47,6 +29,9 @@ The suite passes, but these behaviours have no test of their own yet:
 
 The suite passed, but these were only seen in the browser preview, which runs on sample data:
 
+- The hero pages (D-113) on real photos: a dark image, a bright one, a tall one; dark mode; a long work name over two lines; a short window; choosing a banner on the real database (D-112).
+- Scrolling from a work's banner into its photos on a work with many images; box selection and arrow keys on a work's page.
+- The side rails (D-114) and the caret colour in dark mode.
 - The library loads grouped by work (the new sort runs a window function in the bundled SQLite).
 - Works as covers on a real library: the motion itself (measured by position in the preview, not watched at full frame rate), a work with thousands of images, many works, opening a cover while another tray is still closing, Esc from far down a long tray, the slide to the top when a low cover opens, reduced motion, dark mode, the uniform grid view inside a tray.
 - The strong ease-out (D-107) by eye: covers, the viewer's open and zoom-to-fit, panels and popovers, the page title's move between screens.

@@ -30,7 +30,8 @@ describe("project team editor", () => {
     render(<App />);
     const user = userEvent.setup();
     // The team is shown with the work's facts (one row a role) and edited from Edit work (D-100).
-    expect(await screen.findByRole("button", { name: "August Komendant" })).toBeInTheDocument();
+    // The header moves into the images' scroll once they have loaded (D-112): wait for that.
+    await waitFor(() => expect(screen.getByRole("button", { name: "August Komendant" })).toBeInTheDocument());
 
     await user.click(screen.getByRole("button", { name: "Edit work" }));
     const work = await screen.findByRole("dialog", { name: "Edit Work" });
