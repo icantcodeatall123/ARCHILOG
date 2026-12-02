@@ -284,7 +284,7 @@ export function Grid({
           if (row.kind === "header") {
             return (
               <div key={vr.key} role="row" className="absolute right-0 left-0 flex items-end gap-3 border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
-                <h3 className="text-sm font-semibold text-ink">{row.label || strings.grid.noGroup}</h3>
+                <h3 className="text-sm font-medium text-ink">{row.label || strings.grid.noGroup}</h3>
                 <span className="tabular text-sm text-ink-3">{row.count.toLocaleString()}</span>
               </div>
             );

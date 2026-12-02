@@ -18,7 +18,7 @@ import { DropdownMenu } from "@/components/ui/menu";
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line py-8">
-      <h2 className="mb-4 text-xs font-semibold text-ink-2">
+      <h2 className="mb-4 text-xs font-medium text-ink-2">
         {n}. {title}
       </h2>
       {children}

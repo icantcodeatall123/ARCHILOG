@@ -1,4 +1,5 @@
 import { CONTEXTS } from "@/lib/snipFrame";
+import { IconArrow } from "@/components/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -102,7 +103,7 @@ export function SettingsScreen() {
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section id={`settings-${id}`} className="scroll-mt-6 border-b border-line py-8" aria-labelledby={`settings-${id}-h`}>
-      <h2 id={`settings-${id}-h`} tabIndex={-1} className="scroll-mt-6 text-md font-semibold text-ink focus:outline-none">
+      <h2 id={`settings-${id}-h`} tabIndex={-1} className="scroll-mt-6 text-md font-medium text-ink focus:outline-none">
         {title}
       </h2>
       {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}
@@ -356,7 +357,7 @@ function Keyboard() {
     <Section id="keyboard" title={s.sections.keyboard} intro={s.keyboardIntro}>
       {groups.map((g) => (
         <div key={g} className="mb-5">
-          <h3 className="mb-1 text-2xs font-semibold text-ink-3">{g}</h3>
+          <h3 className="mb-1 text-2xs font-medium text-ink-3">{g}</h3>
           <ul>
             {SHORTCUTS.filter((x) => x.group === g).map((x) => {
               const keys = effectiveKeys(x.id, overrides);
@@ -447,7 +448,7 @@ function TagsSection() {
           ))}
       </ul>
       <div className="mt-4">
-        <Button variant="primary" onClick={() => open(null)}>
+        <Button variant="secondary" onClick={() => open(null)}>
           {s.manageTags}
         </Button>
       </div>
@@ -490,7 +491,7 @@ function Keywords() {
       >
         <Input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder={s.keyword} aria-label={s.keywordFilter} className="w-48" />
         <span className="text-ink-3" aria-hidden>
-          →
+          <IconArrow />
         </span>
         <Input value={tagLabel} onChange={(e) => setTagLabel(e.target.value)} placeholder={s.tag} aria-label={s.tag} list="settings-tag-names" className="w-64" />
         <datalist id="settings-tag-names">
@@ -498,7 +499,7 @@ function Keywords() {
             <option key={t.id} value={labelOf(t)} />
           ))}
         </datalist>
-        <Button type="submit" disabled={!keyword.trim() || !tag}>
+        <Button variant="secondary" type="submit" disabled={!keyword.trim() || !tag}>
           {s.addMapping}
         </Button>
         {existing && tag && existing.tagId !== tag.id && <span className="text-sm text-ink-3">{s.replaces(existing.tagId ? labelOf(byId.get(existing.tagId) ?? { name: "?", facetId: "" }) : s.ignored)}</span>}
@@ -513,8 +514,11 @@ function Keywords() {
                 <span className="min-w-0 flex-1 truncate text-base text-ink" title={m.keyword}>
                   {m.keyword}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm text-ink-2" title={to}>
-                  → {to}
+                <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-ink-2" title={to}>
+                  <span className="shrink-0 text-ink-3">
+                    <IconArrow />
+                  </span>
+                  <span className="truncate">{to}</span>
                 </span>
                 <Button variant="ghost" size="sm" aria-label={s.removeMapping(m.keyword)} onClick={() => execute.mutate({ type: "setKeywordMapping", keyword: m.keyword, tagId: null })}>
                   {s.remove}
@@ -570,7 +574,7 @@ function Storage() {
         </Button>
       </Row>
       <div className="mt-3 flex gap-2">
-        <Button onClick={() => api.clearCache().then(() => { toast(s.cacheCleared); refresh(); }, (e) => toast.error(errorMessage(e)))}>{s.clearCache}</Button>
+        <Button variant="secondary" onClick={() => api.clearCache().then(() => { toast(s.cacheCleared); refresh(); }, (e) => toast.error(errorMessage(e)))}>{s.clearCache}</Button>
         <Button variant="ghost" onClick={() => void api.openAppFolder("cache").catch((e) => toast.error(errorMessage(e)))}>
           {s.openCache}
         </Button>
@@ -605,7 +609,7 @@ function Data() {
   return (
     <Section id="data" title={s.sections.data} intro={s.dataIntro}>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => run(api.createBackup, () => { void client.invalidateQueries({ queryKey: keys.backups }); return s.backedUp; })}>{s.backupNow}</Button>
+        <Button variant="secondary" onClick={() => run(api.createBackup, () => { void client.invalidateQueries({ queryKey: keys.backups }); return s.backedUp; })}>{s.backupNow}</Button>
         <Button variant="ghost" onClick={() => run(api.integrityCheck, (r) => { setIntegrity(r ?? s.integrityOk); return null; })}>
           {s.checkIntegrity}
         </Button>
@@ -615,7 +619,7 @@ function Data() {
           {integrity}
         </p>
       )}
-      <h3 className="mt-6 mb-1 text-2xs font-semibold text-ink-3">{s.backups}</h3>
+      <h3 className="mt-6 mb-1 text-2xs font-medium text-ink-3">{s.backups}</h3>
       <ul className="border-t border-line">
         {shown.map((b) => (
           <li key={b.fileName} className="flex h-9 items-center gap-4 border-b border-line text-sm">
@@ -639,10 +643,11 @@ function Data() {
           {s.restoring}
         </p>
       )}
-      <h3 className="mt-6 mb-2 text-2xs font-semibold text-ink-3">{s.exchange}</h3>
+      <h3 className="mt-6 mb-2 text-2xs font-medium text-ink-3">{s.exchange}</h3>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => run(api.exportLibraryJson, (p) => (p ? strings.menu.exported(p) : null))}>{s.exportJson}</Button>
+        <Button variant="secondary" onClick={() => run(api.exportLibraryJson, (p) => (p ? strings.menu.exported(p) : null))}>{s.exportJson}</Button>
         <Button
+          variant="secondary"
           onClick={() =>
             run(api.importLibraryJson, (r) => {
               if (!r) return null;
@@ -653,10 +658,10 @@ function Data() {
         >
           {s.importJson}
         </Button>
-        <Button onClick={() => run(() => api.exportCsv(""), (p) => (p ? strings.menu.exported(p) : null))}>{s.exportCsv}</Button>
+        <Button variant="secondary" onClick={() => run(() => api.exportCsv(""), (p) => (p ? strings.menu.exported(p) : null))}>{s.exportCsv}</Button>
       </div>
       <p className="mt-2 text-sm text-ink-3">{s.exchangeHint}</p>
-      <h3 className="mt-6 mb-2 text-2xs font-semibold text-ink-3">{s.folders}</h3>
+      <h3 className="mt-6 mb-2 text-2xs font-medium text-ink-3">{s.folders}</h3>
       <div className="flex flex-wrap gap-2">
         {(["data", "backups", "logs"] as const).map((w) => (
           <Button key={w} variant="ghost" onClick={() => void api.openAppFolder(w).catch((e) => toast.error(errorMessage(e)))}>
@@ -719,7 +724,7 @@ function About() {
       <p className="mt-4 max-w-2xl text-sm text-ink-3">
         {s.privacy} {up.how}
       </p>
-      <Button className="mt-5" onClick={() => useUiStore.getState().set({ tourOpen: true })}>
+      <Button variant="secondary" className="mt-5" onClick={() => useUiStore.getState().set({ tourOpen: true })}>
         {strings.tour.open}
       </Button>
     </Section>

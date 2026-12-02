@@ -2,6 +2,7 @@
 // HTML5 drag and drop: on Windows, Tauri's file-drop handler disables HTML5 DnD inside the
 // WebView, and we need both (DECISIONS.md D-034).
 import { create } from "zustand";
+import { IconArrow } from "@/components/icons";
 import type { Command } from "@/ipc/types";
 import { strings } from "@/strings";
 
@@ -51,7 +52,11 @@ export function DragLayer() {
   return (
     <div className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-md bg-ink px-3 py-1.5 text-sm text-ink-inverse shadow-drag" style={{ left: drag.x + 12, top: drag.y + 12 }}>
       {strings.grid.dragging(drag.assetIds.length)}
-      {drag.over && <span className="text-brand">→</span>}
+      {drag.over && (
+        <span className="text-brand">
+          <IconArrow />
+        </span>
+      )}
     </div>
   );
 }

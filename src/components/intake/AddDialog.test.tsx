@@ -26,8 +26,8 @@ describe("add to the library", () => {
     expect(within(list).getByText("Kahn")).toBeInTheDocument();
     expect(within(list).getByText("248 images")).toBeInTheDocument();
     expect(within(list).getByText("2 photos from Downloads")).toBeInTheDocument();
-    expect(within(list).getByText("Already in the library (D:\\Refs).")).toBeInTheDocument();
-    expect(within(dialog).getByText("1 file is not an image type Archilog reads.")).toBeInTheDocument();
+    expect(within(list).getByText("Already in the library (D:\\Refs)")).toBeInTheDocument();
+    expect(within(dialog).getByText("1 file is not an image type Archilog reads")).toBeInTheDocument();
 
     // File everything under a building and a tag.
     await user.type(within(dialog).getByRole("combobox", { name: "Work" }), "salk{Enter}");

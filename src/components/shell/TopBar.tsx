@@ -20,7 +20,7 @@ export const searchFieldId = "archilog-search";
 
 /** A top bar item fills the bar's height; the marked one carries a 2px accent rule on the bar's bottom edge. */
 const navItem =
-  "relative flex h-full items-center text-xs font-semibold text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-brand after:opacity-0 after:transition-opacity after:duration-[var(--al-dur-fast)]";
+  "relative flex h-full items-center text-xs font-medium text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-brand after:opacity-0 after:transition-opacity after:duration-[var(--al-dur-fast)]";
 
 export function TopBar() {
   const navigate = useNavigate();
@@ -173,7 +173,7 @@ export function TopBar() {
           </ul>
         ) : showHelp ? (
           <div className="absolute top-full left-0 z-40 mt-2 w-[max(100%,36rem)] rounded-lg border border-line bg-raised p-5 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
-            <div className="mb-3 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
+            <div className="mb-3 text-2xs font-medium text-ink-3">{strings.search.help}</div>
             <ul className="grid grid-cols-2 gap-x-8 gap-y-0.5">
               {[...FIELDS.slice(0, 8).map((f) => [f.example, ""] as const), ["element:beam,column", strings.search.either], ["element:arch+ceiling", strings.search.both], ["-material:glass", strings.search.exclude], ["year:1960..1975", strings.search.range], [`"${strings.search.phraseExample}"`, strings.search.phrase]].map(([ex, note]) => (
                 <li key={ex}>

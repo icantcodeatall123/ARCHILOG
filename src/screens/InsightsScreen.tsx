@@ -76,7 +76,7 @@ export default function InsightsScreen() {
         {/* Coverage: three ratios against the same whole */}
         {st && (
           <section aria-labelledby="ins-coverage" className="max-w-3xl">
-            <h2 id="ins-coverage" className="text-2xs font-semibold text-ink-3">
+            <h2 id="ins-coverage" className="text-2xs font-medium text-ink-3">
               {s.coverage}
             </h2>
             <ul className="mt-4 space-y-3.5">
@@ -206,7 +206,7 @@ function ChartSection({ id, title, hint, rows, kind }: { id: string; title: stri
 function tooltip(point: Record<string, unknown>) {
   return (
     <div className="px-3.5 py-2.5">
-      <div className="text-md font-semibold text-ink">{Number(point.value).toLocaleString()}</div>
+      <div className="text-md font-medium text-ink">{Number(point.value).toLocaleString()}</div>
       <div className="mt-0.5 text-xs text-ink-3">{String(point.name)}</div>
     </div>
   );

@@ -204,6 +204,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - "Make the whole photo a snip" files a close-up under its element with no box to draw; it works as any snip does (D-089).
 
+## Phase 30: Polish pass (done)
+
+- An audit of the whole UI against the unslop checklist found light signs only; fixed: charts in neutral ink, one accent button per screen, two text weights, drawn arrows, no trailing periods, roomier facet rows (D-090).
+
 ## Known gaps
 
 - A whole-photo snip is not marked on its card in the library (the card shows the photo as before); it shows as a snip in searches for its tag.

@@ -75,7 +75,7 @@ function Tour({ onClose, overrides }: { onClose: () => void; overrides?: Record<
       <nav aria-label={t.title} className="flex min-h-0 flex-col bg-surface px-3 pt-7 pb-5">
         <div className="px-3">
           <div aria-hidden className="h-1 w-8 rounded-full bg-brand" />
-          <p className="mt-4 text-2xs font-semibold text-ink-3">{t.title}</p>
+          <p className="mt-4 text-2xs font-medium text-ink-3">{t.title}</p>
         </div>
         <ol className="mt-3 space-y-0.5">
           {t.steps.map((x, i) => (

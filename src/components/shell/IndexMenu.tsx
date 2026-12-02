@@ -331,7 +331,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
               {values.map((v) => {
                 if (v.heading) {
                   return (
-                    <li key={`h-${v.id}`} className="break-after-avoid pt-3 pb-1 text-2xs font-semibold text-ink-3 first:pt-0">
+                    <li key={`h-${v.id}`} className="break-after-avoid pt-3 pb-1 text-2xs font-medium text-ink-3 first:pt-0">
                       {v.label}
                     </li>
                   );

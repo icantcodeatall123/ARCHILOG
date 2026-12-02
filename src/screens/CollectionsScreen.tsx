@@ -1,4 +1,5 @@
 import { cardName } from "@/lib/names";
+import { IconArrow } from "@/components/icons";
 import { useNavigate } from "@tanstack/react-router";
 import { MotionConfig, Reorder } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -407,10 +408,10 @@ function ArrangeList({ view }: { view: CollectionView }) {
               </div>
               <div className="flex shrink-0 items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
                 <Button variant="ghost" size="sm" aria-label={s.moveUp} disabled={pos === 0} onClick={() => move(itemId, -1)}>
-                  ↑
+                  <IconArrow dir="up" />
                 </Button>
                 <Button variant="ghost" size="sm" aria-label={s.moveDown} disabled={pos === order.length - 1} onClick={() => move(itemId, 1)}>
-                  ↓
+                  <IconArrow dir="down" />
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => execute.mutate({ type: "removeFromCollection", collectionId: view.info.id, itemIds: [itemId] })}>
                   {s.remove}

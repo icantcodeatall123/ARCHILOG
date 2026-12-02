@@ -455,3 +455,14 @@ One entry per decision: context, decision, reason. Newest last.
 - What marks it is its rect (`isWhole` in `src/lib/snips.ts`): it has no outline or label in the viewer, the draw mode leaves it alone (nothing to move or resize, and it can't get in the way of drawing), and the Snips list notes it as "Whole photo". One per photo: the button goes once it exists.
 - In the reading panel, a photo with a whole-photo snip always shows what it is of under the work's name, the way a snip in focus does (D-086).
 - Not done: the photo's card in the library is not marked as a detail (the card doesn't carry its snips' tags); a filter for details against wide shots.
+
+## D-090 Polish pass over the whole UI
+- Asked for: "unslop this entire UI" (the unslop skill by Damir Sokolovsky, @heydamir, CC BY 4.0). The audit found none of the heavy signs (no gradients, glows, emoji, pulsing, pill-everything or shouting copy), so this was the skill's polish mode: fix what the audit found, keep the brand (red on white, Space Mono and Plus Jakarta Sans, the layout).
+- Direction, taken from the product as it is. Product: a private index of architecture photographs, filed by work and by element. Character: exact, archival, a little blunt. World: the drawing office (flat files, index cards, typewritten labels, a red pencil). Moments: the photographs themselves, in their joined blocks and on the black viewer. Signature: the small red square, the wordmark's mark and the snip marker.
+- Color: chart marks are a neutral step of the ink (`--chart-1` is `ink-2`), so Insights is no longer a page of red; the accent stays on the coverage meters, the one figure that page is about. Settings has one accent button (Add folders or photos); the other section actions are secondary.
+- Type: the text face has two weights, 400 and 500 (24 uses of 600 became 500). Bold remains only in Space Mono, which has no other heavy weight. Display tracking is -0.03em (at -0.04em short titles such as "Map" collided).
+- Icons: arrows typed as characters (→ ↑ ↓) in the drag hint, folder rules, keyword mapping, collection ordering, tag ordering and the parent link are drawn with the app's line set (`IconArrow`).
+- Copy: a label, hint or toast of one sentence ends without a period (56 strings); several sentences keep theirs. The search field's placeholder is "Search or filter" (the examples are in its help panel).
+- Spacing: facet rows are 32 px (were 28), a facet heading sits 8 px above its list; the jobs progress line is 4 px.
+- Left alone, on purpose: Space Mono bold headings (asked for, D-087); the joined blocks (asked for, D-088); 13 px text and the dense index (the product is an index); springs (critically damped, from the apple-design skill); the skeleton's pulse (it is a loading state).
+- Suggested, not done: let the top bar in each Insights chart carry the accent; shrink the caption band of a block whose caption is one line; mark detail photos on their cards.

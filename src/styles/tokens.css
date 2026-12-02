@@ -192,7 +192,7 @@
   --al-leading-normal: 1.5;
   --al-leading-index: 26px;       /* index value rows */
 
-  --al-tracking-display: -0.04em; /* the monospaced display face sets wide; it tightens */
+  --al-tracking-display: -0.03em; /* the monospaced display face sets wide; it tightens */
   --al-tracking-body: 0em;
 
   --al-weight-regular: 400;

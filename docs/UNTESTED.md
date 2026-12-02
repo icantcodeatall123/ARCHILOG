@@ -41,3 +41,9 @@ Changes are committed and installed right after each edit without a test run (D-
 - No tests written for it. Worth adding: `isWhole` on edge rects; the button creates one region and hides once it exists.
 - To check in the real app: the backend accepts the rect 0, 0, 1, 1 (the preview's mock does); the snip's crop and thumbnail are the whole photo; a search for its tag shows it once, as a snip; export and copy give the whole photo; the annotator's snip count and Tab order skip it; deleting it from the editor.
 
+### Polish pass over the whole UI (D-090)
+- Changed: `styles/app.css` (`--chart-1`), `styles/tokens.css` (display tracking), `strings.ts` (56 trailing periods removed, search placeholder), `SettingsScreen.tsx` (secondary buttons, arrows), `icons.tsx` (`IconArrow`), `drag.tsx`, `RulesScreen.tsx`, `CollectionsScreen.tsx`, `entities.tsx`, `TagManagerScreen.tsx` (arrows), `BrowseScreen.tsx` (facet rows), `JobsPanel.tsx`, and `font-semibold` → `font-medium` in 15 files.
+- Tests touched but not run: `AddDialog.test.tsx` and `SettingsScreen.test.tsx` expect the messages without a final period.
+- Likely to fail: other tests that quote a hint or toast with its period, or find the search field by its old placeholder ("Search or filter, e.g. …"); `UpdateButton.test.tsx` quotes a two-sentence message, which kept its periods.
+- To check: Insights in dark mode (bars are `ink-2`); the move up and down buttons in a collection and in the tag manager; the drag hint's arrow.
+
