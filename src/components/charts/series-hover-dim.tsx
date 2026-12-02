@@ -48,7 +48,7 @@ export function SeriesHoverDim({
     <m.g
       animate={{ opacity }}
       initial={{ opacity: 1 }}
-      transition={{ duration: durationSec, ease: "easeInOut" }}
+      transition={{ duration: durationSec, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
     </m.g>

@@ -1,4 +1,7 @@
 import { CONTEXTS } from "@/lib/snipFrame";
+import { workFacts } from "@/lib/works";
+import { usePlaceText } from "@/lib/useCityLabel";
+import { Count } from "@/components/ui/count";
 import { titleCase } from "@/lib/titleCase";
 import { IconArrow } from "@/components/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +10,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
 import { saveSettings, useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
-import { kindLabel } from "@/lib/works";
 import { keys } from "@/ipc/keys";
 import type { AppSettings, BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
@@ -68,7 +70,7 @@ export function SettingsScreen() {
   return (
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
-        <h1 className="display px-6 pb-5 text-2xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display px-6 pb-5 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
           {titleCase(s.title)}
         </h1>
         {SECTIONS.map((sec) => (
@@ -116,7 +118,7 @@ export function SettingsScreen() {
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section id={`settings-${id}`} className="scroll-mt-6 border-b border-line py-8" aria-labelledby={`settings-${id}-h`}>
-      <h2 id={`settings-${id}-h`} tabIndex={-1} className="scroll-mt-6 text-md font-medium text-ink focus:outline-none">
+      <h2 id={`settings-${id}-h`} tabIndex={-1} className="scroll-mt-6 font-display text-md font-bold text-ink focus:outline-none">
         {titleCase(title)}
       </h2>
       {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}
@@ -176,7 +178,7 @@ function Folders() {
                 <Button variant="ghost" size="sm" aria-label={s.rescanFor(r.path)} onClick={() => act(() => api.rescanRoot(r.id))}>
                   {s.rescan}
                 </Button>
-                <Button variant="ghost" size="sm" aria-label={s.removeFor(r.path)} className="text-danger hover:text-danger" onClick={() => setRemoving({ id: r.id, path: r.path })}>
+                <Button variant="dangerQuiet" size="sm" aria-label={s.removeFor(r.path)} onClick={() => setRemoving({ id: r.id, path: r.path })}>
                   {s.remove}
                 </Button>
               </div>
@@ -439,6 +441,7 @@ function Unused() {
   const projects = useProjects();
   const counts = useFacetCounts("");
   const execute = useExecute();
+  const place = usePlaceText();
   const credited = useMemo(() => {
     const ids = new Set<string>();
     for (const p of projects.data ?? []) for (const c of p.credits) ids.add(c.personId);
@@ -462,7 +465,7 @@ function Unused() {
         <span className="block truncate text-base text-ink">{name}</span>
         {note && <span className="block truncate text-sm text-ink-3">{note}</span>}
       </span>
-      <Button variant="ghost" size="sm" className="shrink-0 text-danger" aria-label={s.deleteUnusedLabel(name)} onClick={onDelete}>
+      <Button variant="dangerQuiet" size="sm" className="shrink-0" aria-label={s.deleteUnusedLabel(name)} onClick={onDelete}>
         {s.deleteUnused}
       </Button>
     </li>
@@ -480,7 +483,7 @@ function Unused() {
         <>
           <h3 className="mb-1 text-2xs font-medium text-ink-3">{titleCase(s.unusedWorks)}</h3>
           <ul className="border-t border-line">
-            {idleWorks.map((p) => row(p.id, p.name, [kindLabel(p.kind), p.city, p.region || p.country].filter(Boolean).join(", "), () => execute.mutate({ type: "deleteProject", projectId: p.id })))}
+            {idleWorks.map((p) => row(p.id, p.name, workFacts(p, place), () => execute.mutate({ type: "deleteProject", projectId: p.id })))}
           </ul>
         </>
       )}
@@ -510,11 +513,11 @@ function TagsSection() {
           .map((f) => (
             <li key={f.id}>
               <button type="button" aria-label={s.openFacet(f.name)} onClick={() => open(f.id)} className="group flex w-full items-baseline justify-between gap-6 py-2.5 text-left">
-                <span className="text-base text-ink group-hover:text-brand">{f.name}</span>
-                <span className="flex items-baseline gap-4 text-sm text-ink-3">
-                  {!f.showInIndex && <span>{s.facetHidden}</span>}
-                  <span className="tabular">{s.tagCount(count.get(f.id) ?? 0)}</span>
+                <span className="flex min-w-0 items-start">
+                  <span className="text-base text-ink group-hover:text-brand">{f.name}</span>
+                  {(count.get(f.id) ?? 0) > 0 && <Count size="sm" value={count.get(f.id)!} label={s.tagCount(count.get(f.id)!)} />}
                 </span>
+                {!f.showInIndex && <span className="text-sm text-ink-3">{s.facetHidden}</span>}
               </button>
             </li>
           ))}
@@ -747,7 +750,7 @@ function Data() {
             {strings.collections.cancel}
           </Button>
           <Button
-            variant="primary"
+            variant="danger"
             onClick={() => {
               const name = restoring!.fileName;
               setRestoring(null);

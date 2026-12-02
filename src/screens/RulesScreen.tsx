@@ -41,7 +41,7 @@ export function RulesScreen() {
       {draft && <RuleForm draft={draft} setDraft={setDraft} onSaved={() => { setDraft(null); refresh(); }} />}
 
       <section className="mt-10">
-        <h2 className="mb-3 text-xs font-medium text-ink-2">{titleCase(s.rules)}</h2>
+        <h2 className="mb-3 font-display text-md font-bold text-ink">{titleCase(s.rules)}</h2>
         {(rules.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.none}</p>}
         <ul>
           {(rules.data ?? []).map((r) => (
@@ -54,7 +54,7 @@ export function RulesScreen() {
               <Button size="sm" onClick={() => execute.mutate({ type: "applyFolderRule", ruleId: r.id })}>
                 {s.apply}
               </Button>
-              <Button size="sm" variant="ghost" className="text-danger" onClick={() => execute.mutate({ type: "deleteFolderRule", ruleId: r.id }, { onSuccess: refresh })}>
+              <Button size="sm" variant="dangerQuiet" onClick={() => execute.mutate({ type: "deleteFolderRule", ruleId: r.id }, { onSuccess: refresh })}>
                 {s.delete}
               </Button>
             </li>
@@ -63,7 +63,7 @@ export function RulesScreen() {
       </section>
 
       <section className="mt-10">
-        <h2 className="mb-3 text-xs font-medium text-ink-2">{titleCase(s.suggestions)}</h2>
+        <h2 className="mb-3 font-display text-md font-bold text-ink">{titleCase(s.suggestions)}</h2>
         {(suggestions.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.noSuggestions}</p>}
         <ul>
           {(suggestions.data ?? []).map((sg) => (
@@ -181,7 +181,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
           </ul>
         )}
       </div>
-      <div className="mt-4 flex justify-end gap-3">
+      <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" onClick={() => setDraft(null)}>
           {strings.tagging.cancel}
         </Button>

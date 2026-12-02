@@ -114,7 +114,7 @@ const XAxisLabel = memo(function XAxisLabel({
         style={{
           opacity,
           color,
-          transition: "opacity 0.4s ease-in-out, color 0.2s ease-out",
+          transition: "opacity 0.4s var(--al-ease-out), color 0.2s ease-out",
         }}
       >
         {label}

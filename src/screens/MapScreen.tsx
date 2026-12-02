@@ -116,7 +116,7 @@ export default function MapScreen() {
 
       <aside aria-label={s.title} className="absolute top-4 bottom-4 left-4 flex w-[320px] flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-popover">
         <header className="px-5 pt-5 pb-4">
-          <h1 className="display text-2xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>{titleCase(s.title)}</h1>
+          <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>{titleCase(s.title)}</h1>
           <p className="mt-1.5 text-2xs text-ink-3">{s.placed(placed.length, all.length)}</p>
         </header>
 
@@ -202,10 +202,12 @@ function SelectedBuilding({ p, onClose, onMove, onRemove }: { p: ProjectInfo; on
       {card && <img src={imageUrls.thumb(card.assetId, card.contentHash, 512).split("#")[0]} alt="" className="aspect-[2/1] w-full bg-skeleton object-cover" />}
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-md leading-[var(--al-leading-snug)] font-medium text-ink">{p.name}</h2>
-          <Button variant="ghost" size="iconSm" className="-mt-1 -mr-1.5 shrink-0" aria-label={strings.map.deselect} onClick={onClose}>
-            <IconClose />
-          </Button>
+          <h2 className="font-display text-md leading-[var(--al-leading-snug)] font-bold text-ink">{p.name}</h2>
+          <Tooltip label={strings.map.deselect} shortcut="Esc">
+            <Button variant="ghost" size="iconSm" className="-mt-1 -mr-1.5 shrink-0" aria-label={strings.map.deselect} onClick={onClose}>
+              <IconClose />
+            </Button>
+          </Tooltip>
         </div>
         <p className="mt-1 text-2xs text-ink-3">{facts(p)}</p>
         <div className="mt-3.5 flex items-center gap-2">

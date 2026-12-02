@@ -1,7 +1,9 @@
 import type { ProjectInfo } from "@/ipc/types";
+import { useNavigate } from "@tanstack/react-router";
+import { Chip } from "@/components/edit/shared";
 import { yearLabel } from "@/lib/works";
 import { strings } from "@/strings";
-import { PersonLink, PlaceLink, QueryLink } from "@/components/Links";
+import { LocationLinks, PersonLink, QueryLink } from "@/components/Links";
 import { groupCredits } from "@/components/team/TeamEditor";
 
 /** One fact about the work: what it is called on the left, the fact on the right. */
@@ -25,18 +27,13 @@ export function WorkFacts({ work }: { work: ProjectInfo }) {
   const roles = groupCredits(work.credits);
   const tags = work.tags.filter((t) => t.facetKey === "types" || t.facetKey === "materiality" || t.facetKey === "styles");
   const placed = !!(work.city || work.region || work.country);
+  const navigate = useNavigate();
   return (
     <div className="mt-5 max-w-4xl">
       {placed && (
         <dl>
           <Row label={s.location}>
-            <PlaceLink city={work.city} region={work.region} country={work.country} />
-            {work.city && work.region && work.country && (
-              <>
-                {", "}
-                <PlaceLink country={work.country} />
-              </>
-            )}
+            <LocationLinks city={work.city} region={work.region} country={work.country} />
           </Row>
         </dl>
       )}
@@ -64,9 +61,7 @@ export function WorkFacts({ work }: { work: ProjectInfo }) {
       {tags.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">
           {tags.map((t) => (
-            <QueryLink key={t.id} query={`tag:"${t.name}"`} title={t.name} className="rounded-sm bg-press px-2.5 py-1 text-sm text-ink">
-              {t.name}
-            </QueryLink>
+            <Chip key={t.id} label={t.name} onClick={() => void navigate({ to: "/browse", search: { q: `tag:"${t.name}"`, title: t.name } })} />
           ))}
         </div>
       )}

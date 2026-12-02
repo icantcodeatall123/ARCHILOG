@@ -277,7 +277,7 @@ function SeriesMarkersDimWrapper({
     <g
       opacity={dimBase ? inactiveOpacity : 1}
       style={{
-        transition: "opacity 0.15s ease-in-out, filter 0.15s ease-in-out",
+        transition: "opacity 0.15s var(--al-ease-out), filter 0.15s var(--al-ease-out)",
         filter:
           dimBase && inactiveBlur > 0 ? `blur(${inactiveBlur}px)` : "none",
       }}

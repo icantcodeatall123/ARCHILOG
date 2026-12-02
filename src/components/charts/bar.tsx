@@ -213,7 +213,7 @@ function AnimatedBar({
   return (
     <g
       opacity={isFaded ? fadedOpacity : 1}
-      style={{ transition: "opacity 0.15s ease-in-out" }}
+      style={{ transition: "opacity 0.15s var(--al-ease-out)" }}
     >
       <m.rect
         animate={target}
@@ -247,9 +247,9 @@ interface BarGeometry {
 
 const STATIC_BAR_STYLE = {
   cursor: "default",
-  transition: "opacity 0.15s ease-in-out",
+  transition: "opacity 0.15s var(--al-ease-out)",
 } as const;
-const STATIC_LABEL_STYLE = { transition: "opacity 0.15s ease-in-out" } as const;
+const STATIC_LABEL_STYLE = { transition: "opacity 0.15s var(--al-ease-out)" } as const;
 
 interface StaticBarProps {
   geometry: BarGeometry;

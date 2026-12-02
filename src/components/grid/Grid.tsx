@@ -16,6 +16,7 @@ import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Count } from "@/components/ui/count";
 import { IconClose } from "@/components/icons";
 import { Card, captionLines, cardImage } from "./Card";
 import { CardMenu } from "./CardMenu";
@@ -45,7 +46,7 @@ const SLOW = 1.15;
 function coverMotion(): MotionTokens {
   const t = motionTokens();
   const spring = (s: Transition) => ({ ...s, duration: ((s as { duration?: number }).duration ?? 0.4) * SLOW }) as Transition;
-  return { ...t, durExit: t.durExit * SLOW, durFast: t.durFast * SLOW, durBase: t.durBase * SLOW, durSlow: t.durSlow * SLOW, springMove: spring(t.springMove) };
+  return { ...t, durExit: t.durExit * SLOW, durFast: t.durFast * SLOW, durBase: t.durBase * SLOW, durSlow: t.durSlow * SLOW, glideMove: spring(t.glideMove) };
 }
 /** Card view models for the pages of items in view, fetched in pages of 120. */
 function useCards(result: SearchResult, from: number, to: number): Map<string, CardView> {
@@ -348,7 +349,7 @@ export function Grid({
     const jump = el.scrollTop - anchor.scroll;
     if (jump !== 0 && !reduce) {
       offset.set(offset.get() + jump);
-      animate(offset, 0, m.springMove);
+      animate(offset, 0, m.glideMove);
     }
   }, [anchor, anchorRow, shift, reduce, offset, m]);
   useEffect(() => {
@@ -381,7 +382,7 @@ export function Grid({
     if (tray) startMove(null, tray.row, rows.find((r) => r.key === tray.row)?.top ?? 0);
   };
   // Rows move to their place on a spring with no overshoot.
-  const move = reduce ? null : m.springMove;
+  const move = reduce ? null : m.glideMove;
   const trayGroup = tray ? result.groups[tray.group] : undefined;
   const trayCard = trayGroup ? (coverCards.get(result.ids[trayGroup.start]!) ?? cards.get(result.ids[trayGroup.start]!)) : undefined;
   const trayLines = trayCard ? captionLines({ ...trayCard, kind: "a" }) : ["", "", ""];
@@ -481,9 +482,9 @@ export function Grid({
       style={{ top: tray.y - rowTop }}
       initial={reduce ? { height: tray.h, opacity: 0 } : { height: 0, opacity: 1 }}
       animate={{ height: tray.h, opacity: 1 }}
-      variants={{ gone: reduce ? { opacity: 0, transition: { duration: m.durExit } } : { height: 0, transition: m.springMove } }}
+      variants={{ gone: reduce ? { opacity: 0, transition: { duration: m.durExit } } : { height: 0, transition: m.glideMove } }}
       exit="gone"
-      transition={reduce ? { duration: m.durBase } : m.springMove}
+      transition={reduce ? { duration: m.durBase } : m.glideMove}
     >
       <div className="absolute inset-x-0 top-2 bottom-0 rounded-xl border border-line-strong bg-surface" />
       {/* The pointer that ties the tray to its cover; it slides when another cover in the row is opened. */}
@@ -500,13 +501,16 @@ export function Grid({
         variants={{ gone: { opacity: 0, transition: { duration: m.durExit } } }}
         transition={{ duration: m.durBase, delay: reduce ? 0 : 0.04 * SLOW }}
       >
-        <span className={cn("min-w-0 truncate font-display text-md", trayGroup.label ? "font-bold text-ink" : "text-ink-3")}>{trayGroup.label || strings.grid.noBuilding}</span>
+        {/* The work's name and count, as its cover shows them. */}
+        <span className="flex min-w-0 items-start">
+          <span className={cn("min-w-0 truncate font-display text-md", trayGroup.label ? "font-bold text-ink" : "text-ink-3")}>{trayGroup.label || strings.grid.noBuilding}</span>
+          <Count value={trayGroup.count} label={countOf(trayGroup.count)} />
+        </span>
         <span className="min-w-0 shrink truncate text-sm text-ink-2">
           {trayCard?.architect && <PersonLink id={trayCard.architect.id} name={trayCard.architect.name} />}
           {trayCard?.architect && trayLines[2] && ", "}
           {trayCard && <PlaceLink city={trayCard.city} region={trayCard.region} country={trayCard.country} />}
         </span>
-        <span className="tabular shrink-0 text-sm text-ink-3">{countOf(trayGroup.count)}</span>
         <span className="flex-1" />
         {trayCard?.building && (
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigate({ to: "/building/$id", params: { id: trayCard.building!.id } })}>
@@ -540,7 +544,7 @@ export function Grid({
               exit={{ opacity: 0, transition: { duration: m.durExit } }}
               // The tray is closing: back toward the cover they came from.
               variants={{ gone: reduce ? { opacity: 0, transition: { duration: m.durExit } } : { opacity: 0, scale: 0.94, transition: { duration: m.durFast, ease: m.easeExit } } }}
-              transition={reduce ? { duration: m.durBase } : { ...m.springMove, delay: wait, opacity: { duration: m.durBase, ease: m.easeOut, delay: wait } }}
+              transition={reduce ? { duration: m.durBase } : { ...m.glideMove, delay: wait, opacity: { duration: m.durBase, ease: m.easeOut, delay: wait } }}
             >
               {row.items.map((it) => card(it, trayCaptions))}
             </motion.div>
@@ -566,9 +570,12 @@ export function Grid({
           if (row.kind === "trayHead" || (row.kind === "items" && row.tray)) return null;
           if (row.kind === "header") {
             return (
-              <div key={row.key} role="row" className="absolute right-0 left-0 flex items-end gap-3 border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
-                <h3 className="text-sm font-medium text-ink">{row.label || strings.grid.noGroup}</h3>
-                <span className="tabular text-sm text-ink-3">{row.count.toLocaleString()}</span>
+              // A group's heading reads like a work's name on its cover: the name, then its count.
+              <div key={row.key} role="row" className="absolute right-0 left-0 flex items-end border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
+                <span className="flex min-w-0 items-start">
+                  <h3 className={cn("min-w-0 truncate font-display text-md font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label || strings.grid.noGroup}</h3>
+                  <Count value={row.count} />
+                </span>
               </div>
             );
           }

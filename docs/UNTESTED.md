@@ -51,6 +51,18 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `shell/TopBar.tsx`.
 - Tests that may need a look: any test that finds the link named "Library" (the logo link and this one may now both match) or counts the top bar links.
 
+### Like things look alike (D-106)
+- Changed: `ui/count.tsx` (new), `ui/button.tsx` (`dangerQuiet`), `Links.tsx` (close the viewer, `LocationLinks`), `lib/useCityLabel.ts` (`usePlaceText`), `lib/works.ts` (`workFacts` takes the place writer), and about thirty screens and components (see the commit).
+- Tests that may need a look: anything that reads a count as text beside a name ("Openings 12" is now two elements with the number in a raised span), finds a facet row by its whole text, expects "Edit" in Settings (now "Edit work" / "Edit person"), expects a place without its state, or finds the work name in the viewer's details as a plain button. `EditPanel.test.tsx`, `BrowseScreen.test.tsx`, `SettingsScreen.test.tsx`, `App.test.tsx`.
+- No test written. Worth adding: `usePlaceText` borrows a state from another work in the same city; `workFacts` order.
+- To check in the real app: counts in the sidebar at large numbers (four digits); Edit person on a person's page; links inside the viewer close it and go to the page.
+- Known and left (larger changes): removable chips have three looks; move up/down three; compare and present close buttons top left; side rails mark the current item differently.
+
+### Strong ease-out on every transition (D-107)
+- Changed: `styles/tokens.css`, `styles/app.css`, `lib/motion.ts` (`glide*`), every user of the old spring tokens, `charts/animation.ts` and a few chart transitions.
+- Tests that may need a look: `motion` token tests, if any read `springMove` or the spring CSS variables; the dev motion screen.
+- To check in the real app, by eye: covers, the viewer's open and zoom-to-fit, panels and popovers, the page title's move between screens.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.

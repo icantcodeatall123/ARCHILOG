@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { titleCase } from "@/lib/titleCase";
 import { api } from "@/ipc";
 import type { JobProgress } from "@/ipc/types";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
         </button>
       </PopoverTrigger>
       <PopoverContent open={open} align="end" className="w-max max-w-[min(36rem,calc(100vw-32px))] min-w-[380px] p-0">
-        <div className="border-b border-line px-5 py-3.5 text-2xs font-medium text-ink-2">{strings.jobs.title}</div>
+        <h2 className="border-b border-line px-5 py-3.5 font-display text-md font-bold text-ink">{titleCase(strings.jobs.title)}</h2>
         {jobs.length === 0 ? (
           <p className="px-5 py-8 text-base text-ink-3">{strings.jobs.none}</p>
         ) : (

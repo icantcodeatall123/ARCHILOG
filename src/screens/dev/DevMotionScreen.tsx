@@ -14,12 +14,9 @@ const TOKENS = [
   "--al-dur-base",
   "--al-dur-slow",
   "--al-dur-exit",
-  "--al-spring-default-duration",
-  "--al-spring-default-bounce",
-  "--al-spring-move-duration",
-  "--al-spring-move-bounce",
-  "--al-spring-sheet-duration",
-  "--al-spring-sheet-bounce",
+  "--al-glide-default-duration",
+  "--al-glide-move-duration",
+  "--al-glide-sheet-duration",
   "--al-spring-momentum-duration",
   "--al-spring-momentum-bounce",
   "--al-popover-scale-from",
@@ -41,7 +38,7 @@ export function DevMotionScreen() {
   const x = useMotionValue(0);
   const m = motionTokens();
   const run = (which: "default" | "move" | "sheet" | "momentum") => {
-    const spring = { default: m.springDefault, move: m.springMove, sheet: m.springSheet, momentum: m.springMomentum }[which];
+    const spring = { default: m.glide, move: m.glideMove, sheet: m.glideSheet, momentum: m.springMomentum }[which];
     void animate(x, x.get() > 100 ? 0 : 320, spring);
   };
   return (

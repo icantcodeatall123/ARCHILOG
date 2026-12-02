@@ -36,7 +36,7 @@ export function UpdateButton() {
         </Button>
       </PopoverTrigger>
       <PopoverContent open={open} align="end" className="w-[340px] p-5">
-        <h2 className="text-md font-medium text-ink">{titleCase(s.title)}</h2>
+        <h2 className="font-display text-md font-bold text-ink">{titleCase(s.title)}</h2>
         <p className="mt-1 text-sm text-ink-2">{s.body}</p>
         {ready.notes.length > 0 && (
           <ul aria-label={s.whatsNew} className="mt-3 list-disc space-y-1 pl-4 text-sm text-ink-2 marker:text-ink-4">

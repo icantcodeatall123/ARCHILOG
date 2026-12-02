@@ -12,6 +12,8 @@ const button = cva(
         ghost: "text-ink-2 hover:bg-hover hover:text-ink active:bg-press",
         plain: "text-ink-2 hover:text-ink",
         danger: "bg-danger text-on-brand hover:opacity-90",
+        /** A destructive action that is not the main one: red text, the ghost button's hover. */
+        dangerQuiet: "text-danger hover:bg-hover active:bg-press",
         viewer: "text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink",
         viewerBar: "border border-viewer-line bg-viewer-hover text-viewer-ink hover:bg-viewer-press aria-pressed:border-viewer-ink aria-pressed:bg-viewer-ink aria-pressed:text-viewer",
       },

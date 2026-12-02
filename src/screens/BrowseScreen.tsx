@@ -1,4 +1,5 @@
 import { openEditor } from "@/components/edit/BulkEdit";
+import { Count } from "@/components/ui/count";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
 import { foldKind, kindPlural } from "@/lib/works";
@@ -59,21 +60,21 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
                 <div>
                   <h1 className="sr-only">{title}</h1>
                   <FilterTokens query={query} onQuery={setQuery} size="lg">
-                    {search.data && <span className="tabular text-md text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</span>}
+                    {search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />}
                   </FilterTokens>
                 </div>
               ) : (
-              <div className="flex items-start gap-2">
+              <div className="flex items-start gap-1">
               <motion.h1
                 layoutId={reduce ? undefined : layoutId}
-                transition={m.springMove}
+                transition={m.glideMove}
                 className="display line-clamp-2 min-w-0 text-3xl font-bold"
                 style={{ letterSpacing: "var(--al-tracking-display)" }}
                 title={title}
               >
                 {title}
               </motion.h1>
-              {search.data && <span className="tabular shrink-0 pt-1 text-md text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</span>}
+              {search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />}
               </div>
               )}
               {facts && <div className="mt-2 text-xs text-ink-2">{facts}</div>}
@@ -224,13 +225,13 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
                       title={f.key === "kinds" ? strings.works.seeAll(kindPlural(kindOfClause(v.clause))) : `${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
                       onClick={(e) => (f.key === "kinds" && !e.altKey ? openWorks(v.clause) : pick(v.clause, e.altKey))}
                       className={cn(
-                        "relative flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
+                        "relative flex w-full items-start rounded-sm px-2 py-1.5 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
                         state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
                         state === "off" && "text-danger line-through",
                       )}
                     >
                       <span className="truncate">{f.key === "cities" ? cityLabel(v.label) : v.label}</span>
-                      <span className="tabular text-xs text-ink-3">{v.count.toLocaleString()}</span>
+                      <Count size="sm" value={v.count} />
                     </button>
                   </li>
                 );

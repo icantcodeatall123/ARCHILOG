@@ -1,4 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Count } from "@/components/ui/count";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/ipc";
 import { useIndexCounts, useJobs, useSearch } from "@/ipc/queries";
@@ -167,9 +168,11 @@ export function TopBar() {
                 onPointerEnter={() => setActive(i)}
                 className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-3", i === active && "bg-hover")}
               >
-                <span className="min-w-0 truncate text-base text-ink">{sg.label}</span>
+                <span className="flex min-w-0 items-start">
+                  <span className="min-w-0 truncate text-base text-ink">{sg.label}</span>
+                  {sg.count !== undefined && <Count size="sm" value={sg.count} />}
+                </span>
                 <span className="min-w-12 flex-1 shrink-[100] truncate text-2xs text-ink-3">{sg.detail}</span>
-                {sg.count !== undefined && <span className="tabular text-sm text-ink-3">{sg.count.toLocaleString()}</span>}
               </li>
             ))}
           </ul>
@@ -218,7 +221,7 @@ export function TopBar() {
         <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
           <Link to="/inbox" className={routeItem} onClick={() => set({ indexOpen: false })}>
             {strings.shell.inbox}
-            {inbox.data && inbox.data.imageCount > 0 && <span className="tabular ml-1.5 text-brand">{inbox.data.imageCount.toLocaleString()}</span>}
+            {inbox.data && inbox.data.imageCount > 0 && <Count value={inbox.data.imageCount} />}
           </Link>
         </Tooltip>
         <Tooltip label={strings.shell.settingsHint} shortcut="Ctrl+,">

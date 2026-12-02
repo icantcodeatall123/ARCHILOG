@@ -237,7 +237,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     }
     if (from === "snip" && region) {
       // The snip grows to its place, then the rest of the image fades in.
-      void animate(fullOpacity, 1, { duration: reduce ? 0 : m.durSlow, delay: reduce ? 0 : m.springMove.duration ?? 0.4, ease: m.easeOut });
+      void animate(fullOpacity, 1, { duration: reduce ? 0 : m.durSlow, delay: reduce ? 0 : m.glideMove.duration ?? 0.4, ease: m.easeOut });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -461,7 +461,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             initial={reduce ? { opacity: 0 } : { x: "100%" }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
             exit={reduce ? { opacity: 0 } : { x: "100%", transition: { duration: m.durExit * 1.5, ease: m.easeExit } }}
-            transition={m.springSheet}
+            transition={m.glideSheet}
             aria-label={v.info}
           >
             <InfoPanel

@@ -67,10 +67,10 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
       s.jump(t.s);
       return;
     }
-    const spring = velocity ? m.springMomentum : m.springMove;
+    const spring = velocity ? m.springMomentum : m.glideMove;
     void animate(x, t.x, { ...spring, velocity: velocity?.x });
     void animate(y, t.y, { ...spring, velocity: velocity?.y });
-    void animate(s, t.s, m.springMove);
+    void animate(s, t.s, m.glideMove);
   };
 
   const fit = useCallback(

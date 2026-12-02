@@ -144,7 +144,7 @@ export function HighlightSegment({
         exit={{ opacity: 0 }}
         initial={{ opacity: 0 }}
         mask={soft ? `url(#${bandId})` : undefined}
-        transition={{ duration: 0.4, ease: "easeInOut" }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       >
         {glow ? (
           <path

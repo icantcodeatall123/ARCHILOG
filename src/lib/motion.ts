@@ -1,6 +1,6 @@
 // Motion tokens for Motion (motion/react), read from the CSS variables in tokens.css so there is
-// one source of truth. Values follow the apple-design skill: critically damped springs by
-// default, bounce only after a gesture with momentum.
+// one source of truth. Every transition eases out strongly (D-107): glides are tweens on that
+// curve. The one spring is for the settle after a flick, which carries the flick's speed.
 import type { Transition } from "motion/react";
 import { useReducedMotion } from "motion/react";
 import { useUiStore } from "@/state/ui";
@@ -27,19 +27,27 @@ function cssEase(name: string, fallback: [number, number, number, number]): [num
 
 export type MotionTokens = ReturnType<typeof readMotionTokens>;
 
+/** The strong ease-out every transition uses (an expo-like curve). */
+const STRONG_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+/** A move that starts at full speed and settles on the strong ease-out, over a set time. */
+function glide(name: string, fallback: number): Transition {
+  return { type: "tween", ease: cssEase("--al-ease-out", STRONG_OUT), duration: cssNumber(name, fallback) };
+}
+
 export function readMotionTokens() {
   return {
-    easeOut: cssEase("--al-ease-out", [0.23, 1, 0.32, 1]),
-    easeInOut: cssEase("--al-ease-in-out", [0.65, 0, 0.35, 1]),
-    easeExit: cssEase("--al-ease-exit", [0.23, 1, 0.32, 1]),
+    easeOut: cssEase("--al-ease-out", STRONG_OUT),
+    easeInOut: cssEase("--al-ease-in-out", STRONG_OUT),
+    easeExit: cssEase("--al-ease-exit", STRONG_OUT),
     durPress: cssMs("--al-dur-press", 0.1),
     durFast: cssMs("--al-dur-fast", 0.14),
     durBase: cssMs("--al-dur-base", 0.2),
     durSlow: cssMs("--al-dur-slow", 0.32),
     durExit: cssMs("--al-dur-exit", 0.12),
-    springDefault: { type: "spring", bounce: cssNumber("--al-spring-default-bounce", 0), duration: cssNumber("--al-spring-default-duration", 0.35) } as Transition,
-    springMove: { type: "spring", bounce: cssNumber("--al-spring-move-bounce", 0), duration: cssNumber("--al-spring-move-duration", 0.4) } as Transition,
-    springSheet: { type: "spring", bounce: cssNumber("--al-spring-sheet-bounce", 0), duration: cssNumber("--al-spring-sheet-duration", 0.3) } as Transition,
+    glide: glide("--al-glide-default-duration", 0.35),
+    glideMove: glide("--al-glide-move-duration", 0.4),
+    glideSheet: glide("--al-glide-sheet-duration", 0.3),
     springMomentum: { type: "spring", bounce: cssNumber("--al-spring-momentum-bounce", 0.2), duration: cssNumber("--al-spring-momentum-duration", 0.4) } as Transition,
     popoverScaleFrom: cssNumber("--al-popover-scale-from", 0.96),
     pressScale: cssNumber("--al-press-scale", 0.97),
