@@ -600,3 +600,10 @@ One entry per decision: context, decision, reason. Newest last.
 ## D-108 A cover is its image alone
 - Asked for: no ghosted cards behind a cover; just the main image, not a stacked effect.
 - The grey edges over a cover (one for a work with a few images, two for more) are gone, and so is the 8 px of room the layout kept for them over each row. How many images a work has is said by the red count beside its name (D-106).
+
+## D-109 One hover for everything
+- Asked for: a hover on covers (slightly shrink, darken the photo), or better a universal hover for everything that is hovered: subtle and thoughtful.
+- **An image you can open** (covers, the grid's images and snips, the open tray, works and collection tiles, duplicates, a person's or place's hero image) settles back to 98.5% of its size and its photo darkens to 88% brightness, over 200 ms on the strong ease-out (D-107). Leaving undoes both over the same time. A press takes it further in, to the existing 97%, at once. The frame (rounded corners, ring) moves with the image; the hover buttons on a card move with it. Touch screens get no hover. With reduced motion the photo still darkens but does not move.
+- It is two classes in `app.css`: `.al-tile` on what the pointer hovers and `.al-tile-frame` on the image's frame inside it (the same element for a grid image). A cover's own press scale and its grey hover ring are gone in favour of it; a collection tile's fade on hover too.
+- **Everything else you can click** keeps what it had (a word turns red, a button or row takes the hover tint), and the colour now eases in every case: a base rule gives every link, button, option, menu item and tab a 140 ms colour transition on the same curve, so none jumps. Transforms and opacity are left to Motion and the components.
+- The darkening is on the photo only, not an overlay, so the checkbox, star and folder buttons on a card stay clear.

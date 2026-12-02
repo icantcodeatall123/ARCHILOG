@@ -67,6 +67,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `grid/Cover.tsx`, `lib/layout.ts` (`COVER_STACK` removed; a row of covers is 8 px shorter).
 - Tests that may need a look: `layout.test.ts` if it checks cover row heights or tray positions.
 
+### One hover for everything (D-109)
+- Changed: `styles/app.css` (base colour transition; `.al-tile`, `.al-tile-frame`), `styles/tokens.css` (`--al-hover-scale`, `--al-hover-dim`), `grid/Cover.tsx`, `grid/Card.tsx`, `WorksScreen.tsx`, `CollectionsScreen.tsx`, `DuplicatesScreen.tsx`, `entities.tsx`.
+- No test needed beyond the existing ones; tests that check a class list on a cover or card may see the new classes.
+- To check in the real app, by eye: hover across a busy grid (no flicker at row edges), a selected card under hover, dragging a card (it stays pressed in), dark mode, reduced motion.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.

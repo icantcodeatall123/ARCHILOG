@@ -8,9 +8,10 @@ import { cardImage } from "./Card";
 import { Thumb } from "./Thumb";
 
 /**
- * One work in the library: its first image, then its name with its count, who it is by and where. A click on the image or the name opens its
- * images in a tray under the row; the cover of the open work is ringed. It answers the press at
- * once (a slight scale down) and the ring arrives with the tray, so the two read as one move.
+ * One work in the library: its first image, then its name with its count, who it is by and
+ * where. A click on the image or the name opens its images in a tray under the row; the cover of
+ * the open work is ringed. Under the pointer it takes the shared image hover (D-109) and its name
+ * turns red; the ring arrives with the tray, so the two read as one move.
  * Who it is by and where it stands are links of their own, under the button.
  */
 export const Cover = memo(function Cover({
@@ -48,14 +49,14 @@ export const Cover = memo(function Cover({
         aria-expanded={open}
         aria-label={strings.grid.coverLabel(title, countLabel)}
         onClick={onToggle}
-        className="block w-full text-left outline-none transition-transform duration-[var(--al-dur-press)] ease-out active:scale-[var(--al-press-scale)]"
+        className="al-tile block w-full text-left outline-none"
       >
         {/* The first image alone; the count beside the name says how many there are (D-108). */}
         <div className="relative">
           <div
             className={cn(
-              "relative overflow-hidden rounded-md bg-skeleton transition-shadow duration-[var(--al-dur-fast)]",
-              open ? "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]" : "group-hover/cover:ring-1 group-hover/cover:ring-line-strong group-focus-visible/cover:ring-2 group-focus-visible/cover:ring-[var(--al-focus)]",
+              "al-tile-frame relative overflow-hidden rounded-md bg-skeleton",
+              open ? "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]" : "group-focus-visible/cover:ring-2 group-focus-visible/cover:ring-[var(--al-focus)]",
             )}
             style={{ height: imageHeight }}
           >

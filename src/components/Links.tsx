@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 
 const link = "rounded-xs text-left hover:text-brand focus-visible:outline-2 focus-visible:outline-[var(--al-focus)]";
+// (Its colour eases through the shared hover rule in app.css, D-109.)
 
 /** Go somewhere from wherever the link is: the viewer or bulk edit, if open, is closed first. */
 function useGo() {

@@ -158,6 +158,20 @@
     overflow: clip;
   }
 
+  /* Hover, everywhere (D-109): whatever can be clicked answers the pointer in the same short,
+     strongly eased way. A word turns red, a button or row takes the hover tint; these colours
+     move instead of jumping. (Opacity and transforms are left alone here: Motion drives them.) */
+  a,
+  button,
+  summary,
+  [role="option"],
+  [role="menuitem"],
+  [role="tab"] {
+    transition-property: color, background-color, border-color, text-decoration-color;
+    transition-duration: var(--al-dur-fast);
+    transition-timing-function: var(--al-ease-out);
+  }
+
   html {
     font-family: var(--al-font-sans);
     font-size: var(--al-text-base);
@@ -232,6 +246,36 @@
 .al-shimmer {
   animation: al-pulse 1.4s ease-in-out infinite;
 }
+/*
+ * An image you can open (D-109): `.al-tile` is what the pointer hovers (a cover's button, a
+ * card's image), `.al-tile-frame` the rounded frame of the image inside it (the same element for
+ * a card). On hover the frame settles back a little and the photo darkens a little; a press
+ * takes it further in; leaving undoes both over the same time. Touch screens have no hover.
+ */
+.al-tile-frame {
+  transition:
+    scale var(--al-dur-base) var(--al-ease-out),
+    box-shadow var(--al-dur-fast) var(--al-ease-out);
+}
+.al-tile-frame img {
+  transition: filter var(--al-dur-base) var(--al-ease-out);
+}
+@media (hover: hover) {
+  .al-tile:hover .al-tile-frame,
+  .al-tile.al-tile-frame:hover {
+    scale: var(--al-hover-scale);
+  }
+  .al-tile:hover .al-tile-frame img,
+  .al-tile.al-tile-frame:hover img {
+    filter: brightness(var(--al-hover-dim));
+  }
+}
+.al-tile:active .al-tile-frame,
+.al-tile.al-tile-frame:active {
+  scale: var(--al-press-scale);
+  transition-duration: var(--al-dur-press);
+}
+
 /* Reduced motion: Windows' setting (unless the app is set to Full) or the app's Reduce choice.
    Transitions and keyframes stop; Motion animations follow useReduceMotion. */
 @media (prefers-reduced-motion: reduce) {
@@ -243,6 +287,13 @@
   :root:not([data-motion="full"]) *::after {
     transition-duration: 0s !important;
   }
+  /* An image under the pointer still darkens, but does not move. */
+  :root:not([data-motion="full"]) .al-tile-frame {
+    scale: none !important;
+  }
+}
+:root[data-motion="reduce"] .al-tile-frame {
+  scale: none !important;
 }
 :root[data-motion="reduce"] .al-shimmer {
   animation: none;
