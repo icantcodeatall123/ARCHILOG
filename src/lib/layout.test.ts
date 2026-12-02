@@ -40,41 +40,41 @@ describe("justified layout", () => {
     expect(l.rows.filter((r) => r.kind === "header").map((r) => (r.kind === "header" ? r.label : ""))).toEqual(["A", "B"]);
   });
 
-  it("draws every group as one block with one caption, however it has to be packed", () => {
-    // Works of one image up to forty, landscape, portrait and panorama, at three widths.
-    const counts = [1, 4, 2, 9, 1, 1, 3, 40, 2, 6, 1, 5];
-    const aspects = counts.flatMap((c, gi) => Array.from({ length: c }, (_, i) => ((gi + i) % 4 === 0 ? 0.67 : (gi + i) % 5 === 0 ? 2.2 : 1.5)));
+  it("shows each group as one cover, and opens one group's images in a tray under its row", () => {
+    // Five works, three covers to a row.
+    const counts = [4, 1, 9, 2, 3];
+    const aspects = counts.flatMap((c) => Array(c).fill(1.5));
     let start = 0;
     const groups = counts.map((count, i) => {
       const g = { label: `W${i}`, start, count };
       start += count;
       return g;
     });
-    for (const width of [640, 1000, 1480]) {
-      const l = computeLayout({ ...base, width, aspects, groups, joined: true, view: "justified", size: 180, captionHeight: 60 });
-      expect(l.rows.every((r) => r.kind === "items")).toBe(true);
-      const tiles = l.rows.flatMap((r) => (r.kind === "items" ? r.items.map((it) => ({ ...it, top: r.top + it.y })) : []));
-      // Every image once; one outline and one caption for each work, never two.
-      expect(tiles.map((t) => t.index).sort((a, b) => a - b)).toEqual(aspects.map((_, i) => i));
-      expect(l.blocks).toHaveLength(groups.length);
-      expect(l.rows.flatMap((r) => (r.kind === "items" ? (r.labels ?? []) : []))).toHaveLength(groups.length);
-      for (const t of tiles) {
-        expect(t.x).toBeGreaterThanOrEqual(-0.01);
-        expect(t.x + t.w).toBeLessThanOrEqual(width + 0.01);
-      }
-      // No two photos overlap or touch: there is always at least the space between photos of one work.
-      for (let a = 0; a < tiles.length; a++) {
-        for (let b = a + 1; b < tiles.length; b++) {
-          const p = tiles[a]!;
-          const q = tiles[b]!;
-          const across = Math.max(q.x - (p.x + p.w), p.x - (q.x + q.w));
-          const down = Math.max(q.top - (p.top + p.h), p.top - (q.top + q.h));
-          expect(Math.max(across, down)).toBeGreaterThanOrEqual(9.99);
-        }
-      }
-    }
+    const input = { ...base, width: 720, aspects, groups, covers: true, view: "justified" as const, size: 220, captionHeight: 60 };
+    const closed = computeLayout({ ...input, open: -1 });
+    // Only covers: one for each work, drawn from its first image, with its count.
+    expect(closed.rows.map((r) => r.kind)).toEqual(["covers", "covers"]);
+    const tiles = closed.rows.flatMap((r) => (r.kind === "covers" ? r.covers : []));
+    expect(tiles.map((c) => [c.group, c.index, c.count])).toEqual([[0, 0, 4], [1, 4, 1], [2, 5, 9], [3, 14, 2], [4, 16, 3]]);
+    expect(closed.tray).toBeUndefined();
+
+    // The third work opened: its nine images, and only they, in rows under the first row of covers.
+    const open = computeLayout({ ...input, open: 2 });
+    expect(open.rows.map((r) => r.kind).slice(0, 2)).toEqual(["covers", "trayHead"]);
+    const items = open.rows.flatMap((r) => (r.kind === "items" ? r.items.map((it) => it.index) : []));
+    expect(items).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(open.rows.filter((r) => r.kind === "items").every((r) => r.kind === "items" && r.tray)).toBe(true);
+    // The tray points up at the cover it belongs to, and the second row of covers is under it.
+    const third = tiles[2]!;
+    expect(open.tray!.pointer).toBeCloseTo(third.x + third.w / 2, 5);
+    const second = open.rows.find((r) => r.key === "c1")!;
+    expect(second.top).toBeGreaterThan(open.tray!.y + open.tray!.h);
+    expect(second.top).toBeGreaterThan(closed.rows[1]!.top);
+    // The first row of covers has not moved, and rows tile the page with no gap or overlap.
+    expect(open.rows[0]!.top).toBe(0);
+    open.rows.forEach((r, i) => expect(r.top + r.height).toBeCloseTo(open.rows[i + 1]?.top ?? open.height, 5));
     // A list keeps headers.
-    expect(computeLayout({ ...base, aspects, groups, joined: true, view: "list", size: 180 }).rows.some((r) => r.kind === "header")).toBe(true);
+    expect(computeLayout({ ...input, view: "list", open: -1 }).rows.some((r) => r.kind === "header")).toBe(true);
   });
 });
 

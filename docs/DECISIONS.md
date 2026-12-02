@@ -511,3 +511,20 @@ One entry per decision: context, decision, reason. Newest last.
 - The bar is the last strip of the stage column, 56 px tall with a hairline over it. Each command is a button with a shape at rest (a faint fill and a hairline, the new `viewerBar` variant), lighter on hover, and turned over (light fill, dark text) when it is on: Snips, Draw snips and Details. Favorite keeps its red star when on. A hairline separates the view commands from the three icon buttons. Tooltips open upward.
 - The draw bar still appears only in draw mode, directly on top of the viewer's bar, and its commands have the same button shape, so the two strips read as one panel: Draw snips is turned over below, and its commands sit above. The two gestures (drag to draw, click a snip to select it) stay plain text.
 - The image refits to the space left, as before. The details panel is beside the stage, so the bar never runs under it.
+
+## D-097 Works are covers that open
+- Asked for: layout option 4 of the four shown after D-095, "covers that open", with good and thoughtful motion transitions. It replaces the packed boxes: `computeJoined` and its outlines are removed (D-088, D-092, D-093 and D-095 describe what was there).
+- Group: Work (still the default) shows one cover for each work: its first image at 4:3, the edges of the images behind it over the top (one edge from two images, two from four), its name with the count, who it is by, and where. Images with no work are one cover, "Not ingressed". A cover always has its caption, whatever the captions setting says about images.
+- A click opens that work's images in a tray directly under its row of covers: justified rows at the size the slider sets, with the work's name, who and where, the count, "Open its page" and Close in its head. One work is open at a time; it is remembered by name (`openGroup`), so it stays open when the results are sorted again. Nothing is open to start with.
+- A result with one work (a work's own page, or a search that finds only it) is shown as its images, with no cover to open. The list view keeps headers. In a search for snips, covers are drawn from snips and the tray keeps a caption under each (what it marks).
+- Keys: a cover is a button (Enter or Space). With a work open, the arrows walk its images, Ctrl+A selects them, and Esc clears the selection and then closes the tray.
+- Motion, following the apple-design skill:
+  - Response: a cover answers the press at once (scale 0.97, 100 ms); its ring and red title arrive with the tray.
+  - One path, both ways: the tray grows down out of its row and closes back up into it. A small pointer on its top edge ties it to its cover, and slides along when another cover in the same row is opened (the tray stays and changes height).
+  - Springs with no overshoot (the move spring, 0.4 s): the rows under the tray and the tray's height run on the same spring, so they never overlap, and a second click part-way through turns them around from where they are.
+  - The images arrive just behind the tray: a short fade and an 8 px rise, row after row (35 ms apart, six rows at most), only when the tray has just opened; a row that scrolls into view later is simply there.
+  - Held still: opening a cover below an open tray would close the tray above and carry the clicked cover up the page. The scroll takes up the difference and the rows are placed at once, so the cover stays under the pointer; its own tray still opens on the spring.
+  - Opened near the foot of the window, the page scrolls the cover up so its images are in view.
+  - Reduced motion: no movement; the tray and its images fade.
+- Only transforms and opacity move, except the tray's height (one clipped box, out of the flow).
+- Not done: review-animations is not installed here, and break-ui was not run as a skill. Checked by hand instead: images with no work, a search for snips, a single work, opening across rows, the keys.

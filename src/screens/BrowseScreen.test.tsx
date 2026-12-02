@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/app/App";
 import { installBrowserMocks } from "@/mocks/browser";
 import { useUiStore } from "@/state/ui";
 
 const cardIds = () => [...document.querySelectorAll<HTMLElement>("[data-card]")].map((el) => el.dataset.card ?? "");
+
+// Most of these work on the images themselves: no covers in the way unless a test asks for them.
+beforeEach(() => {
+  act(() => useUiStore.getState().set({ group: "none", openGroup: null }));
+});
 
 describe("snips switch", () => {
   it("shows snips and images, snips only, or full images for an element", async () => {
@@ -165,6 +170,39 @@ describe("works gallery", () => {
     const covers = within(screen.getByRole("list", { name: "Buildings" }));
     await user.click(await covers.findByRole("button", { name: /^Therme Vals/ }));
     expect(await screen.findByRole("heading", { level: 1, name: /Therme Vals/ })).toBeInTheDocument();
+    window.location.hash = "";
+  });
+});
+
+describe("works as covers", () => {
+  it("shows one cover for each work, and opens a work's images in a tray under its row", async () => {
+    installBrowserMocks();
+    act(() => useUiStore.getState().set({ group: "building", openGroup: null }));
+    window.location.hash = "#/";
+    render(<App />);
+    const grid = await screen.findByRole("grid");
+    const user = userEvent.setup();
+
+    // Covers only: a work's images are not on the page until it is opened.
+    const cover = await within(grid).findByRole("button", { name: /^Therme Vals, 3 images/ });
+    expect(cover).toHaveAttribute("aria-expanded", "false");
+    expect(within(grid).getByRole("button", { name: /^Not ingressed, / })).toBeInTheDocument();
+    expect(cardIds()).toHaveLength(0);
+
+    await user.click(cover);
+    const tray = await within(grid).findByRole("region", { name: "Therme Vals" });
+    expect(cover).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(within(tray).getAllByRole("gridcell")).toHaveLength(3));
+
+    // Another work takes its place: one tray at a time.
+    await user.click(within(grid).getByRole("button", { name: /^Kolumba, / }));
+    await within(grid).findByRole("region", { name: "Kolumba" });
+    await waitFor(() => expect(within(grid).queryByRole("region", { name: "Therme Vals" })).toBeNull());
+
+    // Close puts the covers back as they were.
+    await user.click(within(await within(grid).findByRole("region", { name: "Kolumba" })).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(within(grid).queryByRole("region")).toBeNull());
+    expect(useUiStore.getState().openGroup).toBeNull();
     window.location.hash = "";
   });
 });

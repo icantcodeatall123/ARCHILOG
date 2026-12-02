@@ -23,6 +23,8 @@ type UiState = {
   sort: SortKey;
   reverse: boolean;
   group: GroupBy;
+  /** With works as covers: the name of the work whose images are open ("" is the images with no work). */
+  openGroup: string | null;
   mode: ResultMode;
   randomSeed: number;
   /** Selected result item ids (asset or region ids). */
@@ -85,6 +87,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   reverse: false,
   // A work's images sit together, joined in one outline, unless grouping is switched off.
   group: "building",
+  openGroup: null,
   mode: "snipsAndImages",
   randomSeed: Math.floor(Math.random() * 1_000_000),
   selection: new Set(),

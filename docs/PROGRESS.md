@@ -223,6 +223,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - A box's title is at its top, over its first photos; the box's corner is the photo's corner plus the padding (D-095).
 - The viewer's bar is under the image, its commands drawn as buttons; the draw bar sits on top of it in the same shape (D-096).
 
+## Phase 34: Works as covers that open (done)
+
+- Grouped by work, the library is one cover for each work; a click opens its images in a tray under the row, with motion that keeps the page readable (D-097). Replaces the packed boxes (D-088, D-092, D-093, D-095).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

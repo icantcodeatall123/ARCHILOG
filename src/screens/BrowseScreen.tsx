@@ -96,7 +96,7 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
             <Grid
               result={search.data}
               padding={shownPadding}
-              joined={group === "building"}
+              covers={group === "building"}
               label={title}
               onOpen={(i) => {
                 const d = search.data!;
