@@ -11,7 +11,7 @@ describe("getting started", () => {
     window.location.hash = "#/";
     render(<App />);
     const user = userEvent.setup();
-    const dialog = await screen.findByRole("dialog", { name: "Getting started" });
+    const dialog = await screen.findByRole("dialog", { name: "Getting Started" });
     expect(within(dialog).getByText("Step 1 of 6")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Next" }));
     expect(await within(dialog).findByText("Step 2 of 6")).toBeInTheDocument();
@@ -20,6 +20,6 @@ describe("getting started", () => {
     expect(await within(dialog).findByText("Draw snips")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Skip" }));
     await waitFor(() => expect(ctx.settings.tourDone).toBe(true));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Getting started" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Getting Started" })).not.toBeInTheDocument());
   });
 });

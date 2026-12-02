@@ -13,6 +13,12 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests touched but not run: `layout.test.ts` now expects photos at least 10 px apart.
 - To check: two selected neighbours in a box (rings 2 px apart), a selected photo at a box's edge, dark mode boxes.
 
+### Title case headers, quiet top bar, slider reset, unused entries (D-094)
+- Changed: `lib/titleCase.ts` (new), 17 files that show a header (wrapped with `titleCase`), `shell/JobsPanel.tsx` (hidden when idle), `ui/controls.tsx` (`Slider` `resetTo`, `title`), `state/ui.ts` (`DEFAULT_GRID_SIZE`), `BrowseScreen.tsx`, `SettingsScreen.tsx` (`Unused`), `mocks/engine.ts` (`deletePerson`, `deleteProject`), `strings.ts`.
+- Tests written or touched but not run: `titleCase.test.ts` (new); `SettingsScreen.test.tsx` "lists people and works that nothing points to, and deletes them" (new); dialog and heading names in `AddDialog`, `GettingStarted`, `TeamEditor`, `CollectionsScreen` and `BrowseScreen` tests now in title case.
+- Likely to fail: any other test that finds a dialog, region or heading by a sentence-case name; a test that expects "Up to date" or the jobs button when idle.
+- To check in the real app: deleting an unused person and an unused work (the backend commands had no UI before); that a person credited only as a photographer is not listed as unused; the jobs indicator appearing during a scan.
+
 ## Still to check by hand in the installed app
 
 The suite passed, but these were only seen in the browser preview, which runs on sample data:

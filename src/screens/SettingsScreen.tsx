@@ -1,11 +1,13 @@
 import { CONTEXTS } from "@/lib/snipFrame";
+import { titleCase } from "@/lib/titleCase";
 import { IconArrow } from "@/components/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
-import { saveSettings, useAppInfo, useExecute, useFacets, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
+import { saveSettings, useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
+import { kindLabel } from "@/lib/works";
 import { keys } from "@/ipc/keys";
 import type { AppSettings, BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
@@ -25,6 +27,7 @@ const s = strings.settings;
 const SECTIONS = [
   { id: "folders", label: s.sections.folders },
   { id: "tags", label: s.sections.tags },
+  { id: "unused", label: s.sections.unused },
   { id: "appearance", label: s.sections.appearance },
   { id: "browsing", label: s.sections.browsing },
   { id: "keyboard", label: s.sections.keyboard },
@@ -63,7 +66,7 @@ export function SettingsScreen() {
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
         <h1 className="display px-6 pb-5 text-2xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
-          {s.title}
+          {titleCase(s.title)}
         </h1>
         {SECTIONS.map((sec) => (
           <button
@@ -79,7 +82,7 @@ export function SettingsScreen() {
             className={cn("flex w-full px-6 text-left text-sm transition-colors duration-[var(--al-dur-fast)]", active === sec.id ? "text-ink underline decoration-brand decoration-2 underline-offset-4" : "text-ink-2 hover:text-ink")}
             style={{ height: "var(--al-index-row-h)" }}
           >
-            {sec.label}
+            {titleCase(sec.label)}
           </button>
         ))}
       </nav>
@@ -87,6 +90,7 @@ export function SettingsScreen() {
         <div className="max-w-3xl">
           <Folders />
           <TagsSection />
+          <Unused />
           <Appearance />
           <Browsing />
           <Keyboard />
@@ -104,7 +108,7 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   return (
     <section id={`settings-${id}`} className="scroll-mt-6 border-b border-line py-8" aria-labelledby={`settings-${id}-h`}>
       <h2 id={`settings-${id}-h`} tabIndex={-1} className="scroll-mt-6 text-md font-medium text-ink focus:outline-none">
-        {title}
+        {titleCase(title)}
       </h2>
       {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}
       <div className="mt-5">{children}</div>
@@ -357,7 +361,7 @@ function Keyboard() {
     <Section id="keyboard" title={s.sections.keyboard} intro={s.keyboardIntro}>
       {groups.map((g) => (
         <div key={g} className="mb-5">
-          <h3 className="mb-1 text-2xs font-medium text-ink-3">{g}</h3>
+          <h3 className="mb-1 text-2xs font-medium text-ink-3">{titleCase(g)}</h3>
           <ul>
             {SHORTCUTS.filter((x) => x.group === g).map((x) => {
               const keys = effectiveKeys(x.id, overrides);
@@ -416,6 +420,65 @@ function Keyboard() {
 // ---- Tags ----------------------------------------------------------------------------------------
 
 /** The facets at a glance, and the way into the tag manager. */
+/**
+ * People and works that nothing points to: made by a lookup or a typo and never used. A person
+ * counts as used when credited on a work or an image, or tied to a firm; a work when it has images.
+ * The starter catalog is left out (it has its own switch).
+ */
+function Unused() {
+  const people = usePeople();
+  const projects = useProjects();
+  const counts = useFacetCounts("");
+  const execute = useExecute();
+  const credited = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of projects.data ?? []) for (const c of p.credits) ids.add(c.personId);
+    for (const f of counts.data ?? []) {
+      if (f.key !== "photographers" && f.key !== "architects") continue;
+      for (const v of f.values) {
+        if (v.count > 0) {
+          ids.add(v.id);
+          ids.add(v.label);
+        }
+      }
+    }
+    return ids;
+  }, [projects.data, counts.data]);
+  const ready = !!people.data && !!projects.data && !!counts.data;
+  const idlePeople = ready ? (people.data ?? []).filter((p) => !p.isStarter && !credited.has(p.id) && !credited.has(p.name) && p.firms.length === 0 && p.members.length === 0) : [];
+  const idleWorks = ready ? (projects.data ?? []).filter((p) => !p.isStarter && p.assetCount === 0) : [];
+  const row = (key: string, name: string, note: string, onDelete: () => void) => (
+    <li key={key} className="flex items-center justify-between gap-4 border-b border-line py-2 last:border-b-0">
+      <span className="min-w-0">
+        <span className="block truncate text-base text-ink">{name}</span>
+        {note && <span className="block truncate text-sm text-ink-3">{note}</span>}
+      </span>
+      <Button variant="ghost" size="sm" className="shrink-0 text-danger" aria-label={s.deleteUnusedLabel(name)} onClick={onDelete}>
+        {s.deleteUnused}
+      </Button>
+    </li>
+  );
+  return (
+    <Section id="unused" title={s.sections.unused} intro={s.unusedIntro}>
+      {ready && idlePeople.length + idleWorks.length === 0 && <p className="text-sm text-ink-3">{s.unusedNone}</p>}
+      {idlePeople.length > 0 && (
+        <>
+          <h3 className="mb-1 text-2xs font-medium text-ink-3">{titleCase(s.unusedPeople)}</h3>
+          <ul className="mb-6 border-t border-line">{idlePeople.map((p) => row(p.id, p.name, "", () => execute.mutate({ type: "deletePerson", personId: p.id })))}</ul>
+        </>
+      )}
+      {idleWorks.length > 0 && (
+        <>
+          <h3 className="mb-1 text-2xs font-medium text-ink-3">{titleCase(s.unusedWorks)}</h3>
+          <ul className="border-t border-line">
+            {idleWorks.map((p) => row(p.id, p.name, [kindLabel(p.kind), p.city, p.region || p.country].filter(Boolean).join(", "), () => execute.mutate({ type: "deleteProject", projectId: p.id })))}
+          </ul>
+        </>
+      )}
+    </Section>
+  );
+}
+
 function TagsSection() {
   const tags = useTags();
   const facets = useFacets();
@@ -619,7 +682,7 @@ function Data() {
           {integrity}
         </p>
       )}
-      <h3 className="mt-6 mb-1 text-2xs font-medium text-ink-3">{s.backups}</h3>
+      <h3 className="mt-6 mb-1 text-2xs font-medium text-ink-3">{titleCase(s.backups)}</h3>
       <ul className="border-t border-line">
         {shown.map((b) => (
           <li key={b.fileName} className="flex h-9 items-center gap-4 border-b border-line text-sm">
@@ -643,7 +706,7 @@ function Data() {
           {s.restoring}
         </p>
       )}
-      <h3 className="mt-6 mb-2 text-2xs font-medium text-ink-3">{s.exchange}</h3>
+      <h3 className="mt-6 mb-2 text-2xs font-medium text-ink-3">{titleCase(s.exchange)}</h3>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={() => run(api.exportLibraryJson, (p) => (p ? strings.menu.exported(p) : null))}>{s.exportJson}</Button>
         <Button
@@ -661,7 +724,7 @@ function Data() {
         <Button variant="secondary" onClick={() => run(() => api.exportCsv(""), (p) => (p ? strings.menu.exported(p) : null))}>{s.exportCsv}</Button>
       </div>
       <p className="mt-2 text-sm text-ink-3">{s.exchangeHint}</p>
-      <h3 className="mt-6 mb-2 text-2xs font-medium text-ink-3">{s.folders}</h3>
+      <h3 className="mt-6 mb-2 text-2xs font-medium text-ink-3">{titleCase(s.folders)}</h3>
       <div className="flex flex-wrap gap-2">
         {(["data", "backups", "logs"] as const).map((w) => (
           <Button key={w} variant="ghost" onClick={() => void api.openAppFolder(w).catch((e) => toast.error(errorMessage(e)))}>

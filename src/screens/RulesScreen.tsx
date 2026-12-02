@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { titleCase } from "@/lib/titleCase";
 import { IconArrow } from "@/components/icons";
 import { useState } from "react";
 import { api } from "@/ipc";
@@ -30,7 +31,7 @@ export function RulesScreen() {
 
   return (
     <div className="al-scroll h-full px-6 pt-7 pb-12">
-      <h1 className="display text-3xl font-bold">{s.title}</h1>
+      <h1 className="display text-3xl font-bold">{titleCase(s.title)}</h1>
       <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
       <div className="mt-6">
         <Button variant="primary" onClick={() => setDraft({ rootId: roots.data?.[0]?.id ?? "", glob: "", projectId: null, tagIds: [] })} disabled={!roots.data?.length}>
@@ -40,7 +41,7 @@ export function RulesScreen() {
       {draft && <RuleForm draft={draft} setDraft={setDraft} onSaved={() => { setDraft(null); refresh(); }} />}
 
       <section className="mt-10">
-        <h2 className="mb-3 text-xs font-medium text-ink-2">{s.rules}</h2>
+        <h2 className="mb-3 text-xs font-medium text-ink-2">{titleCase(s.rules)}</h2>
         {(rules.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.none}</p>}
         <ul>
           {(rules.data ?? []).map((r) => (
@@ -62,7 +63,7 @@ export function RulesScreen() {
       </section>
 
       <section className="mt-10">
-        <h2 className="mb-3 text-xs font-medium text-ink-2">{s.suggestions}</h2>
+        <h2 className="mb-3 text-xs font-medium text-ink-2">{titleCase(s.suggestions)}</h2>
         {(suggestions.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.noSuggestions}</p>}
         <ul>
           {(suggestions.data ?? []).map((sg) => (

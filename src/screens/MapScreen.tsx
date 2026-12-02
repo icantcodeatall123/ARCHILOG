@@ -1,6 +1,7 @@
 // Map of buildings: every building with coordinates as a pin on the offline basemap, and a
 // panel to find buildings, pin the ones not placed yet, move a pin, or open a building.
 import { useNavigate } from "@tanstack/react-router";
+import { titleCase } from "@/lib/titleCase";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ProjectInfo, ProjectInput } from "@/ipc/types";
@@ -114,7 +115,7 @@ export default function MapScreen() {
 
       <aside aria-label={s.title} className="absolute top-4 bottom-4 left-4 flex w-[320px] flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-popover">
         <header className="px-5 pt-5 pb-4">
-          <h1 className="display text-2xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>{s.title}</h1>
+          <h1 className="display text-2xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>{titleCase(s.title)}</h1>
           <p className="mt-1.5 text-2xs text-ink-3">{s.placed(placed.length, all.length)}</p>
         </header>
 

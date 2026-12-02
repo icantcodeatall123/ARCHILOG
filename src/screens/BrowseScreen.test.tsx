@@ -154,7 +154,7 @@ describe("works gallery", () => {
     await screen.findByRole("grid");
     const user = userEvent.setup();
     const rail = screen.getByRole("complementary", { name: "Facets" });
-    await within(rail).findByRole("heading", { name: "Kind of work" });
+    await within(rail).findByRole("heading", { name: "Kind of Work" });
     expect(within(rail).queryByRole("heading", { name: "Works" })).toBeNull();
 
     await user.click(await within(rail).findByRole("button", { name: /^Building/ }));

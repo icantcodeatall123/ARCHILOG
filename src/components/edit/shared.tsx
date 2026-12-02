@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { titleCase } from "@/lib/titleCase";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { IconClose, IconPlus } from "@/components/icons";
@@ -31,7 +32,7 @@ export function usePanelGo() {
 export function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
-      <h3 className="font-display text-md font-bold text-ink">{title}</h3>
+      <h3 className="font-display text-md font-bold text-ink">{titleCase(title)}</h3>
       {hint && <p className="mt-1 text-xs text-ink-3">{hint}</p>}
       <div className="mt-2.5">{children}</div>
     </section>

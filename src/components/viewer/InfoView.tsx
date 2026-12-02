@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { titleCase } from "@/lib/titleCase";
 import type { CreditView, RegionView, TagRef, ViewerItem } from "@/ipc/types";
 import { copyImage, exportSnip } from "@/lib/actions";
 import { placeLine } from "@/lib/places";
@@ -18,7 +19,7 @@ const v = strings.info;
 function Part({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
-      {title && <h3 className="mb-2.5 font-display text-md font-bold text-ink">{title}</h3>}
+      {title && <h3 className="mb-2.5 font-display text-md font-bold text-ink">{titleCase(title)}</h3>}
       {children}
     </section>
   );
@@ -42,7 +43,7 @@ function TagGroups({ tags, onOpen, dashed }: { tags: TagRef[]; onOpen: (t: TagRe
     <div className="space-y-2.5">
       {[...byFacet].map(([facet, ts]) => (
         <div key={facet}>
-          <div className="mb-1 text-sm text-ink-3">{facet}</div>
+          <div className="mb-1 text-sm text-ink-3">{titleCase(facet)}</div>
           <div className="flex flex-wrap gap-1.5">
             {ts.map((t) => (
               <Chip key={t.id} label={t.name} partial={dashed} title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={() => onOpen(t)} />
@@ -194,7 +195,7 @@ export function InfoView({
         {item.directTags.length > 0 && <TagGroups tags={item.directTags} onOpen={openTag} />}
         {item.inheritedTags.length > 0 && (
           <div className={cn(item.directTags.length > 0 && "mt-3")}>
-            <div className="mb-1 text-sm text-ink-3">{v.fromWork}</div>
+            <div className="mb-1 text-sm text-ink-3">{titleCase(v.fromWork)}</div>
             <div className="flex flex-wrap gap-1.5">
               {item.inheritedTags.map((t) => (
                 <Chip key={t.id} label={t.name} partial title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={() => openTag(t)} />

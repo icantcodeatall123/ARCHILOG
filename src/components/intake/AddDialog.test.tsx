@@ -16,7 +16,7 @@ describe("add to the library", () => {
 
     // The top bar button opens it empty: nothing to add yet.
     await user.click(screen.getByRole("button", { name: "Add" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add to the library" });
+    const dialog = await screen.findByRole("dialog", { name: "Add to the Library" });
     expect(within(dialog).getByRole("button", { name: "Nothing to add yet" })).toBeDisabled();
 
     // A drop (or the file dialogs) stages paths: a new folder, one already in the library,

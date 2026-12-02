@@ -1,4 +1,5 @@
 import { openEditor } from "@/components/edit/BulkEdit";
+import { titleCase } from "@/lib/titleCase";
 import { foldKind, kindPlural } from "@/lib/works";
 import { CONTEXTS } from "@/lib/snipFrame";
 import { useNavigate } from "@tanstack/react-router";
@@ -17,7 +18,7 @@ import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { clauseState, toggleClause } from "@/lib/queryText";
 import { FilterTokens } from "@/components/grid/FilterTokens";
 import { cn } from "@/lib/utils";
-import { useUiStore, type GridView } from "@/state/ui";
+import { DEFAULT_GRID_SIZE, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
 
@@ -182,7 +183,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
           onChange={(gridView) => ui.set({ gridView })}
           options={(["justified", "uniform", "list"] as const).map((v) => ({ value: v, label: strings.grid.views[v] }))}
         />
-        <Slider label={strings.grid.size} min={120} max={420} step={10} value={ui.gridSize} onChange={(gridSize) => ui.set({ gridSize })} />
+        <Slider label={strings.grid.size} title={strings.grid.sizeReset} resetTo={DEFAULT_GRID_SIZE} min={120} max={420} step={10} value={ui.gridSize} onChange={(gridSize) => ui.set({ gridSize })} />
       </div>
       </div>
     </div>
@@ -205,7 +206,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
     <aside className="al-scroll w-[264px] shrink-0 border-r border-line bg-surface px-4 pt-[24px] pb-6" aria-label="Facets">
       {facets.map((f) => (
         <section key={f.key} className="mb-6">
-          <h2 className="mb-2 px-2 font-display text-md font-bold text-ink">{f.name}</h2>
+          <h2 className="mb-2 px-2 font-display text-md font-bold text-ink">{titleCase(f.name)}</h2>
           <ul>
             {/* What the search is filtered on comes first and is marked; it is never cut off by the limit. */}
             {[...f.values.filter((v) => clauseState(query, v.clause)), ...f.values.filter((v) => !clauseState(query, v.clause))]

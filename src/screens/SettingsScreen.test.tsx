@@ -47,4 +47,26 @@ describe("settings", () => {
     await user.keyboard("{Control>}z{/Control}");
     expect(await within(row).findByText("Ctrl+Z is already used for Undo")).toBeInTheDocument();
   });
+
+  it("lists people and works that nothing points to, and deletes them", async () => {
+    const ctx = installBrowserMocks();
+    // A person left over from a lookup, credited on nothing; a work with no images.
+    ctx.engine.db.people.push({ id: "p-stray", name: "R. Buckminster Fuller", sortName: "Fuller", kind: "person", birthYear: null, deathYear: null, country: null, professions: ["architect"] });
+    ctx.engine.db.projects.push({ ...ctx.engine.db.projects[0]!, id: "b-stray", name: "Dymaxion House", credits: [] });
+    window.location.hash = "#/settings";
+    render(<App />);
+    const user = userEvent.setup();
+    const section = await screen.findByRole("region", { name: "Unused People and Works" });
+    // People credited on a work or an image are not listed.
+    await within(section).findByText("R. Buckminster Fuller");
+    expect(within(section).queryByText("Peter Zumthor")).toBeNull();
+    expect(within(section).getByText("Dymaxion House")).toBeInTheDocument();
+
+    await user.click(within(section).getByRole("button", { name: "Delete R. Buckminster Fuller" }));
+    await waitFor(() => expect(ctx.engine.db.people.some((p) => p.id === "p-stray")).toBe(false));
+    await user.click(await within(section).findByRole("button", { name: "Delete Dymaxion House" }));
+    await waitFor(() => expect(ctx.engine.db.projects.some((p) => p.id === "b-stray")).toBe(false));
+    expect(await within(section).findByText("Nothing is unused")).toBeInTheDocument();
+    window.location.hash = "";
+  });
 });
