@@ -54,10 +54,9 @@ function ranges(n: number, groups: LayoutInput["groups"]): { label: string | nul
   return groups.map((g) => ({ label: g.label, start: g.start, count: g.count }));
 }
 
-/** Between two covers, between two rows of covers, and the room over a cover for its stack edges. */
+/** Between two covers, and between two rows of covers. */
 const COVER_GAP = 16;
 const COVER_ROW_GAP = 28;
-export const COVER_STACK = 8;
 /** The tray: its padding, the height of its head, the space between its rows, and the space under it. */
 export const TRAY_PAD = 16;
 const TRAY_HEAD = 56;
@@ -110,7 +109,7 @@ function computeCovers(input: LayoutInput): Layout {
   const cols = Math.max(1, Math.floor((W + COVER_GAP) / (target + COVER_GAP)));
   const w = (W - COVER_GAP * (cols - 1)) / cols;
   const imageHeight = Math.round(w * 0.75);
-  const coverH = COVER_STACK + imageHeight + cap;
+  const coverH = imageHeight + cap;
   const open = input.open !== undefined && input.open >= 0 && input.open < groups.length ? input.open : -1;
   const rows: LayoutRow[] = [];
   let tray: LayoutTray | undefined;

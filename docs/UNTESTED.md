@@ -63,6 +63,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: `motion` token tests, if any read `springMove` or the spring CSS variables; the dev motion screen.
 - To check in the real app, by eye: covers, the viewer's open and zoom-to-fit, panels and popovers, the page title's move between screens.
 
+### A cover is its image alone (D-108)
+- Changed: `grid/Cover.tsx`, `lib/layout.ts` (`COVER_STACK` removed; a row of covers is 8 px shorter).
+- Tests that may need a look: `layout.test.ts` if it checks cover row heights or tray positions.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.

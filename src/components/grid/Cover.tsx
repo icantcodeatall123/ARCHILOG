@@ -1,6 +1,5 @@
 import { memo } from "react";
 import type { CardView } from "@/ipc/types";
-import { COVER_STACK } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { PersonLink, PlaceLink } from "@/components/Links";
@@ -9,8 +8,7 @@ import { cardImage } from "./Card";
 import { Thumb } from "./Thumb";
 
 /**
- * One work in the library: its first image, with the edges of the ones behind it showing over
- * the top, then its name, who it is by and where. A click on the image or the name opens its
+ * One work in the library: its first image, then its name with its count, who it is by and where. A click on the image or the name opens its
  * images in a tray under the row; the cover of the open work is ringed. It answers the press at
  * once (a slight scale down) and the ring arrives with the tray, so the two read as one move.
  * Who it is by and where it stands are links of their own, under the button.
@@ -44,7 +42,7 @@ export const Cover = memo(function Cover({
   const title = name || strings.grid.noBuilding;
   const line = "truncate text-sm leading-[var(--al-leading-snug)] text-ink-3";
   return (
-    <div className="group/cover" style={{ width, height: COVER_STACK + imageHeight + captionHeight }}>
+    <div className="group/cover" style={{ width, height: imageHeight + captionHeight }}>
       <button
         type="button"
         aria-expanded={open}
@@ -52,10 +50,8 @@ export const Cover = memo(function Cover({
         onClick={onToggle}
         className="block w-full text-left outline-none transition-transform duration-[var(--al-dur-press)] ease-out active:scale-[var(--al-press-scale)]"
       >
-        <div className="relative" style={{ paddingTop: COVER_STACK }}>
-          {/* The edges of the images behind the first: one for a few, two for more. */}
-          {count > 3 && <span aria-hidden className="absolute inset-x-4 top-0 h-2 rounded-t-sm bg-line-strong" />}
-          {count > 1 && <span aria-hidden className="absolute inset-x-2 top-1 h-2 rounded-t-sm bg-press" />}
+        {/* The first image alone; the count beside the name says how many there are (D-108). */}
+        <div className="relative">
           <div
             className={cn(
               "relative overflow-hidden rounded-md bg-skeleton transition-shadow duration-[var(--al-dur-fast)]",
