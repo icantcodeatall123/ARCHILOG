@@ -1,5 +1,4 @@
 import { useQueries } from "@tanstack/react-query";
-import { PersonLink, PlaceLink } from "@/components/Links";
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, animate, motion, useMotionValue, type Transition } from "motion/react";
@@ -8,7 +7,7 @@ import { api } from "@/ipc";
 import { keys } from "@/ipc/keys";
 import { useExecute } from "@/ipc/queries";
 import type { CardView, SearchResult } from "@/ipc/types";
-import { TRAY_PAD, computeLayout, hitTest, neighbor, positions, type Layout, type LayoutItem } from "@/lib/layout";
+import { TRAY_ARROW, computeLayout, hitTest, neighbor, positions, type Layout, type LayoutItem } from "@/lib/layout";
 import { revealInExplorer } from "@/lib/actions";
 import { motionTokens, useReduceMotion, type MotionTokens } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -18,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Count } from "@/components/ui/count";
 import { IconClose } from "@/components/icons";
-import { Card, captionLines, cardImage } from "./Card";
+import { Card, cardImage } from "./Card";
 import { CardMenu } from "./CardMenu";
 import { Cover } from "./Cover";
 import { ListRow } from "./ListRow";
@@ -35,6 +34,10 @@ const ROW_EXTRA = 12;
 const CAPTION_H = 64;
 const HEADER_H = 56;
 const LIST_ROW_H = 52;
+/** Half the tray's arrow: the arrow's centre is on the panel's edge and its tip at the tray's top. */
+const ARROW_HALF = TRAY_ARROW;
+/** The side of the square that, turned on its corner, spans the arrow from tip to foot. */
+const ARROW_SIDE = ARROW_HALF * Math.SQRT2;
 /**
  * The covers' motion runs this much slower than the app's tokens (D-102): opening, swapping and
  * closing a tray move a lot of the page, and read better with a little more time. Every duration,
@@ -408,7 +411,6 @@ export function Grid({
   const move = reduce ? null : m.glideMove;
   const trayGroup = tray ? result.groups[tray.group] : undefined;
   const trayCard = trayGroup ? (coverCards.get(result.ids[trayGroup.start]!) ?? cards.get(result.ids[trayGroup.start]!)) : undefined;
-  const trayLines = trayCard ? captionLines({ ...trayCard, kind: "a" }) : ["", "", ""];
 
   // Keyboard: arrows move focus instantly (no animation), Enter opens, Space quick look.
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -510,39 +512,32 @@ export function Grid({
       exit="gone"
       transition={reduce ? { duration: m.durBase } : m.glideMove}
     >
-      <div className="absolute inset-x-0 top-2 bottom-0 rounded-xl border border-line-strong bg-surface" />
-      {/* The pointer that ties the tray to its cover; it slides when another cover in the row is opened. */}
-      <motion.span aria-hidden className="absolute top-0.5 left-0 block size-3.5" initial={false} animate={{ x: tray.pointer - 7 }} transition={move ?? { duration: 0 }}>
+      <div className="absolute inset-x-0 bottom-0 rounded-xl border border-line-strong bg-surface" style={{ top: TRAY_ARROW }} />
+      {/* The arrow that ties the tray to its cover, large enough to read at a glance: a square
+          turned on its corner, its centre on the panel's edge, so half of it stands above as the
+          point and half covers the edge below. It slides when another cover in the row is opened. */}
+      <motion.span aria-hidden className="absolute left-0 block" style={{ top: TRAY_ARROW - ARROW_HALF, width: ARROW_HALF * 2, height: ARROW_HALF * 2 }} initial={false} animate={{ x: tray.pointer - ARROW_HALF }} transition={move ?? { duration: 0 }}>
         {/* Turned inside the span that moves, so the slide stays level. */}
-        <span className="block size-full rotate-45 border-t border-l border-line-strong bg-surface" />
+        <span className="absolute block rotate-45 rounded-tl-xs border-t border-l border-line-strong bg-surface" style={{ width: ARROW_SIDE, height: ARROW_SIDE, left: ARROW_HALF - ARROW_SIDE / 2, top: ARROW_HALF - ARROW_SIDE / 2 }} />
       </motion.span>
+      {/* The tray's two buttons sit on its top edge, at the right, clear of the images: the work's
+          page, and close (as does a click on the cover again, or Esc). There is no heading line:
+          the open cover above says what the images are of. */}
       <motion.div
-        key={`head:${trayGroup.label}`}
-        className="pointer-events-auto absolute right-0 left-0 flex items-center gap-3 pr-3"
-        style={{ top: 8, height: 48, paddingLeft: TRAY_PAD }}
+        className="pointer-events-auto absolute right-4 flex items-center gap-0.5 rounded-md border border-line-strong bg-surface p-0.5"
+        style={{ top: TRAY_ARROW - 14 }}
         initial={anchor ? { opacity: 0 } : false}
         animate={{ opacity: 1 }}
         variants={{ gone: { opacity: 0, transition: { duration: m.durExit } } }}
         transition={{ duration: m.durBase, delay: reduce ? 0 : 0.04 * SLOW }}
       >
-        {/* The work's name and count, as its cover shows them. */}
-        <span className="flex min-w-0 items-start">
-          <span className={cn("min-w-0 truncate font-display text-md", trayGroup.label ? "font-bold text-ink" : "text-ink-3")}>{trayGroup.label || strings.grid.noBuilding}</span>
-          <Count value={trayGroup.count} label={countOf(trayGroup.count)} />
-        </span>
-        <span className="min-w-0 shrink truncate text-sm text-ink-2">
-          {trayCard?.architect && <PersonLink id={trayCard.architect.id} name={trayCard.architect.name} />}
-          {trayCard?.architect && trayLines[2] && ", "}
-          {trayCard && <PlaceLink city={trayCard.city} region={trayCard.region} country={trayCard.country} />}
-        </span>
-        <span className="flex-1" />
         {trayCard?.building && (
-          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigate({ to: "/building/$id", params: { id: trayCard.building!.id } })}>
+          <Button variant="ghost" size="sm" onClick={() => void navigate({ to: "/building/$id", params: { id: trayCard.building!.id } })}>
             {strings.grid.workPage}
           </Button>
         )}
         <Tooltip label={strings.grid.closeTray} shortcut="Esc">
-          <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={strings.grid.closeTray} onClick={closeTray}>
+          <Button variant="ghost" size="iconSm" aria-label={strings.grid.closeTray} onClick={closeTray}>
             <IconClose />
           </Button>
         </Tooltip>

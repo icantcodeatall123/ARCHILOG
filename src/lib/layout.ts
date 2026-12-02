@@ -57,13 +57,19 @@ function ranges(n: number, groups: LayoutInput["groups"]): { label: string | nul
 /** Between two covers, and between two rows of covers. */
 const COVER_GAP = 16;
 const COVER_ROW_GAP = 28;
-/** The tray: its padding, the height of its head, the space between its rows, and the space under it. */
+/** The tray: its padding, the space between its rows, and the space under it. */
 export const TRAY_PAD = 16;
-const TRAY_HEAD = 56;
+/**
+ * The room over the tray's panel for the arrow that points up at the open cover (D-116): the
+ * panel's top edge is this far down, and the arrow's tip at the top of the tray.
+ */
+export const TRAY_ARROW = 18;
+/** Over the first row of images: the arrow's room, then the padding. There is no heading line. */
+const TRAY_HEAD = TRAY_ARROW + TRAY_PAD;
 const TRAY_ROW_GAP = 8;
 const TRAY_AFTER = 28;
-/** How far the tray moves up into the space under its row of covers, to sit close to them. */
-const TRAY_LIFT = 12;
+/** How far the tray moves up into the space under its row of covers, so the arrow nearly meets them. */
+const TRAY_LIFT = 16;
 
 /** Images i0..i1 in justified rows `width` wide: each row filled, the last kept at the target height. */
 function justify(aspects: ArrayLike<number>, i0: number, i1: number, width: number, target: number, gap: number): { items: LayoutItem[]; h: number }[] {
