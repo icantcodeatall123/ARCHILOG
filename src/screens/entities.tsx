@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { TeamEditor, groupCredits, leadArchitects } from "@/components/team/TeamEditor";
 import { quoteValue } from "@/lib/queryText";
 import { BrowseScreen, EmptyState } from "./BrowseScreen";
+import { WorkEditor } from "@/components/edit/WorkEditor";
 
 const quote = quoteValue;
 
@@ -66,6 +67,7 @@ export function BuildingScreen({ id }: { id: string }) {
   const p = useProject(id);
   const [tab, setTab] = useState<"all" | "photo" | "drawing">("all");
   const [element, setElement] = useState<FacetValueCount | null>(null);
+  const [editing, setEditing] = useState(false);
   const base = `building:${id}`;
   const counts = useFacetCounts(base);
   const first = useSearch({ query: base, mode: "fullImages" });
@@ -97,6 +99,14 @@ export function BuildingScreen({ id }: { id: string }) {
       sidebar={false}
       onQueryChange={() => {}}
       lead={<Hero assetId={b.heroAssetId ?? first.data?.assetIds[0] ?? null} />}
+      children={
+        <>
+          <Button variant="secondary" className="shrink-0" onClick={() => setEditing(true)}>
+            {strings.workEditor.open}
+          </Button>
+          {editing && <WorkEditor key={b.id} work={b} open={editing} onOpenChange={setEditing} />}
+        </>
+      }
       below={
         <>
           {chips.length > 0 && (

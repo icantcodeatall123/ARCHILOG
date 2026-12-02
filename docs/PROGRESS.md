@@ -226,6 +226,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 ## Phase 34: Works as covers that open (done)
 
 - Grouped by work, the library is one cover for each work; a click opens its images in a tray under the row, with motion that keeps the page readable (D-097). Replaces the packed boxes (D-088, D-092, D-093, D-095).
+- Edit work: one dialog for a work's name, kind, years, place, website and note, with its team and a way to delete it; on the work's page and in the photo editor (D-098).
 
 ## Known gaps
 

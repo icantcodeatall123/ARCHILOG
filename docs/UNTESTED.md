@@ -8,7 +8,10 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### One place to edit a work (D-098)
+- Changed: `edit/WorkEditor.tsx` (new), `edit/WorkSection.tsx` (Edit work button on the work card), `screens/entities.tsx` (Edit work on the work page), `strings.ts` (`workEditor`).
+- No test written. Worth adding: edit the year and name and see them saved; a start year after the finish year is refused; delete leaves the images with no work.
+- To check in the real app: renaming a work (search, covers and the map follow the new name); deleting a work with images.
 
 ## A test that is sensitive to load
 
