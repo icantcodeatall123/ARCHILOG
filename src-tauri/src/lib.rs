@@ -10,6 +10,7 @@ pub mod export;
 pub mod files;
 pub mod indexing;
 pub mod ipc;
+pub mod lookup;
 pub mod paths;
 pub mod scheme;
 pub mod settings;

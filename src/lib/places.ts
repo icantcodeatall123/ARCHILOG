@@ -54,6 +54,8 @@ const COUNTRY_ALIASES: Record<string, string> = {
   usa: UNITED_STATES, us: UNITED_STATES, "u s": UNITED_STATES, "u s a": UNITED_STATES, "united states of america": UNITED_STATES, america: UNITED_STATES,
   uk: "United Kingdom", "great britain": "United Kingdom", britain: "United Kingdom", england: "United Kingdom", scotland: "United Kingdom", wales: "United Kingdom", "northern ireland": "United Kingdom",
   "czech republic": "Czechia", "ivory coast": "Côte d'Ivoire", "cape verde": "Cabo Verde", turkiye: "Turkey", "the netherlands": "Netherlands", holland: "Netherlands",
+  "people's republic of china": "China", "republic of china": "Taiwan", "kingdom of the netherlands": "Netherlands", "kingdom of denmark": "Denmark",
+  "state of palestine": "Palestine", "the bahamas": "Bahamas", "the gambia": "Gambia", "federated states of micronesia": "Micronesia", "republic of ireland": "Ireland", "holy see": "Vatican City",
   korea: "South Korea", "republic of korea": "South Korea", "russian federation": "Russia", swaziland: "Eswatini", burma: "Myanmar", "east timor": "Timor-Leste", macao: "Macau", uae: "United Arab Emirates",
 };
 const BY_FOLD = new Map(COUNTRIES.map((c) => [fold(c), c]));

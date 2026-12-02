@@ -15,6 +15,25 @@ export function kindLabel(kind: string): string {
   return strings.works.kinds[kind] ?? kind.replace(/^./, (c) => c.toUpperCase());
 }
 
+/**
+ * A kind from what Wikidata says a work is ("art museum", "sculpture", "suspension bridge"):
+ * the first rule that matches, else a building.
+ */
+export function kindFromTypes(types: string[]): string {
+  const t = types.join(" | ").toLowerCase();
+  const rules: [RegExp, string][] = [
+    [/sculpture|statue|public art|artwork/, "sculpture"],
+    [/installation/, "installation"],
+    [/pavilion/, "pavilion"],
+    [/folly/, "folly"],
+    [/monument|memorial|obelisk/, "monument"],
+    [/bridge|\bdam\b|tunnel|viaduct|aqueduct/, "infrastructure"],
+    [/\bpark\b|garden|landscape/, "landscape"],
+    [/chair|furniture|\blamp\b/, "furniture"],
+  ];
+  return rules.find(([re]) => re.test(t))?.[1] ?? "building";
+}
+
 /** Who a work is by: its architects, artists, and designers (CreditRole::AUTHORS). */
 export const AUTHOR_ROLES: CreditRole[] = ["architect", "artist", "designer", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer"];
 const AUTHORS = new Set<string>(AUTHOR_ROLES);

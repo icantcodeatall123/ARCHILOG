@@ -182,6 +182,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - The panel beside an image shows formatted details; the pencil at its bottom right opens the editor; Country leads the work forms (D-080, D-077).
 
+## Phase 25: Look up a work online (done)
+
+- Look up in the new-work form asks Wikidata and fills in year, who it is by, city, state, country and map position (D-082).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -201,6 +205,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Without a system frame, hovering the maximize button does not show Windows 11 snap layouts (Win+Z and dragging to a screen edge still work).
 - The work and tags chosen in the Add dialog are not on the undo stack (remove them like any other tag, or delete the folder rule).
 - A folder that contains a library folder can't be added; add its subfolders instead.
+- Look up depends on what Wikidata has: some works have no architect or place there, and the city can come back as a district or neighbourhood.
 - Updates come from this PC only (the folder `pnpm push:update` writes to); there is no update server, by design.
 - Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.
 - The offline map stops at zoom 5 data (cities, major roads); pins are placed by hand; non-Latin map labels lose the characters outside the bundled Latin glyphs.

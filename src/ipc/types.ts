@@ -14,6 +14,7 @@ export type IntakeItem = B.IntakeItem;
 export type CreditRole = B.CreditRole;
 export type AssetCreditRole = B.AssetCreditRole;
 export type EditState = B.EditState_Serialize;
+export type WorkCandidate = B.WorkCandidate_Serialize;
 export type CreditView = B.CreditView;
 export type Command = B.Command_Deserialize;
 export type CommandResult = B.CommandResult_Serialize;

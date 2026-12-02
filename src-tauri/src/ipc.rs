@@ -41,6 +41,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::set_settings,
             commands::tag_states,
             commands::edit_state,
+            crate::lookup::lookup_work,
             commands::folder_rules,
             commands::preview_rule,
             commands::suggest_rules,

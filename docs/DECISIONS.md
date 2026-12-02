@@ -398,3 +398,10 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-081 Tests run only when asked
 - Asked for: don't run the full test suite; run it only with permission, with a reminder every few edits. Edits now get a typecheck and lint of the touched code; `pnpm check` waits for a yes. Since `pnpm check` must pass before a commit, commits wait for it too; `pnpm push:update` (a build, not tests) still goes out after each change.
+
+## D-082 Look up a work online (Wikidata)
+- Asked for: when a building is typed in, a lookup that fetches its opening year, architect, city and state from the internet. The user agreed to the app going online for it, and wanted a live lookup rather than a bundled database.
+- **Look up** sits beside the name in the new-work form. It asks Wikidata (free, open data, no account or key): the search API finds items by name, then one query to the Wikidata Query Service reads, for each: architects (P84), other makers (creator P170, designed by P287), the opening year (P1619, else inception P571), the place it is in (P131, used as the city), the US state (the first place up to three levels up that is a US state), the country (P17), coordinates (P625), and what it is (P31). It takes two to four seconds.
+- The results list shows each item with its description, who it is by, year and place; picking one fills the form: name, kind (from what Wikidata says it is: a sculpture, a bridge), year, country, state and city (named the way the lists name them), the first author in By with any others as "Also by", the role (architect, else artist or designer by kind), and the map position. Nothing is saved until Create and set, and every field can be changed first.
+- CLAUDE.md rule 8 now allows this one exception; DATA_SAFETY.md section 7 says what is sent. The requests come from the Rust backend (`reqwest` with Windows TLS), so the webview's content security policy is unchanged. The client name has no user details in it.
+- Browser mode never goes online; it answers from three canned items.

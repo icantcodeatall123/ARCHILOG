@@ -1,20 +1,21 @@
 import { useMemo, useState } from "react";
-import type { CreditRole, CreditView, EditState, ProjectInfo } from "@/ipc/types";
+import { api, errorMessage } from "@/ipc";
+import type { CreditRole, CreditView, EditState, ProjectInfo, WorkCandidate } from "@/ipc/types";
 import { useExecute, usePeople, useProjects } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
-import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, isAuthor, kindLabel, workFacts, workInput } from "@/lib/works";
+import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, isAuthor, kindFromTypes, kindLabel, workFacts, workInput } from "@/lib/works";
 import { placeLine } from "@/lib/places";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconClose } from "@/components/icons";
+import { IconClose, IconSearch } from "@/components/icons";
 import { RoleOptions, roleLabel } from "@/components/team/TeamEditor";
 import { PersonField } from "./PersonField";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
-import { AddButton, Inline, Section, usePanelGo } from "./shared";
+import { AddButton, Chip, Inline, Section, usePanelGo } from "./shared";
 
 const e = strings.edit;
 const s = strings.tagging;
@@ -84,32 +85,110 @@ function AuthorRoleOptions() {
   ));
 }
 
-/** A new work: its name, what it is, and who it is by. Nothing but the name is needed. */
+/** What Wikidata found for a name: pick one to fill the form in. */
+function LookupResults({ state, onUse, onClose }: { state: Lookup; onUse: (c: WorkCandidate) => void; onClose: () => void }) {
+  const l = strings.lookup;
+  return (
+    <div className="col-span-2 -mt-1 overflow-hidden rounded-md border border-line bg-surface">
+      <div className="flex min-h-8 items-center justify-between gap-2 border-b border-line py-1 pr-1 pl-3">
+        <span role="status" className="text-xs text-ink-3">
+          {state.status === "busy" ? l.busy : state.status === "error" ? state.error : state.items.length ? l.pick : l.none(state.query)}
+        </span>
+        <Tooltip label={l.close} hint={false}>
+          <Button variant="ghost" size="iconSm" aria-label={l.close} onClick={onClose}>
+            <IconClose />
+          </Button>
+        </Tooltip>
+      </div>
+      {state.items.length > 0 && (
+        <ul className="al-scroll max-h-[260px] p-inset-list" aria-label={l.pick}>
+          {state.items.map((c) => {
+            const by = [...c.architects, ...c.makers].slice(0, 2).join(", ");
+            const facts = [by, c.year, placeLine({ city: c.city, region: c.state, country: c.country })].filter(Boolean).join(" / ");
+            return (
+              <li key={c.wikidataId}>
+                <button type="button" aria-label={l.use(c.name)} onClick={() => onUse(c)} className="block w-full rounded-sm px-2.5 py-1.5 text-left hover:bg-hover">
+                  <span className="block text-sm [overflow-wrap:anywhere]">{c.name}</span>
+                  {c.description && <span className="block text-xs text-ink-3 [overflow-wrap:anywhere]">{c.description}</span>}
+                  {facts && <span className="caps mt-0.5 block text-2xs text-ink-2 [overflow-wrap:anywhere]">{facts}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+type Lookup = { query: string; status: "busy" | "done" | "error"; items: WorkCandidate[]; error?: string };
+
+/**
+ * A new work: where it is, its name, what it is, and who it is by. Nothing but the name is
+ * needed. Look up asks Wikidata (online) about the name and fills in what it knows: the year,
+ * who it is by, the city, state and country, and where it stands on the map.
+ */
 function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () => void; onCreated: (projectId: string) => void }) {
   const people = usePeople();
   const execute = useExecute();
+  const l = strings.lookup;
   const [form, setForm] = useState({ name, kind: "building", by: "", year: "" });
   const [place, setPlace] = useState<Place>({ country: "", region: "", city: "" });
+  // More than one author (a found work can have several); the first is in By.
+  const [others, setOthers] = useState<string[]>([]);
+  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const [filled, setFilled] = useState(false);
+  const [busy, setBusy] = useState(false);
   // The role follows the kind (a sculpture is by an artist) until it is picked by hand.
   const [role, setRole] = useState<CreditRole | null>(null);
   const byRole = role ?? defaultRole(form.kind);
 
-  const create = () => {
+  const look = () => {
+    const q = form.name.trim();
+    if (!q) return;
+    setLookup({ query: q, status: "busy", items: [] });
+    api
+      .lookupWork(q)
+      .then((items) => setLookup((cur) => (cur?.query === q ? { query: q, status: "done", items } : cur)))
+      .catch((err: unknown) => setLookup((cur) => (cur?.query === q ? { query: q, status: "error", items: [], error: errorMessage(err) } : cur)));
+  };
+
+  const use = (c: WorkCandidate) => {
+    const kind = kindFromTypes(c.types);
+    const by = c.architects.length ? c.architects : c.makers;
+    setForm({ name: c.name, kind, by: by[0] ?? form.by, year: c.year ? String(c.year) : form.year });
+    setOthers(by.slice(1, 4));
+    setRole(c.architects.length ? (kind === "landscape" ? "landscape_architect" : "architect") : c.makers.length ? (defaultRole(kind) === "architect" ? "designer" : defaultRole(kind)) : null);
+    setPlace(placeOf({ country: c.country, region: c.state, city: c.city }));
+    setCoords(c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : null);
+    setLookup(null);
+    setFilled(true);
+  };
+
+  const create = async () => {
     const title = form.name.trim();
-    if (!title) return;
-    const by = form.by.trim();
-    const known = (people.data ?? []).find((p) => p.name.toLowerCase() === by.toLowerCase());
-    const proceed = (personId: string | null) =>
-      execute.mutate(
-        {
-          type: "createProject",
-          input: { name: title, kind: form.kind, yearEnd: form.year ? Number(form.year) : null, ...placeInput(place) },
-          credits: personId ? [{ personId, role: byRole }] : [],
-        },
-        { onSuccess: (r) => r.created[0] && onCreated(r.created[0]) },
-      );
-    if (known || !by) proceed(known?.id ?? null);
-    else execute.mutate({ type: "createPerson", input: { name: by, professions: byRole.includes("architect") ? ["architect"] : [] } }, { onSuccess: (r) => proceed(r.created[0] ?? null) });
+    if (!title || busy) return;
+    setBusy(true);
+    try {
+      const names = [...new Set([form.by.trim(), ...others].filter(Boolean))];
+      const credits: { personId: string; role: CreditRole }[] = [];
+      for (const n of names) {
+        const known = (people.data ?? []).find((p) => p.name.toLowerCase() === n.toLowerCase());
+        const id = known?.id ?? (await execute.mutateAsync({ type: "createPerson", input: { name: n, professions: byRole.includes("architect") ? ["architect"] : [] } })).created[0];
+        if (id) credits.push({ personId: id, role: byRole });
+      }
+      const r = await execute.mutateAsync({
+        type: "createProject",
+        input: { name: title, kind: form.kind, yearEnd: /^\d{1,4}$/.test(form.year.trim()) ? Number(form.year.trim()) : null, ...placeInput(place), lat: coords?.lat ?? null, lon: coords?.lon ?? null },
+        credits,
+      });
+      if (r.created[0]) onCreated(r.created[0]);
+    } catch {
+      // The toast from useExecute already says what went wrong.
+    } finally {
+      setBusy(false);
+    }
   };
 
   const field = (k: "name" | "by" | "year", label: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
@@ -123,18 +202,29 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       className="grid grid-cols-2 gap-x-3 gap-y-3 p-4"
       onSubmit={(ev) => {
         ev.preventDefault();
-        create();
+        void create();
       }}
       onKeyDown={(ev) => {
         if (ev.key === "Escape") {
           ev.stopPropagation();
-          onCancel();
+          if (lookup) setLookup(null);
+          else onCancel();
         }
       }}
     >
       {/* Where it is comes first: country, then state and city. */}
       <PlaceFields value={place} onChange={setPlace} autoFocus />
-      <div className="col-span-2">{field("name", s.buildingName, { required: true })}</div>
+      <div className="col-span-2 flex items-end gap-2">
+        <div className="min-w-0 flex-1">{field("name", s.buildingName, { required: true })}</div>
+        <Tooltip label={form.name.trim() ? l.hint : l.typeFirst}>
+          <Button variant="secondary" className="shrink-0" aria-label={l.action} disabled={lookup?.status === "busy"} onClick={look}>
+            <IconSearch />
+            {l.action}
+          </Button>
+        </Tooltip>
+      </div>
+      {lookup && <LookupResults state={lookup} onUse={use} onClose={() => setLookup(null)} />}
+      {filled && !lookup && <p className="col-span-2 -mt-1 text-xs text-ink-3">{l.filled}</p>}
       <label className="block min-w-0">
         <span className="caps text-2xs text-ink-3">{s.kind}</span>
         <KindSelect size="md" className="mt-1 w-full" label={s.kind} value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
@@ -147,6 +237,14 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
             <option key={p.id} value={p.name} />
           ))}
         </datalist>
+        {others.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="caps text-2xs text-ink-3">{l.alsoBy}</span>
+            {others.map((o) => (
+              <Chip key={o} label={o} removeLabel={l.removeAlso(o)} onRemove={() => setOthers((xs) => xs.filter((x) => x !== o))} />
+            ))}
+          </div>
+        )}
       </div>
       <label className="col-span-2 block">
         <span className="caps text-2xs text-ink-3">{s.byRole}</span>
@@ -158,7 +256,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
         <Button variant="ghost" onClick={onCancel}>
           {s.cancel}
         </Button>
-        <Button variant="primary" type="submit" disabled={execute.isPending}>
+        <Button variant="primary" type="submit" disabled={busy || execute.isPending}>
           {s.createAndSet}
         </Button>
       </div>
