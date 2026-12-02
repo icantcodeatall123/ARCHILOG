@@ -18,6 +18,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: `layout.test.ts` (tray positions), `BrowseScreen.test.tsx` covers test if it finds the tray's name in a heading line or its count.
 - To check in the real app: the arrow against the open cover at every width; the button tab against a tall first image; dark mode.
 
+### The hero is a hard-edged cut-out (D-117)
+- Changed: `components/PageHero.tsx` (stage, white tab, CSS entrance), `styles/app.css` (`al-hero-in`; the fade removed), `styles/tokens.css` (`--al-hero-notch`), `BrowseScreen.tsx` and `CollectionsScreen.tsx` (title width, buttons wrap).
+- To check in the real app: the tab against dark and bright photos; dark mode (the tab is the page's colour); a long two-line name; a collection's buttons at a narrow window; going back to a work page shown before (the image must appear).
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

@@ -137,7 +137,7 @@ function CollectionActions({ info, onPresent, extra, empty }: { info: Collection
   const exportIt = useExport(info.id);
   const [renaming, setRenaming] = useState(false);
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex flex-wrap items-center justify-end gap-1">
       <Button variant="primary" onClick={onPresent} disabled={empty} title={`${s.present} (P)`}>
         {s.present}
       </Button>
