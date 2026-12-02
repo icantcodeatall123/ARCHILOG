@@ -91,8 +91,9 @@ describe("where a work is", () => {
     const card = ctx.engine.cards("a", ["a-01"])[0]!;
     expect(captionLines(card)).toEqual(["Fly's Eye Dome", "", "Bentonville, Arkansas"]);
 
-    // The year and place are edited where they are shown; another country drops the state.
-    await user.click(await panel.findByRole("button", { name: "Bentonville, Arkansas, United States" }));
+    // The year and place are edited where they are shown (a place reads "City, State", D-106);
+    // another country drops the state.
+    await user.click(await panel.findByRole("button", { name: "Bentonville, Arkansas" }));
     await user.type(panel.getByRole("textbox", { name: "Year" }), "1965");
     await user.selectOptions(panel.getByRole("combobox", { name: "Country" }), "Canada");
     expect(panel.getByRole("textbox", { name: "State or region" })).toHaveValue("");
