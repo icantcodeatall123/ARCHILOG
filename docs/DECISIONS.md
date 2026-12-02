@@ -596,3 +596,7 @@ One entry per decision: context, decision, reason. Newest last.
 - The springs that settled from rest (default 0.35 s, move 0.4 s, sheet 0.3 s, with no bounce) are now tweens on that curve with the same durations, named `glide`, `glideMove` and `glideSheet`. A critically damped spring starts from rest and speeds up; the tween starts at full speed and settles, which reads as an immediate answer. The covers' timing (D-102, 15% slower) is kept on top.
 - The one spring left is the settle after a flick in the viewer, which carries the flick's speed (apple-design §5); a tween cannot. The charts' reveals and grid rings use the same curve; their pointer-following springs and loading loops are not transitions and are unchanged.
 - This overrides the apple-design skill's springs-by-default for this app; CLAUDE.md says so.
+
+## D-108 A cover is its image alone
+- Asked for: no ghosted cards behind a cover; just the main image, not a stacked effect.
+- The grey edges over a cover (one for a work with a few images, two for more) are gone, and so is the 8 px of room the layout kept for them over each row. How many images a work has is said by the red count beside its name (D-106).
