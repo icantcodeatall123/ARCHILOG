@@ -36,6 +36,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test needed beyond the covers test; nothing waits on these timings.
 - To check in the real app, by eye: that the slower pace feels right, and quick clicks on several covers still turn around smoothly.
 
+### An opened work goes to the top (D-103)
+- Changed: `grid/Grid.tsx` (the scroll on open, `openRowTop`, the window height kept in state).
+- No test written. Worth adding: opening the last cover leaves its row at the top, with the page taller than its content.
+- To check in the real app, by eye: the slide to the top from a cover low in the window, opening the last row, closing at the bottom of a short library.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.

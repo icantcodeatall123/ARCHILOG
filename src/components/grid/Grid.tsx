@@ -135,6 +135,7 @@ export function Grid({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [viewHeight, setViewHeight] = useState(0);
   const view = useUiStore((s) => s.gridView);
   const size = useUiStore((s) => s.gridSize);
   const captions = useUiStore((s) => s.captions);
@@ -156,9 +157,13 @@ export function Grid({
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth - 48));
+    const measure = () => {
+      setWidth(el.clientWidth - 48);
+      setViewHeight(el.clientHeight);
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setWidth(el.clientWidth - 48);
+    measure();
     return () => ro.disconnect();
   }, []);
 
@@ -322,9 +327,12 @@ export function Grid({
   const anchorRow = anchor ? rows.find((r) => r.key === anchor.key) : undefined;
   // How far the pressed row of covers moved in the page (a tray that closed above it carries it up).
   const shift = anchor && anchorRow ? anchorRow.top - anchor.top : 0;
-  // The scroll takes that up at once, so the pressed cover stays under the pointer; the whole page
-  // is then offset by the same amount and eased back to nothing on the rows' own spring. What is
-  // seen is the page as it was, moving to the page as it is, around the cover that was pressed.
+  // An opened work's row of covers goes to the top of the window, where the first row stands when
+  // the page is scrolled to the top, whatever is under it (D-103). The scroll is set at once; the
+  // whole page is then offset by the same amount and eased back to nothing on the rows' own
+  // spring, so what is seen is the page sliding up, with the pressed cover travelling to the top
+  // while its tray opens under it. Closing keeps the pressed cover where it is, unless the window
+  // was down among the images: then the page comes back to the cover the same way.
   const offset = useMotionValue(0);
   const applied = useRef<typeof moving>(null);
   useLayoutEffect(() => {
@@ -333,8 +341,8 @@ export function Grid({
     const el = scrollRef.current;
     if (!el) return;
     let to = anchor.scroll + shift;
-    // Closed from down among its images: come back to its cover.
-    if (anchor.name === null && anchorRow && anchorRow.top < to) to = anchorRow.top - 8;
+    if (anchor.name !== null && anchorRow) to = anchorRow.top;
+    else if (anchorRow && anchorRow.top < to) to = anchorRow.top;
     if (to !== el.scrollTop) el.scrollTop = Math.max(0, to);
     // Whatever the scroll did (ours, or the browser's when the page grew shorter under it).
     const jump = el.scrollTop - anchor.scroll;
@@ -342,16 +350,16 @@ export function Grid({
       offset.set(offset.get() + jump);
       animate(offset, 0, m.springMove);
     }
-    // Opened near the foot of the window: bring the cover up so its images are in view.
-    const t = layout?.tray;
-    if (anchor.name !== null && t && anchorRow && t.y + 200 > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, anchorRow.top - 8), behavior: reduce ? "auto" : "smooth" });
-  }, [anchor, anchorRow, shift, layout, reduce, offset, m]);
+  }, [anchor, anchorRow, shift, reduce, offset, m]);
   useEffect(() => {
     if (!moving) return;
     const done = setTimeout(() => setMoving(null), 600 * SLOW);
     return () => clearTimeout(done);
   }, [moving]);
   const tray = layout?.tray;
+  // While a work is open the page is at least long enough for its row to reach the top of the
+  // window; under a short last row that leaves blank space at the foot, by design.
+  const openRowTop = tray ? (rows.find((r) => r.key === tray.row)?.top ?? 0) : 0;
   const startMove = (name: string | null, rowKey: string, rowTop: number) => {
     const tops = new Map<string, number>();
     for (const r of rows) if (r.kind === "covers") tops.set(r.key, r.top);
@@ -553,7 +561,7 @@ export function Grid({
       onKeyDown={onKeyDown}
       className="al-scroll relative h-full outline-none"
     >
-      <motion.div className="relative mx-6 mt-6" style={{ height: virtualizer.getTotalSize(), y: offset }} onPointerDown={onBackgroundPointerDown}>
+      <motion.div className="relative mx-6 mt-6" style={{ height: Math.max(virtualizer.getTotalSize(), openRowTop + viewHeight), y: offset }} onPointerDown={onBackgroundPointerDown}>
         {shown.map((row) => {
           if (row.kind === "trayHead" || (row.kind === "items" && row.tray)) return null;
           if (row.kind === "header") {
