@@ -643,3 +643,4 @@ One entry per decision: context, decision, reason. Newest last.
 - **Closing compare and present** uses the shared viewer button, with its tooltip and Esc, as the viewer's own close does.
 - **Browser surfaces:** the text caret and any native checkbox, radio or range take the accent red (`caret-color`, `accent-color`); selection, focus rings and scrollbars were already themed.
 - Left as it is: the works gallery's kinds keep their own navigation (links with `aria-current`, which is right for moving between pages), drawn to look like the shared tabs.
+- (Follow-up, found by the test run.) Compare and present put focus on their close button when they opened, which opened its new tooltip, so the first Esc only closed the tooltip. Both now focus the screen itself on opening; one Esc closes them.
