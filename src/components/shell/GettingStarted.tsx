@@ -75,7 +75,7 @@ function Tour({ onClose, overrides }: { onClose: () => void; overrides?: Record<
       <nav aria-label={t.title} className="flex min-h-0 flex-col bg-surface px-3 pt-7 pb-5">
         <div className="px-3">
           <div aria-hidden className="h-1 w-8 rounded-full bg-brand" />
-          <p className="caps mt-4 text-2xs font-semibold text-ink-3">{t.title}</p>
+          <p className="mt-4 text-2xs font-semibold text-ink-3">{t.title}</p>
         </div>
         <ol className="mt-3 space-y-0.5">
           {t.steps.map((x, i) => (
@@ -108,8 +108,8 @@ function Tour({ onClose, overrides }: { onClose: () => void; overrides?: Record<
               animate={{ opacity: 1, x: 0, transition: { duration: m.durBase, ease: m.easeOut } }}
               exit={reduce ? { opacity: 0, transition: { duration: m.durExit } } : { opacity: 0, x: -8 * dir, transition: { duration: m.durExit, ease: m.easeExit } }}
             >
-              <p className="caps text-2xs text-ink-3">{t.step(step + 1, n)}</p>
-              <h2 className="display mt-3 text-2xl leading-[var(--al-leading-snug)] font-medium text-balance">{s.title}</h2>
+              <p className="text-2xs text-ink-3">{t.step(step + 1, n)}</p>
+              <h2 className="display mt-3 text-2xl leading-[var(--al-leading-snug)] font-bold text-balance">{s.title}</h2>
               <p className="mt-3 max-w-[54ch] text-md leading-[var(--al-leading-normal)] text-ink-2">{s.body}</p>
 
               {step === 2 && <FindVignette />}
@@ -211,7 +211,7 @@ function BoxVignette() {
       </svg>
       {/* The box, in the same proportions as the drawing (320 × 180). */}
       <div className="absolute rounded-xs border-2 border-brand" style={{ left: "31.25%", top: "16.5%", width: "33.75%", height: "70%" }}>
-        <span className="caps absolute -top-0.5 left-[-2px] -translate-y-full rounded-xs bg-brand px-1.5 py-0.5 text-2xs font-medium text-on-brand">{t.boxTag}</span>
+        <span className="absolute -top-0.5 left-[-2px] -translate-y-full rounded-xs bg-brand px-1.5 py-0.5 text-2xs font-medium text-on-brand">{t.boxTag}</span>
         {(["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-bottom-1 -right-1"] as const).map((pos) => (
           <span key={pos} className={cn("absolute size-2 rounded-xs border border-brand bg-canvas", pos)} />
         ))}

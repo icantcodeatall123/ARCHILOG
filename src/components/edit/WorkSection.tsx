@@ -110,7 +110,7 @@ function LookupResults({ state, onUse, onClose }: { state: Lookup; onUse: (c: Wo
                 <button type="button" aria-label={l.use(c.name)} onClick={() => onUse(c)} className="block w-full rounded-sm px-2.5 py-1.5 text-left hover:bg-hover">
                   <span className="block text-sm [overflow-wrap:anywhere]">{c.name}</span>
                   {c.description && <span className="block text-xs text-ink-3 [overflow-wrap:anywhere]">{c.description}</span>}
-                  {facts && <span className="caps mt-0.5 block text-2xs text-ink-2 [overflow-wrap:anywhere]">{facts}</span>}
+                  {facts && <span className="mt-0.5 block text-2xs text-ink-2 [overflow-wrap:anywhere]">{facts}</span>}
                 </button>
               </li>
             );
@@ -193,7 +193,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
 
   const field = (k: "name" | "by" | "year", label: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="block min-w-0">
-      <span className="caps text-2xs text-ink-3">{label}</span>
+      <span className="text-2xs text-ink-3">{label}</span>
       <Input className="mt-1" value={form[k]} onChange={(ev) => setForm({ ...form, [k]: ev.target.value })} spellCheck={false} {...extra} />
     </label>
   );
@@ -226,7 +226,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       {lookup && <LookupResults state={lookup} onUse={use} onClose={() => setLookup(null)} />}
       {filled && !lookup && <p className="col-span-2 -mt-1 text-xs text-ink-3">{l.filled}</p>}
       <label className="block min-w-0">
-        <span className="caps text-2xs text-ink-3">{s.kind}</span>
+        <span className="text-2xs text-ink-3">{s.kind}</span>
         <KindSelect size="md" className="mt-1 w-full" label={s.kind} value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
       </label>
       {field("year", s.year, { inputMode: "numeric", pattern: "\\d{1,4}" })}
@@ -239,7 +239,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
         </datalist>
         {others.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="caps text-2xs text-ink-3">{l.alsoBy}</span>
+            <span className="text-2xs text-ink-3">{l.alsoBy}</span>
             {others.map((o) => (
               <Chip key={o} label={o} removeLabel={l.removeAlso(o)} onRemove={() => setOthers((xs) => xs.filter((x) => x !== o))} />
             ))}
@@ -247,7 +247,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
         )}
       </div>
       <label className="col-span-2 block">
-        <span className="caps text-2xs text-ink-3">{s.byRole}</span>
+        <span className="text-2xs text-ink-3">{s.byRole}</span>
         <Select wrapperClassName="mt-1 w-full" aria-label={s.byRole} value={byRole} onChange={(ev) => setRole(ev.target.value as CreditRole)}>
           <AuthorRoleOptions />
         </Select>
@@ -333,7 +333,7 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
         {rows.map((p, i) => (
           <li key={p.id} role="option" aria-selected={i === active} onPointerEnter={() => setActive(i)} onClick={() => set(p.id)} className={cn("cursor-default rounded-sm px-2.5 py-1.5", i === active && "bg-hover")}>
             <span className="block text-sm [overflow-wrap:anywhere]">{p.name}</span>
-            <span className="caps block text-2xs text-ink-3">{[authors(p.credits)[0]?.name, workFacts(p)].filter(Boolean).join(" / ")}</span>
+            <span className="block text-2xs text-ink-3">{[authors(p.credits)[0]?.name, workFacts(p)].filter(Boolean).join(" / ")}</span>
           </li>
         ))}
         <li
@@ -371,7 +371,7 @@ function Credits({ work }: { work: ProjectInfo }) {
   };
   return (
     <div className="mt-3">
-      <div className="caps text-2xs text-ink-3">{e.by}</div>
+      <div className="text-2xs text-ink-3">{e.by}</div>
       {work.credits.length === 0 && !adding && <p className="mt-1 text-sm text-ink-3">{e.noBy}</p>}
       <ul className="mt-1">
         {work.credits.map((c, i) => (
@@ -442,7 +442,7 @@ function PlaceForm({ work, onDone }: { work: ProjectInfo; onDone: () => void }) 
     >
       <PlaceFields value={place} onChange={setPlace} autoFocus />
       <label className="block min-w-0">
-        <span className="caps text-2xs text-ink-3">{s.year}</span>
+        <span className="text-2xs text-ink-3">{s.year}</span>
         <Input className="mt-1" aria-label={s.year} inputMode="numeric" pattern="\d{1,4}" value={year} onChange={(ev) => setYear(ev.target.value)} />
       </label>
       <div className="col-span-2 mt-1 flex justify-end gap-2">
@@ -480,7 +480,7 @@ function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: (
       </div>
       {/* The year and place are their own line: a click edits them. */}
       {!placing && (
-        <button type="button" title={e.editPlace} onClick={() => setPlacing(true)} className={cn("caps mt-0.5 block max-w-full text-left text-2xs [overflow-wrap:anywhere] hover:text-ink", facts ? "text-ink-3" : "text-ink-4")}>
+        <button type="button" title={e.editPlace} onClick={() => setPlacing(true)} className={cn("mt-0.5 block max-w-full text-left text-2xs [overflow-wrap:anywhere] hover:text-ink", facts ? "text-ink-3" : "text-ink-4")}>
           {facts || e.addPlace}
         </button>
       )}
@@ -521,7 +521,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
                   <span className="block truncate text-sm" title={work.name}>
                     {work.name}
                   </span>
-                  <span className="caps block text-2xs text-ink-3">{[kindLabel(work.kind), e.share(count, total)].join(" / ")}</span>
+                  <span className="block text-2xs text-ink-3">{[kindLabel(work.kind), e.share(count, total)].join(" / ")}</span>
                 </span>
                 <Button variant="ghost" size="sm" className="shrink-0" aria-label={e.useForAll(work.name)} onClick={() => setAll(work.id)}>
                   {e.forAll}

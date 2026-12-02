@@ -57,7 +57,7 @@ export function FilterTokens({ query, onQuery, size = "sm", className, children 
       ))}
       {children}
       {lg && parts.reduce((n, p) => n + p.groups.length, 0) > 1 && (
-        <button type="button" className="caps ml-1 rounded-xs text-2xs text-ink-3 hover:text-ink" onClick={() => onQuery("")}>
+        <button type="button" className="ml-1 rounded-xs text-2xs text-ink-3 hover:text-ink" onClick={() => onQuery("")}>
           {strings.grid.clearAll}
         </button>
       )}

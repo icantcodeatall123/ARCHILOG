@@ -68,7 +68,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              "caps relative py-1 transition-colors duration-[var(--al-dur-fast)]",
+              "relative py-1 transition-colors duration-[var(--al-dur-fast)]",
               size === "xs" ? "text-2xs" : "text-xs",
               active ? "text-ink" : "text-ink-3 hover:text-ink-2",
             )}

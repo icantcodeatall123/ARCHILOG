@@ -64,7 +64,7 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
               <motion.h1
                 layoutId={reduce ? undefined : layoutId}
                 transition={m.springMove}
-                className="display line-clamp-2 min-w-0 text-3xl font-medium"
+                className="display line-clamp-2 min-w-0 text-3xl font-bold"
                 style={{ letterSpacing: "var(--al-tracking-display)" }}
                 title={title}
               >
@@ -73,7 +73,7 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
               {search.data && <span className="tabular shrink-0 pt-1 text-md text-brand">{(search.data.imageCount + search.data.snipCount).toLocaleString()}</span>}
               </div>
               )}
-              {facts && <div className="caps mt-2 text-xs text-ink-2">{facts}</div>}
+              {facts && <div className="mt-2 text-xs text-ink-2">{facts}</div>}
             </div>
             {children}
           </div>
@@ -140,7 +140,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
       <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-6 gap-y-2">
       {query.trim() && (
         <>
-          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" onClick={() => setSaving(true)}>
+          <button type="button" className="text-xs text-ink-2 hover:text-ink" onClick={() => setSaving(true)}>
             {strings.collections.saveSearch}
           </button>
           {saving && <NewCollectionDialog open={saving} onOpenChange={setSaving} query={query} title={title === query ? "" : title} />}
@@ -156,7 +156,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
       ) : null}
       {result && result.snipCount > 0 && ui.mode !== "fullImages" && (
         <DropdownMenu items={CONTEXTS.map((c) => ({ label: strings.grid.contextValue(c), onSelect: () => ui.set({ snipContext: c }) }))}>
-          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" title={strings.grid.contextHint}>
+          <button type="button" className="text-xs text-ink-2 hover:text-ink" title={strings.grid.contextHint}>
             {strings.grid.context}: <span className="text-ink">{strings.grid.contextValue(ui.snipContext)}</span>
           </button>
         </DropdownMenu>
@@ -164,12 +164,12 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
       <DropdownMenu
         items={(Object.keys(sorts) as SortKey[]).map((k) => ({ label: sorts[k], onSelect: () => ui.set({ sort: k, randomSeed: k === "random" ? Math.floor(Math.random() * 1e6) : ui.randomSeed }) }))}
       >
-        <button type="button" className="caps text-xs text-ink-2 hover:text-ink">
+        <button type="button" className="text-xs text-ink-2 hover:text-ink">
           {strings.grid.sort}: <span className="text-ink">{sorts[ui.sort]}</span>
         </button>
       </DropdownMenu>
       <DropdownMenu items={(Object.keys(groups) as GroupBy[]).map((k) => ({ label: groups[k], onSelect: () => ui.set({ group: k }) }))}>
-        <button type="button" className="caps text-xs text-ink-2 hover:text-ink">
+        <button type="button" className="text-xs text-ink-2 hover:text-ink">
           {strings.grid.group}: <span className="text-ink">{groups[ui.group]}</span>
         </button>
       </DropdownMenu>
@@ -195,11 +195,12 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
     const next = toggleClause(query, clause, exclude);
     if (next !== query.trim()) onQuery(next);
   };
+  // The first heading starts level with the top of the page title beside it.
   return (
-    <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-4 py-6" aria-label="Facets">
+    <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-4 pt-[25.5px] pb-6" aria-label="Facets">
       {facets.map((f) => (
         <section key={f.key} className="mb-6">
-          <h2 className="caps mb-1.5 px-2 font-display text-base font-medium text-ink">{f.name}</h2>
+          <h2 className="mb-1.5 px-2 font-display text-base font-bold text-ink">{f.name}</h2>
           <ul>
             {/* What the search is filtered on comes first and is marked; it is never cut off by the limit. */}
             {[...f.values.filter((v) => clauseState(query, v.clause)), ...f.values.filter((v) => !clauseState(query, v.clause))]
@@ -244,7 +245,7 @@ function dropTarget(facetKey: string, id: string): string | undefined {
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col items-start justify-center px-6 pb-24">
-      <h2 className="display max-w-xl text-2xl font-medium">{title}</h2>
+      <h2 className="display max-w-xl text-2xl font-bold">{title}</h2>
       {hint && <p className="mt-2 max-w-xl text-md text-ink-2">{hint}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>

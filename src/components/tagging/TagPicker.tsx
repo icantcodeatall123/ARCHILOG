@@ -139,7 +139,7 @@ export function TagPicker({
     return (
       <div className="p-5">
         <p className="text-base">{s.createAsk(creating.name)}</p>
-        <label className="caps mt-4 block text-2xs text-ink-3">{s.facet}</label>
+        <label className="mt-4 block text-2xs text-ink-3">{s.facet}</label>
         <Select
           wrapperClassName="mt-1.5 w-full"
           aria-label={s.facet}
@@ -154,7 +154,7 @@ export function TagPicker({
         </Select>
         {hier && (
           <>
-            <label className="caps mt-4 block text-2xs text-ink-3">{s.parent}</label>
+            <label className="mt-4 block text-2xs text-ink-3">{s.parent}</label>
             <Select wrapperClassName="mt-1.5 w-full" aria-label={s.parent} value={creating.parentId ?? ""} onChange={(e) => setCreating({ ...creating, parentId: e.target.value || null })}>
               <option value="">{s.noParent}</option>
               {facetTags.map((t) => (
@@ -166,10 +166,10 @@ export function TagPicker({
           </>
         )}
         <div className="mt-6 flex justify-end gap-4">
-          <button type="button" className="caps text-xs text-ink-2 hover:text-ink" onClick={() => setCreating(null)}>
+          <button type="button" className="text-xs text-ink-2 hover:text-ink" onClick={() => setCreating(null)}>
             {s.cancel}
           </button>
-          <button type="button" autoFocus className="caps text-xs font-semibold text-brand hover:text-brand-hover" onClick={create}>
+          <button type="button" autoFocus className="text-xs font-semibold text-brand hover:text-brand-hover" onClick={create}>
             {s.create}
           </button>
         </div>
@@ -228,7 +228,7 @@ export function TagPicker({
             <Checkbox checked={r.state === "all"} indeterminate={r.state === "some"} onChange={() => toggle(r)} label={r.tag.name} />
             {/* The name keeps its width; where there is little room (the side panel), the path gives way first. */}
             <span className="min-w-0 truncate text-base">{r.tag.name}</span>
-            <span className="caps ml-auto min-w-0 shrink-[100] truncate pl-3 text-2xs text-ink-3">{r.path}</span>
+            <span className="ml-auto min-w-0 shrink-[100] truncate pl-3 text-2xs text-ink-3">{r.path}</span>
           </li>
         ))}
         {canCreate && (

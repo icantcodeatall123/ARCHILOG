@@ -34,7 +34,7 @@ export function Chips({ values, active, onPick, max = 14 }: { values: FacetValue
             active === v.id ? "border-brand bg-brand-tint text-ink" : "border-line-strong text-ink hover:border-ink",
           )}
         >
-          <span className="caps text-xs">{v.label}</span>
+          <span className="text-xs">{v.label}</span>
           <span className="tabular text-xs text-ink-3">{v.count}</span>
         </button>
       ))}
@@ -100,7 +100,7 @@ export function BuildingScreen({ id }: { id: string }) {
           {chips.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {chips.map((t) => (
-                <span key={t.id} className="caps rounded-full border border-line px-2.5 py-1 text-2xs text-ink-2">
+                <span key={t.id} className="rounded-full border border-line px-2.5 py-1 text-2xs text-ink-2">
                   {t.name}
                 </span>
               ))}
@@ -137,7 +137,7 @@ function PersonLink({ id, name, last, plain = false }: { id: string; name: strin
   const navigate = useNavigate();
   return (
     <span>
-      <button type="button" className={cn("rounded-xs hover:text-brand", !plain && "caps")} onClick={() => void navigate({ to: "/person/$id", params: { id } })}>
+      <button type="button" className={cn("rounded-xs hover:text-brand", !plain && "")} onClick={() => void navigate({ to: "/person/$id", params: { id } })}>
         {name}
       </button>
       {!last && ", "}
@@ -156,10 +156,10 @@ function TeamBlock({ project }: { project: ProjectInfo }) {
   return (
     <section aria-labelledby="team-heading" className="@container mt-6 border-t border-line pt-4">
       <div className="flex items-baseline gap-4">
-        <h2 id="team-heading" className="caps text-2xs font-semibold text-ink-2">
+        <h2 id="team-heading" className="text-2xs font-semibold text-ink-2">
           {t.heading}
         </h2>
-        <Button variant="caps" className="h-auto rounded-xs px-0 text-2xs" onClick={() => setEditing(true)}>
+        <Button variant="plain" className="h-auto rounded-xs px-0 text-2xs" onClick={() => setEditing(true)}>
           {groups.length ? t.edit : t.add}
         </Button>
       </div>
@@ -170,7 +170,7 @@ function TeamBlock({ project }: { project: ProjectInfo }) {
         <dl className="mt-3 max-w-4xl gap-x-16 @[720px]:columns-2">
           {shown.map((g) => (
             <div key={g.role} className="grid break-inside-avoid grid-cols-[11.5rem_minmax(0,1fr)] items-baseline gap-x-4 py-1">
-              <dt className="caps text-2xs text-ink-3">{g.label}</dt>
+              <dt className="text-2xs text-ink-3">{g.label}</dt>
               <dd className="text-sm text-ink">
                 {g.people.map((c, i) => (
                   <PersonLink key={c.personId} id={c.personId} name={c.name} last={i === g.people.length - 1} plain />
@@ -181,7 +181,7 @@ function TeamBlock({ project }: { project: ProjectInfo }) {
         </dl>
       )}
       {groups.length > LIMIT && (
-        <Button variant="caps" className="mt-2.5 h-auto rounded-xs px-0 text-2xs" onClick={() => setAll((a) => !a)}>
+        <Button variant="plain" className="mt-2.5 h-auto rounded-xs px-0 text-2xs" onClick={() => setAll((a) => !a)}>
           {all ? t.showLess : t.showAll(groups.length)}
         </Button>
       )}
@@ -220,7 +220,7 @@ export function PersonScreen({ id }: { id: string }) {
         <>
           {buildings.length > 0 && (
             <div className="mt-4">
-              <h2 className="caps mb-2 text-2xs font-semibold text-ink-3">{strings.entities.buildings}</h2>
+              <h2 className="mb-2 text-2xs font-semibold text-ink-3">{strings.entities.buildings}</h2>
               <div className="flex flex-wrap gap-x-5 gap-y-1">
                 {buildings.map((b) => (
                   <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
@@ -233,12 +233,12 @@ export function PersonScreen({ id }: { id: string }) {
           )}
           {elements.length > 0 && (
             <>
-              <h2 className="caps mt-4 text-2xs font-semibold text-ink-3">{strings.entities.snipsByElement}</h2>
+              <h2 className="mt-4 text-2xs font-semibold text-ink-3">{strings.entities.snipsByElement}</h2>
               <Chips values={elements} active={element?.id} onPick={setElement} />
             </>
           )}
           {!photographer && photographers.length > 0 && (
-            <p className="caps mt-3 text-2xs text-ink-3">
+            <p className="mt-3 text-2xs text-ink-3">
               {strings.entities.photographedBy}: {photographers.map((x) => x.label).join(", ")}
             </p>
           )}
@@ -271,12 +271,12 @@ export function TagScreen({ id }: { id: string }) {
           {tag.description && <p className="mt-3 max-w-2xl text-md text-ink-2">{tag.description}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {parent && (
-              <button type="button" className="caps text-xs text-ink-2 hover:text-brand" onClick={() => go(parent.id)}>
+              <button type="button" className="text-xs text-ink-2 hover:text-brand" onClick={() => go(parent.id)}>
                 ↑ {parent.name}
               </button>
             )}
             {children.map((c) => (
-              <button key={c.id} type="button" className="caps text-xs text-ink hover:text-brand" onClick={() => go(c.id)}>
+              <button key={c.id} type="button" className="text-xs text-ink hover:text-brand" onClick={() => go(c.id)}>
                 {c.name}
               </button>
             ))}
@@ -304,7 +304,7 @@ export function PlaceScreen({ kind, name }: { kind: "city" | "country"; name: st
             {here.map((b) => (
               <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
                 {b.name}
-                <span className="caps ml-1.5 text-2xs text-ink-3">{b.credits[0]?.name}</span>
+                <span className="ml-1.5 text-2xs text-ink-3">{b.credits[0]?.name}</span>
               </button>
             ))}
           </div>

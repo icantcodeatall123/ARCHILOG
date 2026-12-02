@@ -118,15 +118,15 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
             <D.Close aria-label={strings.viewer.close} className="flex size-9 items-center justify-center rounded-full hover:bg-viewer-hover hover:text-viewer-ink">
               <IconClose />
             </D.Close>
-            <span className="caps">{strings.compare.title(items.length)}</span>
+            <span>{strings.compare.title(items.length)}</span>
             <div className="flex-1" />
             <Tooltip label={strings.compare.linked} shortcut="L">
-              <button type="button" aria-pressed={linked} aria-keyshortcuts="L" onClick={() => (linked ? (setOwn(items.map(() => shared)), setLinked(false)) : (setShared(own[0] ?? FIT), setLinked(true)))} className={cn("caps flex h-7 items-center rounded-md px-2 hover:bg-viewer-hover hover:text-viewer-ink", linked && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")}>
+              <button type="button" aria-pressed={linked} aria-keyshortcuts="L" onClick={() => (linked ? (setOwn(items.map(() => shared)), setLinked(false)) : (setShared(own[0] ?? FIT), setLinked(true)))} className={cn("flex h-7 items-center rounded-md px-2 hover:bg-viewer-hover hover:text-viewer-ink", linked && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")}>
                 {strings.compare.linked}
               </button>
             </Tooltip>
             <Tooltip label={strings.viewer.fit} shortcut="0">
-              <button type="button" aria-keyshortcuts="0" onClick={fitAll} className="caps flex h-7 items-center rounded-md px-2 hover:bg-viewer-hover hover:text-viewer-ink">
+              <button type="button" aria-keyshortcuts="0" onClick={fitAll} className="flex h-7 items-center rounded-md px-2 hover:bg-viewer-hover hover:text-viewer-ink">
                 {strings.viewer.fit}
               </button>
             </Tooltip>

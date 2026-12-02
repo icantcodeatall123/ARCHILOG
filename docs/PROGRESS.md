@@ -192,10 +192,14 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Headings in the display face, what is under them in a smaller gray: captions, the facet list, the details panel and editor (D-085).
 - The details panel opens on the work: kind as the heading, name, the snip in focus, Location, then Opened and who it is by; File at the foot (D-086).
 
+## Phase 27: Space Mono and Plus Jakarta Sans, no capitals (done)
+
+- Headings and the wordmark in Space Mono, the rest in Plus Jakarta Sans; no text in capitals anywhere; the facet list's first heading level with the page title; an image with no work reads "Not ingressed" (D-087).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
-- Fonts are open-license stand-ins (Outfit, Inter) for Orderful's Telegraf and Modern Gothic.
+- Fonts are Space Mono and Plus Jakarta Sans (asked for, D-087), not Orderful's Telegraf and Modern Gothic.
 - Arrange mode renders every item of a collection (fine up to a few hundred; the grid view is virtualized).
 - Smart collection covers run one search each on the Collections page.
 - Present mode and compare fill the window; they do not switch Windows to full screen.

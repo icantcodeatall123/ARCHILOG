@@ -48,11 +48,11 @@ export function TagManagerScreen() {
   return (
     <div className="flex h-full flex-col">
       <header className="shrink-0 border-b border-line px-6 pt-5 pb-5">
-        <Button variant="caps" className="h-auto rounded-xs px-0 text-2xs" onClick={() => void navigate({ to: "/settings" })}>
+        <Button variant="plain" className="h-auto rounded-xs px-0 text-2xs" onClick={() => void navigate({ to: "/settings" })}>
           <IconChevron dir="left" />
           {s.back}
         </Button>
-        <h1 className="display mt-2 text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display mt-2 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
           {s.title}
         </h1>
         <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
@@ -61,7 +61,7 @@ export function TagManagerScreen() {
       <FacetList facets={facets.data ?? []} active={facet?.id ?? null} onPick={(id) => { setFacetId(id); setTagId(null); }} />
       <div className="flex min-w-0 flex-1 flex-col border-r border-line">
         <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-2.5">
-          <h2 className="caps mr-auto text-sm font-semibold">{facet?.name}</h2>
+          <h2 className="mr-auto text-sm font-semibold">{facet?.name}</h2>
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={s.filter} aria-label={s.filter} className="w-44" />
           {facet && <NewTag facet={facet} parentId={tag?.facetId === facet.id ? tag.id : null} />}
         </div>
@@ -105,11 +105,11 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
   };
   return (
     <aside className="al-scroll flex w-[260px] shrink-0 flex-col border-r border-line bg-surface">
-      <h2 className="caps px-6 pt-6 pb-2 text-2xs font-semibold text-ink-3">{s.facets}</h2>
+      <h2 className="px-6 pt-6 pb-2 text-2xs font-semibold text-ink-3">{s.facets}</h2>
       <ul className="flex-1">
         {facets.map((f, i) => (
           <li key={f.id} className={cn("group flex items-center gap-2 px-6", f.id === active ? "bg-canvas" : "hover:bg-hover")}>
-            <button type="button" className={cn("caps h-10 flex-1 truncate text-left text-xs", f.id === active ? "text-ink" : "text-ink-2")} onClick={() => onPick(f.id)}>
+            <button type="button" className={cn("h-10 flex-1 truncate text-left text-xs", f.id === active ? "text-ink" : "text-ink-2")} onClick={() => onPick(f.id)}>
               {f.name}
             </button>
             <span className="hidden gap-1 group-hover:flex">
@@ -141,7 +141,7 @@ function FacetSettings({ facet }: { facet: FacetInfo }) {
     <div className="flex flex-wrap items-center gap-4 border-b border-line px-6 py-2 text-sm">
       <Input className="w-48" value={name} aria-label={s.facetName} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== facet.name && execute.mutate({ type: "updateFacet", facetId: facet.id, patch: { name: name.trim() } })} />
       <label className="flex items-center gap-2">
-        <span className="caps text-2xs text-ink-3">{s.appliesTo}</span>
+        <span className="text-2xs text-ink-3">{s.appliesTo}</span>
         <Select value={facet.appliesTo} onChange={(e) => execute.mutate({ type: "updateFacet", facetId: facet.id, patch: { appliesTo: e.target.value as "asset" | "region" | "project" | "any" } })}>
           {(["any", "asset", "region", "project"] as const).map((a) => (
             <option key={a} value={a}>
@@ -150,7 +150,7 @@ function FacetSettings({ facet }: { facet: FacetInfo }) {
           ))}
         </Select>
       </label>
-      <span className="caps text-2xs text-ink-3">{facet.hierarchical ? s.hierarchical : s.flat}</span>
+      <span className="text-2xs text-ink-3">{facet.hierarchical ? s.hierarchical : s.flat}</span>
       {!facet.isSystem && (
         <Button size="sm" variant="ghost" className="ml-auto text-danger" onClick={() => execute.mutate({ type: "deleteFacet", facetId: facet.id })}>
           {s.deleteFacet}
@@ -205,20 +205,20 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
   return (
     <div className="space-y-5">
       <div>
-        <button type="button" className="caps text-2xs text-brand hover:text-brand-hover" onClick={() => void navigate({ to: "/tag/$id", params: { id: tag.id } })}>
+        <button type="button" className="text-2xs text-brand hover:text-brand-hover" onClick={() => void navigate({ to: "/tag/$id", params: { id: tag.id } })}>
           {s.open(count)}
         </button>
       </div>
       <label className="block">
-        <span className="caps text-2xs text-ink-3">{s.name}</span>
+        <span className="text-2xs text-ink-3">{s.name}</span>
         <Input className="mt-1" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} />
       </label>
       <label className="block">
-        <span className="caps text-2xs text-ink-3">{s.aliases}</span>
+        <span className="text-2xs text-ink-3">{s.aliases}</span>
         <Input className="mt-1" value={aliases} onChange={(e) => setAliases(e.target.value)} onBlur={save} />
       </label>
       <label className="block">
-        <span className="caps text-2xs text-ink-3">{s.description}</span>
+        <span className="text-2xs text-ink-3">{s.description}</span>
         <textarea className="mt-1 h-20 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-base focus-visible:border-[var(--al-focus)] focus-visible:outline-none" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={save} />
       </label>
       <label className="flex items-center gap-3 text-base">
@@ -226,7 +226,7 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
         {s.hidden}
       </label>
       <label className="block">
-        <span className="caps text-2xs text-ink-3">{s.parent}</span>
+        <span className="text-2xs text-ink-3">{s.parent}</span>
         <Select wrapperClassName="mt-1 w-full" value={tag.parentId ?? ""} onChange={(e) => execute.mutate({ type: "moveTag", tagId: tag.id, parentId: e.target.value || null })}>
           <option value="">{strings.tagging.noParent}</option>
           {parents.map((p) => (
@@ -237,7 +237,7 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
         </Select>
       </label>
       <div>
-        <span className="caps text-2xs text-ink-3">{s.color}</span>
+        <span className="text-2xs text-ink-3">{s.color}</span>
         <div className="mt-1 flex flex-wrap gap-1.5">
           <button type="button" aria-label={s.noColor} className={cn("size-6 rounded-full border border-line-strong", !tag.color && "ring-2 ring-brand ring-offset-1")} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: null } })} />
           {GROUP_COLORS.map((c) => (
@@ -246,7 +246,7 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
         </div>
       </div>
       <div>
-        <span className="caps text-2xs text-ink-3">{s.mergeInto}</span>
+        <span className="text-2xs text-ink-3">{s.mergeInto}</span>
         <Input className="mt-1" value={merge} onChange={(e) => setMerge(e.target.value)} placeholder={s.mergePlaceholder} aria-label={s.mergeInto} />
         <ul>
           {mergeHits.map((t) => (

@@ -61,7 +61,7 @@ export function SettingsScreen() {
   return (
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
-        <h1 className="display px-6 pb-5 text-2xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display px-6 pb-5 text-2xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
           {s.title}
         </h1>
         {SECTIONS.map((sec) => (
@@ -75,7 +75,7 @@ export function SettingsScreen() {
               h?.focus({ preventScroll: true });
               setActive(sec.id);
             }}
-            className={cn("caps flex w-full px-6 text-left text-sm transition-colors duration-[var(--al-dur-fast)]", active === sec.id ? "text-ink underline decoration-brand decoration-2 underline-offset-4" : "text-ink-2 hover:text-ink")}
+            className={cn("flex w-full px-6 text-left text-sm transition-colors duration-[var(--al-dur-fast)]", active === sec.id ? "text-ink underline decoration-brand decoration-2 underline-offset-4" : "text-ink-2 hover:text-ink")}
             style={{ height: "var(--al-index-row-h)" }}
           >
             {sec.label}
@@ -102,7 +102,7 @@ export function SettingsScreen() {
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section id={`settings-${id}`} className="scroll-mt-6 border-b border-line py-8" aria-labelledby={`settings-${id}-h`}>
-      <h2 id={`settings-${id}-h`} tabIndex={-1} className="caps scroll-mt-6 text-md font-semibold text-ink focus:outline-none">
+      <h2 id={`settings-${id}-h`} tabIndex={-1} className="scroll-mt-6 text-md font-semibold text-ink focus:outline-none">
         {title}
       </h2>
       {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}
@@ -356,7 +356,7 @@ function Keyboard() {
     <Section id="keyboard" title={s.sections.keyboard} intro={s.keyboardIntro}>
       {groups.map((g) => (
         <div key={g} className="mb-5">
-          <h3 className="caps mb-1 text-2xs font-semibold text-ink-3">{g}</h3>
+          <h3 className="mb-1 text-2xs font-semibold text-ink-3">{g}</h3>
           <ul>
             {SHORTCUTS.filter((x) => x.group === g).map((x) => {
               const keys = effectiveKeys(x.id, overrides);
@@ -366,7 +366,7 @@ function Keyboard() {
                 <li key={x.id} className="border-b border-line">
                   <div className="flex h-9 items-center gap-4">
                     <span className="min-w-0 flex-1 truncate text-base text-ink">{x.label}</span>
-                    {active ? <span className="caps text-xs text-brand">{s.pressKeys}</span> : <Kbd keys={keys} />}
+                    {active ? <span className="text-xs text-brand">{s.pressKeys}</span> : <Kbd keys={keys} />}
                     {editable ? (
                       <span className="flex w-36 justify-end gap-1">
                         <Button
@@ -615,7 +615,7 @@ function Data() {
           {integrity}
         </p>
       )}
-      <h3 className="caps mt-6 mb-1 text-2xs font-semibold text-ink-3">{s.backups}</h3>
+      <h3 className="mt-6 mb-1 text-2xs font-semibold text-ink-3">{s.backups}</h3>
       <ul className="border-t border-line">
         {shown.map((b) => (
           <li key={b.fileName} className="flex h-9 items-center gap-4 border-b border-line text-sm">
@@ -630,7 +630,7 @@ function Data() {
         {list.data && list.data.length === 0 && <li className="py-3 text-sm text-ink-3">{s.noBackups}</li>}
       </ul>
       {!showAll && shown.length < all.length && (
-        <button type="button" className="caps mt-2 text-xs text-ink-2 hover:text-ink" onClick={() => setShowAll(true)}>
+        <button type="button" className="mt-2 text-xs text-ink-2 hover:text-ink" onClick={() => setShowAll(true)}>
           {s.showOlder(all.length - shown.length)}
         </button>
       )}
@@ -639,7 +639,7 @@ function Data() {
           {s.restoring}
         </p>
       )}
-      <h3 className="caps mt-6 mb-2 text-2xs font-semibold text-ink-3">{s.exchange}</h3>
+      <h3 className="mt-6 mb-2 text-2xs font-semibold text-ink-3">{s.exchange}</h3>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => run(api.exportLibraryJson, (p) => (p ? strings.menu.exported(p) : null))}>{s.exportJson}</Button>
         <Button
@@ -656,7 +656,7 @@ function Data() {
         <Button onClick={() => run(() => api.exportCsv(""), (p) => (p ? strings.menu.exported(p) : null))}>{s.exportCsv}</Button>
       </div>
       <p className="mt-2 text-sm text-ink-3">{s.exchangeHint}</p>
-      <h3 className="caps mt-6 mb-2 text-2xs font-semibold text-ink-3">{s.folders}</h3>
+      <h3 className="mt-6 mb-2 text-2xs font-semibold text-ink-3">{s.folders}</h3>
       <div className="flex flex-wrap gap-2">
         {(["data", "backups", "logs"] as const).map((w) => (
           <Button key={w} variant="ghost" onClick={() => void api.openAppFolder(w).catch((e) => toast.error(errorMessage(e)))}>

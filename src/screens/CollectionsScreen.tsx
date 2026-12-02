@@ -51,7 +51,7 @@ export function CollectionsScreen() {
     <div className="al-scroll h-full">
       <header className="flex items-end justify-between gap-6 px-6 pt-7 pb-6">
         <div className="flex items-start gap-2">
-          <h1 className="display text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
             {s.title}
           </h1>
           {list.data && <span className="tabular pt-1 text-md text-brand">{data.length}</span>}
@@ -73,7 +73,7 @@ export function CollectionsScreen() {
                   <Cover c={c} padding={padding} />
                 </div>
                 <div className="mt-2 flex items-baseline justify-between gap-3">
-                  <span className="caps min-w-0 truncate text-md text-ink group-hover:text-brand" title={c.name}>
+                  <span className="min-w-0 truncate text-md text-ink group-hover:text-brand" title={c.name}>
                     {c.name}
                   </span>
                   {c.kind === "manual" && <span className="tabular shrink-0 text-sm text-ink-3">{c.itemCount.toLocaleString()}</span>}
@@ -185,7 +185,7 @@ function TextForm({ onOpenChange, label, initial, onSave, hint, validate }: Text
         }}
       >
         <label className="block">
-          <span className="caps text-2xs text-ink-3">{label}</span>
+          <span className="text-2xs text-ink-3">{label}</span>
           <Input
             autoFocus
             value={value}
@@ -293,7 +293,7 @@ function ManualCollection({ view }: { view: CollectionView }) {
         <div className="flex items-end justify-between gap-6">
           <div className="min-w-0">
             <div className="flex items-start gap-2">
-              <h1 className="display line-clamp-2 min-w-0 text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }} title={info.name}>
+              <h1 className="display line-clamp-2 min-w-0 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }} title={info.name}>
                 {info.name}
               </h1>
               <span className="tabular shrink-0 pt-1 text-md text-brand">{r.ids.length.toLocaleString()}</span>
@@ -377,7 +377,7 @@ function ArrangeList({ view }: { view: CollectionView }) {
   };
   return (
     <div className="al-scroll h-full px-6 pb-12">
-      <p className="caps py-3 text-2xs text-ink-3">{s.dragHint}</p>
+      <p className="py-3 text-2xs text-ink-3">{s.dragHint}</p>
       <MotionConfig reducedMotion={reduce ? "always" : "never"}>
       <Reorder.Group axis="y" values={order} onReorder={onReorder} className="max-w-4xl">
         {order.map((itemId, pos) => {

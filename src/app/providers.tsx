@@ -140,8 +140,8 @@ export function Providers({ client, children }: { client: QueryClient; children:
               toast: "flex w-[380px] items-center gap-4 rounded-lg border border-line bg-raised px-5 py-4 text-base text-ink shadow-popover",
               title: "flex-1",
               description: "text-sm text-ink-3",
-              actionButton: "caps text-xs font-semibold text-brand hover:text-brand-hover",
-              cancelButton: "caps text-xs text-ink-3",
+              actionButton: "text-xs font-semibold text-brand hover:text-brand-hover",
+              cancelButton: "text-xs text-ink-3",
               error: "border-danger",
             },
           }}

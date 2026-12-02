@@ -89,7 +89,7 @@ export function CommandPalette() {
             {(projects.data ?? []).map((b) => (
               <Command.Item key={b.id} value={`building ${b.name} ${b.city ?? ""}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/building/$id", params: { id: b.id } }); }}>
                 <span className="truncate">{b.name}</span>
-                <span className="caps text-2xs text-ink-3">{[b.yearEnd, b.city].filter(Boolean).join(" / ")}</span>
+                <span className="text-2xs text-ink-3">{[b.yearEnd, b.city].filter(Boolean).join(" / ")}</span>
               </Command.Item>
             ))}
           </Command.Group>
@@ -104,7 +104,7 @@ export function CommandPalette() {
             {(tags.data ?? []).filter((t) => !t.hidden).map((t) => (
               <Command.Item key={t.id} value={`tag ${t.name} ${t.aliases.join(" ")} ${t.facetKey}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/tag/$id", params: { id: t.id } }); }}>
                 <span>{t.name}</span>
-                <span className="caps text-2xs text-ink-3">{t.facetKey}</span>
+                <span className="text-2xs text-ink-3">{t.facetKey}</span>
               </Command.Item>
             ))}
           </Command.Group>

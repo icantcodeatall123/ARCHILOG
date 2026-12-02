@@ -47,7 +47,7 @@ export function NewCollectionDialog({ open, onOpenChange, query: initialQuery, t
         }}
       >
         <label className="block">
-          <span className="caps text-2xs text-ink-3">{s.name}</span>
+          <span className="text-2xs text-ink-3">{s.name}</span>
           <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} className="mt-1" />
         </label>
         {!initialQuery && (
@@ -63,7 +63,7 @@ export function NewCollectionDialog({ open, onOpenChange, query: initialQuery, t
         )}
         {kind === "smart" && (
           <label className="block">
-            <span className="caps text-2xs text-ink-3">{s.query}</span>
+            <span className="text-2xs text-ink-3">{s.query}</span>
             <Input
               value={query}
               onChange={(e) => {

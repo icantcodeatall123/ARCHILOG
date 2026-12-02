@@ -430,3 +430,11 @@ One entry per decision: context, decision, reason. Newest last.
 - The Snip part is gone from the reading view. What it offered for the snip in focus (see every one, copy, export) is under the Snips list.
 - File is pushed to the foot of the panel (`mt-auto`), with at least 40 px above it, and ends level with the top of the pencil.
 - The editor's Work section is headed by the kind as well when the selection has one work.
+
+## D-087 Space Mono and Plus Jakarta Sans; nothing in capitals
+- Asked for: replace the fonts with the reference pair (header Space Mono, body copy Plus Jakarta Sans), the Archilog wordmark included; no all caps anywhere in the UI; the facet list's first heading level with the page title; "Not ingressed" in place of "No work set". Replaces D-004's Outfit and Inter, and the capitals of the Divisare-style index.
+- Both faces are bundled from Fontsource (`@fontsource/space-mono` 400 and 700, `@fontsource-variable/plus-jakarta-sans`); no network fonts, as before. Outfit and Inter are removed.
+- Space Mono has two weights, so everything in the display face is bold (page titles, the wordmark, section and facet headings, caption line one). Display tracking is -0.04em, since a monospaced face sets wide.
+- The `caps` and `caps-wide` utilities and their tracking tokens are gone, and the classes are removed from every component; copy shows as written in `strings.ts` (sentence case). The button variant `caps` is now `plain`. With no capitals, the smallest size (`text-2xs`) is 11 px, up from 10.
+- The facet list's top padding is 25.5 px, which puts the top of its first heading's letters level with the top of the page title's letters (measured in the preview: 86.3 and 86.4 px).
+- An image or card with no work reads "Not ingressed" (the user's word for filing a photo under its work).

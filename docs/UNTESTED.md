@@ -23,3 +23,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests touched but not run: `src/lib/names.test.tsx` now expects no heading with the image name in the reading view (the dialog carries it).
 - Likely to fail if they assert the old view: any test looking for the "Snip" heading, "Building / 1996", or a heading named "Work" in the viewer or editor (Viewer, EditPanel, Annotator tests).
 - To check: a work with a year range; two architects under one "Architect" row; a sculpture reads "Made" and "Artist"; an image with no work and a snip in focus; an untagged snip; File sits at the bottom with a short panel and scrolls with a long one; the pencil never covers a file row.
+
+### Space Mono and Plus Jakarta Sans, no capitals (D-087)
+- Changed: `main.tsx` and `package.json` (font packages), `styles/tokens.css` and `styles/app.css` (faces, 2xs 11 px, `caps` utilities removed), 44 component files (the `caps`, `caps-wide`, `uppercase` classes removed by a script; display headings `font-bold`), `ui/button.tsx` (variant `caps` → `plain`), `BrowseScreen.tsx` (sidebar top padding), `strings.ts` ("Not ingressed"), `Annotator.tsx` (`data-box-label`).
+- Tests touched but not run: `Annotator.test.tsx` counts `[data-box-label]` instead of `span.caps`.
+- Likely to fail: any test that reads "No work set" (now "Not ingressed"); the bundle smoke test if it names the old font files.
+- To check: every screen for text that now wraps or is cut (Plus Jakarta Sans sets wider than Inter, Space Mono much wider than Outfit): the top bar at narrow widths, the index menu columns, dialog titles, Settings, Insights chart labels; the wordmark; dark mode.
+

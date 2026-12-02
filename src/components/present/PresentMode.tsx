@@ -79,7 +79,7 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
             <D.Close aria-label={strings.viewer.close} className="flex size-9 items-center justify-center rounded-full text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink">
               <IconClose />
             </D.Close>
-            <span className="caps min-w-0 truncate text-xs text-viewer-ink-2">{title}</span>
+            <span className="min-w-0 truncate text-xs text-viewer-ink-2">{title}</span>
             <span className="tabular ml-auto text-xs text-viewer-ink-2" aria-live="polite">
               {total ? i + 1 : 0} / {total.toLocaleString()}
             </span>
@@ -96,7 +96,7 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
                   exit={{ opacity: 0, transition: { duration: reduce ? 0 : m.durExit, ease: m.easeExit } }}
                 >
                   {unreadable ? (
-                    <span className="caps text-sm text-viewer-ink-2">{strings.grid.unreadable}</span>
+                    <span className="text-sm text-viewer-ink-2">{strings.grid.unreadable}</span>
                   ) : (
                     <div className="max-h-full max-w-full" style={{ aspectRatio: String(aspect), height: aspect >= 1 ? undefined : "100%", width: aspect >= 1 ? "100%" : undefined }}>
                       <Thumb src={src} alt={cardName(card)} fit="contain" skeleton={false} fade={false} className="h-full w-full" onError={() => setFailed(card.id)} />

@@ -37,7 +37,7 @@ function renderItems(items: MenuItem[], kind: "context" | "dropdown") {
   const M = kind === "context" ? C : D;
   return items.map((it, i) => {
     if (it.type === "separator") return <M.Separator key={i} className="-mx-inset-list my-1.5 h-px bg-line" />;
-    if (it.type === "label") return <M.Label key={i} className="caps px-3 pt-2 pb-1.5 text-2xs text-ink-3">{it.label}</M.Label>;
+    if (it.type === "label") return <M.Label key={i} className="px-3 pt-2 pb-1.5 text-2xs text-ink-3">{it.label}</M.Label>;
     if (it.type === "sub")
       return (
         <M.Sub key={i}>

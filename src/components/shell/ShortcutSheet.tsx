@@ -15,7 +15,7 @@ export function ShortcutSheet() {
       <div className="al-scroll grid max-h-[70vh] grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
         {groups.map((g) => (
           <section key={g}>
-            <h3 className="caps mb-2 text-2xs font-semibold text-ink-3">{g}</h3>
+            <h3 className="mb-2 text-2xs font-semibold text-ink-3">{g}</h3>
             <ul>
               {SHORTCUTS.filter((s) => s.group === g).map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-4 border-b border-line py-2 text-base">

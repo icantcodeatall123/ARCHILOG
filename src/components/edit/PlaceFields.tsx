@@ -14,7 +14,7 @@ export function placeOf(p: { country?: string | null; region?: string | null; ci
 export const placeInput = (p: Place) => ({ country: p.country.trim() || null, region: p.region.trim() || null, city: p.city.trim() || null });
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <span className="caps text-2xs text-ink-3">{children}</span>;
+  return <span className="text-2xs text-ink-3">{children}</span>;
 }
 
 /**

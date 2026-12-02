@@ -70,7 +70,7 @@ export function TriageScreen() {
     <div className="flex h-full">
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex shrink-0 items-baseline gap-4 px-6 pt-5 pb-3">
-        <h1 className="display text-2xl font-medium">{s.title}</h1>
+        <h1 className="display text-2xl font-bold">{s.title}</h1>
         <span className="tabular text-sm text-ink-3">{s.position(i + 1, ids.length)}</span>
         {/* Where the file is, small: in triage the folder is often the only clue to what it shows. */}
         <span className="min-w-0 flex-1 truncate text-xs text-ink-3" title={it?.locations[0]?.path}>

@@ -51,7 +51,7 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
     <div ref={scrollRef} className="al-scroll h-full">
       <header className="px-6 pt-7 pb-4">
         <div className="flex items-start gap-2">
-          <h1 className="display text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
             {s.title}
           </h1>
           {q.data && <span className="tabular pt-1 text-md text-brand">{groups.length.toLocaleString()}</span>}
@@ -60,7 +60,7 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
         {assetId && (
           <p className="mt-3 text-sm text-ink-2">
             {s.filtered}{" "}
-            <button type="button" className="caps text-xs text-brand hover:underline" onClick={() => void navigate({ to: "/duplicates" })}>
+            <button type="button" className="text-xs text-brand hover:underline" onClick={() => void navigate({ to: "/duplicates" })}>
               {s.showAll}
             </button>
           </p>
@@ -77,7 +77,7 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
             ]}
           />
           <div className="flex-1" />
-          <span className="caps text-xs text-ink-2">{s.strictness}</span>
+          <span className="text-xs text-ink-2">{s.strictness}</span>
           <Slider label={s.strictness} min={0} max={16} step={1} value={16 - (dragging ?? threshold)} onChange={(v) => setDragging(16 - v)} onCommit={(v) => { setThreshold(16 - v); setDragging(null); }} className="w-40" />
         </div>
       </header>
@@ -119,7 +119,7 @@ function Group({ group }: { group: DuplicateGroup }) {
   const files = group.members.reduce((n, m) => n + m.files.length, 0);
   return (
     <div>
-      <div className="caps mb-3 text-xs text-ink-2">{group.kind === "exact" ? s.exactTitle(files) : s.nearTitle(group.members.length)}</div>
+      <div className="mb-3 text-xs text-ink-2">{group.kind === "exact" ? s.exactTitle(files) : s.nearTitle(group.members.length)}</div>
       <div className="flex gap-6 overflow-x-auto pb-1">
         {group.members.map((m) => (
           <Member key={m.assetId} m={m} exact={group.kind === "exact"} />

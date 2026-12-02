@@ -1,6 +1,6 @@
 /**
  * All UI text lives here. Components import from this module and never hard-code copy.
- * Uppercase is applied with the `caps` class, so strings stay in natural case.
+ * Strings are in sentence case and are shown as written: nothing in the UI is set in capitals.
  */
 export const APP_NAME = "Archilog";
 
@@ -124,7 +124,7 @@ export const strings = {
   },
   info: {
     work: "Work",
-    noWork: "No work set",
+    noWork: "Not ingressed",
     location: "Location",
     opened: "Opened",
     made: "Made",
@@ -398,7 +398,7 @@ export const strings = {
     cloud: "Cloud only",
     codecMissing: "Codec not installed",
     unreadable: "Can't read this file",
-    noBuilding: "No work set",
+    noBuilding: "Not ingressed",
     noGroup: "Ungrouped",
     columns: { file: "File", folder: "Folder", building: "Work", architect: "By", city: "City", size: "Size" },
   },

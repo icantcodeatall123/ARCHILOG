@@ -20,7 +20,7 @@ export const searchFieldId = "archilog-search";
 
 /** A top bar item fills the bar's height; the marked one carries a 2px accent rule on the bar's bottom edge. */
 const navItem =
-  "caps relative flex h-full items-center text-xs font-semibold text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-brand after:opacity-0 after:transition-opacity after:duration-[var(--al-dur-fast)]";
+  "relative flex h-full items-center text-xs font-semibold text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-brand after:opacity-0 after:transition-opacity after:duration-[var(--al-dur-fast)]";
 
 export function TopBar() {
   const navigate = useNavigate();
@@ -91,7 +91,7 @@ export function TopBar() {
     // The window has no system frame: this bar is the title bar. Empty areas drag the window
     // (double-click maximizes); links, buttons, and the search field don't.
     <header className="drag-region relative z-30 flex shrink-0 items-stretch border-b border-line bg-canvas pl-6" style={{ height: "var(--al-topbar-h)" }} data-tauri-drag-region="deep">
-      <Link to="/" className="no-drag display mr-7 flex shrink-0 items-center gap-2.5 self-center text-logo leading-none font-semibold tracking-[-0.02em] text-ink" onClick={() => set({ indexOpen: false })}>
+      <Link to="/" className="no-drag display mr-7 flex shrink-0 items-center gap-2.5 self-center text-logo leading-none font-bold tracking-[-0.02em] text-ink" onClick={() => set({ indexOpen: false })}>
         <span aria-hidden className="block size-3.5 bg-brand" />
         {strings.app.name}
       </Link>
@@ -166,14 +166,14 @@ export function TopBar() {
                 className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-3", i === active && "bg-hover")}
               >
                 <span className="min-w-0 truncate text-base text-ink">{sg.label}</span>
-                <span className="caps min-w-12 flex-1 shrink-[100] truncate text-2xs text-ink-3">{sg.detail}</span>
+                <span className="min-w-12 flex-1 shrink-[100] truncate text-2xs text-ink-3">{sg.detail}</span>
                 {sg.count !== undefined && <span className="tabular text-sm text-ink-3">{sg.count.toLocaleString()}</span>}
               </li>
             ))}
           </ul>
         ) : showHelp ? (
           <div className="absolute top-full left-0 z-40 mt-2 w-[max(100%,36rem)] rounded-lg border border-line bg-raised p-5 shadow-popover" onPointerDown={(e) => e.preventDefault()}>
-            <div className="caps mb-3 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
+            <div className="mb-3 text-2xs font-semibold text-ink-3">{strings.search.help}</div>
             <ul className="grid grid-cols-2 gap-x-8 gap-y-0.5">
               {[...FIELDS.slice(0, 8).map((f) => [f.example, ""] as const), ["element:beam,column", strings.search.either], ["element:arch+ceiling", strings.search.both], ["-material:glass", strings.search.exclude], ["year:1960..1975", strings.search.range], [`"${strings.search.phraseExample}"`, strings.search.phrase]].map(([ex, note]) => (
                 <li key={ex}>

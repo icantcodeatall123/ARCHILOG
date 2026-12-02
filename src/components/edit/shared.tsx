@@ -31,7 +31,7 @@ export function usePanelGo() {
 export function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
-      <h3 className="caps font-display text-base font-medium text-ink">{title}</h3>
+      <h3 className="font-display text-base font-bold text-ink">{title}</h3>
       {hint && <p className="mt-1 text-xs text-ink-3">{hint}</p>}
       <div className="mt-2.5">{children}</div>
     </section>
@@ -83,7 +83,7 @@ export function Chip({
   const text = (
     <>
       <span className="[overflow-wrap:anywhere]">{label}</span>
-      {note && <span className="caps shrink-0 text-2xs text-ink-3">{note}</span>}
+      {note && <span className="shrink-0 text-2xs text-ink-3">{note}</span>}
     </>
   );
   return (

@@ -81,8 +81,6 @@
   --text-3xl: var(--al-text-3xl);
   --text-display: var(--al-text-display);
 
-  --tracking-caps: var(--al-tracking-caps);
-  --tracking-caps-wide: var(--al-tracking-caps-wide);
   --tracking-display: var(--al-tracking-display);
 
   --radius-none: var(--al-radius-0);
@@ -254,15 +252,6 @@
 }
 
 @layer utilities {
-  /* Small uppercase label: navigation, facets, captions (page titles keep their own case) */
-  .caps {
-    text-transform: uppercase;
-    letter-spacing: var(--al-tracking-caps);
-  }
-  .caps-wide {
-    text-transform: uppercase;
-    letter-spacing: var(--al-tracking-caps-wide);
-  }
   .display {
     font-family: var(--al-font-display);
     letter-spacing: var(--al-tracking-display);

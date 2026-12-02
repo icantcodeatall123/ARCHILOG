@@ -46,7 +46,7 @@ export function DevMotionScreen() {
   };
   return (
     <div className="al-scroll h-full px-10 py-8">
-      <h1 className="display text-3xl font-medium">{strings.dev.motionTitle}</h1>
+      <h1 className="display text-3xl font-bold">{strings.dev.motionTitle}</h1>
       <p className="mt-2 max-w-xl text-md text-ink-2">Values come from src/styles/tokens.css and the apple-design skill. Edits here apply for this session; copy them into tokens.css to keep them.</p>
       <div className="mt-6 flex gap-3">
         {(["default", "move", "sheet", "momentum"] as const).map((k) => (

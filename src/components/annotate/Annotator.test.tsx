@@ -104,7 +104,7 @@ describe("annotate mode", () => {
     await waitFor(() => expect(Number(layer.dataset.boxCount)).toBeGreaterThanOrEqual(300));
     const renderMs = performance.now() - t0;
     expect(layer.querySelectorAll("rect[data-box]").length).toBeGreaterThanOrEqual(300);
-    expect(layer.querySelectorAll("span.caps").length).toBeLessThanOrEqual(2);
+    expect(layer.querySelectorAll("[data-box-label]").length).toBeLessThanOrEqual(2);
     expect(layer.querySelectorAll("div[data-handle]")).toHaveLength(0);
 
     // Hover hit-testing across 300 boxes.
