@@ -273,7 +273,7 @@ export function Grid({
       <div className="relative mx-6 mt-6" style={{ height: virtualizer.getTotalSize() }} onPointerDown={onBackgroundPointerDown}>
         {shownBlocks.map((b) => (
           <svg key={b.key} aria-hidden className="pointer-events-none absolute" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
-            <path d={b.d} className="fill-surface stroke-line" />
+            <path d={b.d} className="fill-surface-2 stroke-line-strong" />
           </svg>
         ))}
         {virtualRows.map((vr) => {

@@ -138,8 +138,8 @@ export function Caption({ card, height, block }: { card: CardView; height: numbe
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
       <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>{title || (block || card.kind === "a" ? strings.grid.noBuilding : "")}</div>
-      {by && <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">{by}</div>}
-      {place && <div className={cn("truncate text-sm leading-[var(--al-leading-snug)] text-ink-3", !by && "mt-0.5")}>{place}</div>}
+      {by && <div className={cn("mt-0.5 truncate text-sm leading-[var(--al-leading-snug)]", block ? "text-ink-2" : "text-ink-3")}>{by}</div>}
+      {place && <div className={cn("truncate text-sm leading-[var(--al-leading-snug)]", block ? "text-ink-2" : "text-ink-3", !by && "mt-0.5")}>{place}</div>}
     </div>
   );
 }

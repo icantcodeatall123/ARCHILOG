@@ -44,11 +44,14 @@ function ranges(n: number, groups: LayoutInput["groups"]): { label: string | nul
   return groups.map((g) => ({ label: g.label, start: g.start, count: g.count }));
 }
 
-/** Between a block's edge and its photos, and between two photos in a block. */
-const BLOCK_PAD = 6;
+/**
+ * Between a block's edge and its photos, and between two photos in a block. Wide enough that the
+ * selection rings of two photos side by side (4 px out from each) do not touch.
+ */
+const BLOCK_PAD = 10;
 /** Between two blocks, on every side. */
-const BLOCK_GAP = 8;
-const BLOCK_RADIUS = 10;
+const BLOCK_GAP = 12;
+const BLOCK_RADIUS = 12;
 /** How many units tall a block may stack at the end of a row, beside the blocks before it. */
 const TOWER_MAX = 3;
 
