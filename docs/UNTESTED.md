@@ -12,6 +12,12 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `ui/count.tsx` (`level`), `grid/Cover.tsx`, `WorksScreen.tsx`, `CollectionsScreen.tsx`.
 - No test needed; no test reads the count's position.
 
+### A work's page opens on its banner; choosing the banner (D-112)
+- Changed: `BrowseScreen.tsx` (`fill`), `grid/Grid.tsx` (`top`, `scrollMargin`, marquee from the list's box, keys), `screens/entities.tsx` (`Hero`, `BannerPicker`), `edit/WorkSection.tsx` (Use as the work's banner), `mocks/engine.ts` and `fixtures.ts` (`setHeroAsset`), `strings.ts`.
+- Tests that may need a look: anything on the work page that expects the header outside the grid, or finds the hero as a single button; box selection tests (now measured from the list).
+- No test written. Worth adding: choosing a banner sets it and the dialog closes; Use as the work's banner.
+- To check in the real app: a work with many images scrolls smoothly from the banner into the photos; box selection and arrow keys on a work's page; the banner at a short window; the set-hero command on the real database.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

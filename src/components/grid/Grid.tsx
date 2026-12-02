@@ -126,6 +126,7 @@ export function Grid({
   label,
   padding: shownPadding,
   covers = false,
+  top,
 }: {
   result: SearchResult;
   onOpen: (index: number) => void;
@@ -133,8 +134,15 @@ export function Grid({
   padding?: number;
   /** Draw the result's groups as covers that open (one tile for each) instead of under headers. */
   covers?: boolean;
+  /** Content above the images, scrolled with them (a work's page header, D-112). */
+  top?: React.ReactNode;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  // The list of images, and how far down the scroll it starts (below the content on top).
+  const listRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const [listTop, setListTop] = useState(0);
+  const [topH, setTopH] = useState(0);
   const [width, setWidth] = useState(0);
   const [viewHeight, setViewHeight] = useState(0);
   const view = useUiStore((s) => s.gridView);
@@ -206,6 +214,18 @@ export function Grid({
   }, [result, set]);
 
   const rows = useMemo(() => layout?.rows ?? [], [layout]);
+  // Where the list starts in the scroll, kept current as the content on top changes size.
+  useLayoutEffect(() => {
+    const measure = () => {
+      setListTop(listRef.current?.offsetTop ?? 0);
+      setTopH(topRef.current?.offsetHeight ?? 0);
+    };
+    measure();
+    if (!topRef.current) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(topRef.current);
+    return () => ro.disconnect();
+  }, [top]);
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own state
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -214,6 +234,7 @@ export function Grid({
     overscan: 3,
     paddingStart: 0,
     paddingEnd: 48,
+    scrollMargin: listTop,
   });
   useEffect(() => virtualizer.measure(), [layout, virtualizer]);
 
@@ -293,17 +314,19 @@ export function Grid({
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const onBackgroundPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || e.target !== e.currentTarget || !layout) return;
-    const el = scrollRef.current!;
-    const box = el.getBoundingClientRect();
-    const start = { x: e.clientX - box.left - 24 + el.scrollLeft, y: e.clientY - box.top + el.scrollTop - 24 };
+    const list = e.currentTarget as HTMLElement;
+    const at = (ev: { clientX: number; clientY: number }) => {
+      const box = list.getBoundingClientRect();
+      return { x: ev.clientX - box.left, y: ev.clientY - box.top };
+    };
+    const start = at(e);
     const base = e.ctrlKey || e.metaKey ? new Set(selection) : new Set<string>();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setMarquee({ x0: start.x, y0: start.y, x1: start.x, y1: start.y });
     // A plain click in empty space clears the selection; Ctrl keeps it and adds.
     set({ selection: base });
     const move = (ev: PointerEvent) => {
-      const x = ev.clientX - box.left - 24 + el.scrollLeft;
-      const y = ev.clientY - box.top + el.scrollTop - 24;
+      const { x, y } = at(ev);
       setMarquee({ x0: start.x, y0: start.y, x1: x, y1: y });
       const rect = { x: Math.min(start.x, x), y: Math.min(start.y, y), w: Math.abs(x - start.x), h: Math.abs(y - start.y) };
       const hits = hitTest(layout, rect).map((i) => result.ids[i]!);
@@ -342,8 +365,8 @@ export function Grid({
     const el = scrollRef.current;
     if (!el) return;
     let to = anchor.scroll + shift;
-    if (anchor.name !== null && anchorRow) to = anchorRow.top;
-    else if (anchorRow && anchorRow.top < to) to = anchorRow.top;
+    if (anchor.name !== null && anchorRow) to = topH + anchorRow.top;
+    else if (anchorRow && topH + anchorRow.top < to) to = topH + anchorRow.top;
     if (to !== el.scrollTop) el.scrollTop = Math.max(0, to);
     // Whatever the scroll did (ours, or the browser's when the page grew shorter under it).
     const jump = el.scrollTop - anchor.scroll;
@@ -351,7 +374,7 @@ export function Grid({
       offset.set(offset.get() + jump);
       animate(offset, 0, m.glideMove);
     }
-  }, [anchor, anchorRow, shift, reduce, offset, m]);
+  }, [anchor, anchorRow, shift, reduce, offset, m, topH]);
   useEffect(() => {
     if (!moving) return;
     const done = setTimeout(() => setMoving(null), 600 * SLOW);
@@ -390,6 +413,7 @@ export function Grid({
   // Keyboard: arrows move focus instantly (no animation), Enter opens, Space quick look.
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!layout || result.ids.length === 0) return;
+    if (topRef.current?.contains(e.target as Node)) return;
     const cur = focus ? (indexOf.get(focus) ?? -1) : -1;
     const dirs: Record<string, "left" | "right" | "up" | "down"> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
     const dir = dirs[e.key];
@@ -565,7 +589,13 @@ export function Grid({
       onKeyDown={onKeyDown}
       className="al-scroll relative h-full outline-none"
     >
-      <motion.div className="relative mx-6 mt-6" style={{ height: Math.max(virtualizer.getTotalSize(), openRowTop + viewHeight), y: offset }} onPointerDown={onBackgroundPointerDown}>
+      {/* At least one window tall, so content on top can fill the first screen. */}
+      {top && (
+        <div ref={topRef} className="flex min-h-full flex-col">
+          {top}
+        </div>
+      )}
+      <motion.div ref={listRef} className="relative mx-6 mt-6" style={{ height: Math.max(virtualizer.getTotalSize(), openRowTop + viewHeight), y: offset }} onPointerDown={onBackgroundPointerDown}>
         {shown.map((row) => {
           if (row.kind === "trayHead" || (row.kind === "items" && row.tray)) return null;
           if (row.kind === "header") {

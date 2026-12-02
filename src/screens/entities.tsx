@@ -1,4 +1,9 @@
 import { kindLabel } from "@/lib/works";
+import { useExecute } from "@/ipc/queries";
+import { Thumb } from "@/components/grid/Thumb";
+import { IconEdit } from "@/components/icons";
+import { Dialog } from "@/components/ui/dialog";
+import { Tooltip } from "@/components/ui/tooltip";
 import { PersonEditor } from "@/screens/settings/Manage";
 import { PersonLink, WorkLink } from "@/components/Links";
 import { Count } from "@/components/ui/count";
@@ -49,19 +54,72 @@ export function Chips({ values, active, onPick, max = 14 }: { values: FacetValue
   );
 }
 
-function Hero({ assetId }: { assetId: string | null }) {
+/**
+ * A work's banner: the image it opens on. It grows to fill the first screen above the work's
+ * facts (D-112). A click opens it in the viewer; the pencil over it, shown under the pointer as
+ * a card's buttons are, picks another.
+ */
+function Hero({ assetId, onChange }: { assetId: string | null; onChange: () => void }) {
   const cards = useCards(assetId ? "a" : "", assetId ? [assetId] : []);
   const c = cards[0];
   if (!c) return null;
   return (
-    <button
-      type="button"
-      className="al-tile al-tile-frame mb-6 block h-[200px] w-full overflow-hidden rounded-lg bg-skeleton"
-      onClick={() => useUiStore.getState().set({ viewer: { assetId: c.assetId, regionId: null, from: "grid" } })}
-      aria-label={cardName(c)}
-    >
-      <img src={imageUrls.preview(c.assetId, c.contentHash).split("#")[0]} alt="" className="h-full w-full object-cover" />
-    </button>
+    <div className="group/hero relative mb-6 min-h-[200px] flex-1">
+      <button
+        type="button"
+        className="al-tile al-tile-frame absolute inset-0 block overflow-hidden rounded-lg bg-skeleton"
+        onClick={() => useUiStore.getState().set({ viewer: { assetId: c.assetId, regionId: null, from: "grid" } })}
+        aria-label={cardName(c)}
+      >
+        <img src={imageUrls.preview(c.assetId, c.contentHash).split("#")[0]} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      </button>
+      <div className="absolute top-3 right-3">
+        <Tooltip label={strings.entities.banner.change}>
+          <button
+            type="button"
+            aria-label={strings.entities.banner.change}
+            onClick={onChange}
+            className="flex size-8 items-center justify-center rounded-md bg-on-image text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/hero:opacity-100 hover:bg-on-image-strong focus-visible:opacity-100"
+          >
+            <IconEdit />
+          </button>
+        </Tooltip>
+      </div>
+    </div>
+  );
+}
+
+/** The work's images to pick its banner from; the one in use is ringed. */
+function BannerPicker({ work, assetIds, open, onOpenChange }: { work: ProjectInfo; assetIds: string[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const execute = useExecute();
+  const cards = useCards("a".repeat(assetIds.length), assetIds);
+  const current = work.heroAssetId ?? assetIds[0] ?? null;
+  const set = (assetId: string | null) => execute.mutate({ type: "setHeroAsset", projectId: work.id, assetId }, { onSuccess: () => onOpenChange(false) });
+  const s = strings.entities.banner;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title={s.title} description={s.hint(work.name)} className="max-w-3xl">
+      <ul className="al-scroll grid max-h-[60vh] grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 p-1">
+        {cards.map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              aria-label={s.use(cardName(c))}
+              aria-pressed={c.assetId === current}
+              onClick={() => set(c.assetId)}
+              className={cn("al-tile al-tile-frame block aspect-[4/3] w-full overflow-hidden rounded-md bg-skeleton", c.assetId === current && "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]")}
+            >
+              {c.width > 0 && <Thumb src={imageUrls.thumb(c.assetId, c.contentHash, 512)} alt="" className="h-full w-full" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          {strings.collections.cancel}
+        </Button>
+        {work.heroAssetId && <Button onClick={() => set(null)}>{s.first}</Button>}
+      </div>
+    </Dialog>
   );
 }
 
@@ -72,6 +130,7 @@ export function BuildingScreen({ id }: { id: string }) {
   const [tab, setTab] = useState<"all" | "photo" | "drawing">("all");
   const [element, setElement] = useState<FacetValueCount | null>(null);
   const [editing, setEditing] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const base = `building:${id}`;
   const counts = useFacetCounts(base);
   const first = useSearch({ query: base, mode: "fullImages" });
@@ -85,10 +144,12 @@ export function BuildingScreen({ id }: { id: string }) {
       query={query}
       title={b.name}
       sidebar={false}
+      fill
       onQueryChange={() => {}}
       lead={
         <>
-          <Hero assetId={b.heroAssetId ?? first.data?.assetIds[0] ?? null} />
+          <Hero assetId={b.heroAssetId ?? first.data?.assetIds[0] ?? null} onChange={() => setChoosing(true)} />
+          {choosing && <BannerPicker work={b} assetIds={first.data?.assetIds ?? []} open={choosing} onOpenChange={setChoosing} />}
           {/* What the work is, over its name, as the details panel has it. */}
           <QueryLink query={`kind:"${b.kind}"`} title={kindLabel(b.kind)} className="mb-1 block font-display text-md font-bold text-ink">
             {titleCase(kindLabel(b.kind))}
