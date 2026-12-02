@@ -17,7 +17,7 @@ const v = strings.info;
 function Part({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
-      {title && <h3 className="caps mb-2.5 text-2xs font-semibold text-ink-2">{title}</h3>}
+      {title && <h3 className="caps mb-2.5 font-display text-base font-medium text-ink">{title}</h3>}
       {children}
     </section>
   );
@@ -31,7 +31,7 @@ function TagGroups({ tags, onOpen, dashed }: { tags: TagRef[]; onOpen: (t: TagRe
     <div className="space-y-2.5">
       {[...byFacet].map(([facet, ts]) => (
         <div key={facet}>
-          <div className="caps mb-1 text-2xs text-ink-3">{facet}</div>
+          <div className="mb-1 text-sm text-ink-3">{facet}</div>
           <div className="flex flex-wrap gap-1.5">
             {ts.map((t) => (
               <Chip key={t.id} label={t.name} partial={dashed} title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={() => onOpen(t)} />
@@ -62,7 +62,7 @@ function WorkPart({ item }: { item: ViewerItem }) {
       <button type="button" className="block max-w-full text-left text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere] hover:text-brand" title={strings.edit.openWork(work.name)} onClick={() => go.work(work.id)}>
         {work.name}
       </button>
-      {meta && <div className="caps mt-1 text-2xs text-ink-3">{meta}</div>}
+      {meta && <div className="mt-1 text-sm text-ink-3">{meta}</div>}
       {by.length > 0 && (
         <ul className="mt-3 space-y-0.5">
           {by.map((c) => (
@@ -70,7 +70,7 @@ function WorkPart({ item }: { item: ViewerItem }) {
               <button type="button" className="min-w-0 text-left [overflow-wrap:anywhere] hover:text-brand" onClick={() => go.person(c.personId)}>
                 {c.name}
               </button>
-              <span className="caps shrink-0 text-2xs text-ink-3">{roleLabel(c.role)}</span>
+              <span className="shrink-0 text-sm text-ink-3">{roleLabel(c.role)}</span>
             </li>
           ))}
         </ul>
@@ -156,7 +156,7 @@ export function InfoView({
         {item.directTags.length > 0 && <TagGroups tags={item.directTags} onOpen={openTag} />}
         {item.inheritedTags.length > 0 && (
           <div className={cn(item.directTags.length > 0 && "mt-3")}>
-            <div className="caps mb-1 text-2xs text-ink-3">{v.fromWork}</div>
+            <div className="mb-1 text-sm text-ink-3">{v.fromWork}</div>
             <div className="flex flex-wrap gap-1.5">
               {item.inheritedTags.map((t) => (
                 <Chip key={t.id} label={t.name} partial title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={() => openTag(t)} />
@@ -170,7 +170,7 @@ export function InfoView({
           <dl className="space-y-1">
             {photographers.map((c) => (
               <div key={`${c.personId}:${c.role}`} className="grid grid-cols-[88px_1fr] gap-3 text-sm">
-                <dt className="caps pt-px text-2xs text-ink-3">{strings.tagging.roles[c.role as keyof typeof strings.tagging.roles] ?? c.role}</dt>
+                <dt className="text-ink-3">{strings.tagging.roles[c.role as keyof typeof strings.tagging.roles] ?? c.role}</dt>
                 <dd className="min-w-0">
                   <button type="button" className="text-left [overflow-wrap:anywhere] hover:text-brand" onClick={() => go.person(c.personId)}>
                     {c.name}
@@ -195,7 +195,7 @@ export function InfoView({
           {item.note && <p className="text-sm leading-[var(--al-leading-normal)] whitespace-pre-wrap">{item.note}</p>}
           {item.sourceUrl && (
             <p className={cn("text-sm text-ink-2 [overflow-wrap:anywhere] select-text", item.note && "mt-3")}>
-              {item.note && <span className="caps mr-2 text-2xs text-ink-3">{v.source}</span>}
+              {item.note && <span className="mr-2 text-ink-3">{v.source}</span>}
               {item.sourceUrl}
             </p>
           )}

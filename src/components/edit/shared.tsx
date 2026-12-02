@@ -31,7 +31,7 @@ export function usePanelGo() {
 export function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
-      <h3 className="caps text-2xs font-semibold text-ink-2">{title}</h3>
+      <h3 className="caps font-display text-base font-medium text-ink">{title}</h3>
       {hint && <p className="mt-1 text-xs text-ink-3">{hint}</p>}
       <div className="mt-2.5">{children}</div>
     </section>

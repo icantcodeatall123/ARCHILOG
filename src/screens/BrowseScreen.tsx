@@ -199,7 +199,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
     <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-4 py-6" aria-label="Facets">
       {facets.map((f) => (
         <section key={f.key} className="mb-6">
-          <h2 className="caps mb-1.5 px-2 text-2xs font-semibold text-ink-2">{f.name}</h2>
+          <h2 className="caps mb-1.5 px-2 font-display text-base font-medium text-ink">{f.name}</h2>
           <ul>
             {/* What the search is filtered on comes first and is marked; it is never cut off by the limit. */}
             {[...f.values.filter((v) => clauseState(query, v.clause)), ...f.values.filter((v) => !clauseState(query, v.clause))]
@@ -215,8 +215,8 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
                       title={`${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
                       onClick={(e) => pick(v.clause, e.altKey)}
                       className={cn(
-                        "relative flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1 text-left text-sm text-ink transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
-                        state === "on" && "bg-canvas font-medium before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
+                        "relative flex w-full items-baseline justify-between gap-2 rounded-sm px-2 py-1 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
+                        state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
                         state === "off" && "text-danger line-through",
                       )}
                     >
