@@ -299,17 +299,23 @@
   translate: 0 var(--al-overscroll);
 }
 
-/* A page hero's image dissolves downward into the page (D-113): a mask, so it fades into
-   whatever the page is, light or dark, and the name over its foot reads on the page itself. */
-.al-hero-fade {
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black var(--al-hero-solid), transparent var(--al-hero-clear));
-  mask-image: linear-gradient(to bottom, black 0%, black var(--al-hero-solid), transparent var(--al-hero-clear));
+/* A page hero's image arrives once, settling from slightly large as it fades in: the page's one
+   entrance (D-117). With reduced motion it is simply there. */
+@keyframes al-hero-in {
+  from {
+    opacity: 0;
+    scale: 1.04;
+  }
+}
+.al-hero-in {
+  animation: al-hero-in 1.1s var(--al-ease-out) both;
 }
 
 /* Reduced motion: Windows' setting (unless the app is set to Full) or the app's Reduce choice.
    Transitions and keyframes stop; Motion animations follow useReduceMotion. */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .al-shimmer {
+  :root:not([data-motion="full"]) .al-shimmer,
+  :root:not([data-motion="full"]) .al-hero-in {
     animation: none;
   }
   :root:not([data-motion="full"]) *,
@@ -325,7 +331,8 @@
 :root[data-motion="reduce"] .al-tile-frame {
   scale: none !important;
 }
-:root[data-motion="reduce"] .al-shimmer {
+:root[data-motion="reduce"] .al-shimmer,
+:root[data-motion="reduce"] .al-hero-in {
   animation: none;
 }
 :root[data-motion="reduce"] *,
