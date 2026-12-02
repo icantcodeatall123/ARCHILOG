@@ -8,10 +8,9 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-### Wheel scrolling glides; titles keep their descenders (D-115)
-- Changed: `lib/momentumScroll.ts` (new), `app/providers.tsx` (installs it), `lib/motion.ts` and `styles/tokens.css` (wheel tokens), `styles/app.css` (overscroll), `components/PageHero.tsx` and `BrowseScreen.tsx` (title room).
-- No test written. Worth adding: a notch glides and stops; at the end it springs back; a touchpad-sized event is left alone; reduced motion leaves the wheel alone.
-- To check in the real app, by feel: a real mouse wheel in the library, the sidebar, the details panel, Settings and a menu; a touchpad (it should feel as before); scrolling inside a note box; the viewer's wheel zoom and the map still work; the cover tray opening while a glide runs.
+### Large titles keep their descenders (D-115a)
+- Changed: `components/PageHero.tsx` and `BrowseScreen.tsx` (room under a clamped title).
+- To check in the real app: a work name with y, g or p over two lines.
 
 ### The tray has no heading line; larger arrow (D-116)
 - Changed: `lib/layout.ts` (`TRAY_ARROW`, `TRAY_HEAD` 34, `TRAY_LIFT` 16), `grid/Grid.tsx` (the tray's heading removed, the arrow, the button tab).

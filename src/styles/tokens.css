@@ -235,8 +235,6 @@
   --al-hover-dim: 0.88;     /* and darkens a little */
   --al-hero-notch: 72px;    /* how far a page hero's white title tab rises into its image (D-117) */
   --al-deceleration: 0.998;
-  --al-wheel-deceleration: 0.996; /* a wheel notch glides out on this decay per ms: settled in about 0.75 s (D-115) */
-  --al-wheel-throw: 1.1;          /* and goes this many times the notch's own distance */
   --al-skeleton-delay: 150ms;
   --al-skeleton-min: 300ms;
   --al-hover-intent: 400ms;
