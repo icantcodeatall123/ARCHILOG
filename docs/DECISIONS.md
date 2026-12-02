@@ -415,3 +415,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: commit and install after each edit without running the tests, stop only now and then to run them, and keep a record of what still needs testing so that a check owed from ten edits back is not lost; kept in a markdown file.
 - Each edit gets a typecheck and lint of the touched code, a commit, and `pnpm push:update`. `pnpm check` no longer gates a commit (it replaces that part of D-081); it runs when the user agrees.
 - `docs/UNTESTED.md` lists every change since the last passing `pnpm check`: what changed, which tests it touches, and what to check by hand. A run is asked for after about five entries, or at once for data safety, schema, scan or updater changes. A passing run empties the list.
+
+## D-085 Two voices: the display face for headings, a smaller gray for what is under them
+- Asked for: the facet heading and its values slightly larger; caption line one in the Archilog logo face, lines two and three the same smaller size, face and lighter color; the same hierarchy in the sidebars, the heading ("ELEMENTS") in the line-one face and the values ("Ceiling") in the smaller one.
+- Captions: the work in Outfit (the wordmark's face) 13 px medium ink; who it is by and the place in Inter 12 px `ink-3`, both in their own case (the place is no longer in caps). Caption height 56 px.
+- Facet list: headings Outfit 13 px medium caps in ink (were Inter 10 px semibold caps in `ink-2`); values Inter 13 px `ink-2` (were 12 px ink), ink when picked. The values stay a step above the caption's 12 px since they were asked to grow.
+- Details panel and editor: section headings (Work, Tags, Image credits, Snips, File) take the facet heading style; the small labels under them (a tag's facet, "From the work", the kind and year, roles, file facts) are Inter 12 px `ink-3` in their own case instead of 10 px caps.

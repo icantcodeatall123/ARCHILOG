@@ -312,7 +312,7 @@ function SavedText({ value, label, placeholder, multiline, onSave }: { value: st
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[88px_1fr] gap-3 py-1 text-sm">
-      <dt className="caps pt-px text-2xs text-ink-3">{label}</dt>
+      <dt className="text-ink-3">{label}</dt>
       <dd className="min-w-0 break-words text-ink">{children}</dd>
     </div>
   );

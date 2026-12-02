@@ -20,8 +20,8 @@ const GAP_JUSTIFIED = 6;
 const GAP_UNIFORM = 12;
 /** Rows stand further apart than images in a row, so the gallery doesn't feel packed. */
 const ROW_EXTRA = 12;
-/** Three caption lines: the work, who it is by (both 13 px), then where it is (10 px caps). */
-const CAPTION_H = 58;
+/** Three caption lines: the work (13 px, the display face), then who it is by and where (12 px). */
+const CAPTION_H = 56;
 const HEADER_H = 56;
 const LIST_ROW_H = 52;
 

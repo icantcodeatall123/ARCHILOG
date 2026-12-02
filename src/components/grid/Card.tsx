@@ -130,9 +130,9 @@ function Caption({ card, height }: { card: CardView; height: number }) {
   const [title, by, place] = captionLines(card);
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
-      <div className={cn("truncate text-base leading-[var(--al-leading-snug)]", title ? "font-medium text-ink" : "text-ink-3")}>{title || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
-      {by && <div className="truncate text-base leading-[var(--al-leading-snug)] text-ink-3">{by}</div>}
-      {place && <div className="caps truncate pt-1 text-2xs leading-[var(--al-leading-snug)] text-ink-3">{place}</div>}
+      <div className={cn("truncate font-display text-base leading-[var(--al-leading-snug)]", title ? "font-medium text-ink" : "text-ink-3")}>{title || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
+      {by && <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">{by}</div>}
+      {place && <div className={cn("truncate text-sm leading-[var(--al-leading-snug)] text-ink-3", !by && "mt-0.5")}>{place}</div>}
     </div>
   );
 }
