@@ -64,11 +64,11 @@ export const Cover = memo(function Cover({
           </div>
         </div>
         {captionHeight > 0 && (
-          <div className="flex items-start pt-2">
+          <div className="flex items-baseline pt-2">
             <span className={cn("min-w-0 truncate font-display text-md leading-[var(--al-leading-snug)] transition-colors duration-[var(--al-dur-fast)] group-hover/cover:text-brand", name ? "font-bold text-ink" : "text-ink-3", open && "text-brand")} title={title}>
               {title}
             </span>
-            <Count value={count} />
+            <Count level value={count} />
           </div>
         )}
       </button>
