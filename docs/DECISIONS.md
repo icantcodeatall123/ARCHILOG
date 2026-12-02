@@ -405,3 +405,13 @@ One entry per decision: context, decision, reason. Newest last.
 - The results list shows each item with its description, who it is by, year and place; picking one fills the form: name, kind (from what Wikidata says it is: a sculpture, a bridge), year, country, state and city (named the way the lists name them), the first author in By with any others as "Also by", the role (architect, else artist or designer by kind), and the map position. Nothing is saved until Create and set, and every field can be changed first.
 - CLAUDE.md rule 8 now allows this one exception; DATA_SAFETY.md section 7 says what is sent. The requests come from the Rust backend (`reqwest` with Windows TLS), so the webview's content security policy is unchanged. The client name has no user details in it.
 - Browser mode never goes online; it answers from three canned items.
+
+## D-083 Three-line captions
+- Asked for: the caption as three lines, title, architect or artist, location; lines one and two larger, line three smaller; line one black, line two the same size in gray, line three the same gray and smaller. Replaces D-079's two lines.
+- Two sizes, not three: the work and who it is by are 13 px (`text-base`) in their own case, the work in medium weight in ink, the author in `ink-3`; the place stays 10 px small caps in `ink-3`, the old caption style. Each line is cut with an ellipsis and the full text is in the tooltip. A line with nothing to say is left out; an image with no work says "No work set" in gray. A snip still puts what it marks before the place.
+- The caption is 58 px tall (was 40); rows keep their extra 12 px.
+
+## D-084 Commit and install every edit; tests now and then
+- Asked for: commit and install after each edit without running the tests, stop only now and then to run them, and keep a record of what still needs testing so that a check owed from ten edits back is not lost; kept in a markdown file.
+- Each edit gets a typecheck and lint of the touched code, a commit, and `pnpm push:update`. `pnpm check` no longer gates a commit (it replaces that part of D-081); it runs when the user agrees.
+- `docs/UNTESTED.md` lists every change since the last passing `pnpm check`: what changed, which tests it touches, and what to check by hand. A run is asked for after about five entries, or at once for data safety, schema, scan or updater changes. A passing run empties the list.
