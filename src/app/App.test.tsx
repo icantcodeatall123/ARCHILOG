@@ -27,6 +27,8 @@ describe("App shell (browser mode)", () => {
   });
 
   it("calls Show in Explorer for a card", async () => {
+    // The images themselves, not covers to open first.
+    useUiStore.getState().set({ group: "none", openGroup: null });
     const ctx = installBrowserMocks();
     ctx.engine.db.assets.forEach((a) => (a.status = "ok"));
     let revealed: string | null = null;
