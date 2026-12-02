@@ -1,4 +1,5 @@
 import { openEditor } from "@/components/edit/BulkEdit";
+import { HeroBand } from "@/components/PageHero";
 import { Count } from "@/components/ui/count";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
@@ -24,7 +25,7 @@ import { DEFAULT_GRID_SIZE, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
 
-export function BrowseScreen({ query, title, titleFromQuery = false, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange, fill = false }: { query: string; title: string; /** The title only restates the query: show the filters themselves as the header instead. */ titleFromQuery?: boolean; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void; /** The header is the whole first screen (a work's banner grows to fill it) and scrolls away with the images (D-112). */ fill?: boolean }) {
+export function BrowseScreen({ query, title, titleFromQuery = false, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange, hero }: { query: string; title: string; /** The title only restates the query: show the filters themselves as the header instead. */ titleFromQuery?: boolean; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void; /** The page opens on a hero: its image full width behind the name, the header filling the first screen and scrolling away with the images (D-112, D-113). */ hero?: { assetId: string | null; kind?: React.ReactNode; onChangeImage?: () => void; changeLabel?: string } }) {
   const navigate = useNavigate();
   const ui = useUiStore();
   const group = groupDefault && ui.group === "none" ? groupDefault : ui.group;
@@ -44,16 +45,16 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
   const compact = titleFromQuery && !onQueryChange && query.trim().length > 0;
   const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
-  // With fill, the header goes into the grid's scroll once there are images to scroll to.
-  const scrolling = fill && !queryError && !!search.data && search.data.ids.length > 0;
+  // With a hero, the header goes into the grid's scroll once there are images to scroll to.
+  const scrolling = !!hero && !queryError && !!search.data && search.data.ids.length > 0;
 
   return (
     <div className="flex h-full min-h-0">
       {showSidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
       <div className="flex min-w-0 flex-1 flex-col">
         {(() => {
-          const header = (
-        <header className={cn("shrink-0 px-6 pt-7 pb-4", scrolling && "flex flex-1 flex-col")}>
+          const plain = (
+        <header className="shrink-0 px-6 pt-7 pb-4">
           {lead}
           <div className="flex items-end justify-between gap-6">
             <div className="min-w-0">
@@ -90,6 +91,35 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
           <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
           );
+          // A page about one thing: the hero, then its facts, and the toolbar's rule closing the first
+          // screen at the foot of the window (D-113).
+          const heroHeader = hero && (
+        <header className={cn("flex shrink-0 flex-col", scrolling && "flex-1")}>
+          <HeroBand
+            assetId={hero.assetId}
+            kind={hero.kind}
+            title={title}
+            count={search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />}
+            actions={children}
+            onChangeImage={hero.onChangeImage}
+            changeLabel={hero.changeLabel}
+            titleSlot={
+              layoutId && !reduce ? (
+                <motion.h1 layoutId={layoutId} transition={m.glideMove} className="display line-clamp-2 min-w-0 text-display leading-[0.98] font-bold [overflow-wrap:anywhere]" style={{ letterSpacing: "var(--al-tracking-display)" }} title={title}>
+                  {title}
+                </motion.h1>
+              ) : undefined
+            }
+          />
+          <div className="px-6">
+            {facts && <div className="mt-3 text-sm text-ink-2">{facts}</div>}
+            {below}
+            {!onQueryChange && <FilterTokens query={query} onQuery={setQuery} className="mt-4" />}
+            <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
+          </div>
+        </header>
+          );
+          const header = heroHeader || plain;
           return (
             <>
         {!scrolling && header}

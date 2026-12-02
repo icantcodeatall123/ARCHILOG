@@ -1,9 +1,8 @@
 import { kindLabel } from "@/lib/works";
+import { useFirstImage } from "@/components/PageHero";
 import { useExecute } from "@/ipc/queries";
 import { Thumb } from "@/components/grid/Thumb";
-import { IconEdit } from "@/components/icons";
 import { Dialog } from "@/components/ui/dialog";
-import { Tooltip } from "@/components/ui/tooltip";
 import { PersonEditor } from "@/screens/settings/Manage";
 import { PersonLink, WorkLink } from "@/components/Links";
 import { Count } from "@/components/ui/count";
@@ -14,13 +13,12 @@ import { IconArrow } from "@/components/icons";
 import { cardName } from "@/lib/names";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useFacetCounts, usePerson, useProject, useProjects, useTags } from "@/ipc/queries";
+import { useFacetCounts, useFacets, usePerson, useProject, useProjects, useTags } from "@/ipc/queries";
 import { imageUrls } from "@/ipc/images";
 import type { FacetValueCount, ProjectInfo } from "@/ipc/types";
 import { useCards } from "@/components/grid/useCards";
 import { useSearch } from "@/ipc/queries";
 import { cn } from "@/lib/utils";
-import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Segmented } from "@/components/ui/controls";
 import { Button } from "@/components/ui/button";
@@ -50,41 +48,6 @@ export function Chips({ values, active, onPick, max = 14 }: { values: FacetValue
           <Count size="sm" value={v.count} className="ml-0" />
         </button>
       ))}
-    </div>
-  );
-}
-
-/**
- * A work's banner: the image it opens on. It grows to fill the first screen above the work's
- * facts (D-112). A click opens it in the viewer; the pencil over it, shown under the pointer as
- * a card's buttons are, picks another.
- */
-function Hero({ assetId, onChange }: { assetId: string | null; onChange: () => void }) {
-  const cards = useCards(assetId ? "a" : "", assetId ? [assetId] : []);
-  const c = cards[0];
-  if (!c) return null;
-  return (
-    <div className="group/hero relative mb-6 min-h-[200px] flex-1">
-      <button
-        type="button"
-        className="al-tile al-tile-frame absolute inset-0 block overflow-hidden rounded-lg bg-skeleton"
-        onClick={() => useUiStore.getState().set({ viewer: { assetId: c.assetId, regionId: null, from: "grid" } })}
-        aria-label={cardName(c)}
-      >
-        <img src={imageUrls.preview(c.assetId, c.contentHash).split("#")[0]} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      </button>
-      <div className="absolute top-3 right-3">
-        <Tooltip label={strings.entities.banner.change}>
-          <button
-            type="button"
-            aria-label={strings.entities.banner.change}
-            onClick={onChange}
-            className="flex size-8 items-center justify-center rounded-md bg-on-image text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/hero:opacity-100 hover:bg-on-image-strong focus-visible:opacity-100"
-          >
-            <IconEdit />
-          </button>
-        </Tooltip>
-      </div>
     </div>
   );
 }
@@ -144,24 +107,25 @@ export function BuildingScreen({ id }: { id: string }) {
       query={query}
       title={b.name}
       sidebar={false}
-      fill
       onQueryChange={() => {}}
-      lead={
-        <>
-          <Hero assetId={b.heroAssetId ?? first.data?.assetIds[0] ?? null} onChange={() => setChoosing(true)} />
-          {choosing && <BannerPicker work={b} assetIds={first.data?.assetIds ?? []} open={choosing} onOpenChange={setChoosing} />}
-          {/* What the work is, over its name, as the details panel has it. */}
-          <QueryLink query={`kind:"${b.kind}"`} title={kindLabel(b.kind)} className="mb-1 block font-display text-md font-bold text-ink">
+      hero={{
+        assetId: b.heroAssetId ?? first.data?.assetIds[0] ?? null,
+        // What the work is, over its name, as the details panel has it.
+        kind: (
+          <QueryLink query={`kind:"${b.kind}"`} title={kindLabel(b.kind)}>
             {titleCase(kindLabel(b.kind))}
           </QueryLink>
-        </>
-      }
+        ),
+        onChangeImage: () => setChoosing(true),
+        changeLabel: strings.entities.banner.change,
+      }}
       children={
         <>
           <Button variant="secondary" className="shrink-0" onClick={() => setEditing(true)}>
             {strings.workEditor.open}
           </Button>
           {editing && <WorkEditor key={b.id} work={b} open={editing} onOpenChange={setEditing} />}
+          {choosing && <BannerPicker work={b} assetIds={first.data?.assetIds ?? []} open={choosing} onOpenChange={setChoosing} />}
         </>
       }
       below={
@@ -199,6 +163,11 @@ export function PersonScreen({ id }: { id: string }) {
   const buildings: ProjectInfo[] = useMemo(() => (projects.data ?? []).filter((b) => b.credits.some((c) => c.personId === id || p.data?.firms.some((f) => f.id === c.personId))), [projects.data, id, p.data]);
   const elements = counts.data?.find((f) => f.key === "elements")?.values.filter((v) => v.parentId) ?? [];
   const photographers = counts.data?.find((f) => f.key === "photographers")?.values ?? [];
+  // Their page opens on a work of theirs: one with a banner chosen, or their first image.
+  const firstImage = useFirstImage(base);
+  // Failing those, the first image of their first work.
+  const firstWorkImage = useFirstImage(buildings[0] ? `building:${buildings[0].id}` : "");
+  const heroImage = buildings.find((b) => b.heroAssetId)?.heroAssetId ?? firstImage ?? firstWorkImage;
   if (p.isError) return <EmptyState title={strings.errors.notFound("person")} />;
   if (!p.data) return null;
   const person = p.data;
@@ -209,6 +178,7 @@ export function PersonScreen({ id }: { id: string }) {
       query={[base, element?.clause].filter(Boolean).join(" ")}
       title={person.name}
       facts={facts}
+      hero={{ assetId: heroImage, kind: person.kind === "firm" ? strings.entities.kinds.firm : photographer ? strings.entities.kinds.photographer : strings.entities.kinds.architect }}
       children={
         <>
           <Button variant="secondary" className="shrink-0" onClick={() => setEditingPerson(true)}>
@@ -265,8 +235,10 @@ export function PersonScreen({ id }: { id: string }) {
 
 export function TagScreen({ id }: { id: string }) {
   const tags = useTags();
+  const facets = useFacets();
   const navigate = useNavigate();
   const tag = tags.data?.find((t) => t.id === id);
+  const heroImage = useFirstImage(`tag:${id}`);
   if (tags.isPending) return null;
   if (!tag) return <EmptyState title={strings.errors.notFound("tag")} />;
   const parent = tags.data?.find((t) => t.id === tag.parentId);
@@ -277,7 +249,9 @@ export function TagScreen({ id }: { id: string }) {
       query={`tag:${id}`}
       title={tag.name}
       layoutId={`index-${tag.name}`}
-      facts={[tag.facetKey, ...tag.aliases].join(" / ")}
+      // What it is: the facet it belongs to, as a work's page says what the work is.
+      hero={{ assetId: heroImage, kind: facets.data?.find((f) => f.key === tag.facetKey)?.name ?? tag.facetKey }}
+      facts={tag.aliases.join(" / ")}
       below={
         <>
           {tag.description && <p className="mt-3 max-w-2xl text-md text-ink-2">{tag.description}</p>}
@@ -305,10 +279,14 @@ export function TagScreen({ id }: { id: string }) {
 export function PlaceScreen({ kind, name }: { kind: "city" | "country"; name: string }) {
   const projects = useProjects();
   const here = (projects.data ?? []).filter((p) => (kind === "city" ? p.city : p.country)?.toLowerCase() === name.toLowerCase());
+  // It opens on a work that stands there: one with a banner chosen, or the first image.
+  const firstImage = useFirstImage(`${kind}:${quote(name)}`);
+  const heroImage = here.find((p) => p.heroAssetId)?.heroAssetId ?? firstImage;
   return (
     <BrowseScreen
       query={`${kind}:${quote(name)}`}
       title={name}
+      hero={{ assetId: heroImage, kind: kind === "city" ? strings.entities.kinds.city : strings.entities.kinds.country }}
       facts={kind === "city" ? [here.find((p) => p.region)?.region, here.find((p) => p.country)?.country].filter(Boolean).join(", ") : ""}
       below={
         here.length > 0 && (
