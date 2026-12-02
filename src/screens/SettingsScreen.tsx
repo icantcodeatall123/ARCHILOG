@@ -14,7 +14,7 @@ import { saveSettings, useAppInfo, useExecute, useFacetCounts, useFacets, usePeo
 import { keys } from "@/ipc/keys";
 import type { AppSettings, BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
-import { cn } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import { useUiStore, type MotionPref, type ThemePref } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -43,11 +43,6 @@ const SECTIONS = [
   { id: "about", label: s.sections.about },
 ] as const;
 
-const bytes = (v: number | null) => {
-  const n = v ?? 0;
-  return n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`;
-};
-
 export function SettingsScreen() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string>("folders");
@@ -71,7 +66,7 @@ export function SettingsScreen() {
   return (
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
-        <h1 className="display px-6 pb-5 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display px-6 pb-5 text-3xl font-bold">
           {titleCase(s.title)}
         </h1>
         {SECTIONS.map((sec) => (
@@ -145,13 +140,11 @@ function useSave() {
   return (patch: Partial<AppSettings>) => saveSettings(client, patch).catch((e) => toast.error(errorMessage(e)));
 }
 
-// ---- Library folders --------------------------------------------------------------------------
-
 function Folders() {
   const roots = useRoots();
   const client = useQueryClient();
   const [removing, setRemoving] = useState<{ id: string; path: string } | null>(null);
-  const refresh = () => void client.invalidateQueries({ queryKey: ["roots"] });
+  const refresh = () => void client.invalidateQueries({ queryKey: keys.roots });
   const act = (f: () => Promise<unknown>) => f().then(refresh, (e) => toast.error(errorMessage(e)));
   return (
     <Section id="folders" title={s.sections.folders} intro={s.foldersIntro}>
@@ -257,8 +250,6 @@ function Exclusions({ value, onSave }: { value: string[]; onSave: (v: string[]) 
   );
 }
 
-// ---- Appearance -------------------------------------------------------------------------------
-
 function Appearance() {
   const ui = useUiStore();
   return (
@@ -302,8 +293,6 @@ function Appearance() {
   );
 }
 
-// ---- Browsing ---------------------------------------------------------------------------------
-
 function Browsing() {
   const settings = useSettings();
   const save = useSave();
@@ -340,8 +329,6 @@ function Browsing() {
     </Section>
   );
 }
-
-// ---- Keyboard ---------------------------------------------------------------------------------
 
 function Keyboard() {
   const settings = useSettings();
@@ -429,9 +416,6 @@ function Keyboard() {
   );
 }
 
-// ---- Tags ----------------------------------------------------------------------------------------
-
-/** The facets at a glance, and the way into the tag manager. */
 /**
  * People and works that nothing points to: made by a lookup or a typo and never used. A person
  * counts as used when credited on a work or an image, or tied to a firm; a work when it has images.
@@ -532,8 +516,6 @@ function TagsSection() {
   );
 }
 
-// ---- Keyword mapping ---------------------------------------------------------------------------
-
 function Keywords() {
   const mappings = useQuery({ queryKey: keys.keywordMappings, queryFn: api.keywordMappings });
   const tags = useTags();
@@ -608,19 +590,17 @@ function Keywords() {
   );
 }
 
-// ---- Storage ----------------------------------------------------------------------------------
-
 function Storage() {
   const info = useQuery({ queryKey: keys.cacheInfo, queryFn: api.cacheInfo });
   const client = useQueryClient();
   const save = useSave();
   const [limit, setLimit] = useState<number | null>(null);
   const shown = limit ?? info.data?.limitGb ?? 5;
-  const refresh = () => void client.invalidateQueries({ queryKey: ["cacheInfo"] });
+  const refresh = () => void client.invalidateQueries({ queryKey: keys.cacheInfo });
   return (
     <Section id="storage" title={s.sections.storage} intro={s.storageIntro}>
       <Row label={s.cacheUsed} hint={info.data ? s.cacheEntries(info.data.entries) : undefined}>
-        <span className="tabular text-base text-ink">{info.data ? bytes(info.data.bytes) : " "}</span>
+        <span className="tabular text-base text-ink">{info.data ? formatBytes(info.data.bytes) : " "}</span>
       </Row>
       <Row label={s.cacheLimit} hint={s.cacheLimitHint}>
         <span className="tabular w-14 text-right text-sm text-ink-2">{shown} GB</span>
@@ -658,8 +638,6 @@ function Storage() {
     </Section>
   );
 }
-
-// ---- Backups and data --------------------------------------------------------------------------
 
 function Data() {
   const list = useQuery({ queryKey: keys.backups, queryFn: api.backups });
@@ -701,7 +679,7 @@ function Data() {
           <li key={b.fileName} className="flex h-9 items-center gap-4 border-b border-line text-sm">
             <span className="tabular w-44 shrink-0 text-ink">{when(b)}</span>
             <span className="min-w-0 flex-1 truncate text-ink-3">{why(b)}</span>
-            <span className="tabular text-ink-3">{bytes(b.bytes)}</span>
+            <span className="tabular text-ink-3">{formatBytes(b.bytes)}</span>
             <Button variant="ghost" size="sm" disabled={restarting} aria-label={s.restoreFor(when(b), why(b))} onClick={() => setRestoring(b)}>
               {s.restore}
             </Button>
@@ -767,8 +745,6 @@ function Data() {
     </Section>
   );
 }
-
-// ---- About ------------------------------------------------------------------------------------
 
 function About() {
   const info = useAppInfo();

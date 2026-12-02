@@ -2,7 +2,6 @@ import { cardName } from "@/lib/names";
 import { IconClose } from "@/components/icons";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MoveButtons } from "@/components/ui/rail";
-import { HeroBand, useFirstImage } from "@/components/PageHero";
 import { Count } from "@/components/ui/count";
 import { useNavigate } from "@tanstack/react-router";
 import { MotionConfig, Reorder } from "motion/react";
@@ -45,7 +44,6 @@ function Cover({ c, padding }: { c: CollectionInfo; padding: number }) {
   return url ? <Thumb src={url} alt="" className="h-full w-full" /> : null;
 }
 
-/** All collections as a grid of covers. */
 export function CollectionsScreen() {
   const list = useCollections();
   const navigate = useNavigate();
@@ -56,7 +54,7 @@ export function CollectionsScreen() {
     <div className="al-scroll h-full">
       <header className="flex items-end justify-between gap-6 px-6 pt-7 pb-6">
         <div className="flex items-start gap-1">
-          <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          <h1 className="display text-3xl font-bold">
             {s.title}
           </h1>
           {list.data && <Count size="lg" value={data.length} />}
@@ -252,7 +250,6 @@ function SmartCollection({ view }: { view: CollectionView }) {
   const query = info.query ?? "";
   // Same request as the grid below, so the result is shared from the cache.
   const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext });
-  const firstImage = useFirstImage(query);
   usePresentKey(() => result.data?.ids.length && setPresenting(true));
   return (
     <>
@@ -260,7 +257,6 @@ function SmartCollection({ view }: { view: CollectionView }) {
         query={query}
         title={info.name}
         sidebar={false}
-        hero={{ assetId: info.cover?.assetId ?? firstImage, kind: strings.entities.kinds.smartCollection }}
         onQueryChange={() => setEditing(true)}
         facts={
           <span>
@@ -293,16 +289,16 @@ function ManualCollection({ view }: { view: CollectionView }) {
   const [arranging, setArranging] = useState(false);
   const r = view.result;
   usePresentKey(() => r.ids.length && setPresenting(0));
-  // It opens like every page about one thing (D-113); the header scrolls away with its images.
-  const inGrid = r.ids.length > 0 && !arranging;
-  const header = (
-    <header className={cn("flex shrink-0 flex-col", inGrid && "flex-1")}>
-      <HeroBand
-        assetId={info.cover?.assetId ?? r.assetIds[0] ?? null}
-        kind={strings.entities.kinds.collection}
-        title={info.name}
-        count={<Count size="lg" value={r.ids.length} />}
-        actions={
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="shrink-0 px-6 pt-7 pb-4">
+        <div className="flex items-end justify-between gap-6">
+          <div className="flex min-w-0 items-start gap-1">
+            <h1 className="display line-clamp-2 min-w-0 pb-[0.12em] text-3xl font-bold" title={info.name}>
+              {info.name}
+            </h1>
+            <Count size="lg" value={r.ids.length} />
+          </div>
           <CollectionActions
             info={info}
             empty={r.ids.length === 0}
@@ -313,17 +309,10 @@ function ManualCollection({ view }: { view: CollectionView }) {
               </Button>
             }
           />
-        }
-      />
-      <div className="px-6">
+        </div>
         <NoteEditor info={info} />
         <div className="mt-4 border-b border-line" />
-      </div>
-    </header>
-  );
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {!inGrid && header}
+      </header>
       <div className="relative min-h-0 flex-1">
         {r.ids.length === 0 ? (
           <EmptyState title={s.emptyCollection} hint={s.emptyCollectionHint} />
@@ -332,7 +321,6 @@ function ManualCollection({ view }: { view: CollectionView }) {
         ) : (
           <Grid
             result={r}
-            top={header}
             label={info.name}
             onOpen={(i) => set({ viewer: { assetId: r.assetIds[i]!, regionId: r.kinds[i] === "r" ? r.ids[i]! : null, from: r.kinds[i] === "r" ? "snip" : "grid" } })}
           />
@@ -343,7 +331,7 @@ function ManualCollection({ view }: { view: CollectionView }) {
   );
 }
 
-/** Drag rows to reorder; each item can have a note. One undoable command per move. */
+/** Drag rows to reorder. One undoable command per move. */
 function ArrangeList({ view }: { view: CollectionView }) {
   const execute = useExecute();
   const padding = useUiStore((st) => st.cropPadding);
@@ -419,7 +407,6 @@ function ArrangeList({ view }: { view: CollectionView }) {
               </div>
               <div className="flex shrink-0 items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
                 <MoveButtons upLabel={s.moveUp} downLabel={s.moveDown} first={pos === 0} last={pos === order.length - 1} onMove={(by) => move(itemId, by)} />
-                {/* Taken out of the list the way a member is taken off a team. */}
                 <Tooltip label={s.remove} hint={false}>
                   <Button variant="ghost" size="iconSm" aria-label={s.remove} onClick={() => execute.mutate({ type: "removeFromCollection", collectionId: view.info.id, itemIds: [itemId] })}>
                     <IconClose />

@@ -5,9 +5,8 @@ import { Tooltip } from "./tooltip";
 
 /**
  * A line of a side rail: the column of categories on the left of the Index menu, the tag
- * manager and Settings (D-114). The current one is a raised white tab, as in the Index menu; the
- * others take the hover tint. Horizontal places (the top bar, tabs) mark the current one with the
- * red underline instead; a rail never does.
+ * manager and Settings (D-114). The current one is a raised white tab; a rail never takes the
+ * red underline that horizontal places (the top bar, tabs) use.
  */
 export function railItem(current: boolean, className?: string): string {
   return cn(
@@ -17,10 +16,7 @@ export function railItem(current: boolean, className?: string): string {
   );
 }
 
-/**
- * Move a thing up or down its list, the same everywhere a list is put in order (the team, a
- * collection, the facets): two small chevron buttons, each with its tooltip, disabled at the ends.
- */
+/** Move a thing up or down its list, the same everywhere a list is put in order (the team, a collection, the facets). */
 export function MoveButtons({ upLabel, downLabel, first, last, onMove, className }: { upLabel: string; downLabel: string; first: boolean; last: boolean; onMove: (by: -1 | 1) => void; className?: string }) {
   return (
     <span className={cn("flex shrink-0 items-center", className)}>

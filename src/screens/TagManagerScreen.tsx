@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { quoteValue } from "@/lib/queryText";
 import { MoveButtons, railItem } from "@/components/ui/rail";
 import { Count } from "@/components/ui/count";
 import { titleCase } from "@/lib/titleCase";
@@ -16,7 +17,6 @@ import { Dialog } from "@/components/ui/dialog";
 
 const GROUP_COLORS = ["structure", "roof", "envelope", "openings", "circulation", "outdoor", "interior", "light", "furniture", "details"];
 
-/** Tag manager: a tree per facet with counts; rename, merge, move, aliases, hide, color, delete. Facet manager on the left. */
 export function TagManagerScreen() {
   const facets = useFacets();
   const tags = useTags();
@@ -55,7 +55,7 @@ export function TagManagerScreen() {
           <IconChevron dir="left" />
           {s.back}
         </Button>
-        <h1 className="display mt-2 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display mt-2 text-3xl font-bold">
           {titleCase(s.title)}
         </h1>
         <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
@@ -111,7 +111,6 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
   return (
     <aside className="al-scroll flex w-[280px] shrink-0 flex-col border-r border-line bg-surface">
       <h2 className="px-6 pt-6 pb-2 text-2xs font-medium text-ink-3">{titleCase(s.facets)}</h2>
-      {/* A rail, as in the Index menu: the facet being edited is the raised tab. */}
       <ul className="flex-1 px-2">
         {facets.map((f, i) => (
           <li key={f.id} className={railItem(f.id === active, "group gap-1 pr-2")} style={{ height: "var(--al-index-row-h)" }}>
@@ -208,7 +207,7 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
   return (
     <div className="space-y-5">
       <div>
-        <button type="button" className="text-2xs text-brand hover:text-brand-hover" onClick={() => void navigate({ to: "/tag/$id", params: { id: tag.id } })}>
+        <button type="button" className="text-2xs text-brand hover:text-brand-hover" onClick={() => void navigate({ to: "/browse", search: { q: `tag:${quoteValue(tag.name)}`, title: tag.name } })}>
           {s.open(count)}
         </button>
       </div>

@@ -27,7 +27,8 @@ const navItem =
 export function TopBar() {
   const navigate = useNavigate();
   const location = useRouterState({ select: (s) => s.location });
-  const currentQ = location.pathname === "/browse" ? ((location.search as { q?: string }).q ?? "") : "";
+  const filtered = location.pathname === "/browse";
+  const currentQ = filtered ? ((location.search as { q?: string }).q ?? "") : "";
   const [text, setText] = useState(currentQ);
   // The check result belongs to the text it checked (a stale error must not block Enter).
   const [checked, setChecked] = useState<{ text: string; error: QueryError | null } | null>(null);
@@ -196,10 +197,10 @@ export function TopBar() {
           </div>
         ) : null}
       </div>
-      <nav className="no-drag flex shrink-0 items-stretch gap-6" aria-label="Main" data-tauri-drag-region="false">
-        {/* The whole library, unfiltered: first, as it is where everything starts (D-105). */}
+      <nav className="no-drag flex shrink-0 items-stretch gap-6" aria-label={strings.shell.nav} data-tauri-drag-region="false">
+        {/* Marked on the library and on any filter of it. */}
         <Tooltip label={strings.shell.library} shortcut="Ctrl+1">
-          <Link to="/" activeOptions={{ exact: true }} className={routeItem} onClick={() => set({ indexOpen: false })}>
+          <Link to="/" activeOptions={{ exact: true }} className={cn(routeItem, filtered && !indexOpen && "text-ink after:opacity-100")} onClick={() => set({ indexOpen: false })}>
             {strings.shell.library}
           </Link>
         </Tooltip>

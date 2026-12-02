@@ -129,7 +129,6 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
 
   const isFit = () => Math.abs(s.get() - fitScale()) < fitScale() * 0.02;
 
-  // Drag to pan: 1:1, rubber-band past the edges, momentum on release.
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || !opts.panEnabled()) return;
     const el = e.currentTarget as HTMLElement;

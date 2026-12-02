@@ -1,14 +1,11 @@
 import { cn } from "@/lib/utils";
 
 /**
- * How many there are of what a name stands for (images, works, people, tags), always in red
- * (D-106). Two placements, each used for one kind of thing:
- * - raised (the default): a small number just after the name, as beside a page title and in
- *   lists. The size follows the name's: "lg" beside a page title, "md" beside a heading, "sm"
- *   beside a line of a list.
- * - level: under an image tile (a cover, a works or collection tile), at the far right of the
- *   name's line, level with the image's right edge, on the name's baseline and at its size, in the
- *   body face (D-111). Put the name and the count in a baseline-aligned row.
+ * How many there are of what a name stands for, always in red (D-106). Two placements:
+ * - raised (the default): a small number just after the name. The size follows the name's: "lg"
+ *   beside a page title, "md" beside a heading, "sm" beside a line of a list.
+ * - level: under an image tile, at the far right of the name's line, on its baseline and at its
+ *   size (D-111). Put the name and the count in a baseline-aligned row.
  * The name may truncate; the count does not.
  */
 export function Count({ value, size = "md", level = false, label, className }: { value: number | string; size?: "lg" | "md" | "sm"; level?: boolean; label?: string; className?: string }) {

@@ -1,9 +1,7 @@
 import { openEditor } from "@/components/edit/BulkEdit";
-import { HeroBand } from "@/components/PageHero";
 import { Count } from "@/components/ui/count";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
-import { foldKind, kindPlural } from "@/lib/works";
 import { CONTEXTS } from "@/lib/snipFrame";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -21,66 +19,73 @@ import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { clauseState, toggleClause } from "@/lib/queryText";
 import { FilterTokens } from "@/components/grid/FilterTokens";
 import { cn } from "@/lib/utils";
-import { DEFAULT_GRID_SIZE, useUiStore, type GridView } from "@/state/ui";
+import { DEFAULT_GRID_SIZE, selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
 
-export function BrowseScreen({ query, title, titleFromQuery = false, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange, hero }: { query: string; title: string; /** The title only restates the query: show the filters themselves as the header instead. */ titleFromQuery?: boolean; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void; /** The page opens on a hero: its image full width behind the name, the header filling the first screen and scrolling away with the images (D-112, D-113). */ hero?: { assetId: string | null; kind?: React.ReactNode; onChangeImage?: () => void; changeLabel?: string } }) {
+export function BrowseScreen({
+  query,
+  title,
+  titleFromQuery = false,
+  facts,
+  layoutId,
+  children,
+  below,
+  sidebar = true,
+  onQueryChange,
+}: {
+  query: string;
+  title: string;
+  /** The title only restates the query: the filters themselves are the header. */
+  titleFromQuery?: boolean;
+  facts?: React.ReactNode;
+  layoutId?: string;
+  /** Actions at the right of the title. */
+  children?: React.ReactNode;
+  below?: React.ReactNode;
+  sidebar?: boolean;
+  /** The query is kept elsewhere (a smart collection), which changes it. */
+  onQueryChange?: (q: string) => void;
+}) {
   const navigate = useNavigate();
   const ui = useUiStore();
-  const group = groupDefault && ui.group === "none" ? groupDefault : ui.group;
   const req = useMemo(
-    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group, seed: ui.randomSeed, padding: ui.snipContext }),
-    [query, ui.mode, ui.sort, ui.reverse, group, ui.randomSeed, ui.snipContext],
+    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext }),
+    [query, ui.mode, ui.sort, ui.reverse, ui.group, ui.randomSeed, ui.snipContext],
   );
   const search = useSearch(req);
   // The padding behind the results on screen (the previous one while new results load).
   const [shownPadding, setShownPadding] = useState(req.padding);
   if (search.data && !search.isPlaceholderData && shownPadding !== req.padding) setShownPadding(req.padding);
-  const showSidebar = sidebar && ui.facetSidebar;
-  const facets = useFacetCounts(query, showSidebar);
+  const facets = useFacetCounts(query, sidebar);
   const showSkeleton = useSkeleton(search.isPending);
   const reduce = useReduceMotion();
-  const m = motionTokens();
   const compact = titleFromQuery && !onQueryChange && query.trim().length > 0;
   const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
-  // With a hero, the header goes into the grid's scroll once there are images to scroll to.
-  const scrolling = !!hero && !queryError && !!search.data && search.data.ids.length > 0;
+  const count = search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />;
 
   return (
     <div className="flex h-full min-h-0">
-      {showSidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
+      {sidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        {(() => {
-          const plain = (
         <header className="shrink-0 px-6 pt-7 pb-4">
-          {lead}
           <div className="flex items-end justify-between gap-6">
             <div className="min-w-0">
               {compact ? (
-                // A search has no name of its own: its filters are the header, each with an icon
-                // for what it is and a way out. The sentence form stays as the page's heading
-                // for screen readers.
-                <div>
+                <>
                   <h1 className="sr-only">{title}</h1>
                   <FilterTokens query={query} onQuery={setQuery} size="lg">
-                    {search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />}
+                    {count}
                   </FilterTokens>
-                </div>
+                </>
               ) : (
-              <div className="flex items-start gap-1">
-              <motion.h1
-                layoutId={reduce ? undefined : layoutId}
-                transition={m.glideMove}
-                className="display line-clamp-2 min-w-0 pb-[0.12em] text-3xl font-bold"
-                style={{ letterSpacing: "var(--al-tracking-display)" }}
-                title={title}
-              >
-                {title}
-              </motion.h1>
-              {search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />}
-              </div>
+                <div className="flex items-start gap-1">
+                  <motion.h1 layoutId={reduce ? undefined : layoutId} transition={motionTokens().glideMove} className="display line-clamp-2 min-w-0 pb-[0.12em] text-3xl font-bold" title={title}>
+                    {title}
+                  </motion.h1>
+                  {count}
+                </div>
               )}
               {facts && <div className="mt-2 text-xs text-ink-2">{facts}</div>}
             </div>
@@ -90,39 +95,6 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
           {!compact && !onQueryChange && <FilterTokens query={query} onQuery={setQuery} className="mt-4" />}
           <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
-          );
-          // A page about one thing: the hero, then its facts, and the toolbar's rule closing the first
-          // screen at the foot of the window (D-113).
-          const heroHeader = hero && (
-        <header className={cn("flex shrink-0 flex-col", scrolling && "flex-1")}>
-          <HeroBand
-            assetId={hero.assetId}
-            kind={hero.kind}
-            title={title}
-            count={search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />}
-            actions={children}
-            onChangeImage={hero.onChangeImage}
-            changeLabel={hero.changeLabel}
-            titleSlot={
-              layoutId && !reduce ? (
-                <motion.h1 layoutId={layoutId} transition={m.glideMove} className="display line-clamp-2 min-w-0 pb-[0.16em] text-display leading-[1.02] font-bold [overflow-wrap:break-word]" style={{ letterSpacing: "var(--al-tracking-display)" }} title={title}>
-                  {title}
-                </motion.h1>
-              ) : undefined
-            }
-          />
-          <div className="px-6">
-            {facts && <div className="mt-3 text-sm text-ink-2">{facts}</div>}
-            {below}
-            {!onQueryChange && <FilterTokens query={query} onQuery={setQuery} className="mt-4" />}
-            <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
-          </div>
-        </header>
-          );
-          const header = heroHeader || plain;
-          return (
-            <>
-        {!scrolling && header}
         <div className="relative min-h-0 flex-1">
           {queryError ? (
             <EmptyState title={queryError.message} hint={query.slice(queryError.start, queryError.end) ? `“${query.slice(queryError.start, queryError.end)}”` : ""} action={<Button onClick={() => setQuery("")}>{strings.grid.clear}</Button>} />
@@ -135,9 +107,8 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
           ) : search.data ? (
             <Grid
               result={search.data}
-              top={scrolling ? header : undefined}
               padding={shownPadding}
-              covers={group === "building"}
+              covers={ui.group === "building"}
               label={title}
               onOpen={(i) => {
                 const d = search.data!;
@@ -146,25 +117,11 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
             />
           ) : null}
         </div>
-            </>
-          );
-        })()}
       </div>
     </div>
   );
 }
 
-
-/** The images of the selection (a selected snip counts as its image), each once. */
-function selectedAssetIds(): string[] {
-  const st = useUiStore.getState();
-  if (!st.result) return [];
-  const out = new Set<string>();
-  st.result.ids.forEach((id, n) => {
-    if (st.selection.has(id)) out.add(st.result!.assetIds[n]!);
-  });
-  return [...out];
-}
 
 function Toolbar({ result, query, title }: { result: { imageCount: number; snipCount: number; snipsActive: boolean } | null; query: string; title: string }) {
   const ui = useUiStore();
@@ -235,10 +192,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
 }
 
 function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
-  // Works are not listed here: a kind of work opens the gallery of its works (WorksScreen).
-  const navigate = useNavigate();
   const cityLabel = useCityLabel();
-  const openWorks = (clause: string) => void navigate({ to: "/works/$kind", params: { kind: foldKind(kindOfClause(clause)) }, search: { q: query.trim() || undefined } });
   const order = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
   const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
   // A pick adds the value to its field (element:arch+ceiling); picking it again takes it out.
@@ -246,47 +200,43 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
     const next = toggleClause(query, clause, exclude);
     if (next !== query.trim()) onQuery(next);
   };
-  // The first heading starts level with the top of the page title beside it.
   return (
     <aside className="al-scroll w-[264px] shrink-0 border-r border-line bg-surface px-4 pt-[24px] pb-6" aria-label="Facets">
-      {facets.map((f) => (
-        <section key={f.key} className="mb-6">
-          <h2 className="mb-2 px-2 font-display text-md font-bold text-ink">{titleCase(f.name)}</h2>
-          <ul>
-            {/* What the search is filtered on comes first and is marked; it is never cut off by the limit. */}
-            {[...f.values.filter((v) => clauseState(query, v.clause)), ...f.values.filter((v) => !clauseState(query, v.clause))]
-              .slice(0, Math.max(8, f.values.filter((v) => clauseState(query, v.clause)).length))
-              .map((v) => {
-                const state = clauseState(query, v.clause);
-                return (
-                  <li key={v.id}>
-                    <button
-                      type="button"
-                      data-drop={dropTarget(f.key, v.id)}
-                      aria-pressed={state === "on"}
-                      title={f.key === "kinds" ? strings.works.seeAll(kindPlural(kindOfClause(v.clause))) : `${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
-                      onClick={(e) => (f.key === "kinds" && !e.altKey ? openWorks(v.clause) : pick(v.clause, e.altKey))}
-                      className={cn(
-                        "relative flex w-full items-start rounded-sm px-2 py-1.5 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
-                        state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
-                        state === "off" && "text-danger line-through",
-                      )}
-                    >
-                      <span className="truncate">{f.key === "cities" ? cityLabel(v.label) : v.label}</span>
-                      <Count size="sm" value={v.count} />
-                    </button>
-                  </li>
-                );
-              })}
-          </ul>
-        </section>
-      ))}
+      {facets.map((f) => {
+        // What the search is filtered on comes first and is never cut off by the limit.
+        const marked = f.values.map((v) => ({ v, state: clauseState(query, v.clause) }));
+        const picked = marked.filter((x) => x.state);
+        const shown = [...picked, ...marked.filter((x) => !x.state)].slice(0, Math.max(8, picked.length));
+        return (
+          <section key={f.key} className="mb-6">
+            <h2 className="mb-2 px-2 font-display text-md font-bold text-ink">{titleCase(f.name)}</h2>
+            <ul>
+              {shown.map(({ v, state }) => (
+                <li key={v.id}>
+                  <button
+                    type="button"
+                    data-drop={dropTarget(f.key, v.id)}
+                    aria-pressed={state === "on"}
+                    title={`${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
+                    onClick={(e) => pick(v.clause, e.altKey)}
+                    className={cn(
+                      "relative flex w-full items-start rounded-sm px-2 py-1.5 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
+                      state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
+                      state === "off" && "text-danger line-through",
+                    )}
+                  >
+                    <span className="truncate">{f.key === "cities" ? cityLabel(v.label) : v.label}</span>
+                    <Count size="sm" value={v.count} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </aside>
   );
 }
-
-/** The kind in a `kind:` clause (`kind:"art installation"` gives `art installation`). */
-const kindOfClause = (clause: string) => clause.replace(/^-?kind:/, "").replace(/^"|"$/g, "");
 
 /** Sidebar values that accept dropped cards. */
 function dropTarget(facetKey: string, id: string): string | undefined {

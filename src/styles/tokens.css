@@ -2,12 +2,9 @@
  * Archilog design tokens. The ONLY place for raw colors, radii, shadows, type, and motion values.
  * Components read these through Tailwind (see app.css) or var(--al-*). No raw values in components.
  *
- * Visual language: Orderful (getdesign.md): vivid red #e42b0c on a pure white canvas. Type is two
- * bundled open-license faces: Space Mono for headings and the wordmark (regular and bold only),
- * Plus Jakarta Sans for everything else. Nothing is set in capitals. See DECISIONS.md D-087.
- * Navigation structure: Divisare-style typographic index (gray levels, no icons).
- *
- * Light (Orderful) is the default theme. Dark is the alternate. The viewer is always black.
+ * Visual language: Orderful red on white, Space Mono for headings and Plus Jakarta Sans for the
+ * rest, nothing in capitals (D-087). Light is the default theme, dark the alternate; the viewer
+ * is always black.
  */
 
 :root,
@@ -24,7 +21,6 @@
   --al-scrim: rgba(13, 13, 13, 0.4);
   --al-ghost: rgba(255, 255, 255, 0.64);   /* the veil over the photo around a snip */
 
-  /* Ink */
   --al-ink: #0d0d0d;
   --al-ink-2: #4a4a4a;           /* secondary */
   --al-ink-3: #737373;           /* muted: counts, inherited tags (4.7:1 on white) */
@@ -50,9 +46,7 @@
   --al-warning: #b26a00;
   --al-danger: #c8200a;
 
-  /* Skeleton */
   --al-skeleton: #eeedea;
-  --al-skeleton-shine: #f6f5f3;
 
   /* Shadows: very few */
   --al-shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.1);
@@ -97,7 +91,6 @@
   --al-danger: #ff6b55;
 
   --al-skeleton: #222222;
-  --al-skeleton-shine: #2a2a2a;
 
   --al-shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
   --al-shadow-panel: -1px 0 0 rgba(255, 255, 255, 0.06), -12px 0 32px rgba(0, 0, 0, 0.4);
@@ -152,24 +145,6 @@
   --al-inset-list: 6px;
   --al-inset-panel: 16px;
 
-  /* Borders */
-  --al-border-w: 1px;
-  --al-outline-w: 1.5px;          /* box outlines in the viewer */
-  --al-outline-w-active: 2px;
-
-  /* Spacing (4 px grid) */
-  --al-space-0: 0px;
-  --al-space-1: 4px;
-  --al-space-2: 8px;
-  --al-space-3: 12px;
-  --al-space-4: 16px;
-  --al-space-5: 20px;
-  --al-space-6: 24px;
-  --al-space-8: 32px;
-  --al-space-10: 40px;
-  --al-space-12: 48px;
-  --al-space-16: 64px;
-
   /* Typography. Open-license fonts bundled in the app; no network fonts. */
   --al-font-display: "Space Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   --al-font-sans: "Plus Jakarta Sans Variable", "Segoe UI Variable", system-ui, sans-serif;
@@ -195,11 +170,6 @@
   --al-leading-index: 26px;       /* index value rows */
 
   --al-tracking-display: -0.03em; /* the monospaced display face sets wide; it tightens */
-  --al-tracking-body: 0em;
-
-  --al-weight-regular: 400;
-  --al-weight-medium: 500;
-  --al-weight-semibold: 600;
 
   /* Layout */
   --al-topbar-h: 56px;            /* the top bar is the title bar: it drags the window */
@@ -208,13 +178,11 @@
   --al-rail-w: 300px;
   --al-index-row-h: 48px;
   --al-panel-w: 360px;
-  --al-card-gap: 6px;
 
   /*
-   * Motion. Everything eases out strongly (D-107): a move starts at full speed and settles,
-   * which reads as an immediate answer. Enter, exit and moves across the screen all use the
-   * same curve. Only the settle after a flick is a spring, since it carries the flick's speed
-   * (apple-design §5). Glides and the spring are read in TS by src/lib/motion.ts.
+   * Motion. Everything eases out strongly on one curve (D-107). Only the settle after a flick is
+   * a spring, since it carries the flick's speed (apple-design §5). Glides and the spring are
+   * read in TS by src/lib/motion.ts.
    */
   --al-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --al-ease-in-out: var(--al-ease-out); /* nothing eases in */
@@ -233,7 +201,6 @@
   --al-press-scale: 0.97;
   --al-hover-scale: 0.985;  /* an image you can open settles back a little under the pointer (D-109) */
   --al-hover-dim: 0.88;     /* and darkens a little */
-  --al-hero-notch: 72px;    /* how far a page hero's white title tab rises into its image (D-117) */
   --al-deceleration: 0.998;
   --al-skeleton-delay: 150ms;
   --al-skeleton-min: 300ms;

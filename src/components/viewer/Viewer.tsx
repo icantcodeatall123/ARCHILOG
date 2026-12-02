@@ -1,4 +1,5 @@
 import { generatedName, itemName } from "@/lib/names";
+import { keys } from "@/ipc/keys";
 import { contextFrame } from "@/lib/snipFrame";
 import { useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@/lib/platform";
@@ -65,7 +66,7 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
       const a = result.assetIds[index + d];
       if (!a) continue;
       void prefetch(a).then(() => {
-        const it = client.getQueryData<ViewerItem>(["viewer", a]);
+        const it = client.getQueryData<ViewerItem>(keys.viewer(a));
         if (it) {
           const im = new Image();
           im.src = imageUrls.preview(a, it.contentHash).split("#")[0]!;
@@ -126,11 +127,9 @@ function snipName(r: RegionView, item: ViewerItem): string {
 }
 
 /**
- * The draw bar, under the image: every command is a button, and its key shows when the button is
- * hovered (or with Ctrl held, like every shortcut). The two gestures (drag to draw, click to
- * select) are plain text. Commands that act on a snip wait for one to be selected; hovering one
- * then says so. Secondary items step aside when the bar is narrow (they keep their keys, and
- * the shortcut sheet lists everything).
+ * The draw bar, under the image. Commands that act on a snip wait for one to be selected;
+ * secondary items step aside when the bar is narrow (they keep their keys, and the shortcut
+ * sheet lists everything).
  */
 function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: number; selected: boolean; panning: boolean; onPan: () => void; onKey: (key: string, ctrl?: boolean) => void; onDone: () => void }) {
   const a = strings.annotate;
@@ -197,7 +196,6 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   const [hoveredBox, setHoveredBox] = useState<string | null>(null);
   const [selectedBox, setSelectedBox] = useState<string | null>(regionId);
   const [original, setOriginal] = useState(false);
-  const [previewLoaded, setPreviewLoaded] = useState(false);
   const fullOpacity = useMotionValue(from === "snip" && regionId ? 0 : 1);
   const region = item.regions.find((r) => r.id === regionId) ?? null;
   const boxRect = (r: RegionView) => ({ x: (r.rect.x ?? 0) * W, y: (r.rect.y ?? 0) * H, w: (r.rect.w ?? 0) * W, h: (r.rect.h ?? 0) * H });
@@ -242,8 +240,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Back to the whole photo: the focus lifts, it fits the stage, and every snip is outlined so
-  // another one can be picked.
+  // Back to the whole photo, with every snip outlined so another one can be picked.
   const showFull = useCallback(() => {
     setSelectedBox(null);
     set({ overlayOn: true });
@@ -281,7 +278,6 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     return () => el.removeEventListener("wheel", zp.onWheel);
   }, [zp.onWheel]);
 
-  // Keys
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Text fields and the box tag popover keep their keys.
@@ -360,9 +356,9 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             {region && from === "snip" && (
               <img src={preview} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ clipPath: `inset(${(region.rect.y ?? 0) * 100}% ${(1 - (region.rect.x ?? 0) - (region.rect.w ?? 0)) * 100}% ${(1 - (region.rect.y ?? 0) - (region.rect.h ?? 0)) * 100}% ${(region.rect.x ?? 0) * 100}%)` }} />
             )}
-            <motion.img src={preview} alt={itemName(item)} draggable={false} onLoad={() => setPreviewLoaded(true)} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
+            <motion.img src={preview} alt={itemName(item)} draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
             {original && <img src={full} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}
-            {(overlayOn || annotate) && !annotate && (
+            {overlayOn && !annotate && (
               <BoxOverlay
                 regions={item.regions.filter((r) => !isWhole(r.rect))}
                 width={W}
@@ -379,7 +375,6 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             )}
             {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} keyRef={annotKeys} pointerRef={annotPointer} onReveal={zp.reveal} />}
           </motion.div>
-          {!previewLoaded && <div className="absolute inset-0 flex items-center justify-center" aria-hidden />}
           {index > 0 && !annotate && (
             <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="left" />
@@ -403,19 +398,15 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             onDone={() => set({ annotate: false })}
           />
         )}
-        {/* The bar is under the image: close and what this is on the left, the commands on the right.
-            In draw mode the draw bar sits directly on top of it, so the two read as one panel. */}
         <div role="toolbar" aria-label={v.bar} className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-t border-viewer-line bg-viewer-chrome px-4 text-viewer-ink">
           <Tooltip label={v.close} shortcut="Esc" side="top">
             <Button variant="viewerBar" size="icon" aria-label={v.close} onClick={onClose}>
               <IconClose />
             </Button>
           </Tooltip>
-          {/* In focus, the bar names the snip; otherwise the photo. */}
           <span className="ml-2 min-w-0 truncate text-base text-viewer-ink">{focused ? snipName(focused, item) : itemName(item)}</span>
           {total > 0 && index >= 0 && <span className="tabular ml-2 shrink-0 text-sm text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
           <div className="flex-1" />
-          {/* One control for "all of it": out of a snip's focus it reads Show full image. */}
           <Tooltip label={focused ? v.showFullHint : v.fit} shortcut="0" side="top">
             <Button variant="viewerBar" size="md" onClick={showFull}>
               {focused ? v.showFull : v.fit}

@@ -16,9 +16,8 @@ const s = strings.workEditor;
 const year = (v: string): number | null => (/^\d{1,4}$/.test(v.trim()) ? Number(v.trim()) : null);
 
 /**
- * Everything about a work in one place: its name, what it is, when it was built, where it stands,
- * its website and a note. The team has its own editor (opened from here), and the work can be
- * deleted (its images stay; they lose the work).
+ * Everything about a work in one place. The team has its own editor (opened from here), and the
+ * work can be deleted (its images stay; they lose the work).
  */
 export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; open: boolean; onOpenChange: (open: boolean) => void }) {
   const execute = useExecute();

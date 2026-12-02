@@ -45,7 +45,6 @@
   --color-on-image-strong: var(--al-on-image-strong);
   --color-on-image-ink: var(--al-on-image-ink);
 
-  /* shadcn vocabulary */
   --color-background: var(--al-canvas);
   --color-foreground: var(--al-ink);
   --color-card: var(--al-canvas);
@@ -163,8 +162,7 @@
   }
 
   /* Hover, everywhere (D-109): whatever can be clicked answers the pointer in the same short,
-     strongly eased way. A word turns red, a button or row takes the hover tint; these colours
-     move instead of jumping. (Opacity and transforms are left alone here: Motion drives them.) */
+     strongly eased way. Opacity and transforms are left alone here: Motion drives them. */
   a,
   button,
   summary,
@@ -234,7 +232,6 @@
     outline-offset: 1px;
   }
 
-  /* Scroll containers: stable gutters, contained overscroll, thin scrollbars */
   .al-scroll {
     /* A containing block: visually hidden controls inside (position: absolute) belong to this
        scroller, not to the page, so the window itself never has anything to scroll to. */
@@ -266,8 +263,7 @@
 /*
  * An image you can open (D-109): `.al-tile` is what the pointer hovers (a cover's button, a
  * card's image), `.al-tile-frame` the rounded frame of the image inside it (the same element for
- * a card). On hover the frame settles back a little and the photo darkens a little; a press
- * takes it further in; leaving undoes both over the same time. Touch screens have no hover.
+ * a card). Touch screens have no hover.
  */
 .al-tile-frame {
   transition:
@@ -293,23 +289,10 @@
   transition-duration: var(--al-dur-press);
 }
 
-/* A page hero's image arrives once, settling from slightly large as it fades in: the page's one
-   entrance (D-117). With reduced motion it is simply there. */
-@keyframes al-hero-in {
-  from {
-    opacity: 0;
-    scale: 1.04;
-  }
-}
-.al-hero-in {
-  animation: al-hero-in 1.1s var(--al-ease-out) both;
-}
-
 /* Reduced motion: Windows' setting (unless the app is set to Full) or the app's Reduce choice.
    Transitions and keyframes stop; Motion animations follow useReduceMotion. */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .al-shimmer,
-  :root:not([data-motion="full"]) .al-hero-in {
+  :root:not([data-motion="full"]) .al-shimmer {
     animation: none;
   }
   :root:not([data-motion="full"]) *,
@@ -325,8 +308,7 @@
 :root[data-motion="reduce"] .al-tile-frame {
   scale: none !important;
 }
-:root[data-motion="reduce"] .al-shimmer,
-:root[data-motion="reduce"] .al-hero-in {
+:root[data-motion="reduce"] .al-shimmer {
   animation: none;
 }
 :root[data-motion="reduce"] *,

@@ -1,75 +1,86 @@
-// A name on screen is a way to everything under it: a work opens its page, a person theirs, a
-// place the works that stand there. These are the plain inline links used wherever one is shown,
-// in the library, on a page and in the viewer's panel alike, so the same name always looks and
-// leads the same way (D-106). From the viewer they close it first.
+// A name on screen leads to the library filtered by it: a work, a person, a place, a tag (D-119).
 import { useNavigate, type NavigateOptions } from "@tanstack/react-router";
+import { useCallback } from "react";
+import { quoteValue } from "@/lib/queryText";
 import { usePlaceText } from "@/lib/useCityLabel";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 
 const link = "rounded-xs text-left hover:text-brand focus-visible:outline-2 focus-visible:outline-[var(--al-focus)]";
-// (Its colour eases through the shared hover rule in app.css, D-109.)
 
-/** Go somewhere from wherever the link is: the viewer or bulk edit, if open, is closed first. */
-function useGo() {
+export const workQuery = (name: string) => `building:${quoteValue(name)}`;
+export const personQuery = (name: string, field: "architect" | "photographer" = "architect") => `${field}:${quoteValue(name)}`;
+
+export const tagQuery = (name: string) => `tag:${quoteValue(name)}`;
+
+/** Go somewhere from wherever the link is: the viewer or bulk edit, if open, closes first. */
+function useLeave() {
   const navigate = useNavigate();
-  return (to: NavigateOptions) => {
-    const st = useUiStore.getState();
-    if (st.viewer || st.bulkEdit) st.set({ viewer: null, bulkEdit: null });
-    void navigate(to);
-  };
+  return useCallback(
+    (to: NavigateOptions) => {
+      const st = useUiStore.getState();
+      if (st.viewer || st.bulkEdit) st.set({ viewer: null, bulkEdit: null });
+      void navigate(to);
+    },
+    [navigate],
+  );
 }
 
-export function WorkLink({ id, name, className, title }: { id: string; name: string; className?: string; title?: string }) {
-  const go = useGo();
+/** Open the library filtered by a query. */
+export function useBrowse() {
+  const leave = useLeave();
+  return useCallback((query: string, title?: string) => leave({ to: "/browse", search: { q: query, title } }), [leave]);
+}
+
+export function useOpenCollection() {
+  const leave = useLeave();
+  return useCallback((id: string) => leave({ to: "/collection/$id", params: { id } }), [leave]);
+}
+
+export function QueryLink({ query, title, children, className, hint }: { query: string; title?: string; children: React.ReactNode; className?: string; hint?: string }) {
+  const browse = useBrowse();
   return (
-    <button type="button" className={cn(link, className)} title={title} onClick={() => go({ to: "/building/$id", params: { id } })}>
-      {name}
+    <button type="button" className={cn(link, className)} title={hint} onClick={() => browse(query, title)}>
+      {children}
     </button>
   );
 }
 
-export function PersonLink({ id, name, className }: { id: string; name: string; className?: string }) {
-  const go = useGo();
+export function WorkLink({ name, className, title }: { name: string; className?: string; title?: string }) {
   return (
-    <button type="button" className={cn(link, className)} onClick={() => go({ to: "/person/$id", params: { id } })}>
+    <QueryLink query={workQuery(name)} title={name} className={className} hint={title}>
       {name}
-    </button>
+    </QueryLink>
   );
 }
 
-/** A city with its state (or its country where there is no state). For text only; prefer PlaceLink. */
-export function cityLine(city?: string | null, region?: string | null, country?: string | null): string {
-  return [city, region || country].filter(Boolean).join(", ");
+export function PersonLink({ name, field, className }: { name: string; field?: "architect" | "photographer"; className?: string }) {
+  return (
+    <QueryLink query={personQuery(name, field)} title={name} className={className}>
+      {name}
+    </QueryLink>
+  );
 }
 
-/** A place on one line, "City, State" (see usePlaceText); it opens the city, or the country. */
+/** A place on one line, "City, State" (see usePlaceText): the library filtered to the city, or the country. */
 export function PlaceLink({ city, region, country, className }: { city?: string | null; region?: string | null; country?: string | null; className?: string }) {
-  const go = useGo();
-  const place = usePlaceText();
-  const text = place(city, region, country);
-  if (!text) return null;
-  const to = city ? { kind: "city" as const, name: city } : { kind: "country" as const, name: (region || country)! };
+  const text = usePlaceText()(city, region, country);
+  const name = city || country || region;
+  if (!text || !name) return null;
   return (
-    <button type="button" className={cn(link, className)} onClick={() => go({ to: "/place/$kind/$name", params: to })}>
+    <QueryLink query={`${city ? "city" : country ? "country" : "location"}:${quoteValue(name)}`} title={name} className={className}>
       {text}
-    </button>
+    </QueryLink>
   );
 }
 
-/**
- * A work's whole location, for its Location row (the work's page and the viewer's panel): the
- * city with its state, then the country, each a link.
- */
+/** A work's whole location: the city with its state, then the country, each a link. */
 export function LocationLinks({ city, region, country }: { city?: string | null; region?: string | null; country?: string | null }) {
-  const place = usePlaceText();
-  const line = place(city, region, country);
-  // The country follows unless the line already ends with it.
-  const more = !!country && !!line && !line.endsWith(country);
+  const line = usePlaceText()(city, region, country);
   return (
     <>
       <PlaceLink city={city} region={region} country={country} />
-      {more && (
+      {!!country && !!line && !line.endsWith(country) && (
         <>
           {", "}
           <PlaceLink country={country} />
@@ -79,12 +90,7 @@ export function LocationLinks({ city, region, country }: { city?: string | null;
   );
 }
 
-/** A search behind a word: a tag, a year, a kind. */
-export function QueryLink({ query, title, children, className }: { query: string; title?: string; children: React.ReactNode; className?: string }) {
-  const go = useGo();
-  return (
-    <button type="button" className={cn(link, className)} onClick={() => go({ to: "/browse", search: { q: query, title } })}>
-      {children}
-    </button>
-  );
+/** A city with its state, or its country where there is no state, as plain text. */
+export function cityLine(city?: string | null, region?: string | null, country?: string | null): string {
+  return [city, region || country].filter(Boolean).join(", ");
 }

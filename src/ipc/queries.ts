@@ -1,5 +1,5 @@
 // TanStack Query hooks over the typed IPC client. All library data goes through these.
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, errorMessage } from "./index";
 import { invalidateFor, keys } from "./keys";
@@ -16,14 +16,11 @@ export const useFacets = () => useQuery({ queryKey: keys.facets, queryFn: api.fa
 export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: () => api.tags(null) });
 export const usePeople = () => useQuery({ queryKey: keys.people, queryFn: api.people });
 export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: api.projects });
-export const useProject = (id: string) => useQuery({ queryKey: keys.project(id), queryFn: () => api.project(id) });
-export const usePerson = (id: string) => useQuery({ queryKey: keys.person(id), queryFn: () => api.person(id) });
 export const useIndexCounts = () => useQuery({ queryKey: keys.indexCounts, queryFn: api.indexCounts });
 export const useLibraryStats = () => useQuery({ queryKey: keys.libraryStats, queryFn: api.libraryStats });
 export const useIndexCombinations = (enabled = true) => useQuery({ queryKey: keys.indexCombinations, queryFn: api.indexCombinations, enabled });
 export const useCollections = () => useQuery({ queryKey: keys.collections, queryFn: api.collections });
 export const useCollection = (id: string, padding: number) => useQuery({ queryKey: keys.collection(id, padding), queryFn: () => api.collection(id, padding), placeholderData: keepPreviousData });
-export const useDuplicates = () => useQuery({ queryKey: keys.duplicates, queryFn: () => api.duplicates() });
 
 export function useSearch(req: SearchRequest, enabled = true) {
   return useQuery({ queryKey: keys.search(req), queryFn: () => api.search(req), placeholderData: keepPreviousData, enabled });
@@ -42,7 +39,6 @@ export function useEditState(assetIds: string[]) {
   return useQuery({ queryKey: keys.editState(assetIds), queryFn: () => api.editState(assetIds), enabled: assetIds.length > 0, placeholderData: keepPreviousData });
 }
 
-/** Prefetch a viewer item (next/previous). */
 export function usePrefetchViewer() {
   const client = useQueryClient();
   return (assetId: string) => client.prefetchQuery({ queryKey: keys.viewer(assetId), queryFn: () => api.viewerItem(assetId) });
@@ -52,7 +48,7 @@ export function usePrefetchViewer() {
 let settingsQueue: Promise<unknown> = Promise.resolve();
 
 /** Save some settings: merged into the current ones (the backend replaces the whole object). */
-export function saveSettings(client: ReturnType<typeof useQueryClient>, patch: Partial<AppSettings>): Promise<AppSettings> {
+export function saveSettings(client: QueryClient, patch: Partial<AppSettings>): Promise<AppSettings> {
   const run = settingsQueue.then(async () => {
     const current = client.getQueryData<AppSettings>(keys.settings) ?? (await client.fetchQuery({ queryKey: keys.settings, queryFn: api.getSettings }));
     const saved = await api.setSettings({ ...current, ...patch });
@@ -70,7 +66,6 @@ export function useExecute() {
     mutationFn: (cmd: Command) => api.execute(cmd),
     onSuccess: (r) => {
       invalidateFor(client, r.changes);
-      client.setQueryData(keys.undoState, r.undo);
       if (r.destructive) {
         toast(r.label, {
           action: { label: strings.toast.undo, onClick: () => void undo(client) },
@@ -82,24 +77,15 @@ export function useExecute() {
   });
 }
 
-export async function undo(client: ReturnType<typeof useQueryClient>) {
+async function step(client: QueryClient, which: "undo" | "redo") {
   try {
-    const r = await api.undo();
+    const r = await api[which]();
     invalidateFor(client, r.changes);
-    client.setQueryData(keys.undoState, r.undo);
-    toast(strings.toast.undone(r.label), { duration: 2500 });
+    toast((which === "undo" ? strings.toast.undone : strings.toast.redone)(r.label), { duration: 2500 });
   } catch (e) {
     toast.error(errorMessage(e));
   }
 }
 
-export async function redo(client: ReturnType<typeof useQueryClient>) {
-  try {
-    const r = await api.redo();
-    invalidateFor(client, r.changes);
-    client.setQueryData(keys.undoState, r.undo);
-    toast(strings.toast.redone(r.label), { duration: 2500 });
-  } catch (e) {
-    toast.error(errorMessage(e));
-  }
-}
+export const undo = (client: QueryClient) => step(client, "undo");
+export const redo = (client: QueryClient) => step(client, "redo");

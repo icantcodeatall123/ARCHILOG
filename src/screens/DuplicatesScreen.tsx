@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { keys } from "@/ipc/keys";
 import { Count } from "@/components/ui/count";
 import { titleCase } from "@/lib/titleCase";
 import { useMemo, useRef, useState } from "react";
@@ -36,7 +37,7 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
   const threshold = chosen ?? saved ?? 8;
   const [dragging, setDragging] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const q = useQuery({ queryKey: ["duplicates", threshold], queryFn: () => api.duplicates(threshold), placeholderData: (prev) => prev });
+  const q = useQuery({ queryKey: keys.duplicates(threshold), queryFn: () => api.duplicates(threshold), placeholderData: (prev) => prev });
   const groups = useMemo(() => {
     let gs = q.data ?? [];
     if (assetId) gs = gs.filter((g) => g.members.some((m) => m.assetId === assetId));
@@ -53,7 +54,7 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
     <div ref={scrollRef} className="al-scroll h-full">
       <header className="px-6 pt-7 pb-4">
         <div className="flex items-start gap-1">
-          <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+          <h1 className="display text-3xl font-bold">
             {titleCase(s.title)}
           </h1>
           {q.data && <Count size="lg" value={groups.length} />}

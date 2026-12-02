@@ -1,6 +1,5 @@
-// Compare: two to four images side by side on black. Zoom and pan are linked by default, so the
-// same detail lines up across photos (L unlinks). Wheel zooms at the cursor, drag pans, 0 fits.
-// Direct manipulation: transforms follow the input with no easing.
+// Compare: two to four images side by side. Zoom and pan are linked by default, so the same
+// detail lines up across photos. Direct manipulation: transforms follow the input with no easing.
 import { itemName } from "@/lib/names";
 import { Button } from "@/components/ui/button";
 import { titleCase } from "@/lib/titleCase";
@@ -85,7 +84,7 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
       if (typing(e)) return;
       if (e.repeat && (e.key === "l" || e.key === "L")) return;
       const k = e.key;
-      const nudge = (e.shiftKey ? 0.5 : 0.1) / 1;
+      const nudge = e.shiftKey ? 0.5 : 0.1;
       if (k === "+" || k === "=") center((v) => clampView({ ...v, k: Math.min(MAX_K, v.k * 1.25) }));
       else if (k === "-") center((v) => clampView({ ...v, k: v.k / 1.25 }));
       else if (k === "ArrowLeft") center((v) => clampView({ ...v, cx: v.cx - nudge / v.k }));

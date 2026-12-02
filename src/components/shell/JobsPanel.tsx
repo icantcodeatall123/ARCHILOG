@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 
-/** The jobs indicator in the top bar; opens a panel with progress, pause, and cancel. */
 export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
   const [open, setOpen] = useState(false);
   const active = jobs.filter((j) => j.status === "running" || j.status === "queued" || j.status === "paused");

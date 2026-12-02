@@ -60,10 +60,12 @@ describe("justified layout", () => {
 
     // The third work opened: its nine images, and only they, in rows under the first row of covers.
     const open = computeLayout({ ...input, open: 2 });
-    expect(open.rows.map((r) => r.kind).slice(0, 2)).toEqual(["covers", "trayHead"]);
+    expect(open.rows.map((r) => r.kind).slice(0, 2)).toEqual(["covers", "items"]);
     const items = open.rows.flatMap((r) => (r.kind === "items" ? r.items.map((it) => it.index) : []));
     expect(items).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13]);
-    expect(open.rows.filter((r) => r.kind === "items").every((r) => r.kind === "items" && r.tray)).toBe(true);
+    expect(open.rows.every((r) => r.kind !== "items" || r.tray !== undefined)).toBe(true);
+    // Nine images fill rows: the box is the full width.
+    expect([open.tray!.x, open.tray!.w]).toEqual([0, 720]);
     // The tray points up at the cover it belongs to, and the second row of covers is under it.
     const third = tiles[2]!;
     expect(open.tray!.pointer).toBeCloseTo(third.x + third.w / 2, 5);
@@ -75,6 +77,37 @@ describe("justified layout", () => {
     open.rows.forEach((r, i) => expect(r.top + r.height).toBeCloseTo(open.rows[i + 1]?.top ?? open.height, 5));
     // A list keeps headers.
     expect(computeLayout({ ...input, view: "list", open: -1 }).rows.some((r) => r.kind === "header")).toBe(true);
+  });
+});
+
+describe("the tray's box", () => {
+  // Four covers to a row, each 238 wide with 16 between; every work has one image.
+  const open = (group: number, aspect = 1.5) =>
+    computeLayout({ ...base, aspects: Array(4).fill(aspect), groups: [0, 1, 2, 3].map((i) => ({ label: `W${i}`, start: i, count: 1 })), covers: true, open: group, view: "justified", size: 220, captionHeight: 60 });
+
+  it("wraps a short row of images, and starts at the left when it reaches its cover from there", () => {
+    const t = open(0).tray!;
+    expect(t.w).toBeCloseTo(1.5 * 220 + 24, 5);
+    expect(t.x).toBe(0);
+    expect(t.cover).toEqual({ x: 0, w: 238 });
+  });
+
+  it("sits under a cover it cannot reach from the left, its right edge on the cover's", () => {
+    const far = open(3).tray!;
+    expect(far.x + far.w).toBeCloseTo(1000, 5);
+    expect(far.pointer).toBeCloseTo(1000 - 119, 5);
+    const second = open(1).tray!;
+    expect(second.x + second.w).toBeCloseTo(254 + 238, 5);
+  });
+
+  it("centres a box narrower than its cover under it, with its images inside it", () => {
+    const l = open(2, 0.5);
+    const t = l.tray!;
+    expect(t.w).toBeCloseTo(110 + 24, 5);
+    expect(t.x + t.w / 2).toBeCloseTo(t.pointer, 5);
+    const row = l.rows.find((r) => r.kind === "items")!;
+    if (row.kind !== "items") throw new Error();
+    expect(row.items[0]!.x).toBeCloseTo(t.x + 12, 5);
   });
 });
 

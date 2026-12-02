@@ -30,9 +30,8 @@ export function useTopCountries(limit = TOP): string[] {
 }
 
 /**
- * A country, picked from the list. The five used most in the library come first, so the usual
- * ones are at the top instead of a long scroll away; every country follows in alphabetical order.
- * Type the first letters to jump.
+ * A country, picked from the list. The five used most in the library come first; every country
+ * follows in alphabetical order.
  */
 export function CountrySelect({
   value,

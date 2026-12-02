@@ -7,8 +7,7 @@ import { Toaster } from "sonner";
 import { events } from "@/ipc/bindings";
 import { invalidateFor, keys } from "@/ipc/keys";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useUiStore } from "@/state/ui";
-import { isTauri } from "@/lib/platform";
+import { DEFAULT_GRID_SIZE, useUiStore } from "@/state/ui";
 import { resetMotionTokens } from "@/lib/motion";
 
 export function makeQueryClient() {
@@ -25,7 +24,6 @@ export function makeQueryClient() {
   });
 }
 
-/** Invalidate only the queries that a backend change touches. */
 function ChangeEvents() {
   const client = useQueryClient();
   useEffect(() => {
@@ -70,7 +68,7 @@ function SettingsSync() {
         theme: (s.theme as never) ?? "light",
         reducedMotion: (s.reducedMotion as never) ?? "system",
         gridView: (s.gridView as never) ?? "justified",
-        gridSize: s.gridSize ?? 220,
+        gridSize: s.gridSize ?? DEFAULT_GRID_SIZE,
         captions: s.captions ?? true,
         cropPadding: s.cropPadding ?? 0.05,
         snipContext: s.snipContext ?? 0.5,
@@ -85,7 +83,7 @@ function SettingsSync() {
       // Sliders change many times a second: save once they settle.
       timer = setTimeout(() => {
         const st = useUiStore.getState();
-        void saveSettings(client, { theme: st.theme, reducedMotion: st.reducedMotion, gridView: st.gridView, gridSize: st.gridSize, captions: st.captions, cropPadding: st.cropPadding, snipContext: st.snipContext, uiScale: st.uiScale }).catch(() => {});
+        void saveSettings(client, Object.fromEntries(SYNCED.map((k) => [k, st[k]])) as Partial<AppSettings>).catch(() => {});
       }, 400);
     });
     return () => {
@@ -97,7 +95,6 @@ function SettingsSync() {
   return null;
 }
 
-/** Apply the theme and UI scale to the document. */
 function ThemeSync() {
   const theme = useUiStore((s) => s.theme);
   const scale = useUiStore((s) => s.uiScale);
@@ -127,7 +124,7 @@ export function Providers({ client, children }: { client: QueryClient; children:
   return (
     <QueryClientProvider client={client}>
       <TooltipProvider>
-        {isTauri() || typeof window !== "undefined" ? <ChangeEvents /> : null}
+        <ChangeEvents />
         <ThemeSync />
         <SettingsSync />
         {children}

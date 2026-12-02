@@ -64,7 +64,7 @@ function AddForm({ paths }: { paths: string[] }) {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const preview = useQuery({ queryKey: ["intakePreview", paths], queryFn: () => api.intakePreview(paths), enabled: paths.length > 0, placeholderData: keepPreviousData, staleTime: 0 });
+  const preview = useQuery({ queryKey: keys.intakePreview(paths), queryFn: () => api.intakePreview(paths), enabled: paths.length > 0, placeholderData: keepPreviousData, staleTime: 0 });
   const data = paths.length ? preview.data : undefined;
   const items = data?.items ?? [];
   const addable = items.filter((i) => i.state === "new" || i.state === "widen");

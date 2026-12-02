@@ -1,6 +1,6 @@
-// A work's team: who designed, made, engineered, built and commissioned it.
 // The dialog edits a draft; Save writes the whole list in one command, so one undo restores it.
 import { useId, useMemo, useRef, useState } from "react";
+import { AUTHOR_ROLES, isAuthor } from "@/lib/works";
 import { MoveButtons } from "@/components/ui/rail";
 import type { CreditRole, CreditView, PersonInfo, ProjectInfo } from "@/ipc/types";
 import { useExecute, usePeople } from "@/ipc/queries";
@@ -15,12 +15,11 @@ import { IconClose } from "@/components/icons";
 
 /** Roles in the order the editor offers them, grouped by discipline. */
 export const ROLE_GROUPS: { label: string; roles: CreditRole[] }[] = [
-  { label: strings.team.groups.design, roles: ["architect", "artist", "designer", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer"] },
+  { label: strings.team.groups.design, roles: AUTHOR_ROLES },
   { label: strings.team.groups.engineering, roles: ["structural_engineer", "services_engineer", "facade_engineer", "lighting_designer"] },
   { label: strings.team.groups.delivery, roles: ["contractor", "client", "collaborator", "other"] },
 ];
 const ALL_ROLES = new Set<string>(ROLE_GROUPS.flatMap((g) => g.roles));
-const ARCHITECT_ROLES = new Set<string>(ROLE_GROUPS[0]!.roles);
 
 /** Label for a stored role; unknown roles read as words. */
 export function roleLabel(role: string): string {
@@ -30,20 +29,8 @@ export function roleLabel(role: string): string {
 /** Who a work is by, shown beside its name: its architects, artists, or designers. */
 export function leadArchitects(credits: CreditView[]): CreditView[] {
   const lead = credits.filter((c) => c.role === "architect" || c.role === "design_architect" || c.role === "artist" || c.role === "designer");
-  const pick = lead.length ? lead : credits.filter((c) => ARCHITECT_ROLES.has(c.role));
+  const pick = lead.length ? lead : credits.filter((c) => isAuthor(c.role));
   return pick.filter((c, i) => pick.findIndex((x) => x.personId === c.personId) === i);
-}
-
-/** Credits grouped by role, in the order each role first appears. */
-export function groupCredits(credits: CreditView[]): { role: string; label: string; people: CreditView[] }[] {
-  const out: { role: string; label: string; people: CreditView[] }[] = [];
-  for (const c of credits) {
-    const g = out.find((x) => x.role === c.role);
-    if (g) {
-      if (!g.people.some((p) => p.personId === c.personId)) g.people.push(c);
-    } else out.push({ role: c.role, label: roleLabel(c.role), people: [c] });
-  }
-  return out;
 }
 
 export function RoleOptions() {
@@ -81,7 +68,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
     [project.credits],
   );
   const [members, setMembers] = useState<Member[]>(initial);
-  const [newRole, setNewRole] = useState<CreditRole>(() => (initial.some((m) => ARCHITECT_ROLES.has(m.role)) ? "collaborator" : "architect"));
+  const [newRole, setNewRole] = useState<CreditRole>(() => (initial.some((m) => isAuthor(m.role)) ? "collaborator" : "architect"));
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -123,7 +110,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
     if (o.kind === "person") return add(o.person.id, o.person.name);
     const name = query;
     execute.mutate(
-      { type: "createPerson", input: { name, kind: o.firm ? "firm" : "person", professions: ARCHITECT_ROLES.has(newRole) ? ["architect"] : [] } },
+      { type: "createPerson", input: { name, kind: o.firm ? "firm" : "person", professions: isAuthor(newRole) ? ["architect"] : [] } },
       { onSuccess: (r) => r.created[0] && add(r.created[0], name) },
     );
   };

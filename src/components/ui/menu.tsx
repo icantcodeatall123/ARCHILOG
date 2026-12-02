@@ -61,8 +61,12 @@ function renderItems(items: MenuItem[], kind: "context" | "dropdown") {
   });
 }
 
-/** Right-click menu for any element. */
-export function ContextMenu({ items, children, onOpenChange }: { items: MenuItem[]; children: React.ReactNode; onOpenChange?: (open: boolean) => void }) {
+/** Rendered only while the menu is open, so items given as a function cost nothing until then. */
+function ContextItems({ items }: { items: MenuItem[] | (() => MenuItem[]) }) {
+  return <>{renderItems(typeof items === "function" ? items() : items, "context")}</>;
+}
+
+export function ContextMenu({ items, children, onOpenChange }: { items: MenuItem[] | (() => MenuItem[]); children: React.ReactNode; onOpenChange?: (open: boolean) => void }) {
   return (
     <C.Root onOpenChange={onOpenChange}>
       {/* A layout-neutral wrapper receives the trigger's handlers, so any child works (cards
@@ -72,7 +76,9 @@ export function ContextMenu({ items, children, onOpenChange }: { items: MenuItem
       </C.Trigger>
       <C.Portal>
         <C.Content asChild collisionPadding={8}>
-          <Panel origin="var(--radix-context-menu-content-transform-origin)">{renderItems(items, "context")}</Panel>
+          <Panel origin="var(--radix-context-menu-content-transform-origin)">
+            <ContextItems items={items} />
+          </Panel>
         </C.Content>
       </C.Portal>
     </C.Root>

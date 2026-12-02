@@ -16,11 +16,8 @@ export function groupInk(token: string | null | undefined): string {
 
 /**
  * Snip outlines inside the image transform. Strokes keep a constant screen width; labels are
- * counter-scaled so they stay legible at any zoom.
- *
- * Two states. With a snip selected it is in focus: the rest of the photo is ghosted and the
- * other snips step aside, so only the one being looked at is marked. With none selected every
- * snip is outlined, and hovering one dims the rest lightly as a preview of picking it.
+ * counter-scaled so they stay legible at any zoom. A selected snip is shown alone with the rest
+ * of the photo ghosted; with none selected every snip is outlined and hovering one dims the rest.
  */
 export function BoxOverlay({
   regions,

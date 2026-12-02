@@ -1,7 +1,7 @@
 // In-memory stand-in for the Rust backend, for browser mode and UI tests. It follows the same
-// rules as the store (inheritance, hierarchy, snips) in a simplified form. The real logic lives
-// in Rust; this exists so the UI can run without Tauri.
+// rules as the store (inheritance, hierarchy, snips) in a simplified form; the real logic lives in Rust.
 import { contextFrame } from "@/lib/snipFrame";
+import { isAuthor } from "@/lib/works";
 import type {
   EditState,
   LibraryStats,
@@ -38,9 +38,6 @@ export const fold = (s: string) =>
     .toLowerCase()
     .trim();
 
-/** Roles that count as the architect of a building (the Rust store uses the same set). */
-// Who a work is by: architects, artists, designers (CreditRole::AUTHORS in the backend).
-const ARCHITECT_ROLES = new Set(["architect", "design_architect", "associate_architect", "project_architect", "landscape_architect", "interior_designer", "artist", "designer"]);
 /** A kind of work as it is stored: lowercase, single spaces; a building when empty. */
 const workKind = (kind: string | null | undefined) => (kind ?? "").trim().split(/\s+/).join(" ").toLowerCase().slice(0, 40) || "building";
 /** The query fields that mean the same thing. */
@@ -100,7 +97,6 @@ export class MockEngine {
     this.db = db;
   }
 
-  // ---- helpers -------------------------------------------------------------------------------
   private descendants(ids: string[]): Set<string> {
     const out = new Set(ids);
     let grew = true;
@@ -218,7 +214,6 @@ export class MockEngine {
     return c.negated ? !ok : ok;
   }
 
-  // ---- reads ---------------------------------------------------------------------------------
   search(req: SearchRequest): SearchResult {
     const clauses = parseQuery(req.query);
     const mode = req.mode ?? "snipsAndImages";
@@ -443,7 +438,7 @@ export class MockEngine {
     const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "work", id });
     return {
       id: p.id, name: p.name, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: p.region ?? null,
-      country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: p.heroAssetId ?? null, isStarter: false,
+      country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: null, isStarter: false,
       credits: (p.credits ?? p.architectIds.map((pid) => ({ personId: pid, role: "architect" }))).map((c) => ({ personId: c.personId, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "", role: c.role })),
       tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
       assetCount: this.db.assets.filter((a) => a.projectId === p.id).length,
@@ -563,7 +558,6 @@ export class MockEngine {
     return this.db.projects.map((p) => this.projectInfo(p.id));
   }
 
-  // ---- writes --------------------------------------------------------------------------------
   private nextId(prefix: string) {
     this.seq += 1;
     return `${prefix}-${this.seq}`;
@@ -724,7 +718,7 @@ export class MockEngine {
       case "createProject": {
         label = "Add work";
         const id = this.nextId("b");
-        this.db.projects.push({ id, name: cmd.input.name, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, region: cmd.input.region ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => ARCHITECT_ROLES.has(c.role)).map((c) => c.personId), tagIds: [] });
+        this.db.projects.push({ id, name: cmd.input.name, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, region: cmd.input.region ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => isAuthor(c.role)).map((c) => c.personId), tagIds: [] });
         created.push(id);
         touch("project", id);
         break;
@@ -742,7 +736,7 @@ export class MockEngine {
         label = "Edit team";
         const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "work", id: cmd.projectId });
         p.credits = cmd.credits.map((c) => ({ personId: c.personId, role: c.role }));
-        p.architectIds = [...new Set(cmd.credits.filter((c) => ARCHITECT_ROLES.has(c.role)).map((c) => c.personId))];
+        p.architectIds = [...new Set(cmd.credits.filter((c) => isAuthor(c.role)).map((c) => c.personId))];
         touch("project", p.id);
         break;
       }
@@ -777,13 +771,6 @@ export class MockEngine {
         this.db.people = this.db.people.filter((x) => x.id !== cmd.personId);
         touch("person", cmd.personId);
         break;
-      case "setHeroAsset": {
-        label = "Set hero image";
-        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "work", id: cmd.projectId });
-        p.heroAssetId = cmd.assetId ?? null;
-        touch("project", p.id);
-        break;
-      }
       case "deleteProject":
         label = "Delete work";
         destructive = true;

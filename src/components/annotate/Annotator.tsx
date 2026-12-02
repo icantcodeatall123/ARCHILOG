@@ -1,4 +1,3 @@
-// Annotate mode: draw, select, move, resize (8 handles), nudge, delete, duplicate, z-order.
 // Pointer input is hit-tested in JS against the boxes' rects, so even 300 boxes cost one SVG
 // and one set of handles. Direct manipulation tracks the pointer 1:1 with no easing
 // (apple-design §2); each gesture commits one undoable command on release, nudges after a pause.
@@ -195,7 +194,6 @@ export function Annotator({
     const up = () => {
       detach();
       if (!moved) {
-        // A click selects the box under the pointer (or clears the selection).
         if (mode !== "resize") onSelect(boxAt(regions, rectFor, p0));
         return;
       }
@@ -244,7 +242,6 @@ export function Annotator({
       return true;
     }
     if (k.startsWith("Arrow") && !e.ctrlKey && !e.altKey) {
-      // A pending nudge on another box is saved first.
       if (nudge.current && nudge.current.id !== sel.id) flushRef.current();
       // One screen pixel (ten with Shift) at the current zoom.
       const step = (e.shiftKey ? 10 : 1) / Math.max(0.0001, scale.get());
@@ -437,9 +434,8 @@ function BoxTagPopover({ region, regionId, at, preselect, onClose }: { region: R
       window.removeEventListener("wheel", wheel, true);
     };
   }, [onClose]);
-  // Place below the box, or above it when it doesn't fit; measured, not assumed. The pop-up is
-  // as wide as its longest row, so it is placed again whenever its size changes, and it only
-  // grows: typing narrows the list, and a pop-up that shrank and grew under the keys would jump.
+  // Placed below the box, or above it when it doesn't fit, and again whenever its size changes.
+  // It only grows: typing narrows the list, and a pop-up that shrank and grew would jump.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

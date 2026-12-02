@@ -38,7 +38,6 @@ export const Select = forwardRef<HTMLSelectElement, Omit<React.SelectHTMLAttribu
   );
 });
 
-/** Segmented control: small uppercase options, the active one underlined in the accent. */
 export function Segmented<T extends string>({ value, options, onChange, label, size = "sm" }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; size?: "sm" | "xs" }) {
   return (
     <div

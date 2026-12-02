@@ -42,7 +42,6 @@ type UiState = {
   tagFacet: string | null;
   /** The Add dialog: the paths staged in it, or null when it is closed. */
   add: string[] | null;
-  jobsOpen: boolean;
   /** The details panel beside an open image. */
   infoOpen: boolean;
   /** The panel shows the editor (the pencil) instead of the details to read. */
@@ -59,7 +58,6 @@ type UiState = {
   /** Images (or snips) side by side in compare. */
   compare: { assetId: string; regionId: string | null }[] | null;
   hints: boolean;
-  facetSidebar: boolean;
   /** The open viewer: an image, optionally zoomed to one of its boxes. */
   viewer: { assetId: string; regionId: string | null; from: "grid" | "snip" | "step" } | null;
   /** The result set the viewer pages through (set by the visible grid). */
@@ -99,7 +97,6 @@ export const useUiStore = create<UiState>((set, get) => ({
   tourOpen: false,
   add: null,
   tagFacet: null,
-  jobsOpen: false,
   infoOpen: true,
   infoEditing: false,
   editSection: null,
@@ -110,7 +107,6 @@ export const useUiStore = create<UiState>((set, get) => ({
   presenting: false,
   compare: null,
   hints: false,
-  facetSidebar: true,
   viewer: null,
   result: null,
   set: (p) => set(p),
@@ -138,9 +134,20 @@ export const useUiStore = create<UiState>((set, get) => ({
   clearSelection: () => set({ selection: new Set(), anchor: null }),
 }));
 
-// Closing the viewer or bulk edit, however it happens (Esc, a link in the panel, a shortcut),
-// ends what was going on in it: draw mode, editing, an open picker. A store subscription rather
-// than an unmount effect, so React's development double mount can't undo an open.
+// Closing the viewer or bulk edit, however it happens, ends draw mode, editing and any open
+// picker. A subscription rather than an unmount effect, so React's development double mount
+// can't undo an open.
 useUiStore.subscribe((s, prev) => {
   if ((prev.viewer && !s.viewer) || (prev.bulkEdit && !s.bulkEdit)) s.set({ annotate: false, infoEditing: false, editSection: null });
 });
+
+/** The images of the selection, each once (a selected snip counts as its image); `also` adds one more item. */
+export function selectedAssetIds(also?: string): string[] {
+  const { result, selection } = useUiStore.getState();
+  if (!result) return [];
+  const out = new Set<string>();
+  result.ids.forEach((id, i) => {
+    if (selection.has(id) || id === also) out.add(result.assetIds[i]!);
+  });
+  return [...out];
+}

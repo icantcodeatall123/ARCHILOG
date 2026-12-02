@@ -7,13 +7,10 @@ import { Thumb } from "./Thumb";
 const pct = (v: number) => `${v * 100}%`;
 
 /**
- * A snip in its photo: the surrounding image faded, the snip itself sharp and at full strength.
- * The surroundings come from the image's thumbnail (soft is fine under the veil); the snip is
- * its own crop laid exactly over its place. `context` is how much of the photo shows around it
- * (see `contextFrame`); 0 is the snip alone.
- *
- * `boxAspect` is the card's width / height. In rows the card has the frame's shape and is
- * filled; in square tiles the frame is fitted inside.
+ * A snip in its photo. The faded surroundings come from the image's thumbnail (soft is fine
+ * under the veil); the snip is its own crop laid exactly over its place. `context` is how much
+ * of the photo shows around it (see `contextFrame`); 0 is the snip alone. `boxAspect` is the
+ * card's width / height.
  */
 export function SnipThumb({ card, context, alt, boxAspect, className }: { card: CardView; context: number; alt: string; boxAspect: number; className?: string }) {
   const rect = { x: card.rect?.x ?? 0, y: card.rect?.y ?? 0, w: card.rect?.w ?? 1, h: card.rect?.h ?? 1 };

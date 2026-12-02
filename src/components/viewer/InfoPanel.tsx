@@ -1,4 +1,6 @@
 import { motion } from "motion/react";
+import { quoteValue } from "@/lib/queryText";
+import { tagQuery, useBrowse } from "@/components/Links";
 import { useMemo, useState } from "react";
 import type { RegionView, ViewerItem } from "@/ipc/types";
 import { copyImage, exportSnip } from "@/lib/actions";
@@ -11,7 +13,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { IconCheck, IconEdit } from "@/components/icons";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { InfoView } from "./InfoView";
-import { AddButton, Chip, Inline, Section, usePanelGo } from "@/components/edit/shared";
+import { AddButton, Chip, Inline, Section } from "@/components/edit/shared";
 import { TagPicker } from "@/components/tagging/TagPicker";
 import { groupColor } from "./BoxOverlay";
 import { WHOLE_RECT, isWhole, wholeSnip } from "@/lib/snips";
@@ -24,7 +26,7 @@ const e = strings.edit;
  */
 function SnipSection({ item, snip }: { item: ViewerItem; snip: RegionView }) {
   const execute = useExecute();
-  const go = usePanelGo();
+  const browse = useBrowse();
   const set = useUiStore((s) => s.set);
   // The snip's tag picker is one of the panel's pickers (T on a snip card opens straight into it).
   const tagging = useUiStore((s) => s.editSection) === "snip";
@@ -46,7 +48,7 @@ function SnipSection({ item, snip }: { item: ViewerItem; snip: RegionView }) {
       {snip.tags.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {snip.tags.map((t) => (
-            <Chip key={t.id} label={t.name} onClick={() => go.browse(`tag:"${t.name}"`, t.name)} removeLabel={e.removeTag(t.name)} onRemove={() => execute.mutate({ type: "removeTags", targets, tagIds: [t.id] })} />
+            <Chip key={t.id} label={t.name} onClick={() => browse(tagQuery(t.name), t.name)} removeLabel={e.removeTag(t.name)} onRemove={() => execute.mutate({ type: "removeTags", targets, tagIds: [t.id] })} />
           ))}
         </div>
       )}
@@ -65,7 +67,7 @@ function SnipSection({ item, snip }: { item: ViewerItem; snip: RegionView }) {
           <AddButton onClick={() => setOpen("tags")}>{e.addTags}</AddButton>
           <div className="mt-1 flex flex-wrap gap-x-4">
             {element && (
-              <button type="button" className="h-7 text-sm text-brand hover:underline" onClick={() => go.browse(`element:"${element.name}"`, element.name)}>
+              <button type="button" className="h-7 text-sm text-brand hover:underline" onClick={() => browse(`element:${quoteValue(element.name)}`, element.name)}>
                 {v.allOf(element.name)}
               </button>
             )}
@@ -89,10 +91,9 @@ function SnipSection({ item, snip }: { item: ViewerItem; snip: RegionView }) {
 }
 
 /**
- * The right sidebar of an open image. It reads first: what the image shows, who made it, where it
- * is, its tags and snips, the file. The pencil at its bottom right opens the editor in the same
- * place (T and B open it on the tag or work picker), and Done (or Esc) goes back to reading.
- * The viewer is always black, so the panel takes the dark tokens whatever the app's theme.
+ * The right sidebar of an open image. It reads first; the pencil (or T, B) opens the editor in
+ * the same place. The viewer is always black, so the panel takes the dark tokens whatever the
+ * app's theme.
  */
 export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectBox }: { item: ViewerItem; hoveredBox: string | null; selectedBox: string | null; onHoverBox: (id: string | null) => void; onSelectBox: (r: RegionView) => void }) {
   const set = useUiStore((s) => s.set);
@@ -156,7 +157,6 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
           <InfoView item={item} selected={selected} hoveredBox={hoveredBox} onHoverBox={onHoverBox} onSelectBox={onSelectBox} />
         </div>
       )}
-      {/* One button, one place: the pencil to edit, the check to go back to reading. */}
       <Tooltip label={editing ? strings.info.done : strings.info.edit} shortcut={editing ? "Esc" : "T"} side="left">
         <motion.button
           key={editing ? "done" : "edit"}

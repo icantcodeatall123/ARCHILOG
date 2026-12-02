@@ -182,7 +182,6 @@ function KeyList({ ids, overrides }: { ids: string[]; overrides?: Record<string,
   );
 }
 
-/** The search field with an example query. */
 function FindVignette() {
   return (
     <div aria-hidden className="mt-5 flex h-10 max-w-[360px] items-center gap-2.5 rounded-lg border border-line-strong bg-canvas px-3.5 text-base text-ink">

@@ -12,12 +12,14 @@ export type LayoutCover = { group: number; index: number; count: number; x: numb
  */
 export type LayoutRow =
   | { kind: "header"; key: string; top: number; height: number; label: string; count: number }
-  | { kind: "items"; key: string; top: number; height: number; items: LayoutItem[]; /** In the open tray. */ tray?: boolean }
-  | { kind: "covers"; key: string; top: number; height: number; covers: LayoutCover[]; imageHeight: number }
-  | { kind: "trayHead"; key: string; top: number; height: number; group: number };
+  | { kind: "items"; key: string; top: number; height: number; items: LayoutItem[]; /** In the open tray: which of its rows this is. */ tray?: number }
+  | { kind: "covers"; key: string; top: number; height: number; covers: LayoutCover[]; imageHeight: number };
 
-/** The open tray: where its panel sits, and where along the top it points up at its cover. */
-export type LayoutTray = { key: string; /** The key of the row of covers it hangs under. */ row: string; group: number; y: number; h: number; pointer: number };
+/**
+ * The open tray: a box that wraps the open group's images under its row of covers. `x` and `w`
+ * are the box; `pointer` is where its arrow points up at the cover it opened from.
+ */
+export type LayoutTray = { key: string; /** The key of the row of covers it hangs under. */ row: string; group: number; y: number; h: number; x: number; w: number; pointer: number; cover: { x: number; w: number } };
 
 export type Layout = {
   rows: LayoutRow[];
@@ -57,18 +59,15 @@ function ranges(n: number, groups: LayoutInput["groups"]): { label: string | nul
 /** Between two covers, and between two rows of covers. */
 const COVER_GAP = 16;
 const COVER_ROW_GAP = 28;
-/** The tray: its padding, the space between its rows, and the space under it. */
-export const TRAY_PAD = 16;
-/**
- * The room over the tray's panel for the arrow that points up at the open cover (D-116): the
- * panel's top edge is this far down, and the arrow's tip at the top of the tray.
- */
+/** The tray: the padding around its images, the space between its rows, and the space under it. */
+export const TRAY_PAD = 12;
+/** The height of the arrow over the tray's box; it is twice as wide. */
 export const TRAY_ARROW = 18;
-/** Over the first row of images: the arrow's room, then the padding. There is no heading line. */
-const TRAY_HEAD = TRAY_ARROW + TRAY_PAD;
+/** The box is never narrower than this: its arrow with a rounded corner on each side. */
+const TRAY_MIN = 2 * (TRAY_ARROW + 22);
 const TRAY_ROW_GAP = 8;
 const TRAY_AFTER = 28;
-/** How far the tray moves up into the space under its row of covers, so the arrow nearly meets them. */
+/** How far the tray rises into the space under its row of covers, so the arrow nearly meets them. */
 const TRAY_LIFT = 16;
 
 /** Images i0..i1 in justified rows `width` wide: each row filled, the last kept at the target height. */
@@ -107,6 +106,12 @@ function justify(aspects: ArrayLike<number>, i0: number, i1: number, width: numb
  * Groups as covers: a grid with one tile for each group (its first image, its name, how many
  * images). One group at a time can be open: its images are laid out in justified rows in a tray
  * directly under its row of covers, and the rows after it move down to make room.
+ *
+ * The tray's box wraps its images. Rows that fill the width make it the full width. A single short
+ * row makes it only as wide as that row. It then starts at the left if from there it reaches its
+ * cover (its arrow must stand on it); if not, it sits under the cover: its right edge on the
+ * cover's, or centred when it is narrower than the cover. So a cover at the far right has its few
+ * images tight under it, at the right.
  */
 function computeCovers(input: LayoutInput): Layout {
   const { groups, captionHeight: cap } = input;
@@ -129,20 +134,24 @@ function computeCovers(input: LayoutInput): Layout {
     rows.push({ kind: "covers", key: `c${r}`, top: y, height: coverH + COVER_ROW_GAP, covers, imageHeight });
     y += coverH + COVER_ROW_GAP;
     if (open < r * cols || open >= (r + 1) * cols) continue;
-    // The open group's tray, under its row of covers.
     const g = groups[open]!;
+    const cover = covers[open - r * cols]!;
     const top = y - TRAY_LIFT;
-    let ty = top;
-    rows.push({ kind: "trayHead", key: `h${open}`, top: ty, height: TRAY_HEAD, group: open });
-    ty += TRAY_HEAD;
+    const lines = justify(input.aspects, g.start, g.start + g.count, W - 2 * TRAY_PAD, Math.max(40, input.size), input.gap);
+    const short = lines.length === 1 ? lines[0]!.items.at(-1) : undefined;
+    const bw = short ? Math.min(W, Math.max(short.x + short.w + 2 * TRAY_PAD, TRAY_MIN)) : W;
+    const pointer = cover.x + cover.w / 2;
+    const reaches = pointer + TRAY_MIN / 2 <= bw;
+    const bx = reaches ? 0 : Math.min(W - bw, Math.max(0, bw < cover.w ? pointer - bw / 2 : cover.x + cover.w - bw));
     const itemCap = input.trayCaptions ? cap : 0;
-    justify(input.aspects, g.start, g.start + g.count, W - 2 * TRAY_PAD, Math.max(40, input.size), input.gap).forEach((row, k) => {
-      for (const it of row.items) it.x += TRAY_PAD;
-      rows.push({ kind: "items", key: `t${open}-${k}`, top: ty, height: row.h + itemCap + TRAY_ROW_GAP, items: row.items, tray: true });
-      ty += row.h + itemCap + TRAY_ROW_GAP;
+    let ty = top + TRAY_ARROW + TRAY_PAD;
+    lines.forEach((line, k) => {
+      for (const it of line.items) it.x += bx + TRAY_PAD;
+      rows.push({ kind: "items", key: `t${open}-${k}`, top: ty, height: line.h + itemCap + TRAY_ROW_GAP, items: line.items, tray: k });
+      ty += line.h + itemCap + TRAY_ROW_GAP;
     });
     ty += TRAY_PAD - TRAY_ROW_GAP;
-    tray = { key: `tray${r}`, row: `c${r}`, group: open, y: top, h: ty - top, pointer: covers[open - r * cols]!.x + w / 2 };
+    tray = { key: `tray${r}`, row: `c${r}`, group: open, y: top, h: ty - top, x: bx, w: bw, pointer, cover: { x: cover.x, w: cover.w } };
     y = ty + TRAY_AFTER;
   }
   // Rows tile the page exactly, so the list that draws only the rows on screen can find them.
@@ -183,37 +192,9 @@ export function computeLayout(input: LayoutInput): Layout {
       }
       continue;
     }
-    // Justified rows: fill to the width at the target height, then scale the row to fit.
-    const target = Math.max(40, input.size);
-    let i = g.start;
-    while (i < end) {
-      let sum = 0;
-      let j = i;
-      while (j < end) {
-        const a = clampAspect(aspects[j] ?? 1);
-        sum += a;
-        j++;
-        if (sum * target + gap * (j - i - 1) >= W) break;
-      }
-      const count = j - i;
-      const full = sum * target + gap * (count - 1) >= W;
-      // Last, partial row keeps the target height (never stretched).
-      const h = full ? (W - gap * (count - 1)) / sum : target;
-      const items: LayoutItem[] = [];
-      let x = 0;
-      for (let k = i; k < j; k++) {
-        const w = clampAspect(aspects[k] ?? 1) * h;
-        items.push({ index: k, x, y: 0, w, h });
-        x += w + gap;
-      }
-      // Fix rounding so the last item ends exactly at the edge.
-      if (full && items.length) {
-        const last = items[items.length - 1]!;
-        last.w = Math.max(1, W - last.x);
-      }
-      rows.push({ kind: "items", key: `i${i}`, top: y, height: h + captionHeight + rowGap, items });
-      y += h + captionHeight + rowGap;
-      i = j;
+    for (const line of justify(aspects, g.start, end, W, Math.max(40, input.size), gap)) {
+      rows.push({ kind: "items", key: `i${line.items[0]!.index}`, top: y, height: line.h + captionHeight + rowGap, items: line.items });
+      y += line.h + captionHeight + rowGap;
     }
   }
   return { rows, height: y, width: W };

@@ -19,9 +19,7 @@ export function TagPicker({
   targets,
   counts,
   appliesTo,
-  autoFocus = true,
   onDone,
-  onChanged,
   initialFacet,
   preselect,
   onPicked,
@@ -30,9 +28,7 @@ export function TagPicker({
   /** tag id → how many of the targets carry it (direct). */
   counts: Map<string, number>;
   appliesTo: "asset" | "region" | "project";
-  autoFocus?: boolean;
   onDone?: () => void;
-  onChanged?: () => void;
   initialFacet?: string;
   /** Shown first and active when nothing is typed (Enter applies it). */
   preselect?: string | null;
@@ -94,10 +90,7 @@ export function TagPicker({
 
   const toggle = (row: Row) => {
     const add = row.state !== "all";
-    execute.mutate(
-      { type: add ? "addTags" : "removeTags", targets: targets.map((t) => ({ kind: t.kind, id: t.id })), tagIds: [row.tag.id] },
-      { onSuccess: () => onChanged?.() },
-    );
+    execute.mutate({ type: add ? "addTags" : "removeTags", targets, tagIds: [row.tag.id] });
     if (add) {
       recent.useTag(row.tag.id);
       if (row.tag.facetKey === "elements") recent.useElement(row.tag.id);
@@ -121,7 +114,7 @@ export function TagPicker({
         onSuccess: (r) => {
           const id = r.created[0];
           if (id) {
-            execute.mutate({ type: "addTags", targets: targets.map((t) => ({ kind: t.kind, id: t.id })), tagIds: [id] }, { onSuccess: () => onChanged?.() });
+            execute.mutate({ type: "addTags", targets, tagIds: [id] });
             recent.useTag(id);
             if (facets.data?.find((f) => f.id === creating.facetId)?.key === "elements") recent.useElement(id);
             onPicked?.();
@@ -181,7 +174,7 @@ export function TagPicker({
     <div className="flex min-h-0 flex-col">
       <div className="px-4 pt-3 pb-2">
         <Input
-          autoFocus={autoFocus}
+          autoFocus
           value={q}
           placeholder={s.placeholder}
           aria-label={s.placeholder}

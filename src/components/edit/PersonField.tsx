@@ -9,8 +9,7 @@ type Option = { kind: "person"; id: string; name: string; note: string } | { kin
 
 /**
  * Find a person or firm by typing, or add one. The matches list sits under the field (it is
- * part of the panel, not a pop-up over it). Enter takes the first match; with no match it adds
- * the typed name as a person.
+ * part of the panel, not a pop-up over it).
  */
 export function PersonField({
   placeholder,

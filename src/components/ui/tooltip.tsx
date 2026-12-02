@@ -11,7 +11,6 @@ export const TooltipProvider = ({ children }: { children: React.ReactNode }) => 
   </T.Provider>
 );
 
-/** Tooltip with an optional shortcut hint. Scales from its trigger side. */
 export function Tooltip({ label, shortcut, side = "bottom", hint = true, children }: { label: string; shortcut?: string; side?: "top" | "bottom" | "left" | "right"; hint?: boolean; children: React.ReactNode }) {
   const [hovered, setOpen] = useState(false);
   // Holding Ctrl shows every visible shortcut at once (hint mode).

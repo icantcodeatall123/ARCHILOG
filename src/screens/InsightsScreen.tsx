@@ -1,6 +1,5 @@
-// Insights: what the library holds and how far the tagging has got. Headline figures, a coverage
-// meter list, two time charts, and ranked bars per facet (Bklit charts, one series each in the
-// accent). Every chart has a table view; its rows open the matching images.
+// Insights: what the library holds and how far the tagging has got. Every chart (Bklit) has a
+// table view; its rows open the matching images.
 import { useNavigate } from "@tanstack/react-router";
 import { EmptyState } from "./BrowseScreen";
 import { titleCase } from "@/lib/titleCase";
@@ -52,7 +51,6 @@ export default function InsightsScreen() {
 
   if (st && st.images === 0) {
     return (
-      // An empty library looks as empty here as it does everywhere else.
       <div className="flex h-full flex-col">
         <Header />
         <div className="min-h-0 flex-1">
@@ -75,7 +73,6 @@ export default function InsightsScreen() {
       </Header>
       <div className="space-y-14 px-6 pt-10 pb-16">
 
-        {/* Coverage: three ratios against the same whole */}
         {st && (
           <section aria-labelledby="ins-coverage" className="max-w-3xl">
             <h2 id="ins-coverage" className="font-display text-md font-bold text-ink">
@@ -108,12 +105,11 @@ export default function InsightsScreen() {
   );
 }
 
-/** Title on the left; the library's counts (children) on the right, on the title's baseline. */
 function Header({ children }: { children?: React.ReactNode }) {
   return (
     <header className="mx-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-7 pb-5">
       <div className="min-w-0">
-        <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display text-3xl font-bold">
           {titleCase(s.title)}
         </h1>
         <p className="mt-2 text-md text-ink-2">{s.intro}</p>
@@ -133,7 +129,6 @@ function Figure({ label, value }: { label: string; value: number | undefined }) 
   );
 }
 
-/** One ratio in the meter list: the fill is the accent, the track a lighter step of it. */
 function Meter({ label, value, total }: { label: string; value: number; total: number }) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
   return (
@@ -149,7 +144,6 @@ function Meter({ label, value, total }: { label: string; value: number; total: n
   );
 }
 
-/** A chart with its title, and a table view of the same rows (rows open the images). */
 function ChartSection({ id, title, hint, rows, kind }: { id: string; title: string; hint: string; rows: Row[]; kind: "columns" | "ranked" }) {
   const [table, setTable] = useState(false);
   const navigate = useNavigate();
@@ -214,7 +208,6 @@ function tooltip(point: Record<string, unknown>) {
   );
 }
 
-/** Horizontal bars, largest first, one hue. The bars are capped at 14px; the band's rest is air. */
 function RankedBars({ rows, title }: { rows: Row[]; title: string }) {
   const reduce = useReduceMotion();
   const data = useMemo(() => rows.map((r) => ({ name: r.label, value: r.count })), [rows]);
@@ -238,7 +231,6 @@ function RankedBars({ rows, title }: { rows: Row[]; title: string }) {
   );
 }
 
-/** Columns over ordered bins (decades, years), one hue, solid hairline grid. */
 function Columns({ rows, title }: { rows: Row[]; title: string }) {
   const reduce = useReduceMotion();
   const data = useMemo(() => rows.map((r) => ({ name: r.label, value: r.count })), [rows]);
