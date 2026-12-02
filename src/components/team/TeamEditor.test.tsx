@@ -29,10 +29,12 @@ describe("project team editor", () => {
     window.location.hash = "#/building/b-salk";
     render(<App />);
     const user = userEvent.setup();
-    const team = await screen.findByRole("region", { name: "Team" });
-    expect(within(team).getByText("August Komendant")).toBeInTheDocument();
+    // The team is shown with the work's facts (one row a role) and edited from Edit work (D-100).
+    expect(await screen.findByRole("button", { name: "August Komendant" })).toBeInTheDocument();
 
-    await user.click(within(team).getByRole("button", { name: "Edit team" }));
+    await user.click(screen.getByRole("button", { name: "Edit work" }));
+    const work = await screen.findByRole("dialog", { name: "Edit Work" });
+    await user.click(within(work).getByRole("button", { name: "Edit team" }));
     const dialog = await screen.findByRole("dialog", { name: "Project Team" });
     await user.selectOptions(within(dialog).getByRole("combobox", { name: "Role for the next person" }), "lighting_designer");
     await user.type(within(dialog).getByRole("combobox", { name: "Add a person or firm" }), "Tadao{Enter}");
@@ -46,7 +48,8 @@ describe("project team editor", () => {
       const credits = ctx.engine.db.projects.find((p) => p.id === "b-salk")?.credits;
       expect(credits?.map((x) => `${x.personId}:${x.role}`)).toEqual(["p-kahn:architect", "p-komendant:structural_engineer", "p-barragan:collaborator", "p-ando:lighting_designer", "p-salk:client"]);
     });
-    expect(await within(team).findByText("Lighting designer")).toBeInTheDocument();
+    // The new role is a row of the work's facts on its page.
+    expect(await screen.findByText("Lighting designer", { selector: "dt" })).toBeInTheDocument();
     window.location.hash = "";
   });
 });
