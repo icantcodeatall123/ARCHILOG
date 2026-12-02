@@ -8,7 +8,11 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### One box per work, packed (D-092)
+- Changed: `lib/layout.ts` (`computeJoined` rewritten as a packer; `neighbor`, `positions` and `hitTest` read each item's own place), `grid/Grid.tsx` (items placed by x and y, captions per box, the span of visible items), `grid/Card.tsx` (`Caption` exported, title 15 px), `BrowseScreen.tsx` (sidebar width, padding, heading size), `viewer/InfoView.tsx`, `edit/shared.tsx`, `WorksScreen.tsx` (heading size).
+- Tests rewritten but not run: `layout.test.ts` "draws every group as one block with one caption, however it has to be packed". The same checks were run by hand in a script (every image once, one box and one caption per work, no two photos closer than 6 px) at 640, 1000 and 1480 px.
+- Likely to fail: `layout.test.ts` "moves up and down by column" if the new `neighbor` picks differently; tests that expect a caption under each card with Group: Work on.
+- To check in the real app: a large library (thousands of photos in one work, and many works of one photo); scrolling speed; arrow keys across boxes of different heights; the marquee; captions off; dark mode; the uniform grid view.
 
 ## Still to check by hand in the installed app
 

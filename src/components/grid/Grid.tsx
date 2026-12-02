@@ -10,7 +10,7 @@ import { revealInExplorer } from "@/lib/actions";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
-import { Card, cardImage } from "./Card";
+import { Caption, Card, cardImage } from "./Card";
 import { CardMenu } from "./CardMenu";
 import { ListRow } from "./ListRow";
 import { startCardDrag } from "./drag";
@@ -20,8 +20,8 @@ const GAP_JUSTIFIED = 6;
 const GAP_UNIFORM = 12;
 /** Rows stand further apart than images in a row, so the gallery doesn't feel packed. */
 const ROW_EXTRA = 12;
-/** Three caption lines: the work (13 px, the display face), then who it is by and where (12 px). */
-const CAPTION_H = 56;
+/** Three caption lines: the work (15 px, the display face), then who it is by and where (12 px). */
+const CAPTION_H = 60;
 const HEADER_H = 56;
 const LIST_ROW_H = 52;
 
@@ -95,7 +95,6 @@ export function Grid({
             aspects: result.aspects.map((a) => a ?? 1),
             groups: result.groups,
             joined,
-            kinds: result.kinds,
             width,
             view,
             size: view === "uniform" ? size * 1.1 : size,
@@ -106,7 +105,7 @@ export function Grid({
             listRowHeight: LIST_ROW_H,
           })
         : null,
-    [result.aspects, result.groups, result.kinds, joined, width, view, size, captionH],
+    [result.aspects, result.groups, joined, width, view, size, captionH],
   );
 
   // Publish the result set for the viewer's next/previous.
@@ -132,19 +131,18 @@ export function Grid({
   const firstRow = rows[virtualRows[0]?.index ?? -1];
   const lastRow = rows[virtualRows[virtualRows.length - 1]?.index ?? -1];
   const shownBlocks = blocks && firstRow && lastRow ? blocks.flatMap((b, i) => (b.y < lastRow.top + lastRow.height && b.y + b.h > firstRow.top ? [{ ...b, key: i }] : [])) : [];
-  const firstIndex = useMemo(() => {
+  // The span of items on screen. In joined blocks a row's items are not one run of the result
+  // (blocks stand side by side), so it is the least and greatest of all of them.
+  const [firstIndex, lastIndex] = useMemo(() => {
+    let lo = Infinity;
+    let hi = -1;
     for (const vr of virtualRows) {
       const r = rows[vr.index];
-      if (r?.kind === "items") return r.items[0]?.index ?? 0;
+      if (r?.kind !== "items" || r.items.length === 0) continue;
+      lo = Math.min(lo, r.items[0]!.index);
+      hi = Math.max(hi, r.items[r.items.length - 1]!.index);
     }
-    return 0;
-  }, [virtualRows, rows]);
-  const lastIndex = useMemo(() => {
-    for (let i = virtualRows.length - 1; i >= 0; i--) {
-      const r = rows[virtualRows[i]!.index];
-      if (r?.kind === "items") return r.items.at(-1)?.index ?? 0;
-    }
-    return 0;
+    return hi < 0 ? [0, 0] : [lo, hi];
   }, [virtualRows, rows]);
   // Fetch one screen ahead so cards are ready when scrolled to.
   const span = Math.max(40, lastIndex - firstIndex);
@@ -295,9 +293,6 @@ export function Grid({
                 const id = result.ids[it.index]!;
                 const card = cards.get(id);
                 const assetId = result.assetIds[it.index]!;
-                // In joined blocks one item speaks for its block; a snip elsewhere still names what it marks.
-                const band = row.band ?? captionH;
-                const mark = !!blocks && it.caption === undefined && result.kinds[it.index] === "r";
                 if (view === "list") {
                   return (
                     <div key={id} className="pointer-events-auto absolute right-0 left-0" style={{ height: it.h }}>
@@ -308,7 +303,7 @@ export function Grid({
                   );
                 }
                 return (
-                  <div key={id} className="pointer-events-auto absolute" style={{ transform: `translate(${it.x}px, 0)` }}>
+                  <div key={id} className="pointer-events-auto absolute" style={{ transform: `translate(${it.x}px, ${it.y}px)` }}>
                     <CardMenu card={card} assetId={assetId} id={id}>
                       <Card
                         card={card}
@@ -316,10 +311,8 @@ export function Grid({
                         height={it.h}
                         selected={selection.has(id)}
                         focused={focus === id}
-                        captions={band > 0 && (!blocks || it.caption !== undefined || mark)}
-                        captionHeight={band}
-                        captionWidth={it.caption}
-                        captionMark={mark}
+                        captions={captionH > 0 && !blocks}
+                        captionHeight={captionH}
                         fit={view === "uniform" ? "contain" : "cover"}
                         padding={padding}
                         onPointerDown={(e) => onItemPointerDown(e, id)}
@@ -331,6 +324,15 @@ export function Grid({
                     </CardMenu>
                   </div>
                 );
+              })}
+              {/* A joined block is captioned once, at its foot, from the card of its last image. */}
+              {row.labels?.map((l) => {
+                const card = cards.get(result.ids[l.index]!);
+                return card ? (
+                  <div key={`caption-${l.index}`} className="pointer-events-auto absolute" style={{ transform: `translate(${l.x}px, ${l.y}px)`, width: l.w }}>
+                    <Caption card={card} height={captionH} block />
+                  </div>
+                ) : null;
               })}
             </div>
           );

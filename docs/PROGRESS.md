@@ -212,6 +212,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - The facet list no longer lists works; a kind of work opens a gallery with one cover for each of its works (D-091).
 
+## Phase 32: One box per work, packed (done)
+
+- A work's images are always one connected box; boxes are packed like interlocking pieces with the same space on every side; headings and work titles are one larger size (D-092).
+
 ## Known gaps
 
 - A whole-photo snip is not marked on its card in the library (the card shows the photo as before); it shows as a snip in searches for its tag.
