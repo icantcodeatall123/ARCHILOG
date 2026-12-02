@@ -976,9 +976,20 @@ pub async fn run_search(
         sql.append(where_sql(&clauses, Scope::Region));
     }
     let desc = natural_desc(req.sort) != req.reverse;
+    let dir = if desc { "DESC" } else { "ASC" };
+    // Grouped by work, a work's images stay together and the works follow the sort: the work
+    // whose leading image sorts first comes first (the newest addition, the earliest year).
+    // Images with no work are one group, placed the same way. Other groupings go by their label.
+    let lead = if req.group == GroupBy::Building {
+        let best = if desc { "max" } else { "min" };
+        format!(
+            "{best}(s) OVER (PARTITION BY grp) IS NULL, {best}(s) OVER (PARTITION BY grp) {dir}, "
+        )
+    } else {
+        String::new()
+    };
     sql.push(&format!(
-        ") ORDER BY grp IS NULL, grp, s IS NULL, s {}, asset_id, kind, z",
-        if desc { "DESC" } else { "ASC" }
+        ") ORDER BY {lead}grp IS NULL, grp, s IS NULL, s {dir}, asset_id, kind, z"
     ));
 
     let rows: Vec<Row> = bind_all(

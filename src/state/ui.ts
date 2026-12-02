@@ -80,7 +80,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   uiScale: 1,
   sort: "added",
   reverse: false,
-  group: "none",
+  // A work's images sit together, joined in one outline, unless grouping is switched off.
+  group: "building",
   mode: "snipsAndImages",
   randomSeed: Math.floor(Math.random() * 1_000_000),
   selection: new Set(),

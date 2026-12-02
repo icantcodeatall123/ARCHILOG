@@ -39,6 +39,28 @@ describe("justified layout", () => {
     const l = computeLayout({ ...base, aspects: [1, 1, 1], groups: [{ label: "A", start: 0, count: 2 }, { label: "B", start: 2, count: 1 }], view: "uniform", size: 100 });
     expect(l.rows.filter((r) => r.kind === "header").map((r) => (r.kind === "header" ? r.label : ""))).toEqual(["A", "B"]);
   });
+
+  it("joins a group's items in one outlined block instead of putting them under a header", () => {
+    // Seven images of one work, then two of another: three per row, so the first block spans
+    // three rows and the second shares the last of them.
+    const groups = [{ label: "A", start: 0, count: 7 }, { label: "B", start: 7, count: 2 }];
+    const l = computeLayout({ ...base, aspects: Array(9).fill(1.5), groups, joined: true, view: "justified", size: 200, captionHeight: 56 });
+    expect(l.rows.every((r) => r.kind === "items")).toBe(true);
+    const items = l.rows.flatMap((r) => (r.kind === "items" ? r.items : []));
+    expect(items.map((i) => i.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    // One outline and one caption for each block; the caption may run as wide as the block's first row.
+    expect(l.blocks).toHaveLength(2);
+    expect(items.filter((i) => i.caption !== undefined).map((i) => i.index)).toEqual([0, 7]);
+    expect(items[0]!.caption).toBeCloseTo(1000, 0);
+    // Only the rows where a block starts keep room for captions.
+    expect(l.rows.map((r) => (r.kind === "items" ? r.band : -1))).toEqual([56, 0, 56]);
+    // Images of two blocks stand further apart than images of one.
+    const last = l.rows[2]!;
+    if (last.kind !== "items") throw new Error();
+    expect(last.items[1]!.x - (last.items[0]!.x + last.items[0]!.w)).toBeCloseTo(15, 5);
+    // A list keeps headers.
+    expect(computeLayout({ ...base, aspects: Array(9).fill(1.5), groups, joined: true, view: "list", size: 200 }).rows.some((r) => r.kind === "header")).toBe(true);
+  });
 });
 
 describe("navigation and hit testing", () => {

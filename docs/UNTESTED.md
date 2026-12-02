@@ -30,3 +30,9 @@ Changes are committed and installed right after each edit without a test run (D-
 - Likely to fail: any test that reads "No work set" (now "Not ingressed"); the bundle smoke test if it names the old font files.
 - To check: every screen for text that now wraps or is cut (Plus Jakarta Sans sets wider than Inter, Space Mono much wider than Outfit): the top bar at narrow widths, the index menu columns, dialog titles, Settings, Insights chart labels; the wordmark; dark mode.
 
+### A work's images joined in one block (D-088)
+- Changed: `crates/archilog-store/src/search.rs` (ORDER BY for Group: Work uses `max/min(s) OVER (PARTITION BY grp)`), `lib/layout.ts` (`computeJoined`, `outline`), `grid/Grid.tsx` (block outlines, per-row caption band), `grid/Card.tsx` (`captionWidth`, `captionMark`), `BrowseScreen.tsx` (`joined`), `state/ui.ts` (default group `building`), `mocks/engine.ts` (work groups).
+- Tests added but not run: `layout.test.ts` "joins a group's items in one outlined block".
+- Likely to fail: Rust search tests that expect Group: Work in alphabetical order with no-work images last; UI tests that assume the library's default order or that every card has its own caption (BrowseScreen, EditPanel, names, Viewer tests that open "the first card").
+- To check in the real app: the library loads (the window function runs in the bundled SQLite); a work with one image; a work that wraps across rows; 100k images (the sort has a window pass now); selection ring against the outline; marquee selection; arrow keys; captions off; dark mode.
+
