@@ -10,7 +10,7 @@ import { useExecute } from "@/ipc/queries";
 import type { CardView, SearchResult } from "@/ipc/types";
 import { TRAY_PAD, computeLayout, hitTest, neighbor, positions, type Layout, type LayoutItem } from "@/lib/layout";
 import { revealInExplorer } from "@/lib/actions";
-import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { motionTokens, useReduceMotion, type MotionTokens } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
@@ -34,6 +34,19 @@ const ROW_EXTRA = 12;
 const CAPTION_H = 60;
 const HEADER_H = 56;
 const LIST_ROW_H = 52;
+/**
+ * The covers' motion runs this much slower than the app's tokens (D-102): opening, swapping and
+ * closing a tray move a lot of the page, and read better with a little more time. Every duration,
+ * spring and delay below is scaled by it; the press on a cover is not (a response stays instant).
+ */
+const SLOW = 1.15;
+
+/** The motion tokens with every duration and spring stretched by SLOW. */
+function coverMotion(): MotionTokens {
+  const t = motionTokens();
+  const spring = (s: Transition) => ({ ...s, duration: ((s as { duration?: number }).duration ?? 0.4) * SLOW }) as Transition;
+  return { ...t, durExit: t.durExit * SLOW, durFast: t.durFast * SLOW, durBase: t.durBase * SLOW, durSlow: t.durSlow * SLOW, springMove: spring(t.springMove) };
+}
 /** Card view models for the pages of items in view, fetched in pages of 120. */
 function useCards(result: SearchResult, from: number, to: number): Map<string, CardView> {
   const pages = useMemo(() => {
@@ -138,7 +151,7 @@ export function Grid({
   const execute = useExecute();
   const navigate = useNavigate();
   const reduce = useReduceMotion();
-  const m = motionTokens();
+  const m = useMemo(coverMotion, []);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -335,7 +348,7 @@ export function Grid({
   }, [anchor, anchorRow, shift, layout, reduce, offset, m]);
   useEffect(() => {
     if (!moving) return;
-    const done = setTimeout(() => setMoving(null), 600);
+    const done = setTimeout(() => setMoving(null), 600 * SLOW);
     return () => clearTimeout(done);
   }, [moving]);
   const tray = layout?.tray;
@@ -477,7 +490,7 @@ export function Grid({
         initial={anchor ? { opacity: 0 } : false}
         animate={{ opacity: 1 }}
         variants={{ gone: { opacity: 0, transition: { duration: m.durExit } } }}
-        transition={{ duration: m.durBase, delay: reduce ? 0 : 0.04 }}
+        transition={{ duration: m.durBase, delay: reduce ? 0 : 0.04 * SLOW }}
       >
         <span className={cn("min-w-0 truncate font-display text-md", trayGroup.label ? "font-bold text-ink" : "text-ink-3")}>{trayGroup.label || strings.grid.noBuilding}</span>
         <span className="min-w-0 shrink truncate text-sm text-ink-2">
@@ -506,7 +519,7 @@ export function Grid({
           // opened (a row that scrolls into view later is simply there). Each row grows from
           // the pointer and starts a little nearer to it, the further rows the more so.
           const order = Number(row.key.slice(row.key.lastIndexOf("-") + 1)) || 0;
-          const wait = reduce ? 0 : 0.04 + Math.min(order, 5) * 0.03;
+          const wait = reduce ? 0 : (0.04 + Math.min(order, 5) * 0.03) * SLOW;
           return (
             <motion.div
               key={row.key}

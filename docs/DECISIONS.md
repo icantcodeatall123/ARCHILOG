@@ -557,3 +557,8 @@ One entry per decision: context, decision, reason. Newest last.
 - Reduced motion: nothing moves; the tray and its images fade, and the scroll is set at once.
 - Only transforms and opacity move, except the tray's height.
 - Not done: review-animations is not installed here. The transitions were measured by position in the browser preview, where frames come unevenly; they have not been watched at full frame rate.
+
+## D-102 Cover motion 15% slower
+- Asked for: every cover transition about 15% slower.
+- `SLOW = 1.15` in `grid/Grid.tsx` stretches every duration, spring and stagger delay the covers use (open, same-row swap, close, the page offset when another row opens, the head and image fades, and the reduced-motion fades). The move spring goes from 0.4 s to 0.46 s, still with no overshoot.
+- Only the covers: the app's motion tokens are unchanged, so menus, dialogs and the viewer keep their timing. The press on a cover is not slowed, since a response to a press stays instant (apple-design).
