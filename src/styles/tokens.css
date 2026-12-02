@@ -229,6 +229,8 @@
   --al-spring-momentum-bounce: 0.2;
   --al-popover-scale-from: 0.96;
   --al-press-scale: 0.97;
+  --al-hover-scale: 0.985;  /* an image you can open settles back a little under the pointer (D-109) */
+  --al-hover-dim: 0.88;     /* and darkens a little */
   --al-deceleration: 0.998;
   --al-skeleton-delay: 150ms;
   --al-skeleton-min: 300ms;

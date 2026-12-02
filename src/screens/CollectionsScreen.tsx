@@ -39,7 +39,7 @@ function Cover({ c, padding }: { c: CollectionInfo; padding: number }) {
   const first = useSearch({ query: smart ? (c.query ?? "") : "", mode: "fullImages" }, smart);
   const cards = useCards(first.data?.kinds.slice(0, 1) ?? "", smart ? (first.data?.ids.slice(0, 1) ?? []) : []);
   const url = coverUrl(c, padding) ?? (cards[0] ? cardImage(cards[0], padding) : null);
-  return url ? <Thumb src={url} alt="" className="h-full w-full transition-opacity duration-[var(--al-dur-fast)] group-hover:opacity-90" /> : null;
+  return url ? <Thumb src={url} alt="" className="h-full w-full" /> : null;
 }
 
 /** All collections as a grid of covers. */
@@ -70,8 +70,8 @@ export function CollectionsScreen() {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-6 gap-y-8 px-6 pb-12">
           {data.map((c) => (
             <li key={c.id}>
-              <button type="button" className="group block w-full text-left" onClick={() => void navigate({ to: "/collection/$id", params: { id: c.id } })}>
-                <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">
+              <button type="button" className="group al-tile block w-full text-left" onClick={() => void navigate({ to: "/collection/$id", params: { id: c.id } })}>
+                <div className="al-tile-frame aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">
                   <Cover c={c} padding={padding} />
                 </div>
                 <div className="mt-2 flex items-start">

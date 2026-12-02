@@ -56,7 +56,7 @@ function Hero({ assetId }: { assetId: string | null }) {
   return (
     <button
       type="button"
-      className="mb-6 block h-[200px] w-full overflow-hidden rounded-lg bg-skeleton"
+      className="al-tile al-tile-frame mb-6 block h-[200px] w-full overflow-hidden rounded-lg bg-skeleton"
       onClick={() => useUiStore.getState().set({ viewer: { assetId: c.assetId, regionId: null, from: "grid" } })}
       aria-label={cardName(c)}
     >
