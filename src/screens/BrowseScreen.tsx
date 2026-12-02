@@ -24,7 +24,7 @@ import { DEFAULT_GRID_SIZE, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
 
-export function BrowseScreen({ query, title, titleFromQuery = false, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange }: { query: string; title: string; /** The title only restates the query: show the filters themselves as the header instead. */ titleFromQuery?: boolean; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void }) {
+export function BrowseScreen({ query, title, titleFromQuery = false, facts, layoutId, children, lead, below, sidebar = true, groupDefault, onQueryChange, fill = false }: { query: string; title: string; /** The title only restates the query: show the filters themselves as the header instead. */ titleFromQuery?: boolean; facts?: React.ReactNode; layoutId?: string; children?: React.ReactNode; lead?: React.ReactNode; below?: React.ReactNode; sidebar?: boolean; groupDefault?: GroupBy; onQueryChange?: (q: string) => void; /** The header is the whole first screen (a work's banner grows to fill it) and scrolls away with the images (D-112). */ fill?: boolean }) {
   const navigate = useNavigate();
   const ui = useUiStore();
   const group = groupDefault && ui.group === "none" ? groupDefault : ui.group;
@@ -44,12 +44,16 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
   const compact = titleFromQuery && !onQueryChange && query.trim().length > 0;
   const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
+  // With fill, the header goes into the grid's scroll once there are images to scroll to.
+  const scrolling = fill && !queryError && !!search.data && search.data.ids.length > 0;
 
   return (
     <div className="flex h-full min-h-0">
       {showSidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="shrink-0 px-6 pt-7 pb-4">
+        {(() => {
+          const header = (
+        <header className={cn("shrink-0 px-6 pt-7 pb-4", scrolling && "flex flex-1 flex-col")}>
           {lead}
           <div className="flex items-end justify-between gap-6">
             <div className="min-w-0">
@@ -85,6 +89,10 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
           {!compact && !onQueryChange && <FilterTokens query={query} onQuery={setQuery} className="mt-4" />}
           <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
+          );
+          return (
+            <>
+        {!scrolling && header}
         <div className="relative min-h-0 flex-1">
           {queryError ? (
             <EmptyState title={queryError.message} hint={query.slice(queryError.start, queryError.end) ? `“${query.slice(queryError.start, queryError.end)}”` : ""} action={<Button onClick={() => setQuery("")}>{strings.grid.clear}</Button>} />
@@ -97,6 +105,7 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
           ) : search.data ? (
             <Grid
               result={search.data}
+              top={scrolling ? header : undefined}
               padding={shownPadding}
               covers={group === "building"}
               label={title}
@@ -107,6 +116,9 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
             />
           ) : null}
         </div>
+            </>
+          );
+        })()}
       </div>
     </div>
   );

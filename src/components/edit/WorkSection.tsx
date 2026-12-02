@@ -459,7 +459,7 @@ function PlaceForm({ work, onDone }: { work: ProjectInfo; onDone: () => void }) 
 }
 
 /** The one work all the images show: its name, what it is, who it is by. */
-function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: () => void; onRemove: () => void }) {
+function WorkCard({ work, onChange, onRemove, bannerFor }: { work: ProjectInfo; onChange: () => void; onRemove: () => void; /** The one image being edited: it can be made the work's banner. */ bannerFor?: string }) {
   const execute = useExecute();
   const [placing, setPlacing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -494,6 +494,15 @@ function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: (
           <PlaceForm work={work} onDone={() => setPlacing(false)} />
         </Inline>
       )}
+      {/* The image on show can be the work's banner (D-112). */}
+      {bannerFor &&
+        (work.heroAssetId === bannerFor ? (
+          <p className="mt-1 flex h-7 items-center text-sm text-ink-3">{e.isBanner}</p>
+        ) : (
+          <button type="button" className="mt-1 h-7 text-sm text-ink-2 hover:text-ink" onClick={() => execute.mutate({ type: "setHeroAsset", projectId: work.id, assetId: bannerFor })}>
+            {e.useAsBanner}
+          </button>
+        ))}
       <div className="mt-2.5">
         <KindSelect className="w-[152px]" label={e.kindOf(work.name)} value={work.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { kind }) })} />
       </div>
@@ -516,7 +525,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
   return (
     <Section title={only ? kindLabel(only.kind) : e.work} hint={works.length === 0 && !open ? e.workHint : undefined}>
-      {only && !open && <WorkCard work={only} onChange={() => onOpen(true)} onRemove={clear} />}
+      {only && !open && <WorkCard work={only} onChange={() => onOpen(true)} onRemove={clear} bannerFor={assetIds.length === 1 ? assetIds[0] : undefined} />}
       {!only && works.length > 0 && (
         <>
           <p className="text-sm text-ink-2">{works.length === 1 ? e.share(works[0]!.count, total) : e.mixed(works.length)}</p>

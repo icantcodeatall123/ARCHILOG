@@ -177,6 +177,8 @@ export const strings = {
     pickOther: "Set another work",
     kindOf: (name: string) => `Kind of ${name}`,
     openWork: (name: string) => `Open ${name}`,
+    useAsBanner: "Use as the work's banner",
+    isBanner: "This image is the work's banner",
     addPlace: "Add year and place",
     editPlace: "Edit year and place",
     save: "Save",
@@ -831,6 +833,13 @@ export const strings = {
     buildings: "Works",
     snipsByElement: "Snips by element",
     photographedBy: "Photographed by",
+    banner: {
+      change: "Change banner",
+      title: "Choose a banner",
+      hint: (work: string) => `The image ${work}'s page opens on`,
+      use: (name: string) => `Use ${name} as the banner`,
+      first: "Use the first image",
+    },
   },
   team: {
     heading: "Team",
