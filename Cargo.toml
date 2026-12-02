@@ -30,6 +30,8 @@ type_complexity = "allow"
 too_many_arguments = "allow"
 
 [workspace.dependencies]
+# The work lookup only (src-tauri/src/lookup.rs): Windows TLS, no other network use.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "query", "form"] }
 archilog-core = { path = "crates/archilog-core" }
 archilog-store = { path = "crates/archilog-store" }
 archilog-media = { path = "crates/archilog-media" }

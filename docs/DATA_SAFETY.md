@@ -77,3 +77,12 @@ Detected from attributes only, without opening content: `FILE_ATTRIBUTE_RECALL_O
 ## 6. Paths
 
 Long paths (> 260 chars) use the `\\?\` prefix internally. Unicode names are kept as the OS returns them. Comparisons are case-insensitive. Stored paths are exactly what the OS gave.
+
+## 7. Network
+
+Archilog makes one kind of network request, and only when the user asks for it: **Look up** in the new-work form (`src-tauri/src/lookup.rs`, D-082).
+
+- It goes to Wikidata only: `www.wikidata.org` (search by name) and `query.wikidata.org` (what Wikidata says about the items found). The requests are made by the Rust backend; the webview's content security policy still allows no outside hosts.
+- It sends only the name that was typed, with a plain client name (`Archilog/<version>`). Nothing about the library, its files, or the user is sent.
+- Nothing is saved from it on its own: the answers fill the form, and the work is created only when the user presses Create and set.
+- Without a connection the lookup says so, and everything else works as before.

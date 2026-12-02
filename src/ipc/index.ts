@@ -115,6 +115,8 @@ export const api = {
   intakeAdd: (folders: string[], files: string[], filing: { projectId: string | null; tagIds: string[] }) => unwrap(commands.intakeAdd(folders, files, filing)),
   tagStates: (assetIds: string[]) => unwrap(commands.tagStates(assetIds)),
   editState: (assetIds: string[]) => unwrap(commands.editState(assetIds)),
+  /** The one call that goes online: Wikidata, by name (D-082). */
+  lookupWork: (query: string) => unwrap(commands.lookupWork(query)),
   folderRules: () => unwrap(commands.folderRules()),
   previewRule: (rootId: string, glob: string) => unwrap(commands.previewRule(rootId, glob)),
   suggestRules: () => unwrap(commands.suggestRules()),

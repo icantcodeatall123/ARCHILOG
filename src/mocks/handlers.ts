@@ -36,6 +36,12 @@ export type MockContext = {
   calls: { cmd: string; args: unknown }[];
 };
 
+const LOOKUP_SAMPLES = [
+  { wikidataId: "Q1142334", name: "Crystal Bridges Museum of American Art", description: "art museum in Bentonville, Arkansas", architects: ["Moshe Safdie"], makers: [], year: 2011, city: "Bentonville", state: "Arkansas", country: "United States", lat: 36.381854, lon: -94.202653, types: ["art museum", "museum"] },
+  { wikidataId: "Q11333440", name: "Fly’s Eye Dome", description: "prototype house designed by R. Buckminster Fuller", architects: [], makers: ["Buckminster Fuller"], year: 1965, city: null, state: null, country: null, lat: null, lon: null, types: ["sculpture"] },
+  { wikidataId: "Q213087", name: "HSBC Building", description: "building in the Bund, Shanghai, China", architects: ["P&T Architects & Engineers Ltd."], makers: [], year: 1923, city: "Huangpu District", state: null, country: "People's Republic of China", lat: 31.238055, lon: 121.485555, types: ["multi-story urban building"] },
+];
+
 /** Mock command handlers with the same interface as the real bindings. */
 export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Partial<MockCommandHandlers>; ctx: MockContext } {
   const c: MockContext = {
@@ -166,6 +172,8 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         return [...counts].map(([tagId, count]) => ({ tagId, count }));
       }),
     editState: ({ assetIds }) => rec("editState", assetIds, () => c.engine.editState(assetIds)),
+    // Browser mode never goes online: a few answers shaped like Wikidata's, for names that match.
+    lookupWork: ({ query }) => rec("lookupWork", query, () => LOOKUP_SAMPLES.filter((w) => w.name.toLowerCase().includes(query.trim().toLowerCase()) && query.trim().length > 1)),
     folderRules: () => rec("folderRules", null, () => []),
     previewRule: ({ rootId, pathGlob }) => rec("previewRule", { rootId, pathGlob }, () => ({ fileCount: 0, assetCount: 0, sample: [] })),
     suggestRules: () => rec("suggestRules", null, () => []),

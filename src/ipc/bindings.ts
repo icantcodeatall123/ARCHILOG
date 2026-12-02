@@ -60,6 +60,8 @@ export const commands = {
 	 *  collections, each with how many of the images carry it.
 	 */
 	editState: (assetIds: string[], options?: InvokeOptions) => typedError<EditState_Serialize, AppError>(__TAURI_INVOKE("edit_state", { assetIds }, options)),
+	/**  Look a work up on Wikidata by name. */
+	lookupWork: (query: string, options?: InvokeOptions) => typedError<WorkCandidate_Serialize[], AppError>(__TAURI_INVOKE("lookup_work", { query }, options)),
 	folderRules: (options?: InvokeOptions) => typedError<FolderRuleInfo_Serialize[], AppError>(__TAURI_INVOKE("folder_rules", undefined, options)),
 	/**  What a rule would touch, before it is saved or applied. */
 	previewRule: (rootId: string, pathGlob: string, options?: InvokeOptions) => typedError<RulePreview, AppError>(__TAURI_INVOKE("preview_rule", { rootId, pathGlob }, options)),
@@ -1584,6 +1586,55 @@ export type ViewerItem_Serialize = {
 	subjects: string[],
 };
 
+/**  One work Wikidata knows by the name that was typed, with what it says about it. */
+export type WorkCandidate = WorkCandidate_Serialize | WorkCandidate_Deserialize;
+
+/**  One work Wikidata knows by the name that was typed, with what it says about it. */
+export type WorkCandidate_Deserialize = {
+	/**  The Wikidata item, e.g. "Q1142334". */
+	wikidataId: string,
+	name: string,
+	description?: string | null,
+	/**  Its architects (P84). */
+	architects: string[],
+	/**  Who made or designed it when that is not an architect (P170 creator, P287 designed by). */
+	makers: string[],
+	/**  The year it opened (P1619), else the year it was made or founded (P571). */
+	year?: number | null,
+	/**  The place it is directly in (P131): usually its city or town. */
+	city?: string | null,
+	/**  For the United States, the state it is in. */
+	state?: string | null,
+	country?: string | null,
+	lat?: number | null,
+	lon?: number | null,
+	/**  What Wikidata says it is (P31): "art museum", "sculpture", "bridge". */
+	types: string[],
+};
+
+/**  One work Wikidata knows by the name that was typed, with what it says about it. */
+export type WorkCandidate_Serialize = {
+	/**  The Wikidata item, e.g. "Q1142334". */
+	wikidataId: string,
+	name: string,
+	description: string | null,
+	/**  Its architects (P84). */
+	architects: string[],
+	/**  Who made or designed it when that is not an architect (P170 creator, P287 designed by). */
+	makers: string[],
+	/**  The year it opened (P1619), else the year it was made or founded (P571). */
+	year: number | null,
+	/**  The place it is directly in (P131): usually its city or town. */
+	city: string | null,
+	/**  For the United States, the state it is in. */
+	state: string | null,
+	country: string | null,
+	lat: number | null,
+	lon: number | null,
+	/**  What Wikidata says it is (P31): "art museum", "sculpture", "bridge". */
+	types: string[],
+};
+
 export type YearCount = {
 	year: number,
 	count: number,
@@ -1658,6 +1709,7 @@ export type MockCommandHandlers = {
     setSettings: (args: { settings: AppSettings_Deserialize }) => AppSettings_Serialize | Promise<AppSettings_Serialize>,
     tagStates: (args: { assetIds: string[] }) => TagState[] | Promise<TagState[]>,
     editState: (args: { assetIds: string[] }) => EditState_Serialize | Promise<EditState_Serialize>,
+    lookupWork: (args: { query: string }) => WorkCandidate_Serialize[] | Promise<WorkCandidate_Serialize[]>,
     folderRules: () => FolderRuleInfo_Serialize[] | Promise<FolderRuleInfo_Serialize[]>,
     previewRule: (args: { rootId: string; pathGlob: string }) => RulePreview | Promise<RulePreview>,
     suggestRules: () => RuleSuggestion_Serialize[] | Promise<RuleSuggestion_Serialize[]>,
@@ -1747,6 +1799,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
             case "tag_states": return mockCommandHandler(mockHandlers.tagStates, "tag_states", args);
             case "edit_state": return mockCommandHandler(mockHandlers.editState, "edit_state", args);
+            case "lookup_work": return mockCommandHandler(mockHandlers.lookupWork, "lookup_work", args);
             case "folder_rules": return mockCommandHandler(mockHandlers.folderRules, "folder_rules", args);
             case "preview_rule": return mockCommandHandler(mockHandlers.previewRule, "preview_rule", args);
             case "suggest_rules": return mockCommandHandler(mockHandlers.suggestRules, "suggest_rules", args);
