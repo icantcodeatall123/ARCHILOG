@@ -1,4 +1,5 @@
 import { cardName } from "@/lib/names";
+import { HeroBand, useFirstImage } from "@/components/PageHero";
 import { Count } from "@/components/ui/count";
 import { IconArrow } from "@/components/icons";
 import { useNavigate } from "@tanstack/react-router";
@@ -249,6 +250,7 @@ function SmartCollection({ view }: { view: CollectionView }) {
   const query = info.query ?? "";
   // Same request as the grid below, so the result is shared from the cache.
   const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext });
+  const firstImage = useFirstImage(query);
   usePresentKey(() => result.data?.ids.length && setPresenting(true));
   return (
     <>
@@ -256,6 +258,7 @@ function SmartCollection({ view }: { view: CollectionView }) {
         query={query}
         title={info.name}
         sidebar={false}
+        hero={{ assetId: info.cover?.assetId ?? firstImage, kind: strings.entities.kinds.smartCollection }}
         onQueryChange={() => setEditing(true)}
         facts={
           <span>
@@ -288,18 +291,16 @@ function ManualCollection({ view }: { view: CollectionView }) {
   const [arranging, setArranging] = useState(false);
   const r = view.result;
   usePresentKey(() => r.ids.length && setPresenting(0));
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 px-6 pt-7 pb-4">
-        <div className="flex items-end justify-between gap-6">
-          <div className="min-w-0">
-            <div className="flex items-start gap-1">
-              <h1 className="display line-clamp-2 min-w-0 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }} title={info.name}>
-                {info.name}
-              </h1>
-              <Count size="lg" value={r.ids.length} />
-            </div>
-          </div>
+  // It opens like every page about one thing (D-113); the header scrolls away with its images.
+  const inGrid = r.ids.length > 0 && !arranging;
+  const header = (
+    <header className={cn("flex shrink-0 flex-col", inGrid && "flex-1")}>
+      <HeroBand
+        assetId={info.cover?.assetId ?? r.assetIds[0] ?? null}
+        kind={strings.entities.kinds.collection}
+        title={info.name}
+        count={<Count size="lg" value={r.ids.length} />}
+        actions={
           <CollectionActions
             info={info}
             empty={r.ids.length === 0}
@@ -310,10 +311,17 @@ function ManualCollection({ view }: { view: CollectionView }) {
               </Button>
             }
           />
-        </div>
+        }
+      />
+      <div className="px-6">
         <NoteEditor info={info} />
         <div className="mt-4 border-b border-line" />
-      </header>
+      </div>
+    </header>
+  );
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {!inGrid && header}
       <div className="relative min-h-0 flex-1">
         {r.ids.length === 0 ? (
           <EmptyState title={s.emptyCollection} hint={s.emptyCollectionHint} />
@@ -322,6 +330,7 @@ function ManualCollection({ view }: { view: CollectionView }) {
         ) : (
           <Grid
             result={r}
+            top={header}
             label={info.name}
             onOpen={(i) => set({ viewer: { assetId: r.assetIds[i]!, regionId: r.kinds[i] === "r" ? r.ids[i]! : null, from: r.kinds[i] === "r" ? "snip" : "grid" } })}
           />

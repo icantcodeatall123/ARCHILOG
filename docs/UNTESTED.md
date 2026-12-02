@@ -18,6 +18,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test written. Worth adding: choosing a banner sets it and the dialog closes; Use as the work's banner.
 - To check in the real app: a work with many images scrolls smoothly from the banner into the photos; box selection and arrow keys on a work's page; the banner at a short window; the set-hero command on the real database.
 
+### Pages about one thing open on a hero (D-113)
+- Changed: `components/PageHero.tsx` (new), `BrowseScreen.tsx` (`hero` replaces `fill`), `screens/entities.tsx` (work, person, tag, place), `CollectionsScreen.tsx` (smart and manual), `styles/app.css` (`.al-hero-fade`), `styles/tokens.css`, `strings.ts` (`entities.kinds`).
+- Tests that may need a look: tests that find the page heading at its old size or the banner as a button; the tag page test if it reads the facts line (the facet key is gone from it); collection tests that find the header above the grid (it is inside the grid's scroll when there are items).
+- To check in the real app: the hero on real photos (a dark image, a bright one, a tall one), dark mode, a long work name over two lines, a short window, a person with no images of their own.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

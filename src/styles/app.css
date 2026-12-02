@@ -282,6 +282,13 @@
   transition-duration: var(--al-dur-press);
 }
 
+/* A page hero's image dissolves downward into the page (D-113): a mask, so it fades into
+   whatever the page is, light or dark, and the name over its foot reads on the page itself. */
+.al-hero-fade {
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black var(--al-hero-solid), transparent var(--al-hero-clear));
+  mask-image: linear-gradient(to bottom, black 0%, black var(--al-hero-solid), transparent var(--al-hero-clear));
+}
+
 /* Reduced motion: Windows' setting (unless the app is set to Full) or the app's Reduce choice.
    Transitions and keyframes stop; Motion animations follow useReduceMotion. */
 @media (prefers-reduced-motion: reduce) {

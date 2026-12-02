@@ -233,6 +233,8 @@
   --al-press-scale: 0.97;
   --al-hover-scale: 0.985;  /* an image you can open settles back a little under the pointer (D-109) */
   --al-hover-dim: 0.88;     /* and darkens a little */
+  --al-hero-solid: 28%;     /* a page hero's image is solid down to here (D-113) */
+  --al-hero-clear: 94%;     /* and has dissolved into the page by here: the name sits in the fade */
   --al-deceleration: 0.998;
   --al-skeleton-delay: 150ms;
   --al-skeleton-min: 300ms;

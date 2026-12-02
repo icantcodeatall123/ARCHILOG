@@ -833,6 +833,7 @@ export const strings = {
     buildings: "Works",
     snipsByElement: "Snips by element",
     photographedBy: "Photographed by",
+    kinds: { architect: "Architect", photographer: "Photographer", firm: "Firm", city: "City", country: "Country", collection: "Collection", smartCollection: "Smart collection" },
     banner: {
       change: "Change banner",
       title: "Choose a banner",
