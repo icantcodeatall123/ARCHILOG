@@ -209,24 +209,22 @@
   --al-card-gap: 6px;
 
   /*
-   * Motion. Values from the apple-design skill: critically damped springs by default,
-   * bounce only after a gesture with momentum. Durations are for opacity and small UI.
-   * Springs are read in TS by src/lib/motion.ts.
+   * Motion. Everything eases out strongly (D-107): a move starts at full speed and settles,
+   * which reads as an immediate answer. Enter, exit and moves across the screen all use the
+   * same curve. Only the settle after a flick is a spring, since it carries the flick's speed
+   * (apple-design §5). Glides and the spring are read in TS by src/lib/motion.ts.
    */
-  --al-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --al-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --al-ease-exit: cubic-bezier(0.23, 1, 0.32, 1); /* ease-out for exits too (review-animations) */
+  --al-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --al-ease-in-out: var(--al-ease-out); /* nothing eases in */
+  --al-ease-exit: var(--al-ease-out);
   --al-dur-press: 100ms;
   --al-dur-fast: 140ms;
   --al-dur-base: 200ms;
   --al-dur-slow: 320ms;
   --al-dur-exit: 120ms;           /* exit is faster than enter */
-  --al-spring-default-duration: 0.35;
-  --al-spring-default-bounce: 0;
-  --al-spring-move-duration: 0.4;   /* move / reposition: damping 1.0, response 0.4 */
-  --al-spring-move-bounce: 0;
-  --al-spring-sheet-duration: 0.3;  /* panels and sheets opened by key or click: no overshoot */
-  --al-spring-sheet-bounce: 0;
+  --al-glide-default-duration: 0.35;
+  --al-glide-move-duration: 0.4;    /* move / reposition */
+  --al-glide-sheet-duration: 0.3;   /* panels and sheets opened by key or click */
   --al-spring-momentum-duration: 0.4; /* after a flick */
   --al-spring-momentum-bounce: 0.2;
   --al-popover-scale-from: 0.96;

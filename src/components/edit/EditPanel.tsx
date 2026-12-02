@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { titleCase } from "@/lib/titleCase";
+import { Count } from "@/components/ui/count";
 import { useMemo, useState } from "react";
 import { api } from "@/ipc";
 import type { AssetCreditRole, EditState, TagRef, ViewerItem } from "@/ipc/types";
@@ -78,7 +80,7 @@ function TagChips({ tags, total, onRemove, onAddToAll, onOpen }: { tags: { tag: 
     <>
       {[...byFacet].map(([facet, ts]) => (
         <div key={facet} className="mb-2.5">
-          <div className="mb-1 text-2xs text-ink-3">{facet}</div>
+          <div className="mb-1 text-sm text-ink-3">{titleCase(facet)}</div>
           <div className="flex flex-wrap gap-1.5">
             {ts.map(({ tag, count }) => {
               const partial = count < total;
@@ -116,7 +118,7 @@ function TagsSection({ assetIds, state, inherited, open, onOpen, navigable }: { 
       <TagChips tags={tags} total={total} onRemove={(t) => change("removeTags", t)} onAddToAll={(t) => change("addTags", t)} onOpen={navigable ? (t) => go.browse(`tag:"${t.name}"`, t.name) : undefined} />
       {inherited.length > 0 && (
         <div className="mb-2.5">
-          <div className="mb-1 text-2xs text-ink-3">{e.fromWork}</div>
+          <div className="mb-1 text-sm text-ink-3">{titleCase(e.fromWork)}</div>
           <div className="flex flex-wrap gap-1.5">
             {inherited.map((t) => (
               <Chip key={t.id} label={t.name} partial title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={navigable ? () => go.browse(`tag:"${t.name}"`, t.name) : undefined} />
@@ -222,9 +224,9 @@ export function CollectionPicker({ items, onDone }: { items: ({ kind: "asset"; i
       <ul className="al-scroll mt-2 max-h-[240px]">
         {collections.map((c) => (
           <li key={c.id}>
-            <button type="button" className="flex min-h-8 w-full items-center justify-between gap-3 rounded-sm px-2.5 py-1 text-left text-sm hover:bg-hover" onClick={() => add(c.id)}>
+            <button type="button" className="flex min-h-8 w-full items-center rounded-sm px-2.5 py-1 text-left text-sm hover:bg-hover" onClick={() => add(c.id)}>
               <span className="min-w-0 [overflow-wrap:anywhere]">{c.label}</span>
-              <span className="tabular shrink-0 text-xs text-ink-3">{c.count}</span>
+              <Count size="sm" value={c.count} />
             </button>
           </li>
         ))}

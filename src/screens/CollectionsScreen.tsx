@@ -1,4 +1,5 @@
 import { cardName } from "@/lib/names";
+import { Count } from "@/components/ui/count";
 import { IconArrow } from "@/components/icons";
 import { useNavigate } from "@tanstack/react-router";
 import { MotionConfig, Reorder } from "motion/react";
@@ -51,11 +52,11 @@ export function CollectionsScreen() {
   return (
     <div className="al-scroll h-full">
       <header className="flex items-end justify-between gap-6 px-6 pt-7 pb-6">
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-1">
           <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
             {s.title}
           </h1>
-          {list.data && <span className="tabular pt-1 text-md text-brand">{data.length}</span>}
+          {list.data && <Count size="lg" value={data.length} />}
         </div>
         <Button variant="primary" onClick={() => setCreating(true)}>
           {s.new}
@@ -73,11 +74,11 @@ export function CollectionsScreen() {
                 <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">
                   <Cover c={c} padding={padding} />
                 </div>
-                <div className="mt-2 flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-md text-ink group-hover:text-brand" title={c.name}>
+                <div className="mt-2 flex items-start">
+                  <span className="min-w-0 truncate font-display text-md font-bold text-ink group-hover:text-brand" title={c.name}>
                     {c.name}
                   </span>
-                  {c.kind === "manual" && <span className="tabular shrink-0 text-sm text-ink-3">{c.itemCount.toLocaleString()}</span>}
+                  {c.kind === "manual" && <Count value={c.itemCount} />}
                 </div>
                 <div className="mt-0.5 truncate text-sm text-ink-3">{c.kind === "smart" ? <span className="text-brand">{s.smart}</span> : null}{c.kind === "smart" && c.query ? <span className="ml-2">{c.query}</span> : null}{c.kind === "manual" && c.note ? c.note : null}</div>
               </button>
@@ -145,8 +146,7 @@ function CollectionActions({ info, onPresent, extra, empty }: { info: Collection
         {s.rename}
       </Button>
       <Button
-        variant="ghost"
-        className="text-danger hover:text-danger"
+        variant="dangerQuiet"
         onClick={() => execute.mutate({ type: "deleteCollection", collectionId: info.id }, { onSuccess: () => void navigate({ to: "/collections" }) })}
       >
         {s.delete}
@@ -293,11 +293,11 @@ function ManualCollection({ view }: { view: CollectionView }) {
       <header className="shrink-0 px-6 pt-7 pb-4">
         <div className="flex items-end justify-between gap-6">
           <div className="min-w-0">
-            <div className="flex items-start gap-2">
+            <div className="flex items-start gap-1">
               <h1 className="display line-clamp-2 min-w-0 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }} title={info.name}>
                 {info.name}
               </h1>
-              <span className="tabular shrink-0 pt-1 text-md text-brand">{r.ids.length.toLocaleString()}</span>
+              <Count size="lg" value={r.ids.length} />
             </div>
           </div>
           <CollectionActions

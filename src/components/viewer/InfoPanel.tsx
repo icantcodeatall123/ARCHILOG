@@ -78,7 +78,7 @@ function SnipSection({ item, snip }: { item: ViewerItem; snip: RegionView }) {
             <button type="button" className={link} onClick={() => void exportSnip(snip.id, padding(), element?.name ?? snip.label ?? null)}>
               {strings.menu.exportSnip}
             </button>
-            <button type="button" className="h-7 text-sm text-ink-3 hover:text-danger" onClick={() => execute.mutate({ type: "deleteRegions", regionIds: [snip.id] })}>
+            <button type="button" className="h-7 text-sm text-danger hover:underline" onClick={() => execute.mutate({ type: "deleteRegions", regionIds: [snip.id] })}>
               {e.deleteSnip}
             </button>
           </div>

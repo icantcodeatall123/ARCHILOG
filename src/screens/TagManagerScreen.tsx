@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { Count } from "@/components/ui/count";
 import { titleCase } from "@/lib/titleCase";
 import { useMemo, useState } from "react";
 import { useExecute, useFacets, useIndexCounts, useTags } from "@/ipc/queries";
@@ -62,7 +63,7 @@ export function TagManagerScreen() {
       <FacetList facets={facets.data ?? []} active={facet?.id ?? null} onPick={(id) => { setFacetId(id); setTagId(null); }} />
       <div className="flex min-w-0 flex-1 flex-col border-r border-line">
         <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-2.5">
-          <h2 className="mr-auto text-sm font-medium">{titleCase(facet?.name)}</h2>
+          <h2 className="mr-auto font-display text-md font-bold text-ink">{titleCase(facet?.name)}</h2>
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={s.filter} aria-label={s.filter} className="w-44" />
           {facet && <NewTag facet={facet} parentId={tag?.facetId === facet.id ? tag.id : null} />}
         </div>
@@ -78,10 +79,12 @@ export function TagManagerScreen() {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   {t.color && <span aria-hidden className="block size-2.5 shrink-0" style={{ backgroundColor: `var(--al-group-${t.color})` }} />}
-                  <span className="truncate">{t.name}</span>
+                  <span className="flex min-w-0 items-start">
+                    <span className="truncate">{t.name}</span>
+                    {(countOf.get(t.id) ?? 0) > 0 && <Count size="sm" value={countOf.get(t.id)!} />}
+                  </span>
                   {t.aliases.length > 0 && <span className="truncate text-xs text-ink-3">{t.aliases.join(", ")}</span>}
                 </span>
-                <span className="tabular text-xs text-ink-3">{countOf.get(t.id) || ""}</span>
               </button>
             </li>
           ))}
@@ -157,7 +160,7 @@ function FacetSettings({ facet }: { facet: FacetInfo }) {
       </label>
       <span className="text-2xs text-ink-3">{facet.hierarchical ? s.hierarchical : s.flat}</span>
       {!facet.isSystem && (
-        <Button size="sm" variant="ghost" className="ml-auto text-danger" onClick={() => execute.mutate({ type: "deleteFacet", facetId: facet.id })}>
+        <Button size="sm" variant="dangerQuiet" className="ml-auto" onClick={() => execute.mutate({ type: "deleteFacet", facetId: facet.id })}>
           {s.deleteFacet}
         </Button>
       )}
@@ -263,7 +266,7 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
           ))}
         </ul>
       </div>
-      <Button variant="ghost" className="text-danger" onClick={() => setDeleting(true)}>
+      <Button variant="dangerQuiet" onClick={() => setDeleting(true)}>
         {s.delete}
       </Button>
       <Dialog open={deleting} onOpenChange={setDeleting} title={s.deleteTitle(tag.name)} description={s.deleteBody(count)}>

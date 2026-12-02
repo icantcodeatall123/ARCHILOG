@@ -1,7 +1,6 @@
 // A work is what an image shows: a building, or something that is not one. The backend keeps the
 // kind as a lowercase word (archilog_core::model::work_kind); any word is allowed.
 import type { CreditRole, CreditView, ProjectInfo, ProjectInput, ProjectStatus } from "@/ipc/types";
-import { placeLine } from "@/lib/places";
 import { strings } from "@/strings";
 
 /** The kinds offered first, in this order. */
@@ -100,7 +99,10 @@ export function workInput(p: ProjectInfo, patch: Partial<ProjectInput> = {}): Pr
   };
 }
 
-/** One line of facts under a work's name: kind, year, place. */
-export function workFacts(p: ProjectInfo): string {
-  return [kindLabel(p.kind), p.yearEnd ?? p.yearStart, placeLine(p)].filter(Boolean).join(" / ");
+/**
+ * One line of facts under a work's name, the same wherever one is shown: kind / year / place.
+ * The place is written by the caller's usePlaceText, so it reads "City, State" like every other.
+ */
+export function workFacts(p: ProjectInfo, place: (city?: string | null, region?: string | null, country?: string | null) => string): string {
+  return [kindLabel(p.kind), p.yearEnd ?? p.yearStart, place(p.city, p.region, p.country)].filter(Boolean).join(" / ");
 }

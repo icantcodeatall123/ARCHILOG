@@ -123,7 +123,7 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
                 </Button>
               </>
             ) : (
-              <Button variant="ghost" className="text-danger" onClick={() => setDeleting(true)}>
+              <Button variant="dangerQuiet" onClick={() => setDeleting(true)}>
                 {s.delete}
               </Button>
             )}

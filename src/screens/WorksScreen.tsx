@@ -1,4 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { titleCase } from "@/lib/titleCase";
+import { usePlaceText } from "@/lib/useCityLabel";
+import { Count } from "@/components/ui/count";
 import { PersonLink, PlaceLink } from "@/components/Links";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
@@ -22,6 +25,7 @@ const s = strings.works;
  */
 export function WorksScreen({ kind, within }: { kind: string; within: string }) {
   const navigate = useNavigate();
+  const placeText = usePlaceText();
   const sort = useUiStore((st) => st.sort);
   const reverse = useUiStore((st) => st.reverse);
   const seed = useUiStore((st) => st.randomSeed);
@@ -58,11 +62,11 @@ export function WorksScreen({ kind, within }: { kind: string; within: string }) 
     <div className="al-scroll h-full">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 px-6 pt-7 pb-6">
         <div className="min-w-0">
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-1">
             <h1 className="display min-w-0 text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
-              {kindPlural(kind)}
+              {titleCase(kindPlural(kind))}
             </h1>
-            {search.data && <span className="tabular shrink-0 pt-1 text-md text-brand">{works.length.toLocaleString()}</span>}
+            {search.data && <Count size="lg" value={works.length} />}
           </div>
           {within && <p className="mt-2 text-xs text-ink-2">{s.within(within)}</p>}
         </div>
@@ -96,18 +100,16 @@ export function WorksScreen({ kind, within }: { kind: string; within: string }) 
                   .map((c) => c.name)
                   .join(", ")
               : "";
-            const place = p ? [p.city, p.region || p.country].filter(Boolean).join(", ") : "";
+            const place = p ? placeText(p.city, p.region, p.country) : "";
             return (
               <li key={w.name}>
                 <button type="button" className="group block w-full text-left" onClick={() => open(w.name)}>
                   <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">{card && card.width > 0 && <Thumb src={imageUrls.thumb(card.assetId, card.contentHash, 512)} alt="" className="h-full w-full" />}</div>
-                  <div className="mt-2 flex items-baseline justify-between gap-3">
+                  <div className="mt-2 flex items-start">
                     <span className="min-w-0 truncate font-display text-md font-bold text-ink group-hover:text-brand" title={w.name}>
                       {w.name}
                     </span>
-                    <span className="tabular shrink-0 text-sm text-ink-3" title={strings.grid.count(w.count, 0)}>
-                      {w.count.toLocaleString()}
-                    </span>
+                    <Count value={w.count} label={strings.grid.count(w.count, 0)} />
                   </div>
                 </button>
                 {p && authors(p.credits).length > 0 && (

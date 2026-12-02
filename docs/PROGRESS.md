@@ -229,6 +229,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Edit work: one dialog for a work's name, kind, years, place, website and note, with its team and a way to delete it; on the work's page and in the photo editor (D-098).
 - Back and forward in the top bar (Alt+Left, Alt+Right, mouse side buttons); Settings has Works and People sections for editing and deleting them (D-099).
 - Names and places are links wherever they are shown; a city is always written with its state; the work's page sets its facts out like the details panel (D-100).
+- Like things look alike: one red count, "City, State" everywhere, one set of name links, three heading levels, one quiet danger button, Edit work / Edit person (D-106). Every transition eases out strongly (D-107).
 - Cover motion: images come out of the cover, the tray swaps across a row, closes back into it, and a cover in another row opens while the old tray closes with the pressed cover held still; rows, tray and page keep one clock (D-101).
 
 ## Known gaps

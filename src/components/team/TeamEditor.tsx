@@ -254,7 +254,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
         ))}
       </ul>
 
-      <div className="mt-6 flex justify-end gap-3">
+      <div className="mt-6 flex justify-end gap-2">
         <Button variant="ghost" onClick={onDone}>
           {t.cancel}
         </Button>

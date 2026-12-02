@@ -1,10 +1,12 @@
-import { useNavigate } from "@tanstack/react-router";
+import { PersonLink, WorkLink } from "@/components/Links";
+import { usePlaceText } from "@/lib/useCityLabel";
+import { Count } from "@/components/ui/count";
 import { useMemo, useState } from "react";
 import type { PersonInfo, ProjectInfo } from "@/ipc/types";
 import { useExecute, usePeople, useProjects } from "@/ipc/queries";
-import { canonicalCountry, placeLine } from "@/lib/places";
+import { canonicalCountry } from "@/lib/places";
 import { CountrySelect } from "@/components/edit/CountrySelect";
-import { authors, kindLabel } from "@/lib/works";
+import { authors, kindLabel, workFacts } from "@/lib/works";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select } from "@/components/ui/controls";
@@ -23,7 +25,7 @@ const has = (q: string, ...texts: (string | null | undefined)[]) => texts.some((
  */
 export function WorksManager() {
   const projects = useProjects();
-  const navigate = useNavigate();
+  const place = usePlaceText();
   const [q, setQ] = useState("");
   const [starter, setStarter] = useState(false);
   const [editing, setEditing] = useState<ProjectInfo | null>(null);
@@ -49,19 +51,22 @@ export function WorksManager() {
       ) : (
         <ul className="border-t border-line">
           {list.slice(0, LIMIT).map((p) => (
-            <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_5rem_auto] items-center gap-4 border-b border-line py-2">
-              <button type="button" className="min-w-0 truncate text-left text-base text-ink hover:text-brand" title={strings.edit.openWork(p.name)} onClick={() => void navigate({ to: "/building/$id", params: { id: p.id } })}>
-                {p.name}
-              </button>
-              <span className="min-w-0 truncate text-sm text-ink-2">
-                {authors(p.credits)
-                  .map((c) => c.name)
-                  .join(", ")}
+            <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_auto] items-center gap-4 border-b border-line py-2">
+              <span className="flex min-w-0 items-start">
+                <WorkLink id={p.id} name={p.name} title={strings.edit.openWork(p.name)} className="min-w-0 truncate text-base text-ink" />
+                {p.assetCount > 0 && <Count size="sm" value={p.assetCount} label={s.images(p.assetCount)} />}
               </span>
-              <span className="min-w-0 truncate text-sm text-ink-2">{[kindLabel(p.kind), p.yearEnd ?? p.yearStart, placeLine({ city: p.city, region: p.region || p.country })].filter(Boolean).join(" / ")}</span>
-              <span className="tabular text-right text-sm text-ink-3">{s.images(p.assetCount)}</span>
+              <span className="min-w-0 truncate text-sm text-ink-2">
+                {authors(p.credits).map((c, i) => (
+                  <span key={c.personId}>
+                    {i > 0 && ", "}
+                    <PersonLink id={c.personId} name={c.name} />
+                  </span>
+                ))}
+              </span>
+              <span className="min-w-0 truncate text-sm text-ink-2">{workFacts(p, place)}</span>
               <Button variant="secondary" size="sm" aria-label={s.editNamed(p.name)} onClick={() => setEditing(p)}>
-                {s.edit}
+                {s.editWork}
               </Button>
             </li>
           ))}
@@ -74,7 +79,7 @@ export function WorksManager() {
 }
 
 /** A person or firm: the name everywhere it shows, and the few facts kept with it. */
-function PersonEditor({ person, works, onClose }: { person: PersonInfo; works: number; onClose: () => void }) {
+export function PersonEditor({ person, works, onClose }: { person: PersonInfo; works: number; onClose: () => void }) {
   const execute = useExecute();
   const t = s.person;
   const [name, setName] = useState(person.name);
@@ -151,7 +156,7 @@ function PersonEditor({ person, works, onClose }: { person: PersonInfo; works: n
               </Button>
             </>
           ) : (
-            <Button variant="ghost" className="text-danger" onClick={() => setDeleting(true)}>
+            <Button variant="dangerQuiet" onClick={() => setDeleting(true)}>
               {t.delete}
             </Button>
           )}
@@ -175,7 +180,6 @@ function PersonEditor({ person, works, onClose }: { person: PersonInfo; works: n
 export function PeopleManager() {
   const people = usePeople();
   const projects = useProjects();
-  const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [starter, setStarter] = useState(false);
   const [editing, setEditing] = useState<PersonInfo | null>(null);
@@ -206,14 +210,14 @@ export function PeopleManager() {
       ) : (
         <ul className="border-t border-line">
           {list.slice(0, LIMIT).map((p) => (
-            <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_6rem_auto] items-center gap-4 border-b border-line py-2">
-              <button type="button" className="min-w-0 truncate text-left text-base text-ink hover:text-brand" onClick={() => void navigate({ to: "/person/$id", params: { id: p.id } })}>
-                {p.name}
-              </button>
+            <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-4 border-b border-line py-2">
+              <span className="flex min-w-0 items-start">
+                <PersonLink id={p.id} name={p.name} className="min-w-0 truncate text-base text-ink" />
+                {(works.get(p.id) ?? 0) > 0 && <Count size="sm" value={works.get(p.id)!} label={s.worksCount(works.get(p.id)!)} />}
+              </span>
               <span className="min-w-0 truncate text-sm text-ink-2">{[p.kind === "firm" ? s.person.kinds.firm : s.person.kinds.person, p.country].filter(Boolean).join(" / ")}</span>
-              <span className="tabular text-right text-sm text-ink-3">{s.worksCount(works.get(p.id) ?? 0)}</span>
               <Button variant="secondary" size="sm" aria-label={s.editNamed(p.name)} onClick={() => setEditing(p)}>
-                {s.edit}
+                {s.editPerson}
               </Button>
             </li>
           ))}

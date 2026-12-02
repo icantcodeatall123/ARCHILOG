@@ -1,4 +1,7 @@
 import { kindLabel } from "@/lib/works";
+import { PersonEditor } from "@/screens/settings/Manage";
+import { PersonLink, WorkLink } from "@/components/Links";
+import { Count } from "@/components/ui/count";
 import { WorkFacts } from "./WorkFacts";
 import { QueryLink } from "@/components/Links";
 import { titleCase } from "@/lib/titleCase";
@@ -39,7 +42,7 @@ export function Chips({ values, active, onPick, max = 14 }: { values: FacetValue
           )}
         >
           <span className="text-xs">{v.label}</span>
-          <span className="tabular text-xs text-ink-3">{v.count}</span>
+          <Count size="sm" value={v.count} className="ml-0" />
         </button>
       ))}
     </div>
@@ -127,8 +130,8 @@ export function BuildingScreen({ id }: { id: string }) {
 export function PersonScreen({ id }: { id: string }) {
   const p = usePerson(id);
   const projects = useProjects();
-  const navigate = useNavigate();
   const [element, setElement] = useState<FacetValueCount | null>(null);
+  const [editingPerson, setEditingPerson] = useState(false);
   const photographer = p.data?.professions.includes("photographer") && !p.data.professions.includes("architect");
   const base = photographer ? `photographer:${id}` : `architect:${id}`;
   const counts = useFacetCounts(base);
@@ -145,6 +148,14 @@ export function PersonScreen({ id }: { id: string }) {
       query={[base, element?.clause].filter(Boolean).join(" ")}
       title={person.name}
       facts={facts}
+      children={
+        <>
+          <Button variant="secondary" className="shrink-0" onClick={() => setEditingPerson(true)}>
+            {strings.manage.editPerson}
+          </Button>
+          {editingPerson && <PersonEditor key={person.id} person={person} works={buildings.length} onClose={() => setEditingPerson(false)} />}
+        </>
+      }
       sidebar={false}
       onQueryChange={() => {}}
       groupDefault={photographer ? "building" : undefined}
@@ -155,10 +166,10 @@ export function PersonScreen({ id }: { id: string }) {
               <h2 className="mb-2 text-2xs font-medium text-ink-3">{titleCase(strings.entities.buildings)}</h2>
               <div className="flex flex-wrap gap-x-5 gap-y-1">
                 {buildings.map((b) => (
-                  <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
-                    {b.name}
-                    <span className="tabular ml-1.5 text-xs text-ink-3">{b.assetCount || ""}</span>
-                  </button>
+                  <span key={b.id} className="inline-flex items-start text-base">
+                    <WorkLink id={b.id} name={b.name} />
+                    {b.assetCount > 0 && <Count size="sm" value={b.assetCount} />}
+                  </span>
                 ))}
               </div>
             </div>
@@ -171,7 +182,15 @@ export function PersonScreen({ id }: { id: string }) {
           )}
           {!photographer && photographers.length > 0 && (
             <p className="mt-3 text-2xs text-ink-3">
-              {strings.entities.photographedBy}: {photographers.map((x) => x.label).join(", ")}
+              {strings.entities.photographedBy}:{" "}
+              {photographers.map((x, i) => (
+                <span key={x.id}>
+                  {i > 0 && ", "}
+                  <QueryLink query={x.clause} title={x.label}>
+                    {x.label}
+                  </QueryLink>
+                </span>
+              ))}
             </p>
           )}
           {person.note && <p className="mt-3 max-w-2xl text-sm text-ink-2">{person.note}</p>}
@@ -224,21 +243,20 @@ export function TagScreen({ id }: { id: string }) {
 
 export function PlaceScreen({ kind, name }: { kind: "city" | "country"; name: string }) {
   const projects = useProjects();
-  const navigate = useNavigate();
   const here = (projects.data ?? []).filter((p) => (kind === "city" ? p.city : p.country)?.toLowerCase() === name.toLowerCase());
   return (
     <BrowseScreen
       query={`${kind}:${quote(name)}`}
       title={name}
-      facts={kind === "city" ? here[0]?.country ?? "" : ""}
+      facts={kind === "city" ? [here.find((p) => p.region)?.region, here.find((p) => p.country)?.country].filter(Boolean).join(", ") : ""}
       below={
         here.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1">
             {here.map((b) => (
-              <button key={b.id} type="button" className="text-left text-base hover:text-brand" onClick={() => void navigate({ to: "/building/$id", params: { id: b.id } })}>
-                {b.name}
-                <span className="ml-1.5 text-2xs text-ink-3">{b.credits[0]?.name}</span>
-              </button>
+              <span key={b.id} className="inline-flex items-baseline gap-1.5 text-base">
+                <WorkLink id={b.id} name={b.name} />
+                {b.credits[0] && <PersonLink id={b.credits[0].personId} name={b.credits[0].name} className="text-2xs text-ink-3" />}
+              </span>
             ))}
           </div>
         )

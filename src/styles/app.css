@@ -101,6 +101,8 @@
 
   --ease-out: var(--al-ease-out);
   --ease-in-out: var(--al-ease-in-out);
+  /* A bare transition-* class eases out too. */
+  --default-transition-timing-function: var(--al-ease-out);
   --color-chart-line-primary: var(--chart-line-primary);
   --color-chart-line-secondary: var(--chart-line-secondary);
   --color-chart-brush-border: var(--chart-brush-border);

@@ -31,8 +31,8 @@ export function StarterPrompt() {
   };
   return (
     <Dialog open={open} onOpenChange={() => {}} title={strings.welcome.starterTitle} description={strings.welcome.starterBody}>
-      <div className="flex justify-end gap-3">
-        <Button disabled={busy} onClick={() => void answer(false)}>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" disabled={busy} onClick={() => void answer(false)}>
           {strings.welcome.starterNo}
         </Button>
         <Button variant="primary" disabled={busy} onClick={() => void answer(true)}>

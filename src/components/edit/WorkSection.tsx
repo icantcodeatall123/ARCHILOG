@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
+import { PersonLink, WorkLink } from "@/components/Links";
+import { cityLine } from "@/components/Links";
+import { usePlaceText } from "@/lib/useCityLabel";
 import { api, errorMessage } from "@/ipc";
 import type { CreditRole, CreditView, EditState, ProjectInfo, WorkCandidate } from "@/ipc/types";
 import { useExecute, usePeople, useProjects } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
 import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, isAuthor, kindFromTypes, kindLabel, workFacts, workInput } from "@/lib/works";
-import { placeLine } from "@/lib/places";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,7 @@ import { RoleOptions, roleLabel } from "@/components/team/TeamEditor";
 import { PersonField } from "./PersonField";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { WorkEditor } from "./WorkEditor";
-import { AddButton, Chip, Inline, Section, usePanelGo } from "./shared";
+import { AddButton, Chip, Inline, Section } from "./shared";
 
 const e = strings.edit;
 const s = strings.tagging;
@@ -105,7 +107,7 @@ function LookupResults({ state, onUse, onClose }: { state: Lookup; onUse: (c: Wo
         <ul className="al-scroll max-h-[260px] p-inset-list" aria-label={l.pick}>
           {state.items.map((c) => {
             const by = [...c.architects, ...c.makers].slice(0, 2).join(", ");
-            const facts = [by, c.year, placeLine({ city: c.city, region: c.state, country: c.country })].filter(Boolean).join(" / ");
+            const facts = [by, c.year, cityLine(c.city, c.state, c.country)].filter(Boolean).join(" / ");
             return (
               <li key={c.wikidataId}>
                 <button type="button" aria-label={l.use(c.name)} onClick={() => onUse(c)} className="block w-full rounded-sm px-2.5 py-1.5 text-left hover:bg-hover">
@@ -267,6 +269,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
 
 /** Find a work by typing, or make one. Recently used works show before anything is typed. */
 export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: () => void }) {
+  const place = usePlaceText();
   const projects = useProjects();
   const execute = useExecute();
   const recent = useRecent();
@@ -334,7 +337,7 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
         {rows.map((p, i) => (
           <li key={p.id} role="option" aria-selected={i === active} onPointerEnter={() => setActive(i)} onClick={() => set(p.id)} className={cn("cursor-default rounded-sm px-2.5 py-1.5", i === active && "bg-hover")}>
             <span className="block text-sm [overflow-wrap:anywhere]">{p.name}</span>
-            <span className="block text-2xs text-ink-3">{[authors(p.credits)[0]?.name, workFacts(p)].filter(Boolean).join(" / ")}</span>
+            <span className="block text-2xs text-ink-3">{[authors(p.credits)[0]?.name, workFacts(p, place)].filter(Boolean).join(" / ")}</span>
           </li>
         ))}
         <li
@@ -357,7 +360,6 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
 /** Who the work is by, and the rest of its team: each person with a role, and a way to add one. */
 function Credits({ work }: { work: ProjectInfo }) {
   const execute = useExecute();
-  const go = usePanelGo();
   const [adding, setAdding] = useState(false);
   const [role, setRole] = useState<CreditRole | null>(null);
   // The first person on a work is who it is by; after that the next one is more often a collaborator.
@@ -377,9 +379,7 @@ function Credits({ work }: { work: ProjectInfo }) {
       <ul className="mt-1">
         {work.credits.map((c, i) => (
           <li key={`${c.personId}:${c.role}`} className="flex items-center gap-1.5 py-0.5">
-            <button type="button" className="min-w-0 flex-1 truncate text-left text-sm hover:text-brand" title={c.name} onClick={() => go.person(c.personId)}>
-              {c.name}
-            </button>
+            <PersonLink id={c.personId} name={c.name} className="min-w-0 flex-1 truncate text-sm" />
             <Select size="sm" wrapperClassName="w-[152px] shrink-0" aria-label={e.roleOf(c.name)} value={c.role} onChange={(ev) => save(work.credits.map((x, j) => (j === i ? { ...x, role: ev.target.value } : x)))}>
               <RoleOptions />
             </Select>
@@ -461,16 +461,15 @@ function PlaceForm({ work, onDone }: { work: ProjectInfo; onDone: () => void }) 
 /** The one work all the images show: its name, what it is, who it is by. */
 function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: () => void; onRemove: () => void }) {
   const execute = useExecute();
-  const go = usePanelGo();
   const [placing, setPlacing] = useState(false);
   const [editing, setEditing] = useState(false);
-  const facts = [work.yearEnd ?? work.yearStart, placeLine(work)].filter(Boolean).join(" / ");
+  const placeText = usePlaceText();
+  const facts = [work.yearEnd ?? work.yearStart, placeText(work.city, work.region, work.country)].filter(Boolean).join(" / ");
   return (
     <div>
       <div className="flex items-start gap-1">
-        <button type="button" className="min-w-0 flex-1 text-left text-md [overflow-wrap:anywhere] hover:text-brand" title={e.openWork(work.name)} onClick={() => go.work(work.id)}>
-          {work.name}
-        </button>
+        {/* The name as the reading view shows it. */}
+        <WorkLink id={work.id} name={work.name} title={e.openWork(work.name)} className="min-w-0 flex-1 text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
         {/* Edit the work itself (name, years, place, team); Change picks another work for these images. */}
         <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setEditing(true)}>
           {strings.workEditor.open}
@@ -547,7 +546,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
           <div className="flex flex-wrap items-center gap-x-4">
             <AddButton onClick={() => onOpen(true)}>{works.length ? e.pickOther : e.setWork}</AddButton>
             {works.length > 0 && (
-              <button type="button" className="h-7 text-sm text-ink-3 hover:text-danger" onClick={clear}>
+              <button type="button" className="h-7 text-sm text-danger hover:underline" onClick={clear}>
                 {e.clearWorks}
               </button>
             )}

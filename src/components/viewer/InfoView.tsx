@@ -3,6 +3,7 @@ import { titleCase } from "@/lib/titleCase";
 import type { CreditView, RegionView, TagRef, ViewerItem } from "@/ipc/types";
 import { copyImage, exportSnip } from "@/lib/actions";
 import { placeLine } from "@/lib/places";
+import { LocationLinks, PersonLink, QueryLink, WorkLink } from "@/components/Links";
 import { cn } from "@/lib/utils";
 import { authors, kindLabel, yearLabel } from "@/lib/works";
 import { useUiStore } from "@/state/ui";
@@ -28,7 +29,7 @@ function Part({ title, children, className }: { title?: string; children: React.
 /** One fact about the work: what it is called on the left, the fact on the right. */
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[88px_1fr] gap-3 py-0.5 text-sm">
+    <div className="grid grid-cols-[88px_1fr] gap-3 py-1 text-sm">
       <dt className="text-ink-3">{label}</dt>
       <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">{children}</dd>
     </div>
@@ -85,7 +86,6 @@ function SnipLine({ snip }: { snip: RegionView }) {
  * opened and who it is by.
  */
 function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null }) {
-  const go = usePanelGo();
   const work = item.buildings[0];
   if (!work) {
     return (
@@ -102,20 +102,12 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
   const place = placeLine(work);
   return (
     <Part title={kindLabel(work.kind)} className="border-t-0 pt-5">
-      <button type="button" className="block max-w-full text-left text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere] hover:text-brand" title={strings.edit.openWork(work.name)} onClick={() => go.work(work.id)}>
-        {work.name}
-      </button>
+      <WorkLink id={work.id} name={work.name} title={strings.edit.openWork(work.name)} className="block max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
       {snip && <SnipLine snip={snip} />}
       {place && (
         <dl className="mt-2">
           <Row label={v.location}>
-            <button
-              type="button"
-              className="text-left hover:text-brand"
-              onClick={() => (work.city ? go.browse(`city:"${work.city}"`, work.city) : work.country ? go.browse(`country:"${work.country}"`, work.country) : undefined)}
-            >
-              {place}
-            </button>
+            <LocationLinks city={work.city} region={work.region} country={work.country} />
           </Row>
         </dl>
       )}
@@ -123,15 +115,18 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
         <dl className="mt-4">
           {year && (
             <Row label={yearLabel(work.kind)}>
-              <span className="tabular">{year}</span>
+              <QueryLink query={`year:${work.yearEnd ?? work.yearStart}`} title={String(year)} className="tabular">
+                {year}
+              </QueryLink>
             </Row>
           )}
           {[...byRole].map(([role, people]) => (
             <Row key={role} label={roleLabel(role)}>
-              {people.map((c) => (
-                <button key={c.personId} type="button" className="block text-left hover:text-brand" onClick={() => go.person(c.personId)}>
-                  {c.name}
-                </button>
+              {people.map((c, i) => (
+                <span key={c.personId}>
+                  <PersonLink id={c.personId} name={c.name} />
+                  {i < people.length - 1 && ", "}
+                </span>
               ))}
             </Row>
           ))}
@@ -209,9 +204,7 @@ export function InfoView({
           <dl>
             {photographers.map((c) => (
               <Row key={`${c.personId}:${c.role}`} label={strings.tagging.roles[c.role as keyof typeof strings.tagging.roles] ?? c.role}>
-                <button type="button" className="text-left hover:text-brand" onClick={() => go.person(c.personId)}>
-                  {c.name}
-                </button>
+                <PersonLink id={c.personId} name={c.name} />
               </Row>
             ))}
           </dl>

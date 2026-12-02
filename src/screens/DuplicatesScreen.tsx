@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { Count } from "@/components/ui/count";
 import { titleCase } from "@/lib/titleCase";
 import { useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -51,11 +52,11 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
   return (
     <div ref={scrollRef} className="al-scroll h-full">
       <header className="px-6 pt-7 pb-4">
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-1">
           <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
             {titleCase(s.title)}
           </h1>
-          {q.data && <span className="tabular pt-1 text-md text-brand">{groups.length.toLocaleString()}</span>}
+          {q.data && <Count size="lg" value={groups.length} />}
         </div>
         <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
         {assetId && (
@@ -158,7 +159,7 @@ function Member({ m, exact }: { m: DuplicateMember; exact: boolean }) {
         ))}
       </ul>
       {!exact && (
-        <Button variant="ghost" size="sm" className="mt-2 -ml-2.5" onClick={() => execute.mutate({ type: "removeFromLibrary", assetIds: [m.assetId] })}>
+        <Button variant="dangerQuiet" size="sm" className="mt-2 -ml-2.5" onClick={() => execute.mutate({ type: "removeFromLibrary", assetIds: [m.assetId] })}>
           {strings.menu.remove}
         </Button>
       )}

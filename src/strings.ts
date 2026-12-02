@@ -745,6 +745,8 @@ export const strings = {
     filterPeople: "Filter people",
     starter: "Include the starter catalog",
     edit: "Edit",
+    editWork: "Edit work",
+    editPerson: "Edit person",
     editNamed: (name: string) => `Edit ${name}`,
     noMatch: "Nothing matches",
     more: (shown: number, total: number) => `Showing ${shown.toLocaleString()} of ${total.toLocaleString()}. Filter to find the rest`,

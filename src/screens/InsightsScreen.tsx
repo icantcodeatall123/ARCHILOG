@@ -2,6 +2,7 @@
 // meter list, two time charts, and ranked bars per facet (Bklit charts, one series each in the
 // accent). Every chart has a table view; its rows open the matching images.
 import { useNavigate } from "@tanstack/react-router";
+import { EmptyState } from "./BrowseScreen";
 import { titleCase } from "@/lib/titleCase";
 import { useMemo, useState } from "react";
 import type { FacetValueCount } from "@/ipc/types";
@@ -51,11 +52,11 @@ export default function InsightsScreen() {
 
   if (st && st.images === 0) {
     return (
-      <div className="al-scroll h-full">
+      // An empty library looks as empty here as it does everywhere else.
+      <div className="flex h-full flex-col">
         <Header />
-        <div className="px-6 py-12">
-          <p className="text-lg text-ink">{s.empty}</p>
-          <p className="mt-2 max-w-xl text-base text-ink-3">{s.emptyHint}</p>
+        <div className="min-h-0 flex-1">
+          <EmptyState title={s.empty} hint={s.emptyHint} />
         </div>
       </div>
     );
@@ -77,7 +78,7 @@ export default function InsightsScreen() {
         {/* Coverage: three ratios against the same whole */}
         {st && (
           <section aria-labelledby="ins-coverage" className="max-w-3xl">
-            <h2 id="ins-coverage" className="text-2xs font-medium text-ink-3">
+            <h2 id="ins-coverage" className="font-display text-md font-bold text-ink">
               {titleCase(s.coverage)}
             </h2>
             <ul className="mt-4 space-y-3.5">
@@ -157,7 +158,7 @@ function ChartSection({ id, title, hint, rows, kind }: { id: string; title: stri
     <section aria-labelledby={`ins-${id}`} className="min-w-0">
       <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
         <div className="min-w-0">
-          <h2 id={`ins-${id}`} className="text-md font-medium text-ink">
+          <h2 id={`ins-${id}`} className="font-display text-md font-bold text-ink">
             {titleCase(title)}
           </h2>
           <p className="mt-0.5 text-xs text-ink-3">{hint}</p>
