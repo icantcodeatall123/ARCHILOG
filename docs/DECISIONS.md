@@ -454,7 +454,7 @@ One entry per decision: context, decision, reason. Newest last.
 - "Make the whole photo a snip", under Draw a snip in the editor, creates a snip that covers the full photo and opens its tag picker. It is an ordinary snip (the existing `createRegion` with the rect 0, 0, 1, 1), so everything a snip does already applies: its tags are its own, a search for them shows it as a snip, it can be collected, copied and exported, and it can be deleted to undo it. No schema or backend change.
 - What marks it is its rect (`isWhole` in `src/lib/snips.ts`): it has no outline or label in the viewer, the draw mode leaves it alone (nothing to move or resize, and it can't get in the way of drawing), and the Snips list notes it as "Whole photo". One per photo: the button goes once it exists.
 - In the reading panel, a photo with a whole-photo snip always shows what it is of under the work's name, the way a snip in focus does (D-086).
-- Not done: the photo's card in the library is not marked as a detail (the card doesn't carry its snips' tags); a filter for details against wide shots.
+- Decided against (2026-12-02): marking detail photos on their cards, or a filter for details against wide shots. Details are already told apart by their element tags (doors, structural connections), so nothing more is needed.
 
 ## D-090 Polish pass over the whole UI
 - Asked for: "unslop this entire UI" (the unslop skill by Damir Sokolovsky, @heydamir, CC BY 4.0). The audit found none of the heavy signs (no gradients, glows, emoji, pulsing, pill-everything or shouting copy), so this was the skill's polish mode: fix what the audit found, keep the brand (red on white, Space Mono and Plus Jakarta Sans, the layout).

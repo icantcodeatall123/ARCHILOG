@@ -219,7 +219,6 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 ## Known gaps
 
-- A whole-photo snip is not marked on its card in the library (the card shows the photo as before); it shows as a snip in searches for its tag.
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
 - Fonts are Space Mono and Plus Jakarta Sans (asked for, D-087), not Orderful's Telegraf and Modern Gothic.
 - Arrange mode renders every item of a collection (fine up to a few hundred; the grid view is virtualized).
