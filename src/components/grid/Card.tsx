@@ -22,11 +22,19 @@ export type CardProps = {
   fit: "cover" | "contain";
   /** For a snip: how much of its photo shows around it (see SnipThumb). */
   padding: number;
-  onPointerDown: (e: React.PointerEvent) => void;
-  onOpen: () => void;
-  onToggleSelect: () => void;
-  onFavorite: () => void;
-  onReveal: () => void;
+  id: string;
+  index: number;
+  assetId: string;
+  actions: CardActions;
+};
+
+/** What a card can do, given once for the whole grid: each takes the card it is for. */
+export type CardActions = {
+  pointerDown: (e: React.PointerEvent, id: string) => void;
+  open: (index: number) => void;
+  toggle: (id: string) => void;
+  favorite: (card: CardView) => void;
+  reveal: (assetId: string) => void;
 };
 
 export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 512): string {
@@ -44,7 +52,6 @@ export function captionLines(card: CardView): [title: string, by: string, place:
   return [card.building?.name ?? "", card.architect?.name ?? "", third];
 }
 
-/** A grid card: image or snip, with hover actions and an optional caption. */
 export const Card = memo(function Card(p: CardProps) {
   const { card } = p;
   const status = card?.status ?? "ok";
@@ -67,8 +74,8 @@ export const Card = memo(function Card(p: CardProps) {
           p.focused && !p.selected && "ring-1 ring-ink ring-offset-1 ring-offset-[var(--al-canvas)]",
         )}
         style={{ width: p.width, height: p.height }}
-        onPointerDown={p.onPointerDown}
-        onDoubleClick={p.onOpen}
+        onPointerDown={(e) => p.actions.pointerDown(e, p.id)}
+        onDoubleClick={() => p.actions.open(p.index)}
       >
         {card && !unreadable && card.kind === "r" && <SnipThumb card={card} context={p.padding} alt={cardName(card)} boxAspect={p.width / Math.max(1, p.height)} className="h-full w-full" />}
         {card && !unreadable && card.kind !== "r" && <Thumb src={cardImage(card, 0)} alt={cardName(card)} fit={p.fit} className="h-full w-full" />}
@@ -91,7 +98,7 @@ export const Card = memo(function Card(p: CardProps) {
         {card && p.width >= 80 && (
           <>
             <div className={cn("absolute top-2 left-2 transition-opacity duration-[var(--al-dur-fast)]", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
-              <Checkbox checked={p.selected} onChange={p.onToggleSelect} label={strings.grid.select} />
+              <Checkbox checked={p.selected} onChange={() => p.actions.toggle(p.id)} label={strings.grid.select} />
             </div>
             <div className="absolute top-1.5 right-1.5 flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
               <Tooltip label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" hint={false}>
@@ -99,7 +106,7 @@ export const Card = memo(function Card(p: CardProps) {
                   type="button"
                   aria-label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite}
                   aria-pressed={card.favorite}
-                  onClick={p.onFavorite}
+                  onClick={() => p.actions.favorite(card)}
                   className={cn(
                     "flex size-7 items-center justify-center rounded-sm bg-on-image text-viewer-ink transition-opacity duration-[var(--al-dur-fast)] hover:bg-on-image-strong",
                     card.favorite ? "text-[var(--al-accent)] opacity-100" : "opacity-0 group-hover/card:opacity-100",
@@ -112,7 +119,7 @@ export const Card = memo(function Card(p: CardProps) {
                 <button
                   type="button"
                   aria-label={strings.grid.showInExplorer}
-                  onClick={p.onReveal}
+                  onClick={() => p.actions.reveal(p.assetId)}
                   className="flex size-7 items-center justify-center rounded-sm bg-on-image text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100 hover:bg-on-image-strong"
                 >
                   <IconFolder />
@@ -127,18 +134,17 @@ export const Card = memo(function Card(p: CardProps) {
   );
 });
 
-/** The caption under a card: the work, who it is by, then where (a snip says what it marks first). */
 function Caption({ card, height }: { card: CardView; height: number }) {
   const [title, by, place] = captionLines(card);
   const placed = !!(card.city || card.region || card.country);
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
       <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>
-        {card.building ? <WorkLink id={card.building.id} name={card.building.name} /> : card.kind === "a" ? strings.grid.noBuilding : ""}
+        {card.building ? <WorkLink name={card.building.name} /> : card.kind === "a" ? strings.grid.noBuilding : ""}
       </div>
       {card.architect && (
         <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">
-          <PersonLink id={card.architect.id} name={card.architect.name} />
+          <PersonLink name={card.architect.name} />
         </div>
       )}
       {(placed || (card.kind === "r" && card.element)) && (

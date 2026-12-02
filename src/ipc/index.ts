@@ -20,7 +20,6 @@ async function unwrap<T>(p: Res<T>): Promise<T> {
   return r.data;
 }
 
-/** A useful message for every error kind. */
 export function describeError(e: AppError): string {
   const s = strings.errors;
   switch (e.kind) {
@@ -57,11 +56,9 @@ export const api = {
   appInfo: () => unwrap(commands.appInfo()),
   updateStatus: () => commands.updateStatus(),
   restartToUpdate: () => unwrap(commands.restartToUpdate()),
-  appReady: (report: string | null = null) => commands.appReady(report),
   execute: (command: Parameters<typeof commands.execute>[0]) => unwrap(commands.execute(command)),
   undo: () => unwrap(commands.undo()),
   redo: () => unwrap(commands.redo()),
-  undoState: () => commands.undoState(),
   search: (request: Parameters<typeof commands.search>[0]) => unwrap(commands.search(request)),
   facetCounts: (query: string, limit: number) => unwrap(commands.facetCounts(query, limit)),
   indexCounts: () => unwrap(commands.indexCounts()),
@@ -77,9 +74,7 @@ export const api = {
   facets: () => unwrap(commands.facets()),
   tags: (facetId: string | null = null) => unwrap(commands.tags(facetId)),
   people: () => unwrap(commands.people()),
-  person: (id: string) => unwrap(commands.person(id)),
   projects: () => unwrap(commands.projects()),
-  project: (id: string) => unwrap(commands.project(id)),
   starterCatalog: (load: boolean) => unwrap(commands.starterCatalog(load)),
   backups: () => unwrap(commands.backups()),
   createBackup: () => unwrap(commands.createBackup()),
@@ -100,7 +95,6 @@ export const api = {
   removeRoot: (id: string) => unwrap(commands.removeRoot(id)),
   rescanRoot: (id: string) => unwrap(commands.rescanRoot(id)),
   updateRoot: (id: string, patch: Parameters<typeof commands.updateRoot>[1]) => unwrap(commands.updateRoot(id, patch)),
-  remapRoot: (id: string, path: string) => unwrap(commands.remapRoot(id, path)),
   jobs: () => commands.jobs(),
   controlJob: (id: string, action: "pause" | "resume" | "cancel") => commands.controlJob(id, action),
   revealInExplorer: (assetId: string, fileId: string | null = null) => unwrap(commands.revealInExplorer(assetId, fileId)),
@@ -108,12 +102,8 @@ export const api = {
   copyFilePath: (assetId: string) => unwrap(commands.copyFilePath(assetId)),
   copyImage: (assetId: string, regionId: string | null = null, padding: number | null = null) => unwrap(commands.copyImage(assetId, regionId, padding)),
   exportSnip: (regionId: string, padding: number, name: string | null) => unwrap(commands.exportSnip(regionId, padding, name)),
-  missingFiles: () => unwrap(commands.missingFiles()),
-  relink: (mode: "file" | "search" | "prefix", fileIds: string[], path: string | null, from: string | null, to: string | null) =>
-    unwrap(commands.relink(mode, fileIds, path, from, to)),
   intakePreview: (paths: string[]) => unwrap(commands.intakePreview(paths)),
   intakeAdd: (folders: string[], files: string[], filing: { projectId: string | null; tagIds: string[] }) => unwrap(commands.intakeAdd(folders, files, filing)),
-  tagStates: (assetIds: string[]) => unwrap(commands.tagStates(assetIds)),
   editState: (assetIds: string[]) => unwrap(commands.editState(assetIds)),
   /** The one call that goes online: Wikidata, by name (D-082). */
   lookupWork: (query: string) => unwrap(commands.lookupWork(query)),

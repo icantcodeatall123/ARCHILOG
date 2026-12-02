@@ -151,9 +151,10 @@ describe("snips in their photo", () => {
   });
 });
 
-describe("works gallery", () => {
-  it("lists no works in the facet list; a kind of work opens the gallery of its works, and a cover opens the work", async () => {
+describe("the library, filtered", () => {
+  it("filters by a kind of work from the facet list, and shows one work alone from its cover", async () => {
     installBrowserMocks();
+    act(() => useUiStore.getState().set({ group: "building", openGroup: null }));
     window.location.hash = "#/";
     render(<App />);
     await screen.findByRole("grid");
@@ -162,14 +163,15 @@ describe("works gallery", () => {
     await within(rail).findByRole("heading", { name: "Kind of Work" });
     expect(within(rail).queryByRole("heading", { name: "Works" })).toBeNull();
 
+    // A kind is a filter like any other value: the library stays, narrowed.
     await user.click(await within(rail).findByRole("button", { name: /^Building/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Buildings" })).toBeInTheDocument();
-    expect(window.location.hash).toContain("/works/building");
+    await waitFor(() => expect(decodeURIComponent(window.location.hash)).toMatch(/#\/browse\?q=kind:/i));
 
-    // One cover for each work; it opens the work's own page.
-    const covers = within(screen.getByRole("list", { name: "Buildings" }));
-    await user.click(await covers.findByRole("button", { name: /^Therme Vals/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: /Therme Vals/ })).toBeInTheDocument();
+    // A cover can show its work alone: the library filtered to it, where the work can be edited.
+    await user.click(await screen.findByRole("button", { name: "Show only Therme Vals" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Therme Vals" })).toBeInTheDocument();
+    expect(decodeURIComponent(window.location.hash).replace(/\+/g, " ")).toContain('building:"Therme Vals"');
+    expect(await screen.findByRole("button", { name: "Edit work" })).toBeInTheDocument();
     window.location.hash = "";
   });
 });
@@ -199,8 +201,8 @@ describe("works as covers", () => {
     await within(grid).findByRole("region", { name: "Kolumba" });
     await waitFor(() => expect(within(grid).queryByRole("region", { name: "Therme Vals" })).toBeNull());
 
-    // Close puts the covers back as they were.
-    await user.click(within(await within(grid).findByRole("region", { name: "Kolumba" })).getByRole("button", { name: "Close" }));
+    // Close, on the open cover, puts the covers back as they were.
+    await user.click(within(grid).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(within(grid).queryByRole("region")).toBeNull());
     expect(useUiStore.getState().openGroup).toBeNull();
     window.location.hash = "";

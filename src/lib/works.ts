@@ -23,11 +23,6 @@ export function yearLabel(kind: string): string {
   return OPENED.has(k) ? strings.info.opened : MADE.has(k) ? strings.info.made : strings.info.year;
 }
 
-/** A kind as the title of a page of them: "Buildings", "Follies"; any other word gets an s. */
-export function kindPlural(kind: string): string {
-  return strings.works.plurals[foldKind(kind)] ?? `${kindLabel(kind)}s`;
-}
-
 /**
  * A kind from what Wikidata says a work is ("art museum", "sculpture", "suspension bridge"):
  * the first rule that matches, else a building.

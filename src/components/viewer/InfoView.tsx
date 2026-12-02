@@ -1,22 +1,22 @@
 import { Fragment } from "react";
+import { quoteValue } from "@/lib/queryText";
 import { titleCase } from "@/lib/titleCase";
 import type { CreditView, RegionView, TagRef, ViewerItem } from "@/ipc/types";
 import { copyImage, exportSnip } from "@/lib/actions";
 import { placeLine } from "@/lib/places";
-import { LocationLinks, PersonLink, QueryLink, WorkLink } from "@/components/Links";
+import { LocationLinks, PersonLink, QueryLink, WorkLink, tagQuery, useBrowse, useOpenCollection } from "@/components/Links";
 import { cn } from "@/lib/utils";
 import { authors, kindLabel, yearLabel } from "@/lib/works";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { FileSection } from "@/components/edit/EditPanel";
-import { Chip, usePanelGo } from "@/components/edit/shared";
+import { Chip } from "@/components/edit/shared";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { groupColor } from "./BoxOverlay";
 import { isWhole, wholeSnip } from "@/lib/snips";
 
 const v = strings.info;
 
-/** A part of the view: a small heading over its content, set off by a hairline. */
 function Part({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
@@ -26,7 +26,6 @@ function Part({ title, children, className }: { title?: string; children: React.
   );
 }
 
-/** One fact about the work: what it is called on the left, the fact on the right. */
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[88px_1fr] gap-3 py-1 text-sm">
@@ -36,7 +35,6 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** Tags in their facets; each opens every image with it. */
 function TagGroups({ tags, onOpen, dashed }: { tags: TagRef[]; onOpen: (t: TagRef) => void; dashed?: boolean }) {
   const byFacet = new Map<string, TagRef[]>();
   for (const t of tags) byFacet.set(t.facetName, [...(byFacet.get(t.facetName) ?? []), t]);
@@ -56,9 +54,8 @@ function TagGroups({ tags, onOpen, dashed }: { tags: TagRef[]; onOpen: (t: TagRe
   );
 }
 
-/** The snip in focus, under the work's name: its marker and what it marks. */
 function SnipLine({ snip }: { snip: RegionView }) {
-  const go = usePanelGo();
+  const browse = useBrowse();
   return (
     <div className="mt-1.5 flex items-center gap-2 text-base">
       <span aria-hidden className="block size-2.5 shrink-0 rounded-xs border-2" style={{ borderColor: groupColor(snip.color) }} />
@@ -67,7 +64,7 @@ function SnipLine({ snip }: { snip: RegionView }) {
           {snip.tags.map((t, i) => (
             <Fragment key={t.id}>
               {i > 0 && ", "}
-              <button type="button" className="hover:text-brand" onClick={() => go.browse(`tag:"${t.name}"`, t.name)}>
+              <button type="button" className="hover:text-brand" onClick={() => browse(tagQuery(t.name), t.name)}>
                 {t.name}
               </button>
             </Fragment>
@@ -80,11 +77,6 @@ function SnipLine({ snip }: { snip: RegionView }) {
   );
 }
 
-/**
- * What the image shows, written out. The heading is what the work is (a building, a sculpture);
- * then its name, the snip in focus if there is one, and where it stands; then, set apart, when it
- * opened and who it is by.
- */
 function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null }) {
   const work = item.buildings[0];
   if (!work) {
@@ -102,7 +94,7 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
   const place = placeLine(work);
   return (
     <Part title={kindLabel(work.kind)} className="border-t-0 pt-5">
-      <WorkLink id={work.id} name={work.name} title={strings.edit.openWork(work.name)} className="block max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
+      <WorkLink name={work.name} title={strings.edit.openWork(work.name)} className="block max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
       {snip && <SnipLine snip={snip} />}
       {place && (
         <dl className="mt-2">
@@ -124,7 +116,7 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
             <Row key={role} label={roleLabel(role)}>
               {people.map((c, i) => (
                 <span key={c.personId}>
-                  <PersonLink id={c.personId} name={c.name} />
+                  <PersonLink name={c.name} />
                   {i < people.length - 1 && ", "}
                 </span>
               ))}
@@ -136,16 +128,15 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
   );
 }
 
-/** What can be done with the snip in focus: see every one like it, copy it, export it. */
 function SnipActions({ item, snip }: { item: ViewerItem; snip: RegionView }) {
-  const go = usePanelGo();
+  const browse = useBrowse();
   const element = snip.tags.find((t) => t.facetKey === "elements");
   const padding = () => useUiStore.getState().cropPadding;
   const link = "h-7 text-sm text-ink-2 hover:text-ink";
   return (
     <div className="mt-2 flex flex-wrap gap-x-4">
       {element && (
-        <button type="button" className="h-7 text-sm text-brand hover:underline" onClick={() => go.browse(`element:"${element.name}"`, element.name)}>
+        <button type="button" className="h-7 text-sm text-brand hover:underline" onClick={() => browse(`element:${quoteValue(element.name)}`, element.name)}>
           {strings.viewer.allOf(element.name)}
         </button>
       )}
@@ -160,8 +151,7 @@ function SnipActions({ item, snip }: { item: ViewerItem; snip: RegionView }) {
 }
 
 /**
- * The details of an open image, to read: what it shows, where it is and who made it, its tags and
- * snips, and, at the foot of the panel, the file. Every name is a way to everything else with it.
+ * The details of an open image, to read. Every name is a way to everything else with it.
  * Nothing here changes the image; the pencil at the bottom of the panel opens the editor.
  */
 export function InfoView({
@@ -177,8 +167,9 @@ export function InfoView({
   onHoverBox: (id: string | null) => void;
   onSelectBox: (r: RegionView) => void;
 }) {
-  const go = usePanelGo();
-  const openTag = (t: TagRef) => go.browse(`tag:"${t.name}"`, t.name);
+  const browse = useBrowse();
+  const openCollection = useOpenCollection();
+  const openTag = (t: TagRef) => browse(tagQuery(t.name), t.name);
   const photographers = item.credits;
   const tagged = item.directTags.length + item.inheritedTags.length > 0;
   return (
@@ -204,7 +195,7 @@ export function InfoView({
           <dl>
             {photographers.map((c) => (
               <Row key={`${c.personId}:${c.role}`} label={strings.tagging.roles[c.role as keyof typeof strings.tagging.roles] ?? c.role}>
-                <PersonLink id={c.personId} name={c.name} />
+                <PersonLink name={c.name} field="photographer" />
               </Row>
             ))}
           </dl>
@@ -214,7 +205,7 @@ export function InfoView({
         <Part title={v.collections}>
           <div className="flex flex-wrap gap-1.5">
             {item.collections.map((c) => (
-              <Chip key={c.id} label={c.name} onClick={() => go.collection(c.id)} />
+              <Chip key={c.id} label={c.name} onClick={() => openCollection(c.id)} />
             ))}
           </div>
         </Part>
@@ -256,7 +247,6 @@ export function InfoView({
           {selected && <SnipActions key={selected.id} item={item} snip={selected} />}
         </Part>
       )}
-      {/* The file sits at the foot of the panel, set apart from what the image shows. */}
       <div className="mt-auto pt-10">
         <FileSection item={item} />
       </div>

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { strings } from "@/strings";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { tinykeys } from "tinykeys";
@@ -6,7 +7,7 @@ import { redo, undo, useExecute, useSettings } from "@/ipc/queries";
 import { copyFilePath, copyImage, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
 import { motionTokens } from "@/lib/motion";
 import { EDITABLE, effectiveKeys, toTinykeys, typing } from "@/lib/shortcuts";
-import { useUiStore } from "@/state/ui";
+import { useUiStore, selectedAssetIds } from "@/state/ui";
 import { openEditor } from "@/components/edit/BulkEdit";
 import { searchFieldId } from "./TopBar";
 
@@ -16,7 +17,7 @@ function inOverlay(e: KeyboardEvent): boolean {
   return !!t?.closest?.('[role="dialog"], [role="alertdialog"], [role="menu"]');
 }
 
-/** The focused (or first selected) grid item: { id, assetId, regionId }. */
+/** The focused (or first selected) grid item. */
 function focusedItem() {
   const s = useUiStore.getState();
   const id = s.focus ?? [...s.selection][0];
@@ -37,23 +38,18 @@ export function compareItems(): { assetId: string; regionId: string | null }[] |
   return items.length >= 2 && items.length <= 4 ? items : null;
 }
 
+/** The selection's images, or the focused one when nothing is selected. */
 function selectedAssets(): string[] {
-  const s = useUiStore.getState();
-  if (!s.result) return [];
-  const out = new Set<string>();
-  s.result.ids.forEach((id, i) => {
-    if (s.selection.has(id)) out.add(s.result!.assetIds[i]!);
-  });
-  const f = focusedItem();
-  if (out.size === 0 && f) out.add(f.assetId);
-  return [...out];
+  const ids = selectedAssetIds();
+  const f = ids.length ? null : focusedItem();
+  return f ? [f.assetId] : ids;
 }
 
 /** App-wide shortcuts. Single-key ones are ignored while typing or while the viewer is open. */
 export function GlobalKeys() {
   const navigate = useNavigate();
   const client = useQueryClient();
-  const execute = useExecute();
+  const { mutate } = useExecute();
   const overrides = useSettings().data?.shortcuts;
   useEffect(() => {
     const st = useUiStore.getState;
@@ -89,7 +85,7 @@ export function GlobalKeys() {
       },
       goInbox: go("/inbox"),
       goCollections: go("/collections"),
-      goFavorites: go("/browse", { q: "is:favorite", title: "Favorites" }),
+      goFavorites: go("/browse", { q: "is:favorite", title: strings.index.favorites }),
       goMissing: go("/missing"),
       goMap: go("/map"),
       goInsights: go("/insights"),
@@ -129,7 +125,7 @@ export function GlobalKeys() {
       }),
       favorite: grid(() => {
         const ids = selectedAssets();
-        if (ids.length) execute.mutate({ type: "setFavorite", assetIds: ids, favorite: true });
+        if (ids.length) mutate({ type: "setFavorite", assetIds: ids, favorite: true });
       }),
       tag: grid((e) => {
         e.preventDefault();
@@ -139,7 +135,6 @@ export function GlobalKeys() {
           set({ viewer: { assetId: f.assetId, regionId: f.regionId, from: "snip" }, infoOpen: true, infoEditing: true, editSection: "snip" });
           return;
         }
-        // One image opens with its panel on the tag picker; several open in bulk edit.
         openEditor(selectedAssets(), "tags");
       }),
       a: grid((e) => {
@@ -178,7 +173,6 @@ export function GlobalKeys() {
         }
       }),
     };
-    // Entries named by action id use their (possibly overridden) keys; the rest are fixed keys.
     const bindings: Record<string, (e: KeyboardEvent) => void> = {};
     for (const [id, f] of Object.entries(byId)) bindings[EDITABLE.has(id) ? toTinykeys(effectiveKeys(id, overrides)) : id] = f;
     const off = tinykeys(window, bindings);
@@ -205,11 +199,12 @@ export function GlobalKeys() {
     window.addEventListener("blur", blur);
     return () => {
       off();
+      clearTimeout(hintTimer);
       window.removeEventListener("pointerdown", pointer, true);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [navigate, client, execute, overrides]);
+  }, [navigate, client, mutate, overrides]);
   return null;
 }

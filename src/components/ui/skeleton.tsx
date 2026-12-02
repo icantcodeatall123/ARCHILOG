@@ -26,7 +26,7 @@ export function useSkeleton(loading: boolean): boolean {
   return show;
 }
 
-/** A placeholder block. Shimmers unless motion is reduced. */
+/** Shimmers unless motion is reduced. */
 export function Skeleton({ className, style }: { className?: string; style?: React.CSSProperties }) {
   const reduce = useReduceMotion();
   return <div aria-hidden className={cn("bg-skeleton", !reduce && "al-shimmer", className)} style={style} />;

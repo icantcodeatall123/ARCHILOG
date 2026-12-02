@@ -1,4 +1,6 @@
 import { Command } from "cmdk";
+import { quoteValue } from "@/lib/queryText";
+import { personQuery, workQuery } from "@/components/Links";
 import { titleCase } from "@/lib/titleCase";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,7 +10,7 @@ import { strings } from "@/strings";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 
-/** Ctrl+K: navigation, actions, and search for buildings, people, and tags. Opens instantly. */
+/** Opens with Ctrl+K. */
 export function CommandPalette() {
   const open = useUiStore((s) => s.paletteOpen);
   const set = useUiStore((s) => s.set);
@@ -24,6 +26,7 @@ export function CommandPalette() {
     void navigate({ to, search: search as never });
   };
   const p = strings.palette;
+  const group = "[&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3";
   const item = "flex h-10 cursor-default items-center justify-between gap-4 rounded-md px-3 text-base text-ink data-[selected=true]:bg-hover";
   return (
     <Dialog open={open} onOpenChange={(o) => set({ paletteOpen: o })} title={strings.shell.commandPalette} hideTitle instant flush className="top-[20%] w-[min(640px,calc(100vw-48px))] translate-y-0">
@@ -31,7 +34,7 @@ export function CommandPalette() {
         <Command.Input autoFocus placeholder={p.placeholder} className="h-14 border-b border-line bg-transparent px-5 text-md text-ink placeholder:text-ink-4 focus:outline-none" />
         <Command.List className="al-scroll max-h-[50vh] p-2">
           <Command.Empty className="px-3 py-8 text-base text-ink-3">{p.empty}</Command.Empty>
-          <Command.Group heading={titleCase(p.navigation)} className="[&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+          <Command.Group heading={titleCase(p.navigation)} className={group}>
             <Command.Item className={item} onSelect={() => go("/")}>
               {strings.shell.library} <Kbd keys="Ctrl+1" />
             </Command.Item>
@@ -69,7 +72,7 @@ export function CommandPalette() {
               {strings.shell.settings} <Kbd keys="Ctrl+," />
             </Command.Item>
           </Command.Group>
-          <Command.Group heading={titleCase(p.actions)} className="[&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+          <Command.Group heading={titleCase(p.actions)} className={group}>
             <Command.Item className={item} onSelect={() => { close(); void undo(client); }}>
               {strings.shell.undo} <Kbd keys="Ctrl+Z" />
             </Command.Item>
@@ -86,24 +89,24 @@ export function CommandPalette() {
               {strings.tour.open}
             </Command.Item>
           </Command.Group>
-          <Command.Group heading={titleCase(p.buildings)} className="[&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+          <Command.Group heading={titleCase(p.buildings)} className={group}>
             {(projects.data ?? []).map((b) => (
-              <Command.Item key={b.id} value={`building ${b.name} ${b.city ?? ""}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/building/$id", params: { id: b.id } }); }}>
+              <Command.Item key={b.id} value={`building ${b.name} ${b.city ?? ""}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/browse", search: { q: workQuery(b.name), title: b.name } }); }}>
                 <span className="truncate">{b.name}</span>
                 <span className="text-2xs text-ink-3">{[b.yearEnd, b.city].filter(Boolean).join(" / ")}</span>
               </Command.Item>
             ))}
           </Command.Group>
-          <Command.Group heading={titleCase(p.people)} className="[&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+          <Command.Group heading={titleCase(p.people)} className={group}>
             {(people.data ?? []).map((pp) => (
-              <Command.Item key={pp.id} value={`person ${pp.name} ${pp.aliases.join(" ")}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/person/$id", params: { id: pp.id } }); }}>
+              <Command.Item key={pp.id} value={`person ${pp.name} ${pp.aliases.join(" ")}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/browse", search: { q: personQuery(pp.name), title: pp.name } }); }}>
                 {pp.name}
               </Command.Item>
             ))}
           </Command.Group>
-          <Command.Group heading={titleCase(p.tags)} className="[&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:text-ink-3">
+          <Command.Group heading={titleCase(p.tags)} className={group}>
             {(tags.data ?? []).filter((t) => !t.hidden).map((t) => (
-              <Command.Item key={t.id} value={`tag ${t.name} ${t.aliases.join(" ")} ${t.facetKey}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/tag/$id", params: { id: t.id } }); }}>
+              <Command.Item key={t.id} value={`tag ${t.name} ${t.aliases.join(" ")} ${t.facetKey}`} className={item} onSelect={() => { close(); set({ viewer: null, indexOpen: false }); void navigate({ to: "/browse", search: { q: `tag:${quoteValue(t.name)}`, title: t.name } }); }}>
                 <span>{t.name}</span>
                 <span className="text-2xs text-ink-3">{t.facetKey}</span>
               </Command.Item>

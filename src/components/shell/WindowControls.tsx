@@ -4,7 +4,6 @@ import { isTauri } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 
-/** Whether the window is maximized (false in browser mode). */
 function useMaximized() {
   const [maximized, setMaximized] = useState(false);
   const native = isTauri();
@@ -27,8 +26,7 @@ function useMaximized() {
 
 /**
  * Minimize, maximize, close. The window has no system frame, so the bar that holds these is the
- * title bar: it fills its parent's height and sits flush with the window's top right corner.
- * Renders nothing in browser mode.
+ * title bar. Renders nothing in browser mode.
  */
 export function WindowControls({ tone = "app" }: { tone?: "app" | "viewer" }) {
   const maximized = useMaximized();

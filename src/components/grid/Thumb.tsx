@@ -16,9 +16,9 @@ function parseCrop(src: string): { url: string; rect: { x: number; y: number; w:
 const decoded = new Set<string>();
 
 /**
- * An image that crossfades in when decoded. Shows a skeleton until then (never shimmer with
- * reduced motion). `fit`: cover for justified/snips, contain for uniform tiles. On dark stages
- * (present mode) pass `skeleton={false}` and `fade={false}` when a parent already fades.
+ * An image that crossfades in when decoded, over a skeleton until then. `fit`: cover for
+ * justified/snips, contain for uniform tiles. On dark stages (present mode) pass
+ * `skeleton={false}` and `fade={false}` when a parent already fades.
  */
 export function Thumb({ src, alt, fit = "cover", className, onError, skeleton = true, fade = true }: { src: string | null; alt: string; fit?: "cover" | "contain"; className?: string; onError?: () => void; skeleton?: boolean; fade?: boolean }) {
   const { url, rect } = parseCrop(src ?? "");

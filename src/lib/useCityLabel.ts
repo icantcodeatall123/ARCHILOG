@@ -1,19 +1,26 @@
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useProjects } from "@/ipc/queries";
+import type { ProjectInfo } from "@/ipc/types";
+
+const NONE = new Map<string, string>();
+const tables = new WeakMap<readonly ProjectInfo[], Map<string, string>>();
 
 /** The state (or, where none is known, the country) of each city, from the works that stand there. */
-function useCityRest(): Map<string, string> {
-  const projects = useProjects();
-  return useMemo(() => {
-    const m = new Map<string, string>();
-    // A state wins over a country: works with a state are read first.
-    const all = [...(projects.data ?? [])].sort((a, b) => Number(!!b.region) - Number(!!a.region));
-    for (const p of all) {
-      const rest = p.region || p.country;
-      if (p.city && rest && !m.has(p.city.toLowerCase())) m.set(p.city.toLowerCase(), rest);
+function cityRest(works: readonly ProjectInfo[] | undefined): Map<string, string> {
+  if (!works) return NONE;
+  let m = tables.get(works);
+  if (!m) {
+    m = new Map();
+    // A state wins over a country: states are read first.
+    for (const field of ["region", "country"] as const) {
+      for (const p of works) {
+        const rest = p[field];
+        if (p.city && rest && !m.has(p.city.toLowerCase())) m.set(p.city.toLowerCase(), rest);
+      }
     }
-    return m;
-  }, [projects.data]);
+    tables.set(works, m);
+  }
+  return m;
 }
 
 /**
@@ -21,7 +28,7 @@ function useCityRest(): Map<string, string> {
  * ("Bentonville, Arkansas"). The state comes from the works that stand in the city.
  */
 export function useCityLabel(): (city: string) => string {
-  const where = useCityRest();
+  const where = cityRest(useProjects().data);
   return useCallback(
     (city: string) => {
       const rest = where.get(city.toLowerCase());
@@ -38,7 +45,7 @@ export function useCityLabel(): (city: string) => string {
  * never shown when the library knows it is in Arkansas.
  */
 export function usePlaceText(): (city?: string | null, region?: string | null, country?: string | null) => string {
-  const where = useCityRest();
+  const where = cityRest(useProjects().data);
   return useCallback(
     (city, region, country) => {
       const c = city?.trim();

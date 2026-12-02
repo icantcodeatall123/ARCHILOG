@@ -12,9 +12,8 @@ import { EditPanel } from "@/components/edit/EditPanel";
 import { EmptyState } from "./BrowseScreen";
 
 /**
- * Inbox triage: one large image at a time with its folder, and beside it the same panel an open
- * image has (work, tags, credits). The list is a snapshot taken on entry, so tagging an image
- * doesn't make the next one jump.
+ * Inbox triage: one image at a time, beside the same panel an open image has. The list is a
+ * snapshot taken on entry, so tagging an image doesn't make the next one jump.
  */
 export function TriageScreen() {
   const inbox = useSearch({ query: "is:untagged", mode: "fullImages", sort: "folder" });
@@ -71,9 +70,9 @@ export function TriageScreen() {
     <div className="flex h-full">
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex shrink-0 items-baseline gap-4 px-6 pt-5 pb-3">
-        <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>{titleCase(s.title)}</h1>
+        <h1 className="display text-3xl font-bold">{titleCase(s.title)}</h1>
         <span className="tabular text-sm text-ink-3">{s.position(i + 1, ids.length)}</span>
-        {/* Where the file is, small: in triage the folder is often the only clue to what it shows. */}
+        {/* In triage the folder is often the only clue to what an image shows. */}
         <span className="min-w-0 flex-1 truncate text-xs text-ink-3" title={it?.locations[0]?.path}>
           {it?.locations[0]?.path}
         </span>
@@ -119,7 +118,6 @@ export function TriageScreen() {
         )}
       </div>
     </div>
-      {/* The same panel as beside an open image: T and B open its pickers. */}
       <aside className="w-[var(--al-panel-w)] shrink-0 border-l border-line bg-canvas" aria-label={strings.edit.panel}>
         {it && (
           <EditPanel

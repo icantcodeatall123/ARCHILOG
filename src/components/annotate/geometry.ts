@@ -1,4 +1,4 @@
-// Box editing math in normalized image coordinates (0..1, oriented image). Pure; unit-tested.
+// Box editing math in normalized image coordinates (0..1, oriented image).
 
 export type R = { x: number; y: number; w: number; h: number };
 export type Pt = { x: number; y: number };

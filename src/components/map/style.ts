@@ -59,7 +59,6 @@ export function buildingFeatures(projects: ProjectInfo[]): BuildingPoints {
   };
 }
 
-/** Building markers: clusters (with counts), points, the selected point, and name labels. */
 export function buildingLayers(): LayerSpecification[] {
   const c = markerColors();
   const isCluster: FilterSpecification = ["has", "point_count"];

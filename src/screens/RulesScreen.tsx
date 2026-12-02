@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chip } from "@/components/edit/shared";
 import { titleCase } from "@/lib/titleCase";
-import { IconArrow } from "@/components/icons";
+import { IconArrow, IconClose } from "@/components/icons";
 import { useState } from "react";
-import { api } from "@/ipc";
+import { api, errorMessage } from "@/ipc";
+import { keys } from "@/ipc/keys";
 import { useExecute, useProjects, useRoots, useTags } from "@/ipc/queries";
 import type { RuleActions } from "@/ipc/bindings";
 import { scoreAll } from "@/lib/fuzzy";
@@ -13,8 +14,8 @@ import { Input, Select, Switch } from "@/components/ui/controls";
 
 /** Folder rules: map a folder (glob) to a building, tags, and credits. Preview before applying. */
 export function RulesScreen() {
-  const rules = useQuery({ queryKey: ["folderRules"], queryFn: api.folderRules });
-  const suggestions = useQuery({ queryKey: ["ruleSuggestions"], queryFn: api.suggestRules });
+  const rules = useQuery({ queryKey: keys.folderRules, queryFn: api.folderRules });
+  const suggestions = useQuery({ queryKey: keys.ruleSuggestions, queryFn: api.suggestRules });
   const roots = useRoots();
   const projects = useProjects();
   const tags = useTags();
@@ -23,8 +24,8 @@ export function RulesScreen() {
   const s = strings.rules;
   const [draft, setDraft] = useState<{ rootId: string; glob: string; projectId: string | null; tagIds: string[] } | null>(null);
   const refresh = () => {
-    void client.invalidateQueries({ queryKey: ["folderRules"] });
-    void client.invalidateQueries({ queryKey: ["ruleSuggestions"] });
+    void client.invalidateQueries({ queryKey: keys.folderRules });
+    void client.invalidateQueries({ queryKey: keys.ruleSuggestions });
   };
   const name = (id: string | null | undefined) => projects.data?.find((p) => p.id === id)?.name;
   const tagName = (id: string) => tags.data?.find((t) => t.id === id)?.name ?? id;
@@ -97,7 +98,7 @@ export function RulesScreen() {
 }
 
 function RulePreviewCount({ rootId, glob }: { rootId: string; glob: string }) {
-  const p = useQuery({ queryKey: ["rulePreview", rootId, glob], queryFn: () => api.previewRule(rootId, glob), enabled: !!glob.trim(), staleTime: 10_000 });
+  const p = useQuery({ queryKey: keys.rulePreview(rootId, glob), queryFn: () => api.previewRule(rootId, glob), enabled: !!glob.trim(), staleTime: 10_000 });
   return <span className="tabular text-xs text-ink-3">{p.data ? strings.rules.files(p.data.fileCount) : ""}</span>;
 }
 
@@ -108,7 +109,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
   const execute = useExecute();
   const [tagQ, setTagQ] = useState("");
   const [buildingQ, setBuildingQ] = useState("");
-  const preview = useQuery({ queryKey: ["rulePreview", draft.rootId, draft.glob], queryFn: () => api.previewRule(draft.rootId, draft.glob), enabled: !!draft.glob.trim() && !!draft.rootId, retry: false });
+  const preview = useQuery({ queryKey: keys.rulePreview(draft.rootId, draft.glob), queryFn: () => api.previewRule(draft.rootId, draft.glob), enabled: !!draft.glob.trim() && !!draft.rootId, retry: false });
   const s = strings.rules;
   const buildingHits = buildingQ ? (projects.data ?? []).filter((p) => scoreAll(buildingQ, p.name, p.aliases) > 0).slice(0, 6) : [];
   const tagHits = tagQ ? (tags.data ?? []).filter((t) => scoreAll(tagQ, t.name, t.aliases) > 0).slice(0, 8) : [];
@@ -140,9 +141,9 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
           {draft.projectId ? (
             <span className="text-base">
               {projects.data?.find((p) => p.id === draft.projectId)?.name}{" "}
-              <button type="button" className="ml-2 text-xs text-ink-3 hover:text-ink" onClick={() => setDraft({ ...draft, projectId: null })}>
-                ×
-              </button>
+              <Button variant="ghost" size="iconSm" className="ml-1 align-middle" aria-label={s.clearWork} onClick={() => setDraft({ ...draft, projectId: null })}>
+                <IconClose />
+              </Button>
             </span>
           ) : (
             <>
@@ -171,7 +172,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
         </div>
       </div>
       <div className="mt-5 border-t border-line pt-4">
-        <p className="text-sm text-ink-2">{preview.isError ? String(preview.error) : preview.data ? s.previewLine(preview.data.fileCount, preview.data.assetCount) : s.previewHint}</p>
+        <p className="text-sm text-ink-2">{preview.isError ? errorMessage(preview.error) : preview.data ? s.previewLine(preview.data.fileCount, preview.data.assetCount) : s.previewHint}</p>
         {preview.data && preview.data.sample.length > 0 && (
           <ul className="mt-2 max-h-40 overflow-auto text-xs text-ink-3">
             {preview.data.sample.map((p) => (

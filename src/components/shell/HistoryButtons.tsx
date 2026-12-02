@@ -5,10 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { IconArrow } from "@/components/icons";
 
-/**
- * Back and forward through the pages visited, like a browser: two buttons at the start of the top
- * bar, Alt+Left and Alt+Right, and the side buttons of a mouse.
- */
+/** Back and forward through the pages visited: the buttons, Alt+Left and Alt+Right, and a mouse's side buttons. */
 export function HistoryButtons() {
   const router = useRouter();
   const canBack = useCanGoBack();

@@ -29,12 +29,9 @@ const SPOKEN = new Set(["is", "has", "needs"]);
 const fieldName = (field: string) => field.charAt(0).toUpperCase() + field.slice(1);
 
 /**
- * The filters of a query as removable tokens: an icon for the kind of thing (a person, a
- * building, a place, a tag), then the value. The field's name is in the tooltip. Values that
- * must all match are joined with a plus; alternatives share a token.
- *
- * Large, the row is the page header of a search (in place of a long text title); small, it sits
- * under a named page's title.
+ * The filters of a query as removable tokens. Values that must all match are joined with a plus;
+ * alternatives share a token. Large, the row is the page header of a search; small, it sits under
+ * a named page's title.
  */
 export function FilterTokens({ query, onQuery, size = "sm", className, children }: { query: string; onQuery: (q: string) => void; size?: "sm" | "lg"; className?: string; /** Shown after the last token, on its line (the result count). */ children?: React.ReactNode }) {
   const parts = partsOf(query);
@@ -76,7 +73,7 @@ function Token({ part, values, lg, onRemove }: { part: Part; values: string[]; l
       type="button"
       onClick={onRemove}
       title={`${name}: ${said}`}
-      aria-label={`Remove filter ${part.field ? `${part.negated ? "-" : ""}${part.field}:${values.join(",")}` : (part.raw ?? said)}`}
+      aria-label={strings.grid.removeFilter(part.field ? `${part.negated ? "-" : ""}${part.field}:${values.join(",")}` : (part.raw ?? said))}
       className={cn(
         "group inline-flex items-center rounded-full border transition-colors duration-[var(--al-dur-fast)]",
         lg ? "h-9 gap-2 pr-3 pl-3 text-md" : "h-7 gap-1.5 pr-2.5 pl-2.5 text-sm",

@@ -19,10 +19,9 @@ function Label({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Country, then state and city: every form that places a work starts with these. The country is
- * picked from the list (type its first letters to jump). For the United States the state is
- * picked too; elsewhere it is free text, since a region means different things in different
- * countries.
+ * Country, then state and city: every form that places a work starts with these. For the United
+ * States the state is picked from a list; elsewhere it is free text, since a region means
+ * different things in different countries.
  */
 export function PlaceFields({ value, onChange, autoFocus }: { value: Place; onChange: (p: Place) => void; autoFocus?: boolean }) {
   const s = strings.tagging;

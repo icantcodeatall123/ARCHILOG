@@ -5,12 +5,8 @@ import { cn } from "@/lib/utils";
 
 export const PopoverRoot = P.Root;
 export const PopoverTrigger = P.Trigger;
-export const PopoverAnchor = P.Anchor;
 
-/**
- * Origin-aware popover content: scales and fades from the trigger side (Radix sets the
- * transform-origin variable). Controlled by `open` so the exit can animate.
- */
+/** Controlled by `open` so the exit can animate. */
 export function PopoverContent({
   open,
   children,

@@ -69,8 +69,6 @@ export type MockProject = {
   /** The full team in order; when absent, the architects alone. */
   credits?: { personId: string; role: string }[];
   tagIds: string[];
-  /** The work's banner, when chosen. */
-  heroAssetId?: string | null;
 };
 
 export type MockCollection = {

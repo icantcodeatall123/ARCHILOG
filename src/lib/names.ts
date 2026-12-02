@@ -1,7 +1,6 @@
 // What an image or a snip is called. File names are whatever a camera or a download produced,
 // so they never stand in as a name: the user's title comes first, then what the picture shows
-// (its main tags, worked out in Rust as `subjects`) and where. The file name stays available in
-// the info panel's location and the list view's file column.
+// (its main tags, worked out in Rust as `subjects`) and where.
 import type { CardView, ViewerItem } from "@/ipc/types";
 import { strings } from "@/strings";
 
@@ -26,7 +25,6 @@ export function cardName(card: Pick<CardView, "kind" | "title" | "subjects" | "b
   return card.title?.trim() || generatedName(card.subjects, card.building?.name);
 }
 
-/** An image in the viewer. */
 export function itemName(item: Pick<ViewerItem, "title" | "subjects" | "buildings">): string {
   return item.title?.trim() || generatedName(item.subjects, item.buildings[0]?.name);
 }

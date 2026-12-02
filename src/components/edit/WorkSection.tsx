@@ -79,7 +79,6 @@ export function KindSelect({ value, onChange, label, size = "sm", className }: {
   );
 }
 
-/** Roles for who a work is by: the authors first, then everyone else on a team. */
 function AuthorRoleOptions() {
   return AUTHOR_ROLES.map((r) => (
     <option key={r} value={r}>
@@ -127,9 +126,8 @@ function LookupResults({ state, onUse, onClose }: { state: Lookup; onUse: (c: Wo
 type Lookup = { query: string; status: "busy" | "done" | "error"; items: WorkCandidate[]; error?: string };
 
 /**
- * A new work: where it is, its name, what it is, and who it is by. Nothing but the name is
- * needed. Look up asks Wikidata (online) about the name and fills in what it knows: the year,
- * who it is by, the city, state and country, and where it stands on the map.
+ * A new work. Nothing but the name is needed. Look up asks Wikidata (online) about the name and
+ * fills in what it knows.
  */
 function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () => void; onCreated: (projectId: string) => void }) {
   const people = usePeople();
@@ -215,7 +213,6 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
         }
       }}
     >
-      {/* Where it is comes first: country, then state and city. */}
       <PlaceFields value={place} onChange={setPlace} autoFocus />
       <div className="col-span-2 flex items-end gap-2">
         <div className="min-w-0 flex-1">{field("name", s.buildingName, { required: true })}</div>
@@ -357,7 +354,6 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
   );
 }
 
-/** Who the work is by, and the rest of its team: each person with a role, and a way to add one. */
 function Credits({ work }: { work: ProjectInfo }) {
   const execute = useExecute();
   const [adding, setAdding] = useState(false);
@@ -379,7 +375,7 @@ function Credits({ work }: { work: ProjectInfo }) {
       <ul className="mt-1">
         {work.credits.map((c, i) => (
           <li key={`${c.personId}:${c.role}`} className="flex items-center gap-1.5 py-0.5">
-            <PersonLink id={c.personId} name={c.name} className="min-w-0 flex-1 truncate text-sm" />
+            <PersonLink name={c.name} className="min-w-0 flex-1 truncate text-sm" />
             <Select size="sm" wrapperClassName="w-[152px] shrink-0" aria-label={e.roleOf(c.name)} value={c.role} onChange={(ev) => save(work.credits.map((x, j) => (j === i ? { ...x, role: ev.target.value } : x)))}>
               <RoleOptions />
             </Select>
@@ -458,8 +454,8 @@ function PlaceForm({ work, onDone }: { work: ProjectInfo; onDone: () => void }) 
   );
 }
 
-/** The one work all the images show: its name, what it is, who it is by. */
-function WorkCard({ work, onChange, onRemove, bannerFor }: { work: ProjectInfo; onChange: () => void; onRemove: () => void; /** The one image being edited: it can be made the work's banner. */ bannerFor?: string }) {
+/** The one work all the images show. */
+function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: () => void; onRemove: () => void }) {
   const execute = useExecute();
   const [placing, setPlacing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -469,7 +465,7 @@ function WorkCard({ work, onChange, onRemove, bannerFor }: { work: ProjectInfo; 
     <div>
       <div className="flex items-start gap-1">
         {/* The name as the reading view shows it. */}
-        <WorkLink id={work.id} name={work.name} title={e.openWork(work.name)} className="min-w-0 flex-1 text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
+        <WorkLink name={work.name} title={e.openWork(work.name)} className="min-w-0 flex-1 text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
         {/* Edit the work itself (name, years, place, team); Change picks another work for these images. */}
         <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setEditing(true)}>
           {strings.workEditor.open}
@@ -483,7 +479,6 @@ function WorkCard({ work, onChange, onRemove, bannerFor }: { work: ProjectInfo; 
           </Button>
         </Tooltip>
       </div>
-      {/* The year and place are their own line: a click edits them. */}
       {!placing && (
         <button type="button" title={e.editPlace} onClick={() => setPlacing(true)} className={cn("mt-0.5 block max-w-full text-left text-2xs [overflow-wrap:anywhere] hover:text-ink", facts ? "text-ink-3" : "text-ink-4")}>
           {facts || e.addPlace}
@@ -494,15 +489,6 @@ function WorkCard({ work, onChange, onRemove, bannerFor }: { work: ProjectInfo; 
           <PlaceForm work={work} onDone={() => setPlacing(false)} />
         </Inline>
       )}
-      {/* The image on show can be the work's banner (D-112). */}
-      {bannerFor &&
-        (work.heroAssetId === bannerFor ? (
-          <p className="mt-1 flex h-7 items-center text-sm text-ink-3">{e.isBanner}</p>
-        ) : (
-          <button type="button" className="mt-1 h-7 text-sm text-ink-2 hover:text-ink" onClick={() => execute.mutate({ type: "setHeroAsset", projectId: work.id, assetId: bannerFor })}>
-            {e.useAsBanner}
-          </button>
-        ))}
       <div className="mt-2.5">
         <KindSelect className="w-[152px]" label={e.kindOf(work.name)} value={work.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { kind }) })} />
       </div>
@@ -525,7 +511,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
   return (
     <Section title={only ? kindLabel(only.kind) : e.work} hint={works.length === 0 && !open ? e.workHint : undefined}>
-      {only && !open && <WorkCard work={only} onChange={() => onOpen(true)} onRemove={clear} bannerFor={assetIds.length === 1 ? assetIds[0] : undefined} />}
+      {only && !open && <WorkCard work={only} onChange={() => onOpen(true)} onRemove={clear} />}
       {!only && works.length > 0 && (
         <>
           <p className="text-sm text-ink-2">{works.length === 1 ? e.share(works[0]!.count, total) : e.mixed(works.length)}</p>

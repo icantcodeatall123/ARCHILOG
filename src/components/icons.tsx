@@ -1,4 +1,3 @@
-// A few line icons for card and viewer actions (the index menu itself has no icons).
 const base = { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
 
 export const IconStar = ({ filled }: { filled?: boolean }) => (
@@ -102,6 +101,11 @@ export const IconInfo = () => (
   <svg {...base}>
     <circle cx="8" cy="8" r="6" />
     <path d="M8 7.2V11M8 5.1v.1" />
+  </svg>
+);
+export const IconFilter = () => (
+  <svg {...base}>
+    <path d="M2.2 3.2h11.6L9.4 8.6v4.2l-2.8 1V8.6z" />
   </svg>
 );
 export const IconSearch = () => (

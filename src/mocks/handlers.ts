@@ -42,7 +42,6 @@ const LOOKUP_SAMPLES = [
   { wikidataId: "Q213087", name: "HSBC Building", description: "building in the Bund, Shanghai, China", architects: ["P&T Architects & Engineers Ltd."], makers: [], year: 1923, city: "Huangpu District", state: null, country: "People's Republic of China", lat: 31.238055, lon: 121.485555, types: ["multi-story urban building"] },
 ];
 
-/** Mock command handlers with the same interface as the real bindings. */
 export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Partial<MockCommandHandlers>; ctx: MockContext } {
   const c: MockContext = {
     engine: ctx?.engine ?? new MockEngine(createFixtureDb()),
@@ -78,7 +77,6 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     execute: ({ command }) => rec("execute", command, () => c.engine.execute(command)),
     undo: () => rec("undo", null, () => c.engine.undo()),
     redo: () => rec("redo", null, () => c.engine.redo()),
-    undoState: () => c.engine.undoState(),
     search: ({ request }) => rec("search", request, () => c.engine.search(request)),
     facetCounts: ({ query }) => rec("facetCounts", query, () => c.engine.facetCounts(query)),
     indexCounts: () => rec("indexCounts", null, () => c.engine.indexCounts()),
@@ -105,9 +103,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     facets: () => rec("facets", null, () => c.engine.facets()),
     tags: ({ facetId }) => rec("tags", facetId, () => c.engine.tags(facetId)),
     people: () => rec("people", null, () => c.engine.people()),
-    person: ({ id }) => rec("person", id, () => c.engine.people().find((p) => p.id === id) ?? (() => { throw { kind: "notFound", entity: "person", id }; })()),
     projects: () => rec("projects", null, () => c.engine.projects()),
-    project: ({ id }) => rec("project", id, () => c.engine.projectInfo(id)),
     starterCatalog: ({ load }) =>
       rec("starterCatalog", load, () => {
         c.engine.db.starterCatalog = load ? "loaded" : "declined";
@@ -144,7 +140,6 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     copyImage: ({ assetId }) => rec("copyImage", assetId, () => null),
     // Browser mode has no save dialog: behave as if it was cancelled.
     exportSnip: ({ regionId }) => rec("exportSnip", regionId, () => null),
-    missingFiles: () => rec("missingFiles", null, () => []),
     // Browser mode has no disk: a path with an image extension is a photo, one with no extension a folder.
     intakePreview: ({ paths }) =>
       rec("intakePreview", paths, () => {
@@ -165,12 +160,6 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         };
       }),
     intakeAdd: ({ folders, files, filing }) => rec("intakeAdd", { folders, files, filing }, () => ({ folders: folders.length, photos: files.length, errors: [] })),
-    tagStates: ({ assetIds }) =>
-      rec("tagStates", assetIds, () => {
-        const counts = new Map<string, number>();
-        for (const a of c.engine.db.assets.filter((x) => assetIds.includes(x.id))) for (const t of a.tagIds) counts.set(t, (counts.get(t) ?? 0) + 1);
-        return [...counts].map(([tagId, count]) => ({ tagId, count }));
-      }),
     editState: ({ assetIds }) => rec("editState", assetIds, () => c.engine.editState(assetIds)),
     // Browser mode never goes online: a few answers shaped like Wikidata's, for names that match.
     lookupWork: ({ query }) => rec("lookupWork", query, () => LOOKUP_SAMPLES.filter((w) => w.name.toLowerCase().includes(query.trim().toLowerCase()) && query.trim().length > 1)),

@@ -1,6 +1,5 @@
-// Present mode: one item at a time on black, full window. Arrows or Space step, Esc closes.
+// Present mode: one item at a time on black, full window.
 // A modal: focus stays inside, the screen behind is hidden from keys and screen readers.
-// Images crossfade (a short opacity change; none with reduced motion).
 import { cardName } from "@/lib/names";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";

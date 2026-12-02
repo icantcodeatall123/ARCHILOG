@@ -19,10 +19,7 @@ const LIMIT = 150;
 
 const has = (q: string, ...texts: (string | null | undefined)[]) => texts.some((t) => t?.toLowerCase().includes(q));
 
-/**
- * Every work, to manage in one place: find one, open it, or edit it (name, kind, years, place,
- * team, delete). Works from the starter catalog with no images stay out unless asked for.
- */
+/** Every work, to find, open, or edit. Starter-catalog works with no images stay out unless asked for. */
 export function WorksManager() {
   const projects = useProjects();
   const place = usePlaceText();
@@ -53,14 +50,14 @@ export function WorksManager() {
           {list.slice(0, LIMIT).map((p) => (
             <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_auto] items-center gap-4 border-b border-line py-2">
               <span className="flex min-w-0 items-start">
-                <WorkLink id={p.id} name={p.name} title={strings.edit.openWork(p.name)} className="min-w-0 truncate text-base text-ink" />
+                <WorkLink name={p.name} title={strings.edit.openWork(p.name)} className="min-w-0 truncate text-base text-ink" />
                 {p.assetCount > 0 && <Count size="sm" value={p.assetCount} label={s.images(p.assetCount)} />}
               </span>
               <span className="min-w-0 truncate text-sm text-ink-2">
                 {authors(p.credits).map((c, i) => (
                   <span key={c.personId}>
                     {i > 0 && ", "}
-                    <PersonLink id={c.personId} name={c.name} />
+                    <PersonLink name={c.name} />
                   </span>
                 ))}
               </span>
@@ -212,7 +209,7 @@ export function PeopleManager() {
           {list.slice(0, LIMIT).map((p) => (
             <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-4 border-b border-line py-2">
               <span className="flex min-w-0 items-start">
-                <PersonLink id={p.id} name={p.name} className="min-w-0 truncate text-base text-ink" />
+                <PersonLink name={p.name} className="min-w-0 truncate text-base text-ink" />
                 {(works.get(p.id) ?? 0) > 0 && <Count size="sm" value={works.get(p.id)!} label={s.worksCount(works.get(p.id)!)} />}
               </span>
               <span className="min-w-0 truncate text-sm text-ink-2">{[p.kind === "firm" ? s.person.kinds.firm : s.person.kinds.person, p.country].filter(Boolean).join(" / ")}</span>

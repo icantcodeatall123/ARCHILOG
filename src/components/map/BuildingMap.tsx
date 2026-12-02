@@ -1,4 +1,3 @@
-// MapLibre over the offline Protomaps basemap, with the buildings as red pins.
 // Loaded only on the map screen (it is the heaviest dependency in the app).
 import { useEffect, useRef, useState } from "react";
 import { AttributionControl, Map as MlMap, NavigationControl, addProtocol, setWorkerUrl, type GeoJSONSource, type LngLatLike } from "maplibre-gl";
@@ -53,7 +52,6 @@ export function BuildingMap({
     latest.current = { buildings, selectedId, placing, onSelect, onPlace, reduce };
   });
 
-  // Follow the app theme.
   useEffect(() => {
     const obs = new MutationObserver(() => setDark(isDark()));
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -154,7 +152,6 @@ export function BuildingMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dark]);
 
-  // Data, selection, and the placing cursor update without rebuilding.
   useEffect(() => {
     const m = map.current;
     const src = m?.getSource<GeoJSONSource>(BUILDINGS);

@@ -46,11 +46,6 @@ export function withLetters<T extends { id: string; label: string; heading?: boo
   return out;
 }
 
-/** Value label → the result-page title. */
-export function titleFor(v: FacetValueCount): string {
-  return v.label;
-}
-
 /** The item nearest in height in the next (or previous) column of a CSS-columns list. */
 function columnNeighbor(root: HTMLElement | null, from: number, dir: 1 | -1): number | null {
   if (!root) return null;
@@ -89,7 +84,7 @@ export function IndexMenu() {
   );
 }
 
-export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => void; embedded?: boolean }) {
+export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const cityLabel = useCityLabel();
   const counts = useIndexCounts();
@@ -157,14 +152,10 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
     (v: FacetValueCount & { facetName?: string }) => {
       onClose();
       const key = active === "general" ? (counts.data ?? []).find((f) => f.name === v.facetName)?.key : active === "combinations" ? undefined : active;
-      if (key === "buildings") void navigate({ to: "/building/$id", params: { id: v.id } });
-      else if (key === "architects" || key === "photographers") void navigate({ to: "/person/$id", params: { id: v.id } });
-      else if (key === "collections") void navigate({ to: "/collection/$id", params: { id: v.id } });
-      else if (key === "cities" || key === "countries") void navigate({ to: "/place/$kind/$name", params: { kind: key === "cities" ? "city" : "country", name: v.label } });
-      else if (key && byKey.get(key) && !["collections", "decade", "orientation", "has-boxes", "status"].includes(key)) void navigate({ to: "/tag/$id", params: { id: v.id } });
-      else void navigate({ to: "/browse", search: { q: v.clause, title: titleFor(v) } });
+      if (key === "collections") void navigate({ to: "/collection/$id", params: { id: v.id } });
+      else void navigate({ to: "/browse", search: { q: v.clause, title: v.label } });
     },
-    [navigate, onClose, active, counts.data, byKey],
+    [navigate, onClose, active, counts.data],
   );
   const openRail = (e: RailEntry) => {
     if (e.kind === "link") {
@@ -212,7 +203,6 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
     if (pending.current) clearTimeout(pending.current);
   }, []);
 
-  // Keyboard
   const railIdx = rail.findIndex((r) => r.key === active);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -225,8 +215,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         const next = rail[(railIdx + (e.key === "ArrowDown" ? 1 : -1) + rail.length) % rail.length]!;
-        if (next.kind === "facet") setActive(next.key);
-        else setActive(next.key);
+        setActive(next.key);
       } else if (e.key === "ArrowRight" && selectable.length) {
         e.preventDefault();
         setZone("values");
@@ -259,9 +248,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
       filterRef.current?.focus();
     }
   };
-  useEffect(() => {
-    if (!embedded) railRef.current?.focus();
-  }, [embedded]);
+  useEffect(() => railRef.current?.focus(), []);
   useEffect(() => {
     if (zone === "values" && focusIdx >= 0) valuesRef.current?.querySelector<HTMLElement>(`[data-vi="${focusIdx}"]`)?.scrollIntoView({ block: "nearest" });
   }, [zone, focusIdx]);
@@ -270,7 +257,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   return (
-    <div className="flex" style={{ height: embedded ? "100%" : "min(72vh, 720px)" }} onKeyDown={onKeyDown} onPointerMove={(e) => {
+    <div className="flex h-[min(72vh,720px)]" onKeyDown={onKeyDown} onPointerMove={(e) => {
       pointer.current = [...pointer.current.slice(-3), { x: e.clientX, y: e.clientY }];
     }}>
       <div ref={railRef} tabIndex={0} role="menu" aria-label={strings.shell.index} className="al-scroll w-[var(--al-rail-w)] shrink-0 bg-surface p-3 outline-none" onFocus={() => setZone("rail")}>
@@ -313,7 +300,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
           />
           {HIERARCHICAL.has(active) && (
             <Segmented<"az" | "grouped">
-              label="Order"
+              label={strings.index.order}
               size="xs"
               value={grouped ? "grouped" : "az"}
               onChange={(v) => setGrouped(v === "grouped")}
@@ -378,7 +365,6 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
   );
 }
 
-/** Four thumbnails from the hovered value. */
 function HoverPreview({ value }: { value: FacetValueCount }) {
   const r = useSearch({ query: value.clause, mode: "fullImages" });
   const ids = r.data?.ids.slice(0, 4) ?? [];

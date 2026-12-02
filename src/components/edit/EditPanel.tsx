@@ -1,14 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { tagQuery, useBrowse } from "@/components/Links";
 import { titleCase } from "@/lib/titleCase";
 import { Count } from "@/components/ui/count";
 import { useMemo, useState } from "react";
-import { api } from "@/ipc";
 import type { AssetCreditRole, EditState, TagRef, ViewerItem } from "@/ipc/types";
-import { useEditState, useExecute } from "@/ipc/queries";
+import { useEditState, useExecute, useIndexCounts } from "@/ipc/queries";
 import { revealInExplorer } from "@/lib/actions";
 import { scoreAll } from "@/lib/fuzzy";
 import { generatedName, itemName } from "@/lib/names";
-import { cn } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import { useUiStore, type EditSection } from "@/state/ui";
 import { strings } from "@/strings";
 import { Input, Segmented } from "@/components/ui/controls";
@@ -16,11 +15,10 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { IconEdit, IconFolder } from "@/components/icons";
 import { TagPicker } from "@/components/tagging/TagPicker";
 import { PersonField } from "./PersonField";
-import { AddButton, Chip, Inline, Section, usePanelGo } from "./shared";
+import { AddButton, Chip, Inline, Section } from "./shared";
 import { WorkSection } from "./WorkSection";
 
 const e = strings.edit;
-const bytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`);
 
 /**
  * The image's name, with a way to give it a title. Without one it is named after what it shows
@@ -72,7 +70,6 @@ function ItemTitle({ item }: { item: ViewerItem }) {
   );
 }
 
-/** Tags in their facets, each one removable. In a selection, a tag only some images carry is dashed. */
 function TagChips({ tags, total, onRemove, onAddToAll, onOpen }: { tags: { tag: TagRef; count: number }[]; total: number; onRemove: (t: TagRef) => void; onAddToAll: (t: TagRef) => void; onOpen?: (t: TagRef) => void }) {
   const byFacet = new Map<string, { tag: TagRef; count: number }[]>();
   for (const t of tags) byFacet.set(t.tag.facetName, [...(byFacet.get(t.tag.facetName) ?? []), t]);
@@ -106,7 +103,7 @@ function TagChips({ tags, total, onRemove, onAddToAll, onOpen }: { tags: { tag: 
 
 function TagsSection({ assetIds, state, inherited, open, onOpen, navigable }: { assetIds: string[]; state: EditState | undefined; inherited: TagRef[]; open: boolean; onOpen: (open: boolean) => void; navigable: boolean }) {
   const execute = useExecute();
-  const go = usePanelGo();
+  const browse = useBrowse();
   const tags = useMemo(() => state?.tags ?? [], [state?.tags]);
   const total = state?.total ?? assetIds.length;
   const counts = useMemo(() => new Map(tags.map((t) => [t.tag.id, t.count])), [tags]);
@@ -115,13 +112,13 @@ function TagsSection({ assetIds, state, inherited, open, onOpen, navigable }: { 
   return (
     <Section title={e.tags}>
       {tags.length + inherited.length === 0 && !open && <p className="mb-1 text-sm text-ink-3">{e.noTags}</p>}
-      <TagChips tags={tags} total={total} onRemove={(t) => change("removeTags", t)} onAddToAll={(t) => change("addTags", t)} onOpen={navigable ? (t) => go.browse(`tag:"${t.name}"`, t.name) : undefined} />
+      <TagChips tags={tags} total={total} onRemove={(t) => change("removeTags", t)} onAddToAll={(t) => change("addTags", t)} onOpen={navigable ? (t) => browse(tagQuery(t.name), t.name) : undefined} />
       {inherited.length > 0 && (
         <div className="mb-2.5">
           <div className="mb-1 text-sm text-ink-3">{titleCase(e.fromWork)}</div>
           <div className="flex flex-wrap gap-1.5">
             {inherited.map((t) => (
-              <Chip key={t.id} label={t.name} partial title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={navigable ? () => go.browse(`tag:"${t.name}"`, t.name) : undefined} />
+              <Chip key={t.id} label={t.name} partial title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={navigable ? () => browse(tagQuery(t.name), t.name) : undefined} />
             ))}
           </div>
         </div>
@@ -193,7 +190,7 @@ function CreditsSection({ assetIds, state, open, onOpen }: { assetIds: string[];
 
 /** Find a collection by typing, or start one. */
 export function CollectionPicker({ items, onDone }: { items: ({ kind: "asset"; id: string } | { kind: "region"; id: string })[]; onDone: () => void }) {
-  const counts = useQuery({ queryKey: ["indexCounts"], queryFn: api.indexCounts });
+  const counts = useIndexCounts();
   const execute = useExecute();
   const [q, setQ] = useState("");
   const t = strings.tagging;
@@ -340,7 +337,7 @@ export function FileSection({ item }: { item: ViewerItem }) {
             ))}
           </ul>
         </Fact>
-        {item.locations[0] && <Fact label={v.size}>{bytes(item.locations[0].size ?? 0)}</Fact>}
+        {item.locations[0] && <Fact label={v.size}>{formatBytes(item.locations[0].size)}</Fact>}
         <Fact label={v.dimensions}>
           <span className="tabular">
             {item.width} × {item.height}
@@ -354,8 +351,7 @@ export function FileSection({ item }: { item: ViewerItem }) {
 }
 
 /**
- * Everything that can be changed about an image, in one place: what it shows, who that is by,
- * its tags, credits, collections, and notes. The same panel edits one image or a selection;
+ * Everything that can be changed about an image. The same panel edits one image or a selection;
  * with several, each thing shows how many of them carry it, and a change goes to all of them.
  *
  * `item` is the one open image (its title, note, source, and file). `lead` sits under the

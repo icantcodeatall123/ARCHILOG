@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/** Modal dialog: dims the page and scales in from the center. */
 export function Dialog({
   open,
   onOpenChange,
@@ -43,7 +42,7 @@ export function Dialog({
                 exit={instant ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: m.durExit } }}
               />
             </D.Overlay>
-            <D.Content forceMount asChild aria-describedby={description ? undefined : undefined}>
+            <D.Content forceMount asChild>
               <motion.div
                 className={cn(
                   "fixed top-1/2 left-1/2 z-50 w-[min(560px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-line bg-raised text-ink shadow-popover outline-none",
@@ -67,5 +66,3 @@ export function Dialog({
     </D.Root>
   );
 }
-
-export const DialogClose = D.Close;

@@ -3,16 +3,19 @@ import type { CardView } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { PersonLink, PlaceLink } from "@/components/Links";
+import { IconClose, IconFilter } from "@/components/icons";
 import { Count } from "@/components/ui/count";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cardImage } from "./Card";
 import { Thumb } from "./Thumb";
 
+const onImage = "flex size-7 items-center justify-center rounded-sm bg-on-image text-viewer-ink transition-opacity duration-[var(--al-dur-fast)] hover:bg-on-image-strong focus-visible:opacity-100";
+
 /**
- * One work in the library: its first image, then its name with its count, who it is by and
- * where. A click on the image or the name opens its images in a tray under the row; the cover of
- * the open work is ringed. Under the pointer it takes the shared image hover (D-109) and its name
- * turns red; the ring arrives with the tray, so the two read as one move.
- * Who it is by and where it stands are links of their own, under the button.
+ * One work in the library: its first image, its name with its count, who it is by and where.
+ * A click on the image or the name opens its images in a tray under the row and rings the cover.
+ * Its buttons sit on the image, as a card's do: show only this work (the library filtered to it),
+ * and, while it is open, close.
  */
 export const Cover = memo(function Cover({
   card,
@@ -25,6 +28,7 @@ export const Cover = memo(function Cover({
   open,
   padding,
   onToggle,
+  onShowOnly,
 }: {
   card: CardView | undefined;
   /** The group's name; empty for images with no work. */
@@ -39,44 +43,52 @@ export const Cover = memo(function Cover({
   /** For a snip as the first item: how much of its photo shows around it. */
   padding: number;
   onToggle: () => void;
+  /** Filter the library to this work; absent for images with no work. */
+  onShowOnly?: () => void;
 }) {
   const title = name || strings.grid.noBuilding;
   const line = "truncate text-sm leading-[var(--al-leading-snug)] text-ink-3";
   return (
     <div className="group/cover" style={{ width, height: imageHeight + captionHeight }}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={strings.grid.coverLabel(title, countLabel)}
-        onClick={onToggle}
-        className="al-tile block w-full text-left outline-none"
-      >
-        {/* The first image alone; the count beside the name says how many there are (D-108). */}
-        <div className="relative">
+      <div className="al-tile relative">
+        <button type="button" aria-expanded={open} aria-label={strings.grid.coverLabel(title, countLabel)} onClick={onToggle} className="group/toggle block w-full text-left outline-none">
           <div
-            className={cn(
-              "al-tile-frame relative overflow-hidden rounded-md bg-skeleton",
-              open ? "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]" : "group-focus-visible/cover:ring-2 group-focus-visible/cover:ring-[var(--al-focus)]",
-            )}
+            className={cn("al-tile-frame relative overflow-hidden rounded-md bg-skeleton", open ? "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]" : "group-focus-visible/toggle:ring-2 group-focus-visible/toggle:ring-[var(--al-focus)]")}
             style={{ height: imageHeight }}
           >
             {card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" fit="cover" className="h-full w-full" />}
           </div>
+          {captionHeight > 0 && (
+            <div className="flex items-baseline pt-2">
+              <span className={cn("min-w-0 truncate font-display text-md leading-[var(--al-leading-snug)] group-hover/cover:text-brand", name ? "font-bold text-ink" : "text-ink-3", open && "text-brand")} title={title}>
+                {title}
+              </span>
+              <Count level value={count} />
+            </div>
+          )}
+        </button>
+        <div className="absolute top-1.5 right-1.5 flex gap-1">
+          {onShowOnly && (
+            <Tooltip label={strings.grid.showOnly(title)} hint={false}>
+              <button type="button" aria-label={strings.grid.showOnly(title)} onClick={onShowOnly} className={cn(onImage, "opacity-0 group-hover/cover:opacity-100")}>
+                <IconFilter />
+              </button>
+            </Tooltip>
+          )}
+          {open && (
+            <Tooltip label={strings.grid.closeTray} shortcut="Esc" hint={false}>
+              <button type="button" aria-label={strings.grid.closeTray} onClick={onToggle} className={onImage}>
+                <IconClose />
+              </button>
+            </Tooltip>
+          )}
         </div>
-        {captionHeight > 0 && (
-          <div className="flex items-baseline pt-2">
-            <span className={cn("min-w-0 truncate font-display text-md leading-[var(--al-leading-snug)] transition-colors duration-[var(--al-dur-fast)] group-hover/cover:text-brand", name ? "font-bold text-ink" : "text-ink-3", open && "text-brand")} title={title}>
-              {title}
-            </span>
-            <Count level value={count} />
-          </div>
-        )}
-      </button>
+      </div>
       {captionHeight > 0 && card && (
         <>
           {card.architect && (
             <div className={cn(line, "mt-0.5")}>
-              <PersonLink id={card.architect.id} name={card.architect.name} />
+              <PersonLink name={card.architect.name} />
             </div>
           )}
           {(card.city || card.region || card.country) && (

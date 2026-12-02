@@ -1,7 +1,8 @@
 // Map of buildings: every building with coordinates as a pin on the offline basemap, and a
 // panel to find buildings, pin the ones not placed yet, move a pin, or open a building.
 import { useNavigate } from "@tanstack/react-router";
-import { cityLine } from "@/components/Links";
+import { workQuery } from "@/components/Links";
+import { usePlaceText } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -28,11 +29,16 @@ export function withCoordinates(p: ProjectInfo, lat: number | null, lon: number 
   return workInput(p, { lat, lon });
 }
 
-const facts = (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, cityLine(p.city, p.region, p.country)].filter(Boolean).join(" / ");
+/** The line under a work's name: who it is by, its year, its place. */
+function useFacts() {
+  const place = usePlaceText();
+  return (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, place(p.city, p.region, p.country)].filter(Boolean).join(" / ");
+}
 const onMap = (p: ProjectInfo) => p.lat != null && p.lon != null;
 
 export default function MapScreen() {
   const projects = useProjects();
+  const facts = useFacts();
   const execute = useExecute();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placing, setPlacing] = useState<ProjectInfo | null>(null);
@@ -116,7 +122,7 @@ export default function MapScreen() {
 
       <aside aria-label={s.title} className="absolute top-4 bottom-4 left-4 flex w-[320px] flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-popover">
         <header className="px-5 pt-5 pb-4">
-          <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>{titleCase(s.title)}</h1>
+          <h1 className="display text-3xl font-bold">{titleCase(s.title)}</h1>
           <p className="mt-1.5 text-2xs text-ink-3">{s.placed(placed.length, all.length)}</p>
         </header>
 
@@ -194,6 +200,7 @@ export default function MapScreen() {
 
 function SelectedBuilding({ p, onClose, onMove, onRemove }: { p: ProjectInfo; onClose: () => void; onMove: () => void; onRemove: () => void }) {
   const navigate = useNavigate();
+  const facts = useFacts();
   const first = useSearch({ query: `building:${p.id}`, mode: "fullImages" }, !p.heroAssetId);
   const assetId = p.heroAssetId ?? first.data?.assetIds[0] ?? null;
   const card = useCards(assetId ? "a" : "", assetId ? [assetId] : [])[0];
@@ -211,7 +218,7 @@ function SelectedBuilding({ p, onClose, onMove, onRemove }: { p: ProjectInfo; on
         </div>
         <p className="mt-1 text-2xs text-ink-3">{facts(p)}</p>
         <div className="mt-3.5 flex items-center gap-2">
-          <Button size="sm" variant="primary" onClick={() => void navigate({ to: "/building/$id", params: { id: p.id } })}>
+          <Button size="sm" variant="primary" onClick={() => void navigate({ to: "/browse", search: { q: workQuery(p.name), title: p.name } })}>
             {strings.map.open}
           </Button>
           <Button size="sm" onClick={onMove}>

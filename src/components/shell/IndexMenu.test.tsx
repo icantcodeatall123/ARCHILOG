@@ -16,14 +16,14 @@ describe("index menu", () => {
     await waitFor(() => expect(rail).toHaveFocus());
     expect(within(rail).getByRole("menuitem", { name: /elements/i })).toHaveAttribute("aria-current", "true");
 
-    // Down to Architects, right into its values, down one, Enter opens that person.
+    // Down to Architects, right into its values, down one, Enter filters the library by that person.
     await user.keyboard("{ArrowDown}");
     expect(within(rail).getByRole("menuitem", { name: /architects/i })).toHaveAttribute("aria-current", "true");
     const values = await screen.findByRole("menu", { name: "Architects and artists" });
     const names = within(values).getAllByRole("menuitem").map((b) => b.textContent ?? "");
     await user.keyboard("{ArrowRight}{ArrowDown}{Enter}");
     await waitFor(() => expect(useUiStore.getState().indexOpen).toBe(false));
-    expect(window.location.hash).toMatch(/#\/person\//);
+    expect(decodeURIComponent(window.location.hash)).toMatch(/#\/browse\?q=architect:/);
     // The second value (A to Z) is the one that opened.
     const second = names[1]!.replace(/\d[\d,]*$/, "").trim();
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(new RegExp(second, "i"));

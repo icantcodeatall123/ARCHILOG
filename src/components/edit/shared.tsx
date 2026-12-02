@@ -1,34 +1,7 @@
-import { useNavigate } from "@tanstack/react-router";
 import { titleCase } from "@/lib/titleCase";
 import { cn } from "@/lib/utils";
-import { useUiStore } from "@/state/ui";
 import { IconClose, IconPlus } from "@/components/icons";
 
-/** Leave the panel for another page: whatever holds the panel (the viewer, bulk edit) closes first. */
-export function usePanelGo() {
-  const navigate = useNavigate();
-  const set = useUiStore((s) => s.set);
-  return {
-    browse: (q: string, title: string) => {
-      set({ viewer: null, bulkEdit: null });
-      void navigate({ to: "/browse", search: { q, title } });
-    },
-    work: (id: string) => {
-      set({ viewer: null, bulkEdit: null });
-      void navigate({ to: "/building/$id", params: { id } });
-    },
-    person: (id: string) => {
-      set({ viewer: null, bulkEdit: null });
-      void navigate({ to: "/person/$id", params: { id } });
-    },
-    collection: (id: string) => {
-      set({ viewer: null, bulkEdit: null });
-      void navigate({ to: "/collection/$id", params: { id } });
-    },
-  };
-}
-
-/** One part of the panel: a small heading, then what the images carry and the way to change it. */
 export function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
@@ -39,7 +12,6 @@ export function Section({ title, hint, children, className }: { title: string; h
   );
 }
 
-/** The quiet "add" row that opens a picker in place. */
 export function AddButton({ children, onClick, autoFocus }: { children: React.ReactNode; onClick: () => void; autoFocus?: boolean }) {
   return (
     <button
