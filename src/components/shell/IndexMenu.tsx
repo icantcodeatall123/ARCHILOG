@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -88,6 +89,7 @@ export function IndexMenu() {
 
 export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => void; embedded?: boolean }) {
   const navigate = useNavigate();
+  const cityLabel = useCityLabel();
   const counts = useIndexCounts();
   const settings = useSettings();
   const [active, setActive] = useState("elements");
@@ -362,7 +364,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
                       )}
                       style={{ lineHeight: "var(--al-leading-index)" }}
                     >
-                      {v.label}
+                      {active === "cities" ? cityLabel(v.label) : v.label}
                       <span className="tabular ml-2 text-xs text-ink-4 group-hover:text-ink-3">{v.count > 0 ? v.count.toLocaleString() : ""}</span>
                       {v.facetName && <span className="ml-2 text-xs text-ink-4">{v.facetName}</span>}
                     </button>

@@ -1,4 +1,5 @@
 import { openEditor } from "@/components/edit/BulkEdit";
+import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
 import { foldKind, kindPlural } from "@/lib/works";
 import { CONTEXTS } from "@/lib/snipFrame";
@@ -193,6 +194,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
 function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
   // Works are not listed here: a kind of work opens the gallery of its works (WorksScreen).
   const navigate = useNavigate();
+  const cityLabel = useCityLabel();
   const openWorks = (clause: string) => void navigate({ to: "/works/$kind", params: { kind: foldKind(kindOfClause(clause)) }, search: { q: query.trim() || undefined } });
   const order = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
   const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
@@ -227,7 +229,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
                         state === "off" && "text-danger line-through",
                       )}
                     >
-                      <span className="truncate">{v.label}</span>
+                      <span className="truncate">{f.key === "cities" ? cityLabel(v.label) : v.label}</span>
                       <span className="tabular text-xs text-ink-3">{v.count.toLocaleString()}</span>
                     </button>
                   </li>

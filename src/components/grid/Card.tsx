@@ -1,4 +1,5 @@
 import { SnipThumb } from "./SnipThumb";
+import { PersonLink, PlaceLink, WorkLink } from "@/components/Links";
 import { cardName } from "@/lib/names";
 import { memo } from "react";
 import { imageUrls } from "@/ipc/images";
@@ -129,11 +130,24 @@ export const Card = memo(function Card(p: CardProps) {
 /** The caption under a card: the work, who it is by, then where (a snip says what it marks first). */
 function Caption({ card, height }: { card: CardView; height: number }) {
   const [title, by, place] = captionLines(card);
+  const placed = !!(card.city || card.region || card.country);
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
-      <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>{title || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
-      {by && <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">{by}</div>}
-      {place && <div className={cn("truncate text-sm leading-[var(--al-leading-snug)] text-ink-3", !by && "mt-0.5")}>{place}</div>}
+      <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>
+        {card.building ? <WorkLink id={card.building.id} name={card.building.name} /> : card.kind === "a" ? strings.grid.noBuilding : ""}
+      </div>
+      {card.architect && (
+        <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">
+          <PersonLink id={card.architect.id} name={card.architect.name} />
+        </div>
+      )}
+      {(placed || (card.kind === "r" && card.element)) && (
+        <div className={cn("truncate text-sm leading-[var(--al-leading-snug)] text-ink-3", !by && "mt-0.5")}>
+          {card.kind === "r" && card.element}
+          {card.kind === "r" && card.element && placed && " / "}
+          <PlaceLink city={card.city} region={card.region} country={card.country} />
+        </div>
+      )}
     </div>
   );
 }

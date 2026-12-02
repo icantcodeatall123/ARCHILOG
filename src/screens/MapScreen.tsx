@@ -1,6 +1,7 @@
 // Map of buildings: every building with coordinates as a pin on the offline basemap, and a
 // panel to find buildings, pin the ones not placed yet, move a pin, or open a building.
 import { useNavigate } from "@tanstack/react-router";
+import { cityLine } from "@/components/Links";
 import { titleCase } from "@/lib/titleCase";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ export function withCoordinates(p: ProjectInfo, lat: number | null, lon: number 
   return workInput(p, { lat, lon });
 }
 
-const facts = (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, p.city ?? p.country].filter(Boolean).join(" / ");
+const facts = (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, cityLine(p.city, p.region, p.country)].filter(Boolean).join(" / ");
 const onMap = (p: ProjectInfo) => p.lat != null && p.lon != null;
 
 export default function MapScreen() {

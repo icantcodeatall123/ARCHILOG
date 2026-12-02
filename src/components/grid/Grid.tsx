@@ -1,4 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
+import { PersonLink, PlaceLink } from "@/components/Links";
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
@@ -414,7 +415,11 @@ export function Grid({
               </motion.span>
               <div className="pointer-events-auto absolute right-0 left-0 flex items-center gap-3 pr-3" style={{ top: 8, height: 48, paddingLeft: TRAY_PAD }}>
                 <span className={cn("min-w-0 truncate font-display text-md", trayGroup.label ? "font-bold text-ink" : "text-ink-3")}>{trayGroup.label || strings.grid.noBuilding}</span>
-                <span className="min-w-0 shrink truncate text-sm text-ink-2">{[trayLines[1], trayLines[2]].filter(Boolean).join(", ")}</span>
+                <span className="min-w-0 shrink truncate text-sm text-ink-2">
+                  {trayCard?.architect && <PersonLink id={trayCard.architect.id} name={trayCard.architect.name} />}
+                  {trayCard?.architect && trayLines[2] && ", "}
+                  {trayCard && <PlaceLink city={trayCard.city} region={trayCard.region} country={trayCard.country} />}
+                </span>
                 <span className="tabular shrink-0 text-sm text-ink-3">{countOf(trayGroup.count)}</span>
                 <span className="flex-1" />
                 {trayCard?.building && (

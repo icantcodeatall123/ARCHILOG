@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { PersonLink, PlaceLink } from "@/components/Links";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { api } from "@/ipc";
@@ -108,9 +109,22 @@ export function WorksScreen({ kind, within }: { kind: string; within: string }) 
                       {w.count.toLocaleString()}
                     </span>
                   </div>
-                  {by && <div className="mt-0.5 truncate text-sm text-ink-3">{by}</div>}
-                  {place && <div className={cn("truncate text-sm text-ink-3", !by && "mt-0.5")}>{place}</div>}
                 </button>
+                {p && authors(p.credits).length > 0 && (
+                  <div className="mt-0.5 truncate text-sm text-ink-3">
+                    {authors(p.credits).map((c, i) => (
+                      <span key={c.personId}>
+                        {i > 0 && ", "}
+                        <PersonLink id={c.personId} name={c.name} />
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {p && place && (
+                  <div className={cn("truncate text-sm text-ink-3", !by && "mt-0.5")}>
+                    <PlaceLink city={p.city} region={p.region} country={p.country} />
+                  </div>
+                )}
               </li>
             );
           })}
