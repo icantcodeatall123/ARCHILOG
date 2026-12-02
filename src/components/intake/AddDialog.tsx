@@ -1,4 +1,5 @@
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
+import { Chip } from "@/components/edit/shared";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useMemo, useState } from "react";
@@ -250,15 +251,9 @@ function Finder<T extends { id: string }>({ label, placeholder, hits, render, on
   );
 }
 
+/** Something chosen to apply: the same chip as a tag in the details panel (D-114). */
 function Chosen({ label, onRemove }: { label: string; onRemove: () => void }) {
-  return (
-    <button type="button" aria-label={s.remove(label)} onClick={onRemove} className="group inline-flex h-7 items-center gap-2 rounded-full border border-line-strong px-3 text-sm text-ink transition-colors duration-[var(--al-dur-fast)] hover:border-ink">
-      {label}
-      <span aria-hidden className="text-ink-4 group-hover:text-ink">
-        ×
-      </span>
-    </button>
-  );
+  return <Chip label={label} removeLabel={s.remove(label)} onRemove={onRemove} />;
 }
 
 function BuildingField({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {

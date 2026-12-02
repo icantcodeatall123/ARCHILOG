@@ -2,6 +2,7 @@
 // same detail lines up across photos (L unlinks). Wheel zooms at the cursor, drag pans, 0 fits.
 // Direct manipulation: transforms follow the input with no easing.
 import { itemName } from "@/lib/names";
+import { Button } from "@/components/ui/button";
 import { titleCase } from "@/lib/titleCase";
 import { Dialog as D } from "radix-ui";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -116,9 +117,13 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
         <D.Content className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-ink outline-none" aria-describedby={undefined}>
           <D.Title className="sr-only">{titleCase(strings.compare.title(items.length))}</D.Title>
           <div className="flex h-11 shrink-0 items-center gap-4 px-4 text-xs text-viewer-ink-2">
-            <D.Close aria-label={strings.viewer.close} className="flex size-9 items-center justify-center rounded-full hover:bg-viewer-hover hover:text-viewer-ink">
-              <IconClose />
-            </D.Close>
+            <Tooltip label={strings.viewer.close} shortcut="Esc">
+              <D.Close asChild>
+                <Button variant="viewer" size="icon" aria-label={strings.viewer.close}>
+                  <IconClose />
+                </Button>
+              </D.Close>
+            </Tooltip>
             <span>{strings.compare.title(items.length)}</span>
             <div className="flex-1" />
             <Tooltip label={strings.compare.linked} shortcut="L">

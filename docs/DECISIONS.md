@@ -634,3 +634,12 @@ One entry per decision: context, decision, reason. Newest last.
 - **Where:** a work (its chosen banner, or its first image), a person (a work of theirs with a chosen banner, their first image, or their first work's first image), a city or country (a work there with a chosen banner, or the first image), a tag (its first image), a smart collection and a manual collection (the collection's cover, or the first item). Each says what it is over its name: Building (or the work's kind), Architect / Photographer / Firm, City / Country, the tag's facet, Collection / Smart collection. A tag's facts no longer repeat its facet key.
 - The library, search results, the works gallery and the other screens keep their plain header: they are lists to work in, not one thing to arrive at.
 - `BrowseScreen`'s `fill` (D-112) is replaced by `hero`; the old rounded banner tile is gone.
+
+## D-114 Polish: the last mismatches, and the parts the browser draws
+- Asked for: a polish pass over the whole app.
+- **Move up and down** is one control (`MoveButtons` in `components/ui/rail.tsx`): two small chevron buttons with tooltips, disabled at the ends. The team editor had it; a collection's arrange list (arrow buttons with no tooltip) and the tag manager's facets (bare arrows) now use it. Taking an item out of a collection is a close button with its tooltip, as taking someone off a team is.
+- **Side rails** look one way (`railItem`): the current line is the raised white tab of the Index menu. The tag manager's facets (a tinted row) and Settings' sections (a red underline) now match. The red underline stays for horizontal places only: the top bar, tabs, the works gallery's kinds.
+- **Removable chips:** what the Add dialog and a folder rule are about to apply are the same chip as a tag in the details panel, not pills. A filter token keeps its pill (it is a search term, with an icon for what it filters) but its close mark is the drawn close icon, not a typed "×"; no "×" glyph is left standing in for an icon.
+- **Closing compare and present** uses the shared viewer button, with its tooltip and Esc, as the viewer's own close does.
+- **Browser surfaces:** the text caret and any native checkbox, radio or range take the accent red (`caret-color`, `accent-color`); selection, focus rings and scrollbars were already themed.
+- Left as it is: the works gallery's kinds keep their own navigation (links with `aria-current`, which is right for moving between pages), drawn to look like the shared tabs.

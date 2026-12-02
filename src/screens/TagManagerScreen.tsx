@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { MoveButtons, railItem } from "@/components/ui/rail";
 import { Count } from "@/components/ui/count";
 import { titleCase } from "@/lib/titleCase";
 import { useMemo, useState } from "react";
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
-import { IconArrow, IconChevron } from "@/components/icons";
+import { IconChevron } from "@/components/icons";
 import { Input, Select, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 
@@ -108,22 +109,16 @@ function FacetList({ facets, active, onPick }: { facets: FacetInfo[]; active: st
     execute.mutate({ type: "reorderFacets", facetIds: ids });
   };
   return (
-    <aside className="al-scroll flex w-[260px] shrink-0 flex-col border-r border-line bg-surface">
+    <aside className="al-scroll flex w-[280px] shrink-0 flex-col border-r border-line bg-surface">
       <h2 className="px-6 pt-6 pb-2 text-2xs font-medium text-ink-3">{titleCase(s.facets)}</h2>
-      <ul className="flex-1">
+      {/* A rail, as in the Index menu: the facet being edited is the raised tab. */}
+      <ul className="flex-1 px-2">
         {facets.map((f, i) => (
-          <li key={f.id} className={cn("group flex items-center gap-2 px-6", f.id === active ? "bg-canvas" : "hover:bg-hover")}>
-            <button type="button" className={cn("h-10 flex-1 truncate text-left text-xs", f.id === active ? "text-ink" : "text-ink-2")} onClick={() => onPick(f.id)}>
+          <li key={f.id} className={railItem(f.id === active, "group gap-1 pr-2")} style={{ height: "var(--al-index-row-h)" }}>
+            <button type="button" className="h-full min-w-0 flex-1 truncate text-left" onClick={() => onPick(f.id)}>
               {titleCase(f.name)}
             </button>
-            <span className="hidden gap-1 group-hover:flex">
-              <button type="button" aria-label={s.up} className="text-ink-3 hover:text-ink" onClick={() => move(i, -1)}>
-                <IconArrow dir="up" />
-              </button>
-              <button type="button" aria-label={s.down} className="text-ink-3 hover:text-ink" onClick={() => move(i, 1)}>
-                <IconArrow dir="down" />
-              </button>
-            </span>
+            <MoveButtons upLabel={s.up} downLabel={s.down} first={i === 0} last={i === facets.length - 1} onMove={(by) => move(i, by)} className="opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-focus-within:opacity-100 group-hover:opacity-100" />
             <Switch checked={f.showInIndex} onChange={(v) => execute.mutate({ type: "updateFacet", facetId: f.id, patch: { showInIndex: v } })} label={s.showInIndex} />
           </li>
         ))}

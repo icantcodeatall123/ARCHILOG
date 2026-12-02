@@ -1,4 +1,5 @@
 import { CONTEXTS } from "@/lib/snipFrame";
+import { railItem } from "@/components/ui/rail";
 import { workFacts } from "@/lib/works";
 import { usePlaceText } from "@/lib/useCityLabel";
 import { Count } from "@/components/ui/count";
@@ -84,7 +85,7 @@ export function SettingsScreen() {
               h?.focus({ preventScroll: true });
               setActive(sec.id);
             }}
-            className={cn("flex w-full px-6 text-left text-sm transition-colors duration-[var(--al-dur-fast)]", active === sec.id ? "text-ink underline decoration-brand decoration-2 underline-offset-4" : "text-ink-2 hover:text-ink")}
+            className={railItem(active === sec.id, "mx-2 w-[calc(100%-1rem)]")}
             style={{ height: "var(--al-index-row-h)" }}
           >
             {titleCase(sec.label)}

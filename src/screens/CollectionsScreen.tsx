@@ -1,7 +1,9 @@
 import { cardName } from "@/lib/names";
+import { IconClose } from "@/components/icons";
+import { Tooltip } from "@/components/ui/tooltip";
+import { MoveButtons } from "@/components/ui/rail";
 import { HeroBand, useFirstImage } from "@/components/PageHero";
 import { Count } from "@/components/ui/count";
-import { IconArrow } from "@/components/icons";
 import { useNavigate } from "@tanstack/react-router";
 import { MotionConfig, Reorder } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -416,15 +418,13 @@ function ArrangeList({ view }: { view: CollectionView }) {
                 <ItemNote itemId={itemId} note={view.notes[i] ?? null} />
               </div>
               <div className="flex shrink-0 items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
-                <Button variant="ghost" size="sm" aria-label={s.moveUp} disabled={pos === 0} onClick={() => move(itemId, -1)}>
-                  <IconArrow dir="up" />
-                </Button>
-                <Button variant="ghost" size="sm" aria-label={s.moveDown} disabled={pos === order.length - 1} onClick={() => move(itemId, 1)}>
-                  <IconArrow dir="down" />
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => execute.mutate({ type: "removeFromCollection", collectionId: view.info.id, itemIds: [itemId] })}>
-                  {s.remove}
-                </Button>
+                <MoveButtons upLabel={s.moveUp} downLabel={s.moveDown} first={pos === 0} last={pos === order.length - 1} onMove={(by) => move(itemId, by)} />
+                {/* Taken out of the list the way a member is taken off a team. */}
+                <Tooltip label={s.remove} hint={false}>
+                  <Button variant="ghost" size="iconSm" aria-label={s.remove} onClick={() => execute.mutate({ type: "removeFromCollection", collectionId: view.info.id, itemIds: [itemId] })}>
+                    <IconClose />
+                  </Button>
+                </Tooltip>
               </div>
             </Reorder.Item>
           );

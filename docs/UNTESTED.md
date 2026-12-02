@@ -23,6 +23,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: tests that find the page heading at its old size or the banner as a button; the tag page test if it reads the facts line (the facet key is gone from it); collection tests that find the header above the grid (it is inside the grid's scroll when there are items).
 - To check in the real app: the hero on real photos (a dark image, a bright one, a tall one), dark mode, a long work name over two lines, a short window, a person with no images of their own.
 
+### Polish: move controls, rails, chips, closes, caret (D-114)
+- Changed: `ui/rail.tsx` (new: `MoveButtons`, `railItem`), `team/TeamEditor.tsx`, `CollectionsScreen.tsx` (arrange list), `TagManagerScreen.tsx`, `SettingsScreen.tsx`, `shell/IndexMenu.tsx`, `intake/AddDialog.tsx`, `RulesScreen.tsx`, `grid/FilterTokens.tsx`, `compare/Compare.tsx`, `present/PresentMode.tsx`, `styles/app.css`.
+- Tests that may need a look: `TeamEditor.test.tsx` (move buttons keep their names), collection arrange tests that click "Remove" by text (now a button named Remove with an icon), Add dialog tests that find a chosen item's remove button (now "Remove …" on the chip), tag manager tests that find Move up/down (now always present, shown on hover).
+- To check in the real app: Settings rail and the tag manager's rail in dark mode; the caret colour in inputs.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
@@ -59,4 +64,3 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - Look up (D-082) against live Wikidata.
 - The works gallery on a real library: covers, counts, and a kind typed by hand (not one of the listed kinds).
 
-Known and left as they are (larger changes, D-106): removable chips have three looks; move up/down controls three; the compare and present close buttons sit top left; side rails mark the current item differently.

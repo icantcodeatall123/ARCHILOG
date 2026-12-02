@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { IconClose } from "@/components/icons";
 import { partsOf, removeGroup, type Part } from "@/lib/queryText";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
@@ -89,8 +90,8 @@ function Token({ part, values, lg, onRemove }: { part: Part; values: string[]; l
         {part.negated && <span className="mr-1">{strings.grid.not}</span>}
         {label}
       </span>
-      <span aria-hidden className={cn("text-ink-4 group-hover:text-ink", part.negated && "text-danger")}>
-        ×
+      <span aria-hidden className={cn("flex shrink-0 text-ink-4 group-hover:text-ink [&_svg]:size-3", part.negated && "text-danger")}>
+        <IconClose />
       </span>
     </button>
   );
