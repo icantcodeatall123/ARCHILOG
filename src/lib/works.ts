@@ -15,6 +15,15 @@ export function kindLabel(kind: string): string {
   return strings.works.kinds[kind] ?? kind.replace(/^./, (c) => c.toUpperCase());
 }
 
+const OPENED = new Set(["building", "interior", "landscape", "pavilion", "folly", "monument", "infrastructure"]);
+const MADE = new Set(["installation", "sculpture", "furniture", "object"]);
+
+/** What a work's year is called: a building opened, a sculpture was made, any other kind has a year. */
+export function yearLabel(kind: string): string {
+  const k = foldKind(kind);
+  return OPENED.has(k) ? strings.info.opened : MADE.has(k) ? strings.info.made : strings.info.year;
+}
+
 /**
  * A kind from what Wikidata says a work is ("art museum", "sculpture", "suspension bridge"):
  * the first rule that matches, else a building.

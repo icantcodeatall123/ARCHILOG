@@ -1,9 +1,9 @@
-import type { RegionView, TagRef, ViewerItem } from "@/ipc/types";
+import { Fragment } from "react";
+import type { CreditView, RegionView, TagRef, ViewerItem } from "@/ipc/types";
 import { copyImage, exportSnip } from "@/lib/actions";
-import { itemName } from "@/lib/names";
 import { placeLine } from "@/lib/places";
 import { cn } from "@/lib/utils";
-import { authors, kindLabel } from "@/lib/works";
+import { authors, kindLabel, yearLabel } from "@/lib/works";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { FileSection } from "@/components/edit/EditPanel";
@@ -20,6 +20,16 @@ function Part({ title, children, className }: { title?: string; children: React.
       {title && <h3 className="caps mb-2.5 font-display text-base font-medium text-ink">{title}</h3>}
       {children}
     </section>
+  );
+}
+
+/** One fact about the work: what it is called on the left, the fact on the right. */
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[88px_1fr] gap-3 py-0.5 text-sm">
+      <dt className="text-ink-3">{label}</dt>
+      <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">{children}</dd>
+    </div>
   );
 }
 
@@ -43,89 +53,119 @@ function TagGroups({ tags, onOpen, dashed }: { tags: TagRef[]; onOpen: (t: TagRe
   );
 }
 
-/** The work the image shows, written out: its name, what it is and when, who it is by, where. */
-function WorkPart({ item }: { item: ViewerItem }) {
+/** The snip in focus, under the work's name: its marker and what it marks. */
+function SnipLine({ snip }: { snip: RegionView }) {
+  const go = usePanelGo();
+  return (
+    <div className="mt-1.5 flex items-center gap-2 text-base">
+      <span aria-hidden className="block size-2.5 shrink-0 rounded-xs border-2" style={{ borderColor: groupColor(snip.color) }} />
+      {snip.tags.length > 0 ? (
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {snip.tags.map((t, i) => (
+            <Fragment key={t.id}>
+              {i > 0 && ", "}
+              <button type="button" className="hover:text-brand" onClick={() => go.browse(`tag:"${t.name}"`, t.name)}>
+                {t.name}
+              </button>
+            </Fragment>
+          ))}
+        </span>
+      ) : (
+        <span className="text-ink-3">{snip.label || strings.viewer.untaggedBox}</span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * What the image shows, written out. The heading is what the work is (a building, a sculpture);
+ * then its name, the snip in focus if there is one, and where it stands; then, set apart, when it
+ * opened and who it is by.
+ */
+function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null }) {
   const go = usePanelGo();
   const work = item.buildings[0];
   if (!work) {
     return (
-      <Part title={v.work}>
+      <Part title={v.work} className="border-t-0 pt-5">
         <p className="text-sm text-ink-3">{v.noWork}</p>
+        {snip && <SnipLine snip={snip} />}
       </Part>
     );
   }
-  const meta = [kindLabel(work.kind), work.yearStart && work.yearEnd && work.yearStart !== work.yearEnd ? `${work.yearStart}–${work.yearEnd}` : (work.yearEnd ?? work.yearStart)].filter(Boolean).join(" / ");
-  const by = authors(work.credits);
+  const year = work.yearStart && work.yearEnd && work.yearStart !== work.yearEnd ? `${work.yearStart}–${work.yearEnd}` : (work.yearEnd ?? work.yearStart);
+  // Who it is by, one row for each role ("Architect", "Artist"), in the order the roles first appear.
+  const byRole = new Map<string, CreditView[]>();
+  for (const c of authors(work.credits)) byRole.set(c.role, [...(byRole.get(c.role) ?? []), c]);
   const place = placeLine(work);
   return (
-    <Part title={v.work}>
+    <Part title={kindLabel(work.kind)} className="border-t-0 pt-5">
       <button type="button" className="block max-w-full text-left text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere] hover:text-brand" title={strings.edit.openWork(work.name)} onClick={() => go.work(work.id)}>
         {work.name}
       </button>
-      {meta && <div className="mt-1 text-sm text-ink-3">{meta}</div>}
-      {by.length > 0 && (
-        <ul className="mt-3 space-y-0.5">
-          {by.map((c) => (
-            <li key={`${c.personId}:${c.role}`} className="flex items-baseline gap-2 text-sm">
-              <button type="button" className="min-w-0 text-left [overflow-wrap:anywhere] hover:text-brand" onClick={() => go.person(c.personId)}>
-                {c.name}
-              </button>
-              <span className="shrink-0 text-sm text-ink-3">{roleLabel(c.role)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {snip && <SnipLine snip={snip} />}
       {place && (
-        <button
-          type="button"
-          className="mt-3 block max-w-full text-left text-sm text-ink-2 [overflow-wrap:anywhere] hover:text-brand"
-          onClick={() => (work.city ? go.browse(`city:"${work.city}"`, work.city) : work.country ? go.browse(`country:"${work.country}"`, work.country) : undefined)}
-        >
-          {place}
-        </button>
+        <dl className="mt-2">
+          <Row label={v.location}>
+            <button
+              type="button"
+              className="text-left hover:text-brand"
+              onClick={() => (work.city ? go.browse(`city:"${work.city}"`, work.city) : work.country ? go.browse(`country:"${work.country}"`, work.country) : undefined)}
+            >
+              {place}
+            </button>
+          </Row>
+        </dl>
+      )}
+      {(year || byRole.size > 0) && (
+        <dl className="mt-4">
+          {year && (
+            <Row label={yearLabel(work.kind)}>
+              <span className="tabular">{year}</span>
+            </Row>
+          )}
+          {[...byRole].map(([role, people]) => (
+            <Row key={role} label={roleLabel(role)}>
+              {people.map((c) => (
+                <button key={c.personId} type="button" className="block text-left hover:text-brand" onClick={() => go.person(c.personId)}>
+                  {c.name}
+                </button>
+              ))}
+            </Row>
+          ))}
+        </dl>
       )}
     </Part>
   );
 }
 
-/** The snip in focus, read only: what it marks, and the way to every other one like it. */
-function SnipPart({ item, snip }: { item: ViewerItem; snip: RegionView }) {
+/** What can be done with the snip in focus: see every one like it, copy it, export it. */
+function SnipActions({ item, snip }: { item: ViewerItem; snip: RegionView }) {
   const go = usePanelGo();
   const element = snip.tags.find((t) => t.facetKey === "elements");
   const padding = () => useUiStore.getState().cropPadding;
   const link = "h-7 text-sm text-ink-2 hover:text-ink";
   return (
-    <Part title={strings.edit.snip}>
-      {snip.tags.length ? (
-        <div className="flex flex-wrap gap-1.5">
-          {snip.tags.map((t) => (
-            <Chip key={t.id} label={t.name} onClick={() => go.browse(`tag:"${t.name}"`, t.name)} />
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-ink-3">{strings.viewer.untaggedBox}</p>
+    <div className="mt-2 flex flex-wrap gap-x-4">
+      {element && (
+        <button type="button" className="h-7 text-sm text-brand hover:underline" onClick={() => go.browse(`element:"${element.name}"`, element.name)}>
+          {strings.viewer.allOf(element.name)}
+        </button>
       )}
-      <div className="mt-2 flex flex-wrap gap-x-4">
-        {element && (
-          <button type="button" className="h-7 text-sm text-brand hover:underline" onClick={() => go.browse(`element:"${element.name}"`, element.name)}>
-            {strings.viewer.allOf(element.name)}
-          </button>
-        )}
-        <button type="button" className={link} onClick={() => void copyImage(item.id, snip.id, padding())}>
-          {strings.menu.copyImage}
-        </button>
-        <button type="button" className={link} onClick={() => void exportSnip(snip.id, padding(), element?.name ?? snip.label ?? null)}>
-          {strings.menu.exportSnip}
-        </button>
-      </div>
-    </Part>
+      <button type="button" className={link} onClick={() => void copyImage(item.id, snip.id, padding())}>
+        {strings.menu.copyImage}
+      </button>
+      <button type="button" className={link} onClick={() => void exportSnip(snip.id, padding(), element?.name ?? snip.label ?? null)}>
+        {strings.menu.exportSnip}
+      </button>
+    </div>
   );
 }
 
 /**
- * The details of an open image, to read: what it shows, who made it, where it is, its tags and
- * snips, and the file. Every name is a way to everything else with it. Nothing here changes the
- * image; the pencil at the bottom of the panel opens the editor.
+ * The details of an open image, to read: what it shows, where it is and who made it, its tags and
+ * snips, and, at the foot of the panel, the file. Every name is a way to everything else with it.
+ * Nothing here changes the image; the pencil at the bottom of the panel opens the editor.
  */
 export function InfoView({
   item,
@@ -145,12 +185,8 @@ export function InfoView({
   const photographers = item.credits;
   const tagged = item.directTags.length + item.inheritedTags.length > 0;
   return (
-    <div className="pb-20 text-ink">
-      <div className="px-5 pt-5 pb-4">
-        <h2 className="text-md [overflow-wrap:anywhere]">{itemName(item)}</h2>
-      </div>
-      {selected && <SnipPart key={selected.id} item={item} snip={selected} />}
-      <WorkPart item={item} />
+    <div className="flex min-h-full flex-col pb-10 text-ink">
+      <WorkPart item={item} snip={selected} />
       <Part title={v.tags}>
         {!tagged && <p className="text-sm text-ink-3">{v.noTags}</p>}
         {item.directTags.length > 0 && <TagGroups tags={item.directTags} onOpen={openTag} />}
@@ -167,16 +203,13 @@ export function InfoView({
       </Part>
       {photographers.length > 0 && (
         <Part title={v.credits}>
-          <dl className="space-y-1">
+          <dl>
             {photographers.map((c) => (
-              <div key={`${c.personId}:${c.role}`} className="grid grid-cols-[88px_1fr] gap-3 text-sm">
-                <dt className="text-ink-3">{strings.tagging.roles[c.role as keyof typeof strings.tagging.roles] ?? c.role}</dt>
-                <dd className="min-w-0">
-                  <button type="button" className="text-left [overflow-wrap:anywhere] hover:text-brand" onClick={() => go.person(c.personId)}>
-                    {c.name}
-                  </button>
-                </dd>
-              </div>
+              <Row key={`${c.personId}:${c.role}`} label={strings.tagging.roles[c.role as keyof typeof strings.tagging.roles] ?? c.role}>
+                <button type="button" className="text-left hover:text-brand" onClick={() => go.person(c.personId)}>
+                  {c.name}
+                </button>
+              </Row>
             ))}
           </dl>
         </Part>
@@ -223,9 +256,13 @@ export function InfoView({
               );
             })}
           </ul>
+          {selected && <SnipActions key={selected.id} item={item} snip={selected} />}
         </Part>
       )}
-      <FileSection item={item} />
+      {/* The file sits at the foot of the panel, set apart from what the image shows. */}
+      <div className="mt-auto pt-10">
+        <FileSection item={item} />
+      </div>
     </div>
   );
 }

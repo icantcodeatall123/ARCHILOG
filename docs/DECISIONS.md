@@ -421,3 +421,12 @@ One entry per decision: context, decision, reason. Newest last.
 - Captions: the work in Outfit (the wordmark's face) 13 px medium ink; who it is by and the place in Inter 12 px `ink-3`, both in their own case (the place is no longer in caps). Caption height 56 px.
 - Facet list: headings Outfit 13 px medium caps in ink (were Inter 10 px semibold caps in `ink-2`); values Inter 13 px `ink-2` (were 12 px ink), ink when picked. The values stay a step above the caption's 12 px since they were asked to grow.
 - Details panel and editor: section headings (Work, Tags, Image credits, Snips, File) take the facet heading style; the small labels under them (a tag's facet, "From the work", the kind and year, roles, file facts) are Inter 12 px `ink-3` in their own case instead of 10 px caps.
+
+## D-086 The details panel opens on the work: its kind, its name, where, then when and who
+- Asked for: no image title at the top of the panel; the word "Work" replaced by what the work is (Building, Sculpture); under the name, the snip's tag when a snip is the thing being looked at; then Location, a break, then Opened and Architect; the image's own tags stay in Tags; the file details at the bottom of the panel with a gap above them.
+- The panel starts with the work. Its heading is the work's kind ("Work" when none is set); then the name; then, only when a snip is in focus, the snip's marker and tags; then Location; then, set apart, the year and who it is by, one row per role. The image's name stays in the viewer's top bar and in the editor (where it is renamed).
+- The year row is named for the kind: "Opened" for what is built (building, interior, landscape, pavilion, folly, monument, infrastructure), "Made" for an installation, sculpture, furniture or object, "Year" for any other word (`yearLabel`).
+- Rows are a gray label and the fact in a column, the way the file facts are set, rather than "Location: …" on one line, so long places wrap cleanly.
+- The Snip part is gone from the reading view. What it offered for the snip in focus (see every one, copy, export) is under the Snips list.
+- File is pushed to the foot of the panel (`mt-auto`), with at least 40 px above it, and ends level with the top of the pencil.
+- The editor's Work section is headed by the kind as well when the selection has one work.

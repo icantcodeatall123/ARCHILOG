@@ -509,7 +509,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   const clear = () => execute.mutate({ type: "setBuilding", assetIds, projectId: null });
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
   return (
-    <Section title={e.work} hint={works.length === 0 && !open ? e.workHint : undefined}>
+    <Section title={only ? kindLabel(only.kind) : e.work} hint={works.length === 0 && !open ? e.workHint : undefined}>
       {only && !open && <WorkCard work={only} onChange={() => onOpen(true)} onRemove={clear} />}
       {!only && works.length > 0 && (
         <>
