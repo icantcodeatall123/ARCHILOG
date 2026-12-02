@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/app/App";
@@ -7,6 +7,11 @@ import { T } from "@/mocks/fixtures";
 import { useUiStore } from "@/state/ui";
 import { captionLines } from "@/components/grid/Card";
 import { openEditor } from "./BulkEdit";
+
+// These tests work on the images themselves: no covers in the way.
+beforeEach(() => {
+  act(() => useUiStore.getState().set({ group: "none", openGroup: null }));
+});
 
 afterEach(() => {
   act(() => useUiStore.getState().set({ viewer: null, bulkEdit: null, editSection: null, infoOpen: true, selection: new Set() }));

@@ -421,6 +421,10 @@ export const strings = {
     unreadable: "Can't read this file",
     noBuilding: "Not ingressed",
     noGroup: "Ungrouped",
+    coverLabel: (name: string, count: string) => `${name}, ${count}`,
+    results: (n: number) => plural(n, "result", "results"),
+    workPage: "Open its page",
+    closeTray: "Close",
     columns: { file: "File", folder: "Folder", building: "Work", architect: "By", city: "City", size: "Size" },
   },
   menu: {

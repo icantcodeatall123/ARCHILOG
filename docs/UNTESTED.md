@@ -18,6 +18,12 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test changed. Viewer and Annotator tests find these buttons by name, which did not change; a test that finds the draw bar as the only toolbar would now find two.
 - To check: the bar at a narrow window (the name is cut first); a toast or the tag popover near the bottom; triage and bulk edit, which have their own bars.
 
+### Works are covers that open (D-097)
+- Changed: `lib/layout.ts` (`computeCovers`, `justify`; the packer removed; rows carry a `key`), `grid/Grid.tsx` (covers, the tray, the motion, cover cards fetched by group), `grid/Cover.tsx` (new), `grid/Card.tsx` (caption back to one form), `state/ui.ts` (`openGroup`), `BrowseScreen.tsx` (`covers`), `strings.ts`.
+- Tests written or changed but not run: `layout.test.ts` "shows each group as one cover, and opens one group's images in a tray under its row" (replaces the packing test); `BrowseScreen.test.tsx` "works as covers" (new); `BrowseScreen.test.tsx` and `EditPanel.test.tsx` now switch grouping off before each test, since they work on the images themselves.
+- Likely to fail: any other test that expects image cards in the library without opening a work (Annotator, names, IndexMenu and Collections tests open the viewer or other screens and should be fine).
+- To check in the real app: the motion itself (it was verified by state, not by eye); a work with thousands of images; many works; opening a cover while another tray is still closing; reduced motion; dark mode; the uniform grid view inside a tray.
+
 ## Still to check by hand in the installed app
 
 The suite passed, but these were only seen in the browser preview, which runs on sample data:
