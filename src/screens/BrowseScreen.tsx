@@ -202,10 +202,10 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
   };
   // The first heading starts level with the top of the page title beside it.
   return (
-    <aside className="al-scroll w-[248px] shrink-0 border-r border-line bg-surface px-4 pt-[25.5px] pb-6" aria-label="Facets">
+    <aside className="al-scroll w-[264px] shrink-0 border-r border-line bg-surface px-4 pt-[24px] pb-6" aria-label="Facets">
       {facets.map((f) => (
         <section key={f.key} className="mb-6">
-          <h2 className="mb-2 px-2 font-display text-base font-bold text-ink">{f.name}</h2>
+          <h2 className="mb-2 px-2 font-display text-md font-bold text-ink">{f.name}</h2>
           <ul>
             {/* What the search is filtered on comes first and is marked; it is never cut off by the limit. */}
             {[...f.values.filter((v) => clauseState(query, v.clause)), ...f.values.filter((v) => !clauseState(query, v.clause))]

@@ -101,7 +101,7 @@ export function WorksScreen({ kind, within }: { kind: string; within: string }) 
                 <button type="button" className="group block w-full text-left" onClick={() => open(w.name)}>
                   <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">{card && card.width > 0 && <Thumb src={imageUrls.thumb(card.assetId, card.contentHash, 512)} alt="" className="h-full w-full" />}</div>
                   <div className="mt-2 flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate font-display text-base font-bold text-ink group-hover:text-brand" title={w.name}>
+                    <span className="min-w-0 truncate font-display text-md font-bold text-ink group-hover:text-brand" title={w.name}>
                       {w.name}
                     </span>
                     <span className="tabular shrink-0 text-sm text-ink-3" title={strings.grid.count(w.count, 0)}>

@@ -40,26 +40,41 @@ describe("justified layout", () => {
     expect(l.rows.filter((r) => r.kind === "header").map((r) => (r.kind === "header" ? r.label : ""))).toEqual(["A", "B"]);
   });
 
-  it("joins a group's items in one outlined block instead of putting them under a header", () => {
-    // Seven images of one work, then two of another: three per row, so the first block spans
-    // three rows and the second shares the last of them.
-    const groups = [{ label: "A", start: 0, count: 7 }, { label: "B", start: 7, count: 2 }];
-    const l = computeLayout({ ...base, width: 900, aspects: Array(9).fill(1.5), groups, joined: true, view: "justified", size: 200, captionHeight: 56 });
-    expect(l.rows.every((r) => r.kind === "items")).toBe(true);
-    const items = l.rows.flatMap((r) => (r.kind === "items" ? r.items : []));
-    expect(items.map((i) => i.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    // One outline and one caption for each block; the caption may run as wide as the block's first row.
-    expect(l.blocks).toHaveLength(2);
-    expect(items.filter((i) => i.caption !== undefined).map((i) => i.index)).toEqual([0, 7]);
-    expect(items[0]!.caption).toBeCloseTo(900, 0);
-    // Only the rows where a block starts keep room for captions.
-    expect(l.rows.map((r) => (r.kind === "items" ? r.band : -1))).toEqual([56, 0, 56]);
-    // Images of two blocks stand further apart than images of one.
-    const last = l.rows[2]!;
-    if (last.kind !== "items") throw new Error();
-    expect(last.items[1]!.x - (last.items[0]!.x + last.items[0]!.w)).toBeCloseTo(15, 5);
+  it("draws every group as one block with one caption, however it has to be packed", () => {
+    // Works of one image up to forty, landscape, portrait and panorama, at three widths.
+    const counts = [1, 4, 2, 9, 1, 1, 3, 40, 2, 6, 1, 5];
+    const aspects = counts.flatMap((c, gi) => Array.from({ length: c }, (_, i) => ((gi + i) % 4 === 0 ? 0.67 : (gi + i) % 5 === 0 ? 2.2 : 1.5)));
+    let start = 0;
+    const groups = counts.map((count, i) => {
+      const g = { label: `W${i}`, start, count };
+      start += count;
+      return g;
+    });
+    for (const width of [640, 1000, 1480]) {
+      const l = computeLayout({ ...base, width, aspects, groups, joined: true, view: "justified", size: 180, captionHeight: 60 });
+      expect(l.rows.every((r) => r.kind === "items")).toBe(true);
+      const tiles = l.rows.flatMap((r) => (r.kind === "items" ? r.items.map((it) => ({ ...it, top: r.top + it.y })) : []));
+      // Every image once; one outline and one caption for each work, never two.
+      expect(tiles.map((t) => t.index).sort((a, b) => a - b)).toEqual(aspects.map((_, i) => i));
+      expect(l.blocks).toHaveLength(groups.length);
+      expect(l.rows.flatMap((r) => (r.kind === "items" ? (r.labels ?? []) : []))).toHaveLength(groups.length);
+      for (const t of tiles) {
+        expect(t.x).toBeGreaterThanOrEqual(-0.01);
+        expect(t.x + t.w).toBeLessThanOrEqual(width + 0.01);
+      }
+      // No two photos overlap or touch: there is always at least the space between photos of one work.
+      for (let a = 0; a < tiles.length; a++) {
+        for (let b = a + 1; b < tiles.length; b++) {
+          const p = tiles[a]!;
+          const q = tiles[b]!;
+          const across = Math.max(q.x - (p.x + p.w), p.x - (q.x + q.w));
+          const down = Math.max(q.top - (p.top + p.h), p.top - (q.top + q.h));
+          expect(Math.max(across, down)).toBeGreaterThanOrEqual(5.99);
+        }
+      }
+    }
     // A list keeps headers.
-    expect(computeLayout({ ...base, aspects: Array(9).fill(1.5), groups, joined: true, view: "list", size: 200 }).rows.some((r) => r.kind === "header")).toBe(true);
+    expect(computeLayout({ ...base, aspects, groups, joined: true, view: "list", size: 180 }).rows.some((r) => r.kind === "header")).toBe(true);
   });
 });
 
