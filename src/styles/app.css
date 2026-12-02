@@ -153,6 +153,10 @@
     height: 100%;
   }
 
+  body {
+    font-size: var(--al-text-base);
+  }
+
   /* The window never scrolls, not even from code (scrollIntoView): only its panes do. */
   #root {
     overflow: clip;
@@ -172,9 +176,11 @@
     transition-timing-function: var(--al-ease-out);
   }
 
+  /* 13 px is the rem every spacing and size in rem is measured in; it does not follow the type
+     scale, so text can grow without the layout moving (D-110). Body text is set on body. */
   html {
     font-family: var(--al-font-sans);
-    font-size: var(--al-text-base);
+    font-size: 13px;
     line-height: var(--al-leading-normal);
     color: var(--al-ink);
     background: var(--al-canvas);
