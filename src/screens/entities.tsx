@@ -1,4 +1,6 @@
 import { kindLabel } from "@/lib/works";
+import { WorkFacts } from "./WorkFacts";
+import { QueryLink } from "@/components/Links";
 import { titleCase } from "@/lib/titleCase";
 import { IconArrow } from "@/components/icons";
 import { cardName } from "@/lib/names";
@@ -14,7 +16,6 @@ import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Segmented } from "@/components/ui/controls";
 import { Button } from "@/components/ui/button";
-import { TeamEditor, groupCredits, leadArchitects } from "@/components/team/TeamEditor";
 import { quoteValue } from "@/lib/queryText";
 import { BrowseScreen, EmptyState } from "./BrowseScreen";
 import { WorkEditor } from "@/components/edit/WorkEditor";
@@ -75,30 +76,22 @@ export function BuildingScreen({ id }: { id: string }) {
   if (p.isError) return <EmptyState title={strings.errors.notFound("work")} />;
   if (!p.data) return null;
   const b = p.data;
-  const architects = leadArchitects(b.credits);
-  const types = b.tags.filter((t) => t.facetKey === "types");
-  const chips = b.tags.filter((t) => t.facetKey === "materiality" || t.facetKey === "styles");
   const query = [base, tab === "photo" ? "media:photograph" : tab === "drawing" ? "media:drawing" : "", element ? element.clause : ""].filter(Boolean).join(" ");
-  const facts = (
-    <span className="flex flex-wrap gap-x-1">
-      {architects.map((a, i) => (
-        <PersonLink key={a.personId} id={a.personId} name={a.name} last={i === architects.length - 1} />
-      ))}
-      {[b.kind !== "building" ? kindLabel(b.kind) : null, b.yearStart && b.yearEnd && b.yearStart !== b.yearEnd ? `${b.yearStart}–${b.yearEnd}` : (b.yearEnd ?? b.yearStart), [b.city, b.country].filter(Boolean).join(", "), types.map((t) => t.name).join(", "), b.status?.replace("_", " ")]
-        .filter(Boolean)
-        .map((x) => (
-          <span key={String(x)}> / {x}</span>
-        ))}
-    </span>
-  );
   return (
     <BrowseScreen
       query={query}
       title={b.name}
-      facts={facts}
       sidebar={false}
       onQueryChange={() => {}}
-      lead={<Hero assetId={b.heroAssetId ?? first.data?.assetIds[0] ?? null} />}
+      lead={
+        <>
+          <Hero assetId={b.heroAssetId ?? first.data?.assetIds[0] ?? null} />
+          {/* What the work is, over its name, as the details panel has it. */}
+          <QueryLink query={`kind:"${b.kind}"`} title={kindLabel(b.kind)} className="mb-1 block font-display text-md font-bold text-ink">
+            {titleCase(kindLabel(b.kind))}
+          </QueryLink>
+        </>
+      }
       children={
         <>
           <Button variant="secondary" className="shrink-0" onClick={() => setEditing(true)}>
@@ -109,23 +102,7 @@ export function BuildingScreen({ id }: { id: string }) {
       }
       below={
         <>
-          {chips.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {chips.map((t) => (
-                <span key={t.id} className="rounded-full border border-line px-2.5 py-1 text-2xs text-ink-2">
-                  {t.name}
-                </span>
-              ))}
-            </div>
-          )}
-          {(b.note || b.website || b.lat != null) && (
-            <p className="mt-4 flex max-w-3xl flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
-              {b.note && <span>{b.note}</span>}
-              {b.website && <span className="text-ink-3">{b.website}</span>}
-              {b.lat != null && b.lon != null && <span className="tabular text-ink-3">{b.lat.toFixed(4)}, {b.lon.toFixed(4)}</span>}
-            </p>
-          )}
-          <TeamBlock project={b} />
+          <WorkFacts work={b} />
           <div className="mt-7 flex flex-wrap items-center gap-6">
             <Segmented<"all" | "photo" | "drawing">
               label="Images"
@@ -142,63 +119,6 @@ export function BuildingScreen({ id }: { id: string }) {
         </>
       }
     />
-  );
-}
-
-function PersonLink({ id, name, last, plain = false }: { id: string; name: string; last: boolean; plain?: boolean }) {
-  const navigate = useNavigate();
-  return (
-    <span>
-      <button type="button" className={cn("rounded-xs hover:text-brand", !plain && "")} onClick={() => void navigate({ to: "/person/$id", params: { id } })}>
-        {name}
-      </button>
-      {!last && ", "}
-    </span>
-  );
-}
-
-/** The project team as a typographic list: role on the left, people on the right. */
-function TeamBlock({ project }: { project: ProjectInfo }) {
-  const t = strings.team;
-  const [editing, setEditing] = useState(false);
-  const [all, setAll] = useState(false);
-  const groups = groupCredits(project.credits);
-  const LIMIT = 6;
-  const shown = all ? groups : groups.slice(0, LIMIT);
-  return (
-    <section aria-labelledby="team-heading" className="@container mt-6 border-t border-line pt-4">
-      <div className="flex items-baseline gap-4">
-        <h2 id="team-heading" className="text-2xs font-medium text-ink-2">
-          {titleCase(t.heading)}
-        </h2>
-        <Button variant="plain" className="h-auto rounded-xs px-0 text-2xs" onClick={() => setEditing(true)}>
-          {groups.length ? t.edit : t.add}
-        </Button>
-      </div>
-      {groups.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-3">{t.emptyHint}</p>
-      ) : (
-        // Role on the left, people on the right; two columns of pairs once the page is wide enough.
-        <dl className="mt-3 max-w-4xl gap-x-16 @[720px]:columns-2">
-          {shown.map((g) => (
-            <div key={g.role} className="grid break-inside-avoid grid-cols-[11.5rem_minmax(0,1fr)] items-baseline gap-x-4 py-1">
-              <dt className="text-2xs text-ink-3">{g.label}</dt>
-              <dd className="text-sm text-ink">
-                {g.people.map((c, i) => (
-                  <PersonLink key={c.personId} id={c.personId} name={c.name} last={i === g.people.length - 1} plain />
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {groups.length > LIMIT && (
-        <Button variant="plain" className="mt-2.5 h-auto rounded-xs px-0 text-2xs" onClick={() => setAll((a) => !a)}>
-          {all ? t.showLess : t.showAll(groups.length)}
-        </Button>
-      )}
-      <TeamEditor project={project} open={editing} onOpenChange={setEditing} />
-    </section>
   );
 }
 
