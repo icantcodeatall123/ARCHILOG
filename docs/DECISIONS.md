@@ -486,3 +486,8 @@ One entry per decision: context, decision, reason. Newest last.
 - Arrow keys and the selection marquee read each photo's own place (items no longer sit in simple rows).
 - Type: facet headings, the details panel's section headings, work titles in captions and in the works gallery are all Space Mono 15 px bold (were 13). The facet list is 264 px wide (was 248) so "Architects and artists" stays on one line, and its top padding is 24 px to keep the first heading level with the page title.
 - Not done: a snip in a box no longer has its own line saying what it marks (the box has one caption).
+
+## D-093 More room between photos in a box; boxes drawn more firmly
+- Asked for: more space between the images inside a gray box, so the red selection lines of two selected neighbours don't overlap; and the gray boxes more defined, so it is clear what is grouped and where a group ends.
+- A selection ring stands 4 px out from its photo (2 px offset, 2 px line), so two selected photos 6 px apart overlapped by 2 px. Photos in a box are now 10 px apart, and 10 px from the box's edge (the two stay equal, D-092), which leaves 2 px between two rings.
+- Boxes are filled with `surface-2` (a step darker than the rail) and outlined with `line-strong` (twice the hairline), with 12 px between boxes (was 8) and a 12 px corner. The caption's second and third lines are `ink-2` on the darker fill (`ink-3` fell under 4.5 to 1 there).

@@ -215,6 +215,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 ## Phase 32: One box per work, packed (done)
 
 - A work's images are always one connected box; boxes are packed like interlocking pieces with the same space on every side; headings and work titles are one larger size (D-092).
+- Photos in a box stand 10 px apart so selection rings don't overlap; boxes have a darker fill and a stronger border (D-093).
 
 ## Known gaps
 

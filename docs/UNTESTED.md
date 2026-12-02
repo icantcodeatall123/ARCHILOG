@@ -8,7 +8,10 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### More room between photos; firmer boxes (D-093)
+- Changed: `lib/layout.ts` (`BLOCK_PAD` 6 → 10, `BLOCK_GAP` 8 → 12, radius 12), `grid/Grid.tsx` (box fill and stroke), `grid/Card.tsx` (caption line colors in a box).
+- Tests touched but not run: `layout.test.ts` now expects photos at least 10 px apart.
+- To check: two selected neighbours in a box (rings 2 px apart), a selected photo at a box's edge, dark mode boxes.
 
 ## Still to check by hand in the installed app
 

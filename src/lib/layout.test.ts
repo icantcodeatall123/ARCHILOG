@@ -69,7 +69,7 @@ describe("justified layout", () => {
           const q = tiles[b]!;
           const across = Math.max(q.x - (p.x + p.w), p.x - (q.x + q.w));
           const down = Math.max(q.top - (p.top + p.h), p.top - (q.top + q.h));
-          expect(Math.max(across, down)).toBeGreaterThanOrEqual(5.99);
+          expect(Math.max(across, down)).toBeGreaterThanOrEqual(9.99);
         }
       }
     }
