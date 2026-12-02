@@ -127,7 +127,7 @@ export const Card = memo(function Card(p: CardProps) {
 });
 
 /**
- * The caption under a card, or at the foot of a joined block (`block`), where it stands for every
+ * The caption under a card, or at the head of a joined block (`block`), where it stands for every
  * image of the work: no snip's element, and "Not ingressed" when the images have no work.
  */
 export function Caption({ card, height, block }: { card: CardView; height: number; block?: boolean }) {
@@ -136,7 +136,7 @@ export function Caption({ card, height, block }: { card: CardView; height: numbe
   const by = lines[1];
   const place = block ? captionLines({ ...card, kind: "a" })[2] : lines[2];
   return (
-    <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
+    <div className={block ? "pb-2" : "pt-2"} style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
       <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>{title || (block || card.kind === "a" ? strings.grid.noBuilding : "")}</div>
       {by && <div className={cn("mt-0.5 truncate text-sm leading-[var(--al-leading-snug)]", block ? "text-ink-2" : "text-ink-3")}>{by}</div>}
       {place && <div className={cn("truncate text-sm leading-[var(--al-leading-snug)]", block ? "text-ink-2" : "text-ink-3", !by && "mt-0.5")}>{place}</div>}

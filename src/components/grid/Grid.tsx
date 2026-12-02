@@ -325,7 +325,7 @@ export function Grid({
                   </div>
                 );
               })}
-              {/* A joined block is captioned once, at its foot, from the card of its last image. */}
+              {/* A joined block is captioned once, at its head, from the card of its first image. */}
               {row.labels?.map((l) => {
                 const card = cards.get(result.ids[l.index]!);
                 return card ? (

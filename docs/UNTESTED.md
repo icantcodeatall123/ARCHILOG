@@ -8,7 +8,10 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### A box's title is at its top; corners nest (D-095)
+- Changed: `lib/layout.ts` (caption at the head of the first part of a block, read from its first image; `inner` and `fit` take whether the part has the caption; `BLOCK_RADIUS` 18), `grid/Card.tsx` (caption padding under the text in a box), `grid/Grid.tsx` (comment).
+- No test changed. `layout.test.ts` should still pass (one box and one caption per work, photos 10 px apart); the packing script was rerun by hand at three widths.
+- To check: an L-shaped box and a step-shaped box in the real library (title over the first photos); a very long title in a narrow first part.
 
 ## Still to check by hand in the installed app
 
