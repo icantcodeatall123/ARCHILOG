@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Chip } from "@/components/edit/shared";
 import { titleCase } from "@/lib/titleCase";
 import { IconArrow } from "@/components/icons";
 import { useState } from "react";
@@ -158,9 +159,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
         <div>
           <div className="mb-1 flex flex-wrap gap-1">
             {draft.tagIds.map((id) => (
-              <button key={id} type="button" className="rounded-full border border-line-strong px-2.5 py-0.5 text-sm hover:border-ink" onClick={() => setDraft({ ...draft, tagIds: draft.tagIds.filter((x) => x !== id) })}>
-                {tags.data?.find((t) => t.id === id)?.name} ×
-              </button>
+              <Chip key={id} label={tags.data?.find((t) => t.id === id)?.name ?? ""} removeLabel={strings.edit.removeTag(tags.data?.find((t) => t.id === id)?.name ?? "")} onRemove={() => setDraft({ ...draft, tagIds: draft.tagIds.filter((x) => x !== id) })} />
             ))}
           </div>
           <Input value={tagQ} onChange={(e) => setTagQ(e.target.value)} placeholder={strings.tagging.placeholder} aria-label={s.tags} />

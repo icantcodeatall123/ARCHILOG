@@ -1,6 +1,7 @@
 // A work's team: who designed, made, engineered, built and commissioned it.
 // The dialog edits a draft; Save writes the whole list in one command, so one undo restores it.
 import { useId, useMemo, useRef, useState } from "react";
+import { MoveButtons } from "@/components/ui/rail";
 import type { CreditRole, CreditView, PersonInfo, ProjectInfo } from "@/ipc/types";
 import { useExecute, usePeople } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconChevron, IconClose } from "@/components/icons";
+import { IconClose } from "@/components/icons";
 
 /** Roles in the order the editor offers them, grouped by discipline. */
 export const ROLE_GROUPS: { label: string; roles: CreditRole[] }[] = [
@@ -234,16 +235,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
               <RoleOptions />
             </Select>
             <span className="flex shrink-0 items-center">
-              <Tooltip label={t.moveUp(m.name)} hint={false}>
-                <Button variant="ghost" size="iconSm" aria-label={t.moveUp(m.name)} disabled={i === 0} onClick={() => move(i, -1)}>
-                  <IconChevron dir="up" />
-                </Button>
-              </Tooltip>
-              <Tooltip label={t.moveDown(m.name)} hint={false}>
-                <Button variant="ghost" size="iconSm" aria-label={t.moveDown(m.name)} disabled={i === members.length - 1} onClick={() => move(i, 1)}>
-                  <IconChevron dir="down" />
-                </Button>
-              </Tooltip>
+              <MoveButtons upLabel={t.moveUp(m.name)} downLabel={t.moveDown(m.name)} first={i === 0} last={i === members.length - 1} onMove={(by) => move(i, by)} />
               <Tooltip label={t.remove(m.name)} hint={false}>
                 <Button variant="ghost" size="iconSm" aria-label={t.remove(m.name)} onClick={() => setMembers((ms) => ms.filter((x) => x.key !== m.key))}>
                   <IconClose />

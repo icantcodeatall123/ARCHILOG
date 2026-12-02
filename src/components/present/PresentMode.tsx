@@ -2,6 +2,8 @@
 // A modal: focus stays inside, the screen behind is hidden from keys and screen readers.
 // Images crossfade (a short opacity change; none with reduced motion).
 import { cardName } from "@/lib/names";
+import { Tooltip } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
 import { Dialog as D } from "radix-ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
@@ -76,9 +78,13 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
         <D.Content className="fixed inset-0 z-50 flex flex-col bg-viewer text-viewer-ink outline-none" aria-describedby={undefined}>
           <D.Title className="sr-only">{`${strings.collections.present}: ${title}`}</D.Title>
           <div className="flex h-11 shrink-0 items-center gap-3 px-4">
-            <D.Close aria-label={strings.viewer.close} className="flex size-9 items-center justify-center rounded-full text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink">
-              <IconClose />
-            </D.Close>
+            <Tooltip label={strings.viewer.close} shortcut="Esc">
+              <D.Close asChild>
+                <Button variant="viewer" size="icon" aria-label={strings.viewer.close}>
+                  <IconClose />
+                </Button>
+              </D.Close>
+            </Tooltip>
             <span className="min-w-0 truncate text-xs text-viewer-ink-2">{title}</span>
             <span className="tabular ml-auto text-xs text-viewer-ink-2" aria-live="polite">
               {total ? i + 1 : 0} / {total.toLocaleString()}

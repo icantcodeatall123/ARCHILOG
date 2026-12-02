@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { railItem } from "@/components/ui/rail";
 import { Count } from "@/components/ui/count";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
@@ -284,11 +285,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
               aria-current={r.key === active || undefined}
               onPointerEnter={() => hoverRail(r)}
               onClick={() => openRail(r)}
-              className={cn(
-                "flex w-full items-center justify-between rounded-md px-4 text-left text-sm transition-colors duration-[var(--al-dur-fast)]",
-                r.key === active ? "bg-canvas text-ink shadow-raised" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
-                zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4",
-              )}
+              className={railItem(r.key === active, cn("justify-between", zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4"))}
               style={{ height: "var(--al-index-row-h)" }}
             >
               {titleCase(r.label)}

@@ -218,6 +218,17 @@
     background: var(--al-selection);
   }
 
+  /* The parts the browser draws carry the accent too (D-114): the text caret, and any native
+     checkbox, radio or range that is not one of ours. */
+  :root {
+    accent-color: var(--al-accent);
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: var(--al-accent);
+  }
+
   :focus-visible {
     outline: 2px solid var(--al-focus);
     outline-offset: 1px;
