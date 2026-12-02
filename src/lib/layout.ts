@@ -51,7 +51,8 @@ function ranges(n: number, groups: LayoutInput["groups"]): { label: string | nul
 const BLOCK_PAD = 10;
 /** Between two blocks, on every side. */
 const BLOCK_GAP = 12;
-const BLOCK_RADIUS = 12;
+/** The box's corner: a photo's corner (8 px) plus the padding, so the two curves stay parallel. */
+const BLOCK_RADIUS = BLOCK_PAD + 8;
 /** How many units tall a block may stack at the end of a row, beside the blocks before it. */
 const TOWER_MAX = 3;
 
@@ -100,7 +101,7 @@ function outline(rects: Rect[]): LayoutBlock {
 
 /**
  * Groups as joined blocks, packed like a board of interlocking pieces. Every group is ONE connected
- * block with one outline and one caption at its foot, however many rows it takes.
+ * block with one outline and one caption at its head (over its first photos), however many rows it takes.
  *
  * The page is a grid of unit rows, each a photo row and a caption tall. A block is one or more units
  * tall and any width, so tops and bottoms always meet on the grid: the space between two blocks is
@@ -127,8 +128,8 @@ function computeJoined(input: LayoutInput): Layout {
   const g = BLOCK_PAD;
   /** One unit row: a row of photos, the caption under it, the block's padding, and the gap to the next block. */
   const R = t + cap + 2 * P + G;
-  /** The height for photos in a block `h` units tall. */
-  const inner = (h: number) => h * R - G - 2 * P - cap;
+  /** The height for photos in a part of a block `h` units tall; the part with the caption has that much less. */
+  const inner = (h: number, capped = true) => h * R - G - 2 * P - (capped ? cap : 0);
   // Aspect sums, to price a run of images in constant time.
   const pre = new Float64Array(n + 1);
   for (let i = 0; i < n; i++) pre[i + 1] = pre[i]! + (view === "uniform" ? 1 : clampAspect(input.aspects[i] ?? 1));
@@ -198,12 +199,12 @@ function computeJoined(input: LayoutInput): Layout {
     return best;
   };
   /** The units (`most` at most) and rows that set images i0..i1 at the least cost in a block `w` wide inside. */
-  const fit = (i0: number, i1: number, w: number, most: number) => {
+  const fit = (i0: number, i1: number, w: number, most: number, capped = true) => {
     const rowsAtSize = Math.max(1, Math.round((sum(i0, i1) * t) / w));
-    const units = Math.ceil((rowsAtSize * (t + g) - g + cap + 2 * P + G) / R);
+    const units = Math.ceil((rowsAtSize * (t + g) - g + (capped ? cap : 0) + 2 * P + G) / R);
     let best = { h: Math.max(1, Math.min(most, units)), k: 1, cost: Infinity };
     for (let h = Math.max(1, Math.min(most, units - 1)); h <= Math.min(most, units + 1); h++) {
-      const rows = rowsFor(i0, i1, w, inner(h));
+      const rows = rowsFor(i0, i1, w, inner(h, capped));
       if (rows.cost < best.cost) best = { h, k: rows.k, cost: rows.cost };
     }
     return best;
@@ -214,11 +215,12 @@ function computeJoined(input: LayoutInput): Layout {
     for (const o of taken) if (o.until > r && o.x0 < x1 + G - 0.5 && o.x1 > x0 - G + 0.5) d = Math.min(d, Math.max(0, o.from - r));
     return d;
   };
-  const block = (rects: Rect[], last: number) => {
+  /** A block's outline, and its caption at the head of its first part, read from its first image. */
+  const block = (rects: Rect[], first: number) => {
     blocks.push(outline(rects));
-    const foot = rects[rects.length - 1]!;
-    if (cap > 0) labels.push({ index: last, x: foot.x0 + P, top: foot.bottom - P - cap, w: foot.x1 - foot.x0 - 2 * P });
-    bottom = Math.max(bottom, foot.bottom);
+    const head = rects[0]!;
+    if (cap > 0) labels.push({ index: first, x: head.x0 + P, top: head.top + P, w: head.x1 - head.x0 - 2 * P });
+    bottom = Math.max(bottom, rects[rects.length - 1]!.bottom);
   };
 
   type Plan = {
@@ -286,7 +288,7 @@ function computeJoined(input: LayoutInput): Layout {
               }
             }
           }
-          const H1 = (widens - r) * R - g;
+          const H1 = (widens - r) * R - g - cap;
           const w1 = Wr - 2 * P;
           const k1 = Math.max(1, Math.round((H1 + g) / (t + g)));
           // As many images above as fill those rows at their own size, the rest below.
@@ -295,7 +297,7 @@ function computeJoined(input: LayoutInput): Layout {
           while (lead < next.count - 1 && Math.abs(pre[i0 + lead + 1]! - want) <= Math.abs(pre[i0 + lead]! - want)) lead++;
           if (lead < next.count && widens - r <= depth) {
             const below = clear(run.x0, across, widens);
-            const rest = fit(i0 + lead, i1, across - run.x0 - 2 * P, below);
+            const rest = fit(i0 + lead, i1, across - run.x0 - 2 * P, below, false);
             if (rest.h <= below) plans.push({ ...none, kind: "step", cost: Math.max(price(i0, i0 + lead, w1, H1, k1), rest.cost) + 0.1, h: rest.h, k: rest.k, lead, k1, widens, across });
           }
         }
@@ -315,14 +317,14 @@ function computeJoined(input: LayoutInput): Layout {
             plans.push({ ...none, kind: "tower", f, cost: Math.max(Math.abs(Math.log(f)), price(i0, i1, wide - 2 * P, inner(h), k)) + 0.04 * (h - 1), h, k });
           }
         }
-        // An L: the first photos beside the row's other blocks, as tall as the unit; the rest below.
+        // An L: the first photos beside the row's other blocks, under the caption; the rest below.
         for (let lead = 1; depth >= 2 && lead <= Math.min(next.count - 1, 8); lead++) {
-          const fl = sum(i0, i0 + lead) * (R - g);
+          const fl = sum(i0, i0 + lead) * (R - g - cap);
           const fx = (lead - 1) * g + 2 * P;
           const f = (Wr - before - fx) / (flex + fl);
           if (f < 0.7) break;
           if (f > 1.5 || f * fl + fx < minRun) continue;
-          const rest = fit(i0 + lead, i1, Wr - 2 * P, depth - 1);
+          const rest = fit(i0 + lead, i1, Wr - 2 * P, depth - 1, false);
           if (rest.h > depth - 1) continue;
           plans.push({ ...none, kind: "ell", f, cost: Math.max(Math.abs(Math.log(f)), rest.cost) + 0.08, h: rest.h, k: rest.k, lead });
         }
@@ -339,8 +341,8 @@ function computeJoined(input: LayoutInput): Layout {
       const q = groups[gi + j]!;
       const i1 = q.start + q.count;
       const x1 = j === count - 1 && closes ? run.x1 : x + plan.f * sum(q.start, i1) * t + (q.count - 1) * g + 2 * P;
-      rowOf(q.start, i1, x + P, top + P, x1 - x - 2 * P, t);
-      block([{ x0: x, x1, top, bottom: top + R - G }], i1 - 1);
+      rowOf(q.start, i1, x + P, top + P + cap, x1 - x - 2 * P, t);
+      block([{ x0: x, x1, top, bottom: top + R - G }], q.start);
       taken.push({ x0: x, x1, from: r, until: r + 1 });
       x = x1 + G;
     }
@@ -349,31 +351,31 @@ function computeJoined(input: LayoutInput): Layout {
     const i0 = next.start;
     const i1 = i0 + next.count;
     if (plan.kind === "tower" || plan.kind === "slab") {
-      boxOf(i0, i1, x + P, top + P, run.x1 - x - 2 * P, inner(plan.h), plan.k);
-      block([{ x0: x, x1: run.x1, top, bottom: top + plan.h * R - G }], i1 - 1);
+      boxOf(i0, i1, x + P, top + P + cap, run.x1 - x - 2 * P, inner(plan.h), plan.k);
+      block([{ x0: x, x1: run.x1, top, bottom: top + plan.h * R - G }], i0);
       taken.push({ x0: x, x1: run.x1, from: r, until: r + plan.h });
     } else if (plan.kind === "ell") {
       const below = top + R;
-      rowOf(i0, i0 + plan.lead, x + P, top + P, run.x1 - x - 2 * P, R - g);
-      boxOf(i0 + plan.lead, i1, run.x0 + P, below + P, Wr - 2 * P, inner(plan.h), plan.k);
+      rowOf(i0, i0 + plan.lead, x + P, top + P + cap, run.x1 - x - 2 * P, R - g - cap);
+      boxOf(i0 + plan.lead, i1, run.x0 + P, below + P, Wr - 2 * P, inner(plan.h, false), plan.k);
       block(
         [
           { x0: x, x1: run.x1, top, bottom: below },
           { x0: run.x0, x1: run.x1, top: below, bottom: below + plan.h * R - G },
         ],
-        i1 - 1,
+        i0,
       );
       taken.push({ x0: x, x1: run.x1, from: r, until: r + 1 }, { x0: run.x0, x1: run.x1, from: r + 1, until: r + 1 + plan.h });
     } else {
       const below = plan.widens * R;
-      boxOf(i0, i0 + plan.lead, run.x0 + P, top + P, Wr - 2 * P, below - top - g, plan.k1);
-      boxOf(i0 + plan.lead, i1, run.x0 + P, below + P, plan.across - run.x0 - 2 * P, inner(plan.h), plan.k);
+      boxOf(i0, i0 + plan.lead, run.x0 + P, top + P + cap, Wr - 2 * P, below - top - g - cap, plan.k1);
+      boxOf(i0 + plan.lead, i1, run.x0 + P, below + P, plan.across - run.x0 - 2 * P, inner(plan.h, false), plan.k);
       block(
         [
           { x0: run.x0, x1: run.x1, top, bottom: below },
           { x0: run.x0, x1: plan.across, top: below, bottom: below + plan.h * R - G },
         ],
-        i1 - 1,
+        i0,
       );
       taken.push({ x0: run.x0, x1: run.x1, from: r, until: plan.widens }, { x0: run.x0, x1: plan.across, from: plan.widens, until: plan.widens + plan.h });
     }

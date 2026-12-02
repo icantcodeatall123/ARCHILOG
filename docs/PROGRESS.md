@@ -220,6 +220,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 ## Phase 33: Title case headers, quiet header, unused entries (done)
 
 - Headers are in title case; the top bar says nothing when nothing is running; a double-click on the size slider goes back to the usual size; Settings lists unused people and works with a way to delete each (D-094).
+- A box's title is at its top, over its first photos; the box's corner is the photo's corner plus the padding (D-095).
 
 ## Known gaps
 

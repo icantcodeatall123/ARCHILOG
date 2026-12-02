@@ -499,3 +499,9 @@ One entry per decision: context, decision, reason. Newest last.
 - The size slider goes back to 220 px (`DEFAULT_GRID_SIZE`) on a double-click; its tooltip says so.
 - Settings has a new section, Unused People and Works: people who are not credited on any work or image and are not tied to a firm, and works with no images, each with Delete. It uses the `deletePerson` and `deleteProject` commands the backend already had (nothing in the UI called them). The starter catalog is left out. Browser mode gained the two commands.
 - Decided with it: no separate "details" section. Elements are the details (structural connections, door knobs), so a detail photo is filed under its element (D-089) and nothing more is needed.
+
+## D-095 A box's title is at its top; corners nest
+- Asked for: the title at the top of the box, so it is the first thing seen when scrolling; in an L-shaped box, the title over the first image of the group; and inset rounded corners following the rule inner radius = outer radius minus padding.
+- The caption is the first thing in every box: over the photos of a one-row box, a tower or a slab; over the first photos of an L (the part at the end of the row); over the narrow first part of a step. It is read from the card of the group's first image, which is loaded whenever the top of the box is on screen. Only the part with the caption gives up height to it; the rows under an L or a step have none.
+- The box's corner is 18 px: a photo's 8 px corner plus the 10 px padding, so the two curves are parallel.
+- Also asked: whether this packed layout should stay, with other options to choose from if it isn't working. Four alternatives were shown as mock-ups for a decision; see the next entry once one is chosen.
