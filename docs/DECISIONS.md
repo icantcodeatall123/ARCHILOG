@@ -607,3 +607,10 @@ One entry per decision: context, decision, reason. Newest last.
 - It is two classes in `app.css`: `.al-tile` on what the pointer hovers and `.al-tile-frame` on the image's frame inside it (the same element for a grid image). A cover's own press scale and its grey hover ring are gone in favour of it; a collection tile's fade on hover too.
 - **Everything else you can click** keeps what it had (a word turns red, a button or row takes the hover tint), and the colour now eases in every case: a base rule gives every link, button, option, menu item and tab a 140 ms colour transition on the same curve, so none jumps. Transforms and opacity are left to Motion and the components.
 - The darkening is on the photo only, not an overlay, so the checkbox, star and folder buttons on a card stay clear.
+
+## D-110 Small text 10% larger
+- Asked for: every instance of the small text (the top bar's links, the toolbar's sort and group, "30 images", the lines under a work's name) scaled up by about 10%, across the UI, and every page checked.
+- The four small sizes in the type scale are 10% larger: 2xs and xs 11 → 12.1 px, sm 12 → 13.2 px, base 13 → 14.3 px. Base moves with them so the order of sizes holds (sm stays under base, and base under md at 15 px). Headings and display sizes are unchanged.
+- The rem no longer follows the type scale: html is set to 13 px and body text to the base size. Every spacing and size in rem stays where it was, so text grows without the layout moving.
+- A cover's or card's caption box grows from 60 to 64 px, since three lines now fill 60 exactly. The Inbox count in the top bar sat at the top of the bar after D-106; it is raised against the word now.
+- Checked in the preview at 1280 × 800 and 1024 × 700: the library, a cover's tray, the works gallery, collections, map, insights, inbox, settings, a work's, a person's and a city's page, tags, duplicates, rules, the Index menu and the viewer's details. A script found no text clipped or spilling out of its box on any of them, and nothing wider than the window.

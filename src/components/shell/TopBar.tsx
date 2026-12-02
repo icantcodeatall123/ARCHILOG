@@ -220,8 +220,11 @@ export function TopBar() {
         </Tooltip>
         <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
           <Link to="/inbox" className={routeItem} onClick={() => set({ indexOpen: false })}>
-            {strings.shell.inbox}
-            {inbox.data && inbox.data.imageCount > 0 && <Count value={inbox.data.imageCount} />}
+            {/* The count is raised against the word, not the whole bar. */}
+            <span className="flex items-start">
+              {strings.shell.inbox}
+              {inbox.data && inbox.data.imageCount > 0 && <Count size="sm" value={inbox.data.imageCount} />}
+            </span>
           </Link>
         </Tooltip>
         <Tooltip label={strings.shell.settingsHint} shortcut="Ctrl+,">

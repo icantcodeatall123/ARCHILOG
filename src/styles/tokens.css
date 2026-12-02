@@ -175,10 +175,12 @@
   --al-font-sans: "Plus Jakarta Sans Variable", "Segoe UI Variable", system-ui, sans-serif;
   --al-font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 
-  --al-text-2xs: 11px;            /* the smallest: nothing is in capitals, so nothing is under 11 px */
-  --al-text-xs: 11px;
-  --al-text-sm: 12px;
-  --al-text-base: 13px;
+  /* The small sizes are 10% larger than the first scale (11, 11, 12, 13 px), for reading at a
+     glance (D-110). Spacing does not follow them: the rem stays 13 px (see html in app.css). */
+  --al-text-2xs: 12.1px;          /* the smallest: nothing is in capitals */
+  --al-text-xs: 12.1px;
+  --al-text-sm: 13.2px;
+  --al-text-base: 14.3px;
   --al-text-md: 15px;             /* index values */
   --al-text-lg: 18px;
   --al-text-logo: 22px;           /* the wordmark in the top bar */

@@ -72,6 +72,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test needed beyond the existing ones; tests that check a class list on a cover or card may see the new classes.
 - To check in the real app, by eye: hover across a busy grid (no flicker at row edges), a selected card under hover, dragging a card (it stays pressed in), dark mode, reduced motion.
 
+### Small text 10% larger (D-110)
+- Changed: `styles/tokens.css` (2xs, xs, sm, base), `styles/app.css` (html 13 px, body base), `grid/Grid.tsx` (`CAPTION_H` 64), `shell/TopBar.tsx` (Inbox count).
+- Tests that may need a look: `layout.test.ts` and any test that computes positions from a 60 px caption.
+- To check in the real app: long names in the sidebar and Settings rows truncate cleanly; the viewer details panel at its narrowest; the command palette and menus.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.
