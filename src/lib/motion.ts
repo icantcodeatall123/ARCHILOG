@@ -52,6 +52,8 @@ export function readMotionTokens() {
     popoverScaleFrom: cssNumber("--al-popover-scale-from", 0.96),
     pressScale: cssNumber("--al-press-scale", 0.97),
     deceleration: cssNumber("--al-deceleration", 0.998),
+    wheelDeceleration: cssNumber("--al-wheel-deceleration", 0.996),
+    wheelThrow: cssNumber("--al-wheel-throw", 1.1),
     skeletonDelay: cssNumber("--al-skeleton-delay", 150),
     skeletonMin: cssNumber("--al-skeleton-min", 300),
     hoverIntent: cssNumber("--al-hover-intent", 400),

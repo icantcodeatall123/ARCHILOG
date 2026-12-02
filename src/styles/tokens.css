@@ -236,6 +236,8 @@
   --al-hero-solid: 28%;     /* a page hero's image is solid down to here (D-113) */
   --al-hero-clear: 94%;     /* and has dissolved into the page by here: the name sits in the fade */
   --al-deceleration: 0.998;
+  --al-wheel-deceleration: 0.996; /* a wheel notch glides out on this decay per ms: settled in about 0.75 s (D-115) */
+  --al-wheel-throw: 1.1;          /* and goes this many times the notch's own distance */
   --al-skeleton-delay: 150ms;
   --al-skeleton-min: 300ms;
   --al-hover-intent: 400ms;
