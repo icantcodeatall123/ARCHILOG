@@ -105,11 +105,11 @@ export function WorksScreen({ kind, within }: { kind: string; within: string }) 
               <li key={w.name}>
                 <button type="button" className="group al-tile block w-full text-left" onClick={() => open(w.name)}>
                   <div className="al-tile-frame aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">{card && card.width > 0 && <Thumb src={imageUrls.thumb(card.assetId, card.contentHash, 512)} alt="" className="h-full w-full" />}</div>
-                  <div className="mt-2 flex items-start">
+                  <div className="mt-2 flex items-baseline">
                     <span className="min-w-0 truncate font-display text-md font-bold text-ink group-hover:text-brand" title={w.name}>
                       {w.name}
                     </span>
-                    <Count value={w.count} label={strings.grid.count(w.count, 0)} />
+                    <Count level value={w.count} label={strings.grid.count(w.count, 0)} />
                   </div>
                 </button>
                 {p && authors(p.credits).length > 0 && (

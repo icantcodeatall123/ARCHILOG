@@ -614,3 +614,8 @@ One entry per decision: context, decision, reason. Newest last.
 - The rem no longer follows the type scale: html is set to 13 px and body text to the base size. Every spacing and size in rem stays where it was, so text grows without the layout moving.
 - A cover's or card's caption box grows from 60 to 64 px, since three lines now fill 60 exactly. The Inbox count in the top bar sat at the top of the bar after D-106; it is raised against the word now.
 - Checked in the preview at 1280 × 800 and 1024 × 700: the library, a cover's tray, the works gallery, collections, map, insights, inbox, settings, a work's, a person's and a city's page, tags, duplicates, rules, the Index menu and the viewer's details. A script found no text clipped or spilling out of its box on any of them, and nothing wider than the window.
+
+## D-111 Under an image tile, the count is level and at the right
+- Asked for: on a cover, the count should not be raised; it should sit at the right, in line with the image's right edge, in the body face (not the display face of the name), as tall as the name.
+- `Count` has a second placement, `level`: at the far right of the name's line, on its baseline, at the name's size (15 px), in Plus Jakarta Sans, still red. The name truncates before it.
+- It is used wherever a count sits under an image tile: covers, the works gallery's tiles and collection tiles, so the three read the same. Page titles and lists (the sidebar, the Index menu, Settings) keep the raised count from D-106, which belongs to text, not to an image.

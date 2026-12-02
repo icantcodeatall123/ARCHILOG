@@ -8,7 +8,9 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### Level count under image tiles (D-111)
+- Changed: `ui/count.tsx` (`level`), `grid/Cover.tsx`, `WorksScreen.tsx`, `CollectionsScreen.tsx`.
+- No test needed; no test reads the count's position.
 
 ## Tests worth writing
 

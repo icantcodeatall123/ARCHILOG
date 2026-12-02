@@ -1,20 +1,24 @@
 import { cn } from "@/lib/utils";
 
 /**
- * How many there are of what a name stands for (images, works, people, tags): always a small red
- * number raised just after the name, the way the page title shows its count (D-106). The size
- * follows the name's: "lg" beside a page title, "md" beside a heading or a work's name, "sm"
- * beside a line of a list. Put it after the name in the same row; the name may truncate, the
- * count does not.
+ * How many there are of what a name stands for (images, works, people, tags), always in red
+ * (D-106). Two placements, each used for one kind of thing:
+ * - raised (the default): a small number just after the name, as beside a page title and in
+ *   lists. The size follows the name's: "lg" beside a page title, "md" beside a heading, "sm"
+ *   beside a line of a list.
+ * - level: under an image tile (a cover, a works or collection tile), at the far right of the
+ *   name's line, level with the image's right edge, on the name's baseline and at its size, in the
+ *   body face (D-111). Put the name and the count in a baseline-aligned row.
+ * The name may truncate; the count does not.
  */
-export function Count({ value, size = "md", label, className }: { value: number | string; size?: "lg" | "md" | "sm"; label?: string; className?: string }) {
+export function Count({ value, size = "md", level = false, label, className }: { value: number | string; size?: "lg" | "md" | "sm"; level?: boolean; label?: string; className?: string }) {
   return (
     <span
       title={label}
       aria-label={label}
       className={cn(
-        "tabular ml-1 shrink-0 self-start align-super leading-none text-brand",
-        size === "lg" ? "pt-1 text-md" : size === "md" ? "pt-0.5 text-xs" : "pt-px text-2xs",
+        "tabular shrink-0 text-brand",
+        level ? "ml-auto pl-3 font-sans text-md leading-[var(--al-leading-snug)]" : cn("ml-1 self-start align-super leading-none", size === "lg" ? "pt-1 text-md" : size === "md" ? "pt-0.5 text-xs" : "pt-px text-2xs"),
         className,
       )}
     >

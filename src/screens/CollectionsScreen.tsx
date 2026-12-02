@@ -74,11 +74,11 @@ export function CollectionsScreen() {
                 <div className="al-tile-frame aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">
                   <Cover c={c} padding={padding} />
                 </div>
-                <div className="mt-2 flex items-start">
+                <div className="mt-2 flex items-baseline">
                   <span className="min-w-0 truncate font-display text-md font-bold text-ink group-hover:text-brand" title={c.name}>
                     {c.name}
                   </span>
-                  {c.kind === "manual" && <Count value={c.itemCount} />}
+                  {c.kind === "manual" && <Count level value={c.itemCount} />}
                 </div>
                 <div className="mt-0.5 truncate text-sm text-ink-3">{c.kind === "smart" ? <span className="text-brand">{s.smart}</span> : null}{c.kind === "smart" && c.query ? <span className="ml-2">{c.query}</span> : null}{c.kind === "manual" && c.note ? c.note : null}</div>
               </button>
