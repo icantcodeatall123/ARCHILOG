@@ -82,9 +82,9 @@ describe("where a work is", () => {
     await waitFor(() => expect(ctx.engine.db.projects.some((p) => p.name === "Fly's Eye Dome")).toBe(true));
     const work = ctx.engine.db.projects.find((p) => p.name === "Fly's Eye Dome")!;
     expect([work.city, work.region, work.country]).toEqual(["Bentonville", "Arkansas", "United States"]);
-    // The card under the image: the work and who it is by, then the city and state.
+    // The card under the image: the work, who it is by, then the city and state.
     const card = ctx.engine.cards("a", ["a-01"])[0]!;
-    expect(captionLines(card)).toEqual(["Fly's Eye Dome", "Bentonville, Arkansas"]);
+    expect(captionLines(card)).toEqual(["Fly's Eye Dome", "", "Bentonville, Arkansas"]);
 
     // The year and place are edited where they are shown; another country drops the state.
     await user.click(await panel.findByRole("button", { name: "Bentonville, Arkansas, United States" }));

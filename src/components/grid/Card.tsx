@@ -34,14 +34,13 @@ export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 51
 }
 
 /**
- * The caption: the work and who it is by, then where it is (the city with its state, or with its
+ * The caption: the work, who it is by, then where it is (the city with its state, or with its
  * country where there is no state). A snip puts what it marks before the place.
  */
-export function captionLines(card: CardView): [string, string] {
-  const work = [card.building?.name, card.architect?.name].filter(Boolean).join(" / ");
+export function captionLines(card: CardView): [title: string, by: string, place: string] {
   const place = [card.city, card.region || card.country].filter(Boolean).join(", ");
-  const second = card.kind === "r" ? [card.element, place].filter(Boolean).join(" / ") : place;
-  return [work, second];
+  const third = card.kind === "r" ? [card.element, place].filter(Boolean).join(" / ") : place;
+  return [card.building?.name ?? "", card.architect?.name ?? "", third];
 }
 
 /** A grid card: image or snip, with hover actions and an optional caption. */
@@ -128,11 +127,12 @@ export const Card = memo(function Card(p: CardProps) {
 });
 
 function Caption({ card, height }: { card: CardView; height: number }) {
-  const [work, place] = captionLines(card);
+  const [title, by, place] = captionLines(card);
   return (
-    <div className="caps pt-1.5 text-2xs leading-[var(--al-leading-normal)]" style={{ height }} title={[work, place].filter(Boolean).join("\n")}>
-      <div className="truncate text-ink-2">{work || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
-      {place && <div className="truncate text-ink-3">{place}</div>}
+    <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
+      <div className={cn("truncate text-base leading-[var(--al-leading-snug)]", title ? "font-medium text-ink" : "text-ink-3")}>{title || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
+      {by && <div className="truncate text-base leading-[var(--al-leading-snug)] text-ink-3">{by}</div>}
+      {place && <div className="caps truncate pt-1 text-2xs leading-[var(--al-leading-snug)] text-ink-3">{place}</div>}
     </div>
   );
 }

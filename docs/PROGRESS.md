@@ -186,6 +186,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Look up in the new-work form asks Wikidata and fills in year, who it is by, city, state, country and map position (D-082).
 
+## Phase 26: Three-line captions (done)
+
+- Captions are the work (black), who it is by (gray, same size), then the place (smaller gray caps) (D-083).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

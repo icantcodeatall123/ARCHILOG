@@ -24,7 +24,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 
 - `pnpm tauri dev` run the app
 - `pnpm dev` browser mode (mock IPC + fixtures) at http://localhost:1520
-- `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Must pass before every commit.
+- `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Runs only when the user agrees; commits and `pnpm push:update` go out after each edit without it, and every untested change is listed in `docs/UNTESTED.md` until a run passes (D-084).
 - `pnpm check:fast` same without the smoke start
 - `pnpm push:update` build and stage an update for the installed app (it applies on restart; no installer). Run it from PowerShell
 - `pnpm bindings` regenerate TypeScript bindings
@@ -39,7 +39,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 
 ## Docs
 
-`docs/PLAN.md` phases and acceptance, `docs/ARCHITECTURE.md`, `docs/DATA_SAFETY.md`, `docs/TAXONOMY.md`, `docs/DECISIONS.md` (add an entry for every decision), `docs/PROGRESS.md` (update at the end of each phase).
+`docs/PLAN.md` phases and acceptance, `docs/ARCHITECTURE.md`, `docs/DATA_SAFETY.md`, `docs/TAXONOMY.md`, `docs/DECISIONS.md` (add an entry for every decision), `docs/PROGRESS.md` (update at the end of each phase), `docs/UNTESTED.md` (what is committed but not yet tested).
 
 ## Git
 
