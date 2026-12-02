@@ -13,6 +13,24 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test written. Worth adding: edit the year and name and see them saved; a start year after the finish year is refused; delete leaves the images with no work.
 - To check in the real app: renaming a work (search, covers and the map follow the new name); deleting a work with images.
 
+### Back and forward; Works and People in Settings (D-099)
+- Changed: `shell/HistoryButtons.tsx` (new), `shell/TopBar.tsx`, `screens/settings/Manage.tsx` (new), `screens/SettingsScreen.tsx`, `mocks/engine.ts` (`updatePerson`, `deletePerson`, `deleteProject`), `strings.ts`.
+- No test written. Worth adding: back is disabled on the first page; a person renamed in Settings shows the new name; the filter narrows both lists.
+- Tests that may need a look: `SettingsScreen.test.tsx` (two more sections; section headings are found by name), `App.test.tsx` (the top bar has more links and buttons).
+- To check in the real app: Alt+Left and the mouse's back button; deleting a person who is still credited takes their credits off those works (the dialog says how many).
+
+### Links everywhere; city with its state; the work's page (D-100)
+- Changed: `components/Links.tsx` (new), `lib/useCityLabel.ts` (new), `screens/WorkFacts.tsx` (new), `grid/Card.tsx`, `grid/Cover.tsx`, `grid/Grid.tsx`, `screens/WorksScreen.tsx`, `screens/BrowseScreen.tsx`, `shell/IndexMenu.tsx`, `screens/MapScreen.tsx`, `screens/entities.tsx` (the team block removed).
+- Tests that may need a look: anything that finds a caption, a cover or a sidebar city by its exact text (a city now reads "City, State"), and anything that looked for the team block or its Edit team button on the work's page (`TeamEditor.test.tsx`, `App.test.tsx`, `BrowseScreen.test.tsx`).
+- No test written. Worth adding: a click on a name in a caption opens the person and leaves the selection alone.
+- To check in the real app: a click on a link inside a card does not start a drag or change the selection; two cities of the same name.
+
+### Cover motion (D-101)
+- Changed: `grid/Grid.tsx` (the tray is drawn inside its row of covers; `SlideRow`; the page offset; rows kept while the page moves), `lib/layout.ts` (`LayoutTray.row`).
+- Tests that may need a look: `BrowseScreen.test.tsx` covers test and `layout.test.ts` (the tray has one more field). The tray is still a `region` named after the work; it now sits inside the row's element rather than beside the rows.
+- No test written for the motion.
+- To check in the real app, by eye: open, same-row swap, close, a cover in a lower row while a tray is open above (the pressed cover should not move), Esc from far down a long tray, quick clicks on several covers, reduced motion.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.
@@ -22,7 +40,7 @@ Changes are committed and installed right after each edit without a test run (D-
 The suite passed, but these were only seen in the browser preview, which runs on sample data:
 
 - The library loads grouped by work (the new sort runs a window function in the bundled SQLite).
-- Works as covers on a real library: the motion itself (it was verified by state, not by eye), a work with thousands of images, many works, opening a cover while another tray is still closing, reduced motion, dark mode, the uniform grid view inside a tray.
+- Works as covers on a real library: the motion itself (measured by position in the preview, not watched at full frame rate), a work with thousands of images, many works, opening a cover while another tray is still closing, reduced motion, dark mode, the uniform grid view inside a tray.
 - The viewer's bar under the image at a narrow window, and with a toast or the tag popover near the bottom.
 - Settings, Unused People and Works: deleting a real unused person and a real unused work (the backend commands had no UI before), and that someone credited only as a photographer is not listed.
 - The jobs indicator appearing in the top bar during a scan, now that it is hidden when idle.

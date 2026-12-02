@@ -17,7 +17,7 @@ export type LayoutRow =
   | { kind: "trayHead"; key: string; top: number; height: number; group: number };
 
 /** The open tray: where its panel sits, and where along the top it points up at its cover. */
-export type LayoutTray = { key: string; group: number; y: number; h: number; pointer: number };
+export type LayoutTray = { key: string; /** The key of the row of covers it hangs under. */ row: string; group: number; y: number; h: number; pointer: number };
 
 export type Layout = {
   rows: LayoutRow[];
@@ -137,7 +137,7 @@ function computeCovers(input: LayoutInput): Layout {
       ty += row.h + itemCap + TRAY_ROW_GAP;
     });
     ty += TRAY_PAD - TRAY_ROW_GAP;
-    tray = { key: `tray${r}`, group: open, y: top, h: ty - top, pointer: covers[open - r * cols]!.x + w / 2 };
+    tray = { key: `tray${r}`, row: `c${r}`, group: open, y: top, h: ty - top, pointer: covers[open - r * cols]!.x + w / 2 };
     y = ty + TRAY_AFTER;
   }
   // Rows tile the page exactly, so the list that draws only the rows on screen can find them.

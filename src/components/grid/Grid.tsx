@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { PersonLink, PlaceLink } from "@/components/Links";
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, animate, motion, useMotionValue, type Transition } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/ipc";
 import { keys } from "@/ipc/keys";
@@ -34,7 +34,6 @@ const ROW_EXTRA = 12;
 const CAPTION_H = 60;
 const HEADER_H = 56;
 const LIST_ROW_H = 52;
-
 /** Card view models for the pages of items in view, fetched in pages of 120. */
 function useCards(result: SearchResult, from: number, to: number): Map<string, CardView> {
   const pages = useMemo(() => {
@@ -79,6 +78,33 @@ function useCoverCards(result: SearchResult, from: number, to: number): Map<stri
 }
 
 export type GridHandle = { layout: Layout | null };
+
+/**
+ * A row of covers at its place in the page, with what hangs under it (the open work's tray).
+ * It is moved by a value of its own, started in the same moment as the tray's height and the
+ * page's offset, so the three keep one clock. Left to Motion, a position runs on the compositor
+ * from the moment it is asked for, while a height waits for the next frame: when that frame comes
+ * late (a tray has just been filled with images) the rows run ahead of the edge that pushes them.
+ */
+function SlideRow({ top, from, spring, children }: { top: number; from: number | undefined; spring: Transition | null; children: React.ReactNode }) {
+  const y = useMotionValue(from ?? top);
+  useLayoutEffect(() => {
+    if (!spring) {
+      y.stop();
+      y.set(top);
+      return;
+    }
+    // It starts from wherever the row is, so a second click part-way through turns it around.
+    if (y.get() === top && !y.isAnimating()) return;
+    const run = animate(y, top, spring);
+    return () => run.stop();
+  }, [top, spring, y]);
+  return (
+    <motion.div className="pointer-events-none absolute right-0 left-0" style={{ y }}>
+      {children}
+    </motion.div>
+  );
+}
 
 export function Grid({
   result,
@@ -274,37 +300,67 @@ export function Grid({
   };
 
   // --- Covers: opening, closing and moving between works -----------------------------------------
-  // The cover that was just clicked, and where its row stood. Until the next frame this says that
-  // a tray is opening (its images arrive) and lets the clicked cover be held still on screen.
-  const [clicked, setAnchor] = useState<{ key: string; top: number; name: string | null } | null>(null);
+  // What stood where when a cover was pressed or the tray was closed: the row it happened at, the
+  // scroll, where every row of covers was, and which of them were drawn. It is kept while
+  // everything moves to its new place, so that nothing on screen is dropped or placed at once.
+  const [moving, setMoving] = useState<{ key: string; top: number; name: string | null; scroll: number; tops: Map<string, number>; held: Set<string> } | null>(null);
   // It counts once the layout it asked for is the one being drawn.
-  const anchor = clicked && clicked.name === openGroup ? clicked : null;
+  const anchor = moving && moving.name === openGroup ? moving : null;
   const anchorRow = anchor ? rows.find((r) => r.key === anchor.key) : undefined;
-  // A tray that closed above the clicked cover would carry the cover up the page with it. The
-  // scroll takes up the difference instead, and the rows are placed at once rather than moved.
+  // How far the pressed row of covers moved in the page (a tray that closed above it carries it up).
   const shift = anchor && anchorRow ? anchorRow.top - anchor.top : 0;
-  const still = reduce || shift !== 0;
+  // The scroll takes that up at once, so the pressed cover stays under the pointer; the whole page
+  // is then offset by the same amount and eased back to nothing on the rows' own spring. What is
+  // seen is the page as it was, moving to the page as it is, around the cover that was pressed.
+  const offset = useMotionValue(0);
+  const applied = useRef<typeof moving>(null);
   useLayoutEffect(() => {
-    if (!anchor) return;
+    if (!anchor || applied.current === anchor) return;
+    applied.current = anchor;
     const el = scrollRef.current;
-    const frame = requestAnimationFrame(() => setAnchor(null));
-    if (el && shift !== 0) el.scrollTop += shift;
-    else if (el && layout?.tray && anchorRow) {
-      // Opened near the foot of the window: bring the cover up so its images are in view.
-      if (layout.tray.y + 200 > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, anchorRow.top - 8), behavior: reduce ? "auto" : "smooth" });
+    if (!el) return;
+    let to = anchor.scroll + shift;
+    // Closed from down among its images: come back to its cover.
+    if (anchor.name === null && anchorRow && anchorRow.top < to) to = anchorRow.top - 8;
+    if (to !== el.scrollTop) el.scrollTop = Math.max(0, to);
+    // Whatever the scroll did (ours, or the browser's when the page grew shorter under it).
+    const jump = el.scrollTop - anchor.scroll;
+    if (jump !== 0 && !reduce) {
+      offset.set(offset.get() + jump);
+      animate(offset, 0, m.springMove);
     }
-    return () => cancelAnimationFrame(frame);
-  }, [anchor, anchorRow, shift, layout, reduce]);
+    // Opened near the foot of the window: bring the cover up so its images are in view.
+    const t = layout?.tray;
+    if (anchor.name !== null && t && anchorRow && t.y + 200 > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, anchorRow.top - 8), behavior: reduce ? "auto" : "smooth" });
+  }, [anchor, anchorRow, shift, layout, reduce, offset, m]);
+  useEffect(() => {
+    if (!moving) return;
+    const done = setTimeout(() => setMoving(null), 600);
+    return () => clearTimeout(done);
+  }, [moving]);
+  const tray = layout?.tray;
+  const startMove = (name: string | null, rowKey: string, rowTop: number) => {
+    const tops = new Map<string, number>();
+    for (const r of rows) if (r.kind === "covers") tops.set(r.key, r.top);
+    const held = new Set<string>(moving?.held);
+    for (const vr of virtualRows) {
+      const r = rows[vr.index];
+      if (r?.kind === "covers") held.add(r.key);
+    }
+    // The row whose tray is open stays until the tray has closed into it.
+    if (tray) held.add(tray.row);
+    setMoving({ key: rowKey, top: rowTop, name, scroll: scrollRef.current?.scrollTop ?? 0, tops, held });
+    set({ openGroup: name });
+  };
   const toggleCover = (group: number, rowKey: string, rowTop: number) => {
     const name = result.groups[group]!.label;
-    const next = openGroup === name ? null : name;
-    setAnchor({ key: rowKey, top: rowTop, name: next });
-    set({ openGroup: next });
+    startMove(openGroup === name ? null : name, rowKey, rowTop);
   };
-  // Rows move to their place on a spring with no overshoot; it starts from wherever they are, so
-  // a second click part-way through turns them around without a jump.
-  const move = still ? { duration: 0 } : m.springMove;
-  const tray = layout?.tray;
+  const closeTray = () => {
+    if (tray) startMove(null, tray.row, rows.find((r) => r.key === tray.row)?.top ?? 0);
+  };
+  // Rows move to their place on a spring with no overshoot.
+  const move = reduce ? null : m.springMove;
   const trayGroup = tray ? result.groups[tray.group] : undefined;
   const trayCard = trayGroup ? (coverCards.get(result.ids[trayGroup.start]!) ?? cards.get(result.ids[trayGroup.start]!)) : undefined;
   const trayLines = trayCard ? captionLines({ ...trayCard, kind: "a" }) : ["", "", ""];
@@ -344,13 +400,21 @@ export function Grid({
     } else if (e.key === "Escape") {
       // First the selection, then the open work.
       if (useUiStore.getState().selection.size > 0) useUiStore.getState().clearSelection();
-      else if (tray) set({ openGroup: null });
+      else if (tray) closeTray();
     }
   };
 
   if (result.ids.length === 0) return null;
 
-  const card = (it: LayoutItem, captionsOn: boolean) => {
+  // The rows to draw: those in view; the row of covers the open tray hangs under, however far
+  // down its images the window is; and, while the page is moving, the rows of covers that were
+  // in view before it began (a tray opening under them pushes them out of the window, and they
+  // are seen to go rather than dropped).
+  const inView = new Set(virtualRows.map((vr) => vr.index));
+  const kept = (key: string) => key === tray?.row || (anchor?.held.has(key) ?? false);
+  const shown = [...virtualRows.map((vr) => rows[vr.index]), ...rows.filter((r, i) => r.kind === "covers" && kept(r.key) && !inView.has(i))].filter((r) => r !== undefined);
+
+  const card =(it: LayoutItem, captionsOn: boolean) => {
     const id = result.ids[it.index]!;
     const c = cards.get(id);
     const assetId = result.assetIds[it.index]!;
@@ -378,6 +442,93 @@ export function Grid({
     );
   };
 
+  // The open work's tray, drawn under its row of covers and carried by it. It grows down out of
+  // the row and closes back up into it (one path, both ways); its height moves on the same spring
+  // as the rows it pushes, so the two never part. Its images come out of the cover: each row
+  // starts small and close to it, at the pointer, and goes back the same way when the tray closes.
+  // Another cover in the same row keeps the tray: the pointer slides, the images change places
+  // and the tray takes its new height. A cover in another row closes this tray while its own
+  // opens, with the pressed cover held where it is.
+  const trayBox = (rowTop: number) =>
+    tray &&
+    trayGroup && (
+    <motion.div
+      key={tray.key}
+      role="region"
+      aria-label={trayGroup.label || strings.grid.noBuilding}
+      className="pointer-events-none absolute right-0 left-0 overflow-hidden"
+      style={{ top: tray.y - rowTop }}
+      initial={reduce ? { height: tray.h, opacity: 0 } : { height: 0, opacity: 1 }}
+      animate={{ height: tray.h, opacity: 1 }}
+      variants={{ gone: reduce ? { opacity: 0, transition: { duration: m.durExit } } : { height: 0, transition: m.springMove } }}
+      exit="gone"
+      transition={reduce ? { duration: m.durBase } : m.springMove}
+    >
+      <div className="absolute inset-x-0 top-2 bottom-0 rounded-xl border border-line-strong bg-surface" />
+      {/* The pointer that ties the tray to its cover; it slides when another cover in the row is opened. */}
+      <motion.span aria-hidden className="absolute top-0.5 left-0 block size-3.5" initial={false} animate={{ x: tray.pointer - 7 }} transition={move ?? { duration: 0 }}>
+        {/* Turned inside the span that moves, so the slide stays level. */}
+        <span className="block size-full rotate-45 border-t border-l border-line-strong bg-surface" />
+      </motion.span>
+      <motion.div
+        key={`head:${trayGroup.label}`}
+        className="pointer-events-auto absolute right-0 left-0 flex items-center gap-3 pr-3"
+        style={{ top: 8, height: 48, paddingLeft: TRAY_PAD }}
+        initial={anchor ? { opacity: 0 } : false}
+        animate={{ opacity: 1 }}
+        variants={{ gone: { opacity: 0, transition: { duration: m.durExit } } }}
+        transition={{ duration: m.durBase, delay: reduce ? 0 : 0.04 }}
+      >
+        <span className={cn("min-w-0 truncate font-display text-md", trayGroup.label ? "font-bold text-ink" : "text-ink-3")}>{trayGroup.label || strings.grid.noBuilding}</span>
+        <span className="min-w-0 shrink truncate text-sm text-ink-2">
+          {trayCard?.architect && <PersonLink id={trayCard.architect.id} name={trayCard.architect.name} />}
+          {trayCard?.architect && trayLines[2] && ", "}
+          {trayCard && <PlaceLink city={trayCard.city} region={trayCard.region} country={trayCard.country} />}
+        </span>
+        <span className="tabular shrink-0 text-sm text-ink-3">{countOf(trayGroup.count)}</span>
+        <span className="flex-1" />
+        {trayCard?.building && (
+          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigate({ to: "/building/$id", params: { id: trayCard.building!.id } })}>
+            {strings.grid.workPage}
+          </Button>
+        )}
+        <Tooltip label={strings.grid.closeTray} shortcut="Esc">
+          <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={strings.grid.closeTray} onClick={closeTray}>
+            <IconClose />
+          </Button>
+        </Tooltip>
+      </motion.div>
+      <AnimatePresence>
+        {virtualRows.map((vr) => {
+          const row = rows[vr.index];
+          if (!row || row.kind !== "items" || !row.tray) return null;
+          // The images come out of the cover, row after row, only when the work has just been
+          // opened (a row that scrolls into view later is simply there). Each row grows from
+          // the pointer and starts a little nearer to it, the further rows the more so.
+          const order = Number(row.key.slice(row.key.lastIndexOf("-") + 1)) || 0;
+          const wait = reduce ? 0 : 0.04 + Math.min(order, 5) * 0.03;
+          return (
+            <motion.div
+              key={row.key}
+              role="row"
+              className="absolute right-0 left-0"
+              style={{ top: row.top - tray.y, height: row.height, transformOrigin: `${tray.pointer}px 0px` }}
+              initial={anchor && !reduce ? { opacity: 0, scale: 0.88, y: -Math.min(48, (row.top - tray.y) * 0.12) } : anchor ? { opacity: 0 } : false}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              // Another work took the tray: these make way at once for its images.
+              exit={{ opacity: 0, transition: { duration: m.durExit } }}
+              // The tray is closing: back toward the cover they came from.
+              variants={{ gone: reduce ? { opacity: 0, transition: { duration: m.durExit } } : { opacity: 0, scale: 0.94, transition: { duration: m.durFast, ease: m.easeExit } } }}
+              transition={reduce ? { duration: m.durBase } : { ...m.springMove, delay: wait, opacity: { duration: m.durBase, ease: m.easeOut, delay: wait } }}
+            >
+              {row.items.map((it) => card(it, trayCaptions))}
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </motion.div>
+    );
+
   return (
     <div
       ref={scrollRef}
@@ -389,76 +540,9 @@ export function Grid({
       onKeyDown={onKeyDown}
       className="al-scroll relative h-full outline-none"
     >
-      <div className="relative mx-6 mt-6" style={{ height: virtualizer.getTotalSize() }} onPointerDown={onBackgroundPointerDown}>
-        {/* The open work's tray. It grows down out of its row of covers and closes back up into it
-            (one path, both ways); its height moves on the same spring as the rows it pushes, so
-            the two never overlap. Its images are clipped by it while it moves. */}
-        <AnimatePresence initial={false} custom={still}>
-          {tray && trayGroup && (
-            <motion.div
-              key={tray.key}
-              role="region"
-              aria-label={trayGroup.label || strings.grid.noBuilding}
-              className="pointer-events-none absolute right-0 left-0 overflow-hidden"
-              initial={{ y: tray.y, height: reduce ? tray.h : 0, opacity: reduce ? 0 : 1 }}
-              animate={{ y: tray.y, height: tray.h, opacity: 1 }}
-              variants={{ gone: (now: boolean) => ({ height: reduce ? tray.h : 0, opacity: reduce ? 0 : 1, transition: now && !reduce ? { duration: 0 } : reduce ? { duration: m.durExit } : m.springMove }) }}
-              exit="gone"
-              // Held still (a tray closed above), the rows are already in place: the tray still opens.
-              transition={reduce ? { duration: m.durBase } : { y: move, height: m.springMove, opacity: { duration: m.durBase } }}
-            >
-              <div className="absolute inset-x-0 top-2 bottom-0 rounded-xl border border-line-strong bg-surface" />
-              {/* The pointer that ties the tray to its cover; it slides when another cover in the row is opened. */}
-              <motion.span aria-hidden className="absolute top-0.5 left-0 block size-3.5" initial={false} animate={{ x: tray.pointer - 7 }} transition={move}>
-                {/* Turned inside the span that moves, so the slide stays level. */}
-                <span className="block size-full rotate-45 border-t border-l border-line-strong bg-surface" />
-              </motion.span>
-              <div className="pointer-events-auto absolute right-0 left-0 flex items-center gap-3 pr-3" style={{ top: 8, height: 48, paddingLeft: TRAY_PAD }}>
-                <span className={cn("min-w-0 truncate font-display text-md", trayGroup.label ? "font-bold text-ink" : "text-ink-3")}>{trayGroup.label || strings.grid.noBuilding}</span>
-                <span className="min-w-0 shrink truncate text-sm text-ink-2">
-                  {trayCard?.architect && <PersonLink id={trayCard.architect.id} name={trayCard.architect.name} />}
-                  {trayCard?.architect && trayLines[2] && ", "}
-                  {trayCard && <PlaceLink city={trayCard.city} region={trayCard.region} country={trayCard.country} />}
-                </span>
-                <span className="tabular shrink-0 text-sm text-ink-3">{countOf(trayGroup.count)}</span>
-                <span className="flex-1" />
-                {trayCard?.building && (
-                  <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void navigate({ to: "/building/$id", params: { id: trayCard.building!.id } })}>
-                    {strings.grid.workPage}
-                  </Button>
-                )}
-                <Tooltip label={strings.grid.closeTray} shortcut="Esc">
-                  <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={strings.grid.closeTray} onClick={() => set({ openGroup: null })}>
-                    <IconClose />
-                  </Button>
-                </Tooltip>
-              </div>
-              {virtualRows.map((vr) => {
-                const row = rows[vr.index];
-                if (!row || row.kind !== "items" || !row.tray) return null;
-                // The images arrive just behind the tray, row after row, only when it has just opened
-                // (a row that scrolls into view later is simply there).
-                const order = Number(row.key.slice(row.key.lastIndexOf("-") + 1)) || 0;
-                return (
-                  <motion.div
-                    key={row.key}
-                    role="row"
-                    className="absolute right-0 left-0"
-                    style={{ top: row.top - tray.y, height: row.height }}
-                    initial={anchor && !reduce ? { opacity: 0, y: 8 } : anchor ? { opacity: 0 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: m.durBase, ease: m.easeOut, delay: reduce ? 0 : 0.06 + Math.min(order, 5) * 0.035 }}
-                  >
-                    {row.items.map((it) => card(it, trayCaptions))}
-                  </motion.div>
-                );
-              })}
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {virtualRows.map((vr) => {
-          const row = rows[vr.index];
-          if (!row || row.kind === "trayHead" || (row.kind === "items" && row.tray)) return null;
+      <motion.div className="relative mx-6 mt-6" style={{ height: virtualizer.getTotalSize(), y: offset }} onPointerDown={onBackgroundPointerDown}>
+        {shown.map((row) => {
+          if (row.kind === "trayHead" || (row.kind === "items" && row.tray)) return null;
           if (row.kind === "header") {
             return (
               <div key={row.key} role="row" className="absolute right-0 left-0 flex items-end gap-3 border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
@@ -469,7 +553,9 @@ export function Grid({
           }
           if (row.kind === "covers") {
             return (
-              <motion.div key={row.key} role="row" className="pointer-events-none absolute right-0 left-0" style={{ height: row.height }} initial={false} animate={{ y: row.top }} transition={move}>
+              // A row that comes into view while the page is moving starts from where it stood.
+              <SlideRow key={row.key} top={row.top} from={anchor && !reduce ? anchor.tops.get(row.key) : undefined} spring={move}>
+                <div role="row" className="relative" style={{ height: row.height }}>
                 {row.covers.map((c) => {
                   const g = result.groups[c.group]!;
                   const id = result.ids[c.index]!;
@@ -490,7 +576,9 @@ export function Grid({
                     </div>
                   );
                 })}
-              </motion.div>
+                </div>
+                <AnimatePresence initial={false}>{tray?.row === row.key && trayBox(row.top)}</AnimatePresence>
+              </SlideRow>
             );
           }
           return (
@@ -520,7 +608,7 @@ export function Grid({
             style={{ left: Math.min(marquee.x0, marquee.x1), top: Math.min(marquee.y0, marquee.y1), width: Math.abs(marquee.x1 - marquee.x0), height: Math.abs(marquee.y1 - marquee.y0) }}
           />
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }
