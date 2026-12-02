@@ -76,7 +76,7 @@ export default function InsightsScreen() {
         {/* Coverage: three ratios against the same whole */}
         {st && (
           <section aria-labelledby="ins-coverage" className="max-w-3xl">
-            <h2 id="ins-coverage" className="caps text-2xs font-semibold text-ink-3">
+            <h2 id="ins-coverage" className="text-2xs font-semibold text-ink-3">
               {s.coverage}
             </h2>
             <ul className="mt-4 space-y-3.5">
@@ -111,7 +111,7 @@ function Header({ children }: { children?: React.ReactNode }) {
   return (
     <header className="mx-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-7 pb-5">
       <div className="min-w-0">
-        <h1 className="display text-3xl font-medium" style={{ letterSpacing: "var(--al-tracking-display)" }}>
+        <h1 className="display text-3xl font-bold" style={{ letterSpacing: "var(--al-tracking-display)" }}>
           {s.title}
         </h1>
         <p className="mt-2 text-md text-ink-2">{s.intro}</p>
@@ -162,7 +162,7 @@ function ChartSection({ id, title, hint, rows, kind }: { id: string; title: stri
           <p className="mt-0.5 text-xs text-ink-3">{hint}</p>
         </div>
         {rows.length > 0 && (
-          <button type="button" aria-pressed={table} aria-label={table ? s.showChart(title) : s.showTable(title)} onClick={() => setTable((t) => !t)} className="caps shrink-0 rounded-xs text-2xs text-ink-3 hover:text-ink">
+          <button type="button" aria-pressed={table} aria-label={table ? s.showChart(title) : s.showTable(title)} onClick={() => setTable((t) => !t)} className="shrink-0 rounded-xs text-2xs text-ink-3 hover:text-ink">
             {table ? s.chart : s.table}
           </button>
         )}

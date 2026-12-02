@@ -1,5 +1,6 @@
-import "@fontsource-variable/inter";
-import "@fontsource-variable/outfit";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/space-mono/400.css";
+import "@fontsource/space-mono/700.css";
 import "./styles/app.css";
 
 import { StrictMode } from "react";

@@ -17,7 +17,7 @@ const v = strings.info;
 function Part({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
-      {title && <h3 className="caps mb-2.5 font-display text-base font-medium text-ink">{title}</h3>}
+      {title && <h3 className="mb-2.5 font-display text-base font-bold text-ink">{title}</h3>}
       {children}
     </section>
   );

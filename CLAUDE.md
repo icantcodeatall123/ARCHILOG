@@ -31,7 +31,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 
 ## Design
 
-- Visual language: Orderful (getdesign.md): red `#e42b0c` on white, display + grotesque type. Navigation structure: Divisare-style typographic index. Light is default, dark is the alternate, the viewer is always black.
+- Visual language: Orderful (getdesign.md): red `#e42b0c` on white. Type is Space Mono (headings and the wordmark, bold) and Plus Jakarta Sans (everything else), both bundled; nothing in the UI is set in capitals (D-087). Navigation structure: Divisare-style typographic index. Light is default, dark is the alternate, the viewer is always black.
 - All visual values are CSS variables in `src/styles/tokens.css`. No raw hex, radius, or shadow in components (ESLint blocks hex literals).
 - Layers: tokens → primitives in `src/components/ui` → screens that compose primitives.
 - Motion values follow `.claude/skills/apple-design/SKILL.md`. Read it before writing motion, gesture, zoom, pan, or skeleton code. After a UI phase, run review-animations on new motion and break-ui on new screens.

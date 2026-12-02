@@ -32,7 +32,7 @@ class ScreenBoundary extends Component<{ children: React.ReactNode }, { error: E
       return (
         <div className="flex h-full flex-col items-start justify-center px-10" role="alert">
           <div className="mb-5 h-1 w-10 bg-danger" />
-          <h2 className="display text-2xl font-medium">{strings.errors.boundaryTitle}</h2>
+          <h2 className="display text-2xl font-bold">{strings.errors.boundaryTitle}</h2>
           <p className="mt-2 max-w-xl text-md text-ink-2">{strings.errors.boundaryBody}</p>
           <pre className="mt-4 max-w-2xl text-sm whitespace-pre-wrap text-ink-3">{this.state.error.message}</pre>
           <Button className="mt-6" onClick={() => this.setState({ error: null })}>

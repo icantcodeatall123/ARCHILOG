@@ -195,7 +195,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
                   {o.kind === "person" ? (
                     <>
                       <span className="truncate">{o.person.name}</span>
-                      <span className="caps shrink-0 text-2xs text-ink-3">{[o.person.kind === "firm" ? t.firm : null, o.person.country].filter(Boolean).join(" / ")}</span>
+                      <span className="shrink-0 text-2xs text-ink-3">{[o.person.kind === "firm" ? t.firm : null, o.person.country].filter(Boolean).join(" / ")}</span>
                     </>
                   ) : (
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -216,7 +216,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
       </div>
 
       <div className="mt-6 flex h-5 items-baseline justify-between gap-4">
-        <span className="caps text-2xs text-ink-3">{t.members(members.length)}</span>
+        <span className="text-2xs text-ink-3">{t.members(members.length)}</span>
         <span role="status" className="text-sm text-ink-3">
           {notice}
         </span>
@@ -228,7 +228,7 @@ function TeamForm({ project, onDone }: { project: ProjectInfo; onDone: () => voi
             <span className="tabular w-5 shrink-0 text-right text-xs text-ink-4">{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-base">
               {m.name}
-              {kindOf.get(m.personId) === "firm" && <span className="caps ml-2 text-2xs text-ink-3">{t.firm}</span>}
+              {kindOf.get(m.personId) === "firm" && <span className="ml-2 text-2xs text-ink-3">{t.firm}</span>}
             </span>
             <Select size="sm" wrapperClassName="w-[188px] shrink-0" aria-label={t.roleOf(m.name)} value={m.role} onChange={(e) => setMembers((ms) => ms.map((x) => (x.key === m.key ? { ...x, role: e.target.value as CreditRole } : x)))}>
               <RoleOptions />

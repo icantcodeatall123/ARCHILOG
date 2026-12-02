@@ -281,7 +281,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
               onPointerEnter={() => hoverRail(r)}
               onClick={() => openRail(r)}
               className={cn(
-                "caps flex w-full items-center justify-between rounded-md px-4 text-left text-sm transition-colors duration-[var(--al-dur-fast)]",
+                "flex w-full items-center justify-between rounded-md px-4 text-left text-sm transition-colors duration-[var(--al-dur-fast)]",
                 r.key === active ? "bg-canvas text-ink shadow-raised" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
                 zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4",
               )}
@@ -308,7 +308,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
             }}
             placeholder={strings.index.filter}
             aria-label={strings.index.filter}
-            className="caps h-8 flex-1 bg-transparent text-xs text-ink placeholder:text-ink-4 focus:outline-none"
+            className="h-8 flex-1 bg-transparent text-xs text-ink placeholder:text-ink-4 focus:outline-none"
           />
           {HIERARCHICAL.has(active) && (
             <Segmented<"az" | "grouped">
@@ -325,13 +325,13 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
         </div>
         <div ref={valuesRef} className="al-scroll flex-1 px-8 py-6" onFocus={() => setZone("values")}>
           {values.length === 0 ? (
-            <p className="caps text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? strings.index.noCombinations : strings.index.empty}</p>
+            <p className="text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? strings.index.noCombinations : strings.index.empty}</p>
           ) : (
             <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? (active === "combinations" ? strings.index.combinations : strings.index.general)}>
               {values.map((v) => {
                 if (v.heading) {
                   return (
-                    <li key={`h-${v.id}`} className="caps break-after-avoid pt-3 pb-1 text-2xs font-semibold text-ink-3 first:pt-0">
+                    <li key={`h-${v.id}`} className="break-after-avoid pt-3 pb-1 text-2xs font-semibold text-ink-3 first:pt-0">
                       {v.label}
                     </li>
                   );
@@ -355,7 +355,7 @@ export function IndexMenuBody({ onClose, embedded = false }: { onClose: () => vo
                         setHovered((h) => (h === v ? null : h));
                       }}
                       className={cn(
-                        "caps group w-full text-left text-md text-ink transition-colors duration-[var(--al-dur-fast)] hover:text-brand",
+                        "group w-full text-left text-md text-ink transition-colors duration-[var(--al-dur-fast)] hover:text-brand",
                         focused && "text-brand",
                         v.count === 0 && "text-ink-3",
                       )}

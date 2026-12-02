@@ -100,7 +100,7 @@ export function BoxOverlay({
             />
             {label && (
               <motion.span
-                className={active ? "caps pointer-events-none absolute top-0 left-0 px-1 py-px text-2xs whitespace-nowrap" : "caps pointer-events-none absolute top-0 left-0 max-w-[14em] truncate px-1 py-px text-2xs whitespace-nowrap"}
+                className={active ? "pointer-events-none absolute top-0 left-0 px-1 py-px text-2xs whitespace-nowrap" : "pointer-events-none absolute top-0 left-0 max-w-[14em] truncate px-1 py-px text-2xs whitespace-nowrap"}
                 style={{ scale: inv, transformOrigin: "0 100%", y: "-100%", backgroundColor: groupColor(r.color), color: groupInk(r.color) }}
               >
                 {label}

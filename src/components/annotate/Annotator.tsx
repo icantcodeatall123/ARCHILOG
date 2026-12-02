@@ -381,7 +381,8 @@ export function Annotator({
         return (
           <motion.span
             key={r.id}
-            className={active ? "caps pointer-events-none absolute px-1 py-px text-2xs whitespace-nowrap" : "caps pointer-events-none absolute max-w-[14em] truncate px-1 py-px text-2xs whitespace-nowrap"}
+            data-box-label
+            className={active ? "pointer-events-none absolute px-1 py-px text-2xs whitespace-nowrap" : "pointer-events-none absolute max-w-[14em] truncate px-1 py-px text-2xs whitespace-nowrap"}
             style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, scale: inv, transformOrigin: inside ? "0 0" : "0 100%", y: inside ? 0 : "-100%", backgroundColor: groupColor(r.color), color: groupInk(r.color) }}
           >
             {label}

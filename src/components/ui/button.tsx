@@ -10,7 +10,7 @@ const button = cva(
         primary: "bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-press",
         secondary: "border border-line-strong bg-canvas text-ink hover:bg-hover active:bg-press",
         ghost: "text-ink-2 hover:bg-hover hover:text-ink active:bg-press",
-        caps: "caps text-ink-2 hover:text-ink",
+        plain: "text-ink-2 hover:text-ink",
         danger: "bg-danger text-on-brand hover:opacity-90",
         viewer: "text-viewer-ink-2 hover:bg-viewer-hover hover:text-viewer-ink",
       },

@@ -2,10 +2,10 @@
  * Archilog design tokens. The ONLY place for raw colors, radii, shadows, type, and motion values.
  * Components read these through Tailwind (see app.css) or var(--al-*). No raw values in components.
  *
- * Visual language: Orderful (getdesign.md): vivid red #e42b0c on a pure white canvas, a display
- * face for headlines and a grotesque for body text. Telegraf and Modern Gothic are commercial, so
- * the bundled open-license stand-ins are Outfit (display) and Inter (text). See DECISIONS.md D-004.
- * Navigation structure: Divisare-style typographic index (uppercase, gray levels, no icons).
+ * Visual language: Orderful (getdesign.md): vivid red #e42b0c on a pure white canvas. Type is two
+ * bundled open-license faces: Space Mono for headings and the wordmark (regular and bold only),
+ * Plus Jakarta Sans for everything else. Nothing is set in capitals. See DECISIONS.md D-087.
+ * Navigation structure: Divisare-style typographic index (gray levels, no icons).
  *
  * Light (Orderful) is the default theme. Dark is the alternate. The viewer is always black.
  */
@@ -171,11 +171,11 @@
   --al-space-16: 64px;
 
   /* Typography. Open-license fonts bundled in the app; no network fonts. */
-  --al-font-display: "Outfit Variable", "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
-  --al-font-sans: "Inter Variable", "Segoe UI Variable", system-ui, sans-serif;
+  --al-font-display: "Space Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --al-font-sans: "Plus Jakarta Sans Variable", "Segoe UI Variable", system-ui, sans-serif;
   --al-font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 
-  --al-text-2xs: 10px;
+  --al-text-2xs: 11px;            /* the smallest: nothing is in capitals, so nothing is under 11 px */
   --al-text-xs: 11px;
   --al-text-sm: 12px;
   --al-text-base: 13px;
@@ -192,9 +192,7 @@
   --al-leading-normal: 1.5;
   --al-leading-index: 26px;       /* index value rows */
 
-  --al-tracking-caps: 0.06em;     /* small uppercase labels */
-  --al-tracking-caps-wide: 0.1em;
-  --al-tracking-display: -0.02em; /* large display text tightens */
+  --al-tracking-display: -0.04em; /* the monospaced display face sets wide; it tightens */
   --al-tracking-body: 0em;
 
   --al-weight-regular: 400;

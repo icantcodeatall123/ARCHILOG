@@ -25,7 +25,7 @@ export function WelcomeScreen() {
     <div className="flex h-full items-center px-16">
       <div className="max-w-2xl">
         <div className="mb-8 h-1 w-14 bg-brand" />
-        <h1 className="display text-display font-medium">{strings.welcome.title}</h1>
+        <h1 className="display text-display font-bold">{strings.welcome.title}</h1>
         <p className="mt-6 max-w-xl text-lg text-ink-2">{strings.welcome.body}</p>
         <div className="mt-10 flex items-center gap-6">
           <Button variant="primary" size="lg" onClick={() => openAdd()}>

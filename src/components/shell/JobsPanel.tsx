@@ -15,7 +15,7 @@ export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
   return (
     <PopoverRoot open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={strings.shell.jobs} className="caps flex items-center gap-2 py-1 text-xs text-ink-2 hover:text-ink">
+        <button type="button" aria-label={strings.shell.jobs} className="flex items-center gap-2 py-1 text-xs text-ink-2 hover:text-ink">
           <span className="relative block h-[3px] w-10 overflow-hidden rounded-full bg-line">
             <span className={cn("absolute inset-y-0 left-0 bg-brand", active.length === 0 && "bg-line-strong")} style={{ width: `${active.length ? Math.max(4, pct * 100) : 100}%` }} />
           </span>
@@ -23,7 +23,7 @@ export function JobsButton({ jobs }: { jobs: JobProgress[] }) {
         </button>
       </PopoverTrigger>
       <PopoverContent open={open} align="end" className="w-max max-w-[min(36rem,calc(100vw-32px))] min-w-[380px] p-0">
-        <div className="caps border-b border-line px-5 py-3.5 text-2xs font-semibold text-ink-2">{strings.jobs.title}</div>
+        <div className="border-b border-line px-5 py-3.5 text-2xs font-semibold text-ink-2">{strings.jobs.title}</div>
         {jobs.length === 0 ? (
           <p className="px-5 py-8 text-base text-ink-3">{strings.jobs.none}</p>
         ) : (
@@ -46,7 +46,7 @@ function JobRow({ job }: { job: JobProgress }) {
     <li className="border-b border-line px-5 py-4 last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
         <span className="truncate text-base text-ink">{job.label}</span>
-        <span className="caps shrink-0 text-2xs text-ink-3">{s.statuses[job.status] ?? job.status}</span>
+        <span className="shrink-0 text-2xs text-ink-3">{s.statuses[job.status] ?? job.status}</span>
       </div>
       <div className="mt-2.5 h-[3px] overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-brand" style={{ width: `${Math.round(pct * 100)}%` }} />
@@ -60,10 +60,10 @@ function JobRow({ job }: { job: JobProgress }) {
       </div>
       {(running || job.status === "paused") && (
         <div className="mt-3 flex gap-5">
-          <button type="button" className="caps text-2xs text-ink-2 hover:text-ink" onClick={() => void api.controlJob(job.id, job.status === "paused" ? "resume" : "pause")}>
+          <button type="button" className="text-2xs text-ink-2 hover:text-ink" onClick={() => void api.controlJob(job.id, job.status === "paused" ? "resume" : "pause")}>
             {job.status === "paused" ? s.resume : s.pause}
           </button>
-          <button type="button" className="caps text-2xs text-ink-2 hover:text-danger" onClick={() => void api.controlJob(job.id, "cancel")}>
+          <button type="button" className="text-2xs text-ink-2 hover:text-danger" onClick={() => void api.controlJob(job.id, "cancel")}>
             {s.cancel}
           </button>
         </div>

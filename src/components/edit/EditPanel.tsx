@@ -78,7 +78,7 @@ function TagChips({ tags, total, onRemove, onAddToAll, onOpen }: { tags: { tag: 
     <>
       {[...byFacet].map(([facet, ts]) => (
         <div key={facet} className="mb-2.5">
-          <div className="caps mb-1 text-2xs text-ink-3">{facet}</div>
+          <div className="mb-1 text-2xs text-ink-3">{facet}</div>
           <div className="flex flex-wrap gap-1.5">
             {ts.map(({ tag, count }) => {
               const partial = count < total;
@@ -116,7 +116,7 @@ function TagsSection({ assetIds, state, inherited, open, onOpen, navigable }: { 
       <TagChips tags={tags} total={total} onRemove={(t) => change("removeTags", t)} onAddToAll={(t) => change("addTags", t)} onOpen={navigable ? (t) => go.browse(`tag:"${t.name}"`, t.name) : undefined} />
       {inherited.length > 0 && (
         <div className="mb-2.5">
-          <div className="caps mb-1 text-2xs text-ink-3">{e.fromWork}</div>
+          <div className="mb-1 text-2xs text-ink-3">{e.fromWork}</div>
           <div className="flex flex-wrap gap-1.5">
             {inherited.map((t) => (
               <Chip key={t.id} label={t.name} partial title={t.source ? strings.viewer.inheritedFrom(t.source.name) : undefined} onClick={navigable ? () => go.browse(`tag:"${t.name}"`, t.name) : undefined} />
@@ -388,7 +388,7 @@ export function EditPanel({ assetIds, item, lead, children, onRemoved }: { asset
       {item && (
         <Section title={e.note}>
           <SavedText key={`note-${item.id}`} multiline value={item.note ?? ""} label={e.note} placeholder={e.notePlaceholder} onSave={(note) => execute.mutate({ type: "updateAsset", assetId: item.id, patch: { note } })} />
-          <div className="caps mt-3 mb-1.5 text-2xs text-ink-3">{e.source}</div>
+          <div className="mt-3 mb-1.5 text-2xs text-ink-3">{e.source}</div>
           <SavedText key={`source-${item.id}`} value={item.sourceUrl ?? ""} label={e.source} placeholder={e.sourcePlaceholder} onSave={(sourceUrl) => execute.mutate({ type: "updateAsset", assetId: item.id, patch: { sourceUrl } })} />
         </Section>
       )}

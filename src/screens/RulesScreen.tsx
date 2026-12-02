@@ -29,7 +29,7 @@ export function RulesScreen() {
 
   return (
     <div className="al-scroll h-full px-6 pt-7 pb-12">
-      <h1 className="display text-3xl font-medium">{s.title}</h1>
+      <h1 className="display text-3xl font-bold">{s.title}</h1>
       <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
       <div className="mt-6">
         <Button variant="primary" onClick={() => setDraft({ rootId: roots.data?.[0]?.id ?? "", glob: "", projectId: null, tagIds: [] })} disabled={!roots.data?.length}>
@@ -39,13 +39,13 @@ export function RulesScreen() {
       {draft && <RuleForm draft={draft} setDraft={setDraft} onSaved={() => { setDraft(null); refresh(); }} />}
 
       <section className="mt-10">
-        <h2 className="caps mb-3 text-xs font-semibold text-ink-2">{s.rules}</h2>
+        <h2 className="mb-3 text-xs font-semibold text-ink-2">{s.rules}</h2>
         {(rules.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.none}</p>}
         <ul>
           {(rules.data ?? []).map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-4 border-b border-line py-3">
               <Switch checked={r.enabled} onChange={(v) => execute.mutate({ type: "updateFolderRule", ruleId: r.id, pathGlob: null, actions: null, enabled: v }, { onSuccess: refresh })} label={s.enabled} />
-              <span className="caps text-2xs text-ink-3">{r.rootLabel}</span>
+              <span className="text-2xs text-ink-3">{r.rootLabel}</span>
               <code className="text-sm">{r.pathGlob}</code>
               <span className="flex-1 text-sm text-ink-2">{summary(r.actions)}</span>
               <RulePreviewCount rootId={r.rootId} glob={r.pathGlob} />
@@ -61,12 +61,12 @@ export function RulesScreen() {
       </section>
 
       <section className="mt-10">
-        <h2 className="caps mb-3 text-xs font-semibold text-ink-2">{s.suggestions}</h2>
+        <h2 className="mb-3 text-xs font-semibold text-ink-2">{s.suggestions}</h2>
         {(suggestions.data ?? []).length === 0 && <p className="text-sm text-ink-3">{s.noSuggestions}</p>}
         <ul>
           {(suggestions.data ?? []).map((sg) => (
             <li key={`${sg.rootId}-${sg.folder}`} className="flex flex-wrap items-center gap-4 border-b border-line py-2.5">
-              <span className="caps text-2xs text-ink-3">{sg.rootLabel}</span>
+              <span className="text-2xs text-ink-3">{sg.rootLabel}</span>
               <code className="text-sm">{sg.folder}</code>
               <span className="flex-1 text-sm text-ink-2">→ {sg.project ? sg.project.name : sg.person?.name}</span>
               <span className="tabular text-xs text-ink-3">{s.files(sg.fileCount)}</span>
@@ -117,7 +117,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
   return (
     <div className="mt-6 max-w-3xl rounded-lg border border-line p-6">
       <div className="grid grid-cols-[160px_1fr] items-center gap-3">
-        <span className="caps text-2xs text-ink-3">{s.root}</span>
+        <span className="text-2xs text-ink-3">{s.root}</span>
         <Select aria-label={s.root} value={draft.rootId} onChange={(e) => setDraft({ ...draft, rootId: e.target.value })}>
           {(roots.data ?? []).map((r) => (
             <option key={r.id} value={r.id}>
@@ -125,9 +125,9 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
             </option>
           ))}
         </Select>
-        <span className="caps text-2xs text-ink-3">{s.folder}</span>
+        <span className="text-2xs text-ink-3">{s.folder}</span>
         <Input value={draft.glob} onChange={(e) => setDraft({ ...draft, glob: e.target.value })} placeholder={s.globPlaceholder} aria-label={s.folder} />
-        <span className="caps text-2xs text-ink-3">{s.building}</span>
+        <span className="text-2xs text-ink-3">{s.building}</span>
         <div>
           {draft.projectId ? (
             <span className="text-base">
@@ -147,7 +147,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
             </>
           )}
         </div>
-        <span className="caps text-2xs text-ink-3">{s.tags}</span>
+        <span className="text-2xs text-ink-3">{s.tags}</span>
         <div>
           <div className="mb-1 flex flex-wrap gap-1">
             {draft.tagIds.map((id) => (
@@ -159,7 +159,7 @@ function RuleForm({ draft, setDraft, onSaved }: { draft: { rootId: string; glob:
           <Input value={tagQ} onChange={(e) => setTagQ(e.target.value)} placeholder={strings.tagging.placeholder} aria-label={s.tags} />
           {tagHits.map((t) => (
             <button key={t.id} type="button" className="block w-full px-2 py-1 text-left text-base hover:bg-hover" onClick={() => { setDraft({ ...draft, tagIds: [...new Set([...draft.tagIds, t.id])] }); setTagQ(""); }}>
-              {t.name} <span className="caps text-2xs text-ink-3">{t.facetKey}</span>
+              {t.name} <span className="text-2xs text-ink-3">{t.facetKey}</span>
             </button>
           ))}
         </div>

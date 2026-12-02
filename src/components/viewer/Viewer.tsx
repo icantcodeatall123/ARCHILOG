@@ -160,7 +160,7 @@ function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: nu
   return (
     <div role="toolbar" aria-label={a.mode} className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome">
       <div className="flex h-11 flex-nowrap items-center justify-center gap-x-1 overflow-hidden px-4 text-xs whitespace-nowrap text-viewer-ink-2">
-        <span aria-hidden className="caps mr-2 text-2xs text-viewer-ink">{a.mode}</span>
+        <span aria-hidden className="mr-2 text-2xs text-viewer-ink">{a.mode}</span>
         <span className="tabular mr-2">{a.boxCount(count)}</span>
         <span className={item}>{a.dragToDraw}</span>
         <span className={item}>{a.clickToSelect}</span>
@@ -352,20 +352,20 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
           <div className="flex-1" />
           {/* One control for "all of it": out of a snip's focus it reads Show full image. */}
           <Tooltip label={focused ? v.showFullHint : v.fit} shortcut="0">
-            <Button variant="viewer" size="sm" className={cn("caps text-2xs", focused && "bg-viewer-hover text-viewer-ink")} onClick={showFull}>
+            <Button variant="viewer" size="sm" className={cn("text-2xs", focused && "bg-viewer-hover text-viewer-ink")} onClick={showFull}>
               {focused ? v.showFull : v.fit}
             </Button>
           </Tooltip>
           <Tooltip label={v.actual} shortcut="1">
-            <Button variant="viewer" size="sm" className="caps text-2xs" onClick={() => zp.actual()}>{v.actual}</Button>
+            <Button variant="viewer" size="sm" className="text-2xs" onClick={() => zp.actual()}>{v.actual}</Button>
           </Tooltip>
           <Tooltip label={v.overlay} shortcut="O">
-            <Button variant="viewer" size="sm" aria-pressed={overlayOn} className={cn("caps text-2xs", overlayOn && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ overlayOn: !overlayOn })}>
+            <Button variant="viewer" size="sm" aria-pressed={overlayOn} className={cn("text-2xs", overlayOn && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ overlayOn: !overlayOn })}>
               {v.overlay}
             </Button>
           </Tooltip>
           <Tooltip label={v.annotate} shortcut="A">
-            <Button variant="viewer" size="sm" aria-pressed={annotate} className={cn("caps text-2xs", annotate && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ annotate: !annotate, overlayOn: true })}>
+            <Button variant="viewer" size="sm" aria-pressed={annotate} className={cn("text-2xs", annotate && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ annotate: !annotate, overlayOn: true })}>
               {v.annotate}
             </Button>
           </Tooltip>

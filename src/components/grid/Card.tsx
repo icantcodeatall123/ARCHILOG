@@ -74,12 +74,12 @@ export const Card = memo(function Card(p: CardProps) {
         {card && unreadable && (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-3 text-center">
             {status === "cloud_only" ? <IconCloud /> : <IconWarning />}
-            <span className="caps text-2xs text-ink-2">{problem ?? strings.grid.unreadable}</span>
+            <span className="text-2xs text-ink-2">{problem ?? strings.grid.unreadable}</span>
             <span className="max-w-full truncate text-xs text-ink-3">{card.fileName}</span>
           </div>
         )}
         {card && problem && !unreadable && (
-          <span className="caps absolute bottom-2 left-2 rounded-xs bg-ink px-1.5 py-0.5 text-2xs text-ink-inverse">{problem}</span>
+          <span className="absolute bottom-2 left-2 rounded-xs bg-ink px-1.5 py-0.5 text-2xs text-ink-inverse">{problem}</span>
         )}
         {card && card.kind === "a" && card.boxCount > 0 && (
           <span className="tabular absolute right-2 bottom-2 flex items-center gap-1 rounded-sm bg-on-image-strong px-1.5 py-0.5 text-2xs text-viewer-ink opacity-0 transition-opacity duration-[var(--al-dur-fast)] group-hover/card:opacity-100">
@@ -130,7 +130,7 @@ function Caption({ card, height }: { card: CardView; height: number }) {
   const [title, by, place] = captionLines(card);
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
-      <div className={cn("truncate font-display text-base leading-[var(--al-leading-snug)]", title ? "font-medium text-ink" : "text-ink-3")}>{title || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
+      <div className={cn("truncate font-display text-base leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>{title || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
       {by && <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">{by}</div>}
       {place && <div className={cn("truncate text-sm leading-[var(--al-leading-snug)] text-ink-3", !by && "mt-0.5")}>{place}</div>}
     </div>

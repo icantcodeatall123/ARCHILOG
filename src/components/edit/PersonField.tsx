@@ -104,7 +104,7 @@ export function PersonField({
               {o.kind === "person" ? (
                 <>
                   <span className="min-w-0 [overflow-wrap:anywhere]">{o.name}</span>
-                  <span className="caps shrink-0 text-2xs text-ink-3">{o.note}</span>
+                  <span className="shrink-0 text-2xs text-ink-3">{o.note}</span>
                 </>
               ) : (
                 <span className="flex min-w-0 items-center gap-2">

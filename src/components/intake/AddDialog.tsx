@@ -329,7 +329,7 @@ function TagsField({ value, onChange }: { value: string[]; onChange: (ids: strin
           render={(t) => (
             <>
               <span className="truncate">{t.name}</span>
-              <span className="caps shrink-0 text-2xs text-ink-3">{t.facetKey}</span>
+              <span className="shrink-0 text-2xs text-ink-3">{t.facetKey}</span>
             </>
           )}
         />
