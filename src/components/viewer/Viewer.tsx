@@ -13,6 +13,7 @@ import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
+import { isWhole } from "@/lib/snips";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { IconChevron, IconClose, IconFolder, IconInfo, IconStar } from "@/components/icons";
@@ -407,7 +408,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             {original && <img src={full} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}
             {(overlayOn || annotate) && !annotate && (
               <BoxOverlay
-                regions={item.regions}
+                regions={item.regions.filter((r) => !isWhole(r.rect))}
                 width={W}
                 height={H}
                 scale={zp.s}

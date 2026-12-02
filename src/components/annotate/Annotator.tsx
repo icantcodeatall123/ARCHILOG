@@ -12,6 +12,7 @@ import type { RegionView, ViewerItem } from "@/ipc/types";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
+import { isWhole } from "@/lib/snips";
 import { TagPicker } from "@/components/tagging/TagPicker";
 import { groupColor, groupInk } from "@/components/viewer/BoxOverlay";
 import { boxAt, contains, fromPoints, HANDLE_CURSOR, HANDLE_POS, HANDLES, minNormSize, moveRect, readingOrder, resizeRect, type Handle, type Pt, type R } from "./geometry";
@@ -83,7 +84,8 @@ export function Annotator({
   const [tagFor, setTagFor] = useState<{ id: string; at: Anchor } | null>(null);
   const nudge = useRef<{ id: string; rect: R; timer: ReturnType<typeof setTimeout> } | null>(null);
 
-  const regions = useMemo(() => [...item.regions].sort((a, b) => a.zIndex - b.zIndex), [item.regions]);
+  // A whole-photo snip has no box: nothing to draw, move or resize.
+  const regions = useMemo(() => item.regions.filter((r) => !isWhole(r.rect)).sort((a, b) => a.zIndex - b.zIndex), [item.regions]);
   // A committed edit shows until the refreshed item arrives (no flash back to the old rect).
   const current = live && (!live.committed || live.base === item.regions) ? live : null;
   const rectFor = useCallback((r: RegionView): R => (current?.id === r.id ? current.rect : rectOf(r)), [current]);
