@@ -562,3 +562,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: every cover transition about 15% slower.
 - `SLOW = 1.15` in `grid/Grid.tsx` stretches every duration, spring and stagger delay the covers use (open, same-row swap, close, the page offset when another row opens, the head and image fades, and the reduced-motion fades). The move spring goes from 0.4 s to 0.46 s, still with no overshoot.
 - Only the covers: the app's motion tokens are unchanged, so menus, dialogs and the viewer keep their timing. The press on a cover is not slowed, since a response to a press stays instant (apple-design).
+
+## D-103 An opened work goes to the top of the window
+- Asked for: when a cover is opened, its row should sit at the top of the page even when there is little or nothing under it; blank space at the foot is fine.
+- Opening a cover always brings its row to the top of the grid, at the same distance from the top as the first row when the page is scrolled to the top. While a work is open the page is made at least one window taller than the top of its row, so the last row can get there too; the rest is blank.
+- It moves the way the cross-row case of D-101 does: the scroll is set at once, the page is offset by the same amount, and the offset eases to nothing on the covers' spring while the tray opens. The pressed cover is seen to travel up to the top. This replaces the smooth scroll that only happened when a cover was opened near the foot of the window.
+- Closing does not move the page, unless the window was down among the images; then the row comes back to the top. When the blank space goes, the browser's scroll clamp is taken up by the same offset, so nothing jumps.
