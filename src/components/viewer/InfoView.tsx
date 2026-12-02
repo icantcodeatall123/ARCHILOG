@@ -10,6 +10,7 @@ import { FileSection } from "@/components/edit/EditPanel";
 import { Chip, usePanelGo } from "@/components/edit/shared";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { groupColor } from "./BoxOverlay";
+import { isWhole, wholeSnip } from "@/lib/snips";
 
 const v = strings.info;
 
@@ -186,7 +187,8 @@ export function InfoView({
   const tagged = item.directTags.length + item.inheritedTags.length > 0;
   return (
     <div className="flex min-h-full flex-col pb-10 text-ink">
-      <WorkPart item={item} snip={selected} />
+      {/* A photo that is itself a snip (a close-up of one element) always says what it is of. */}
+      <WorkPart item={item} snip={selected ?? wholeSnip(item.regions)} />
       <Part title={v.tags}>
         {!tagged && <p className="text-sm text-ink-3">{v.noTags}</p>}
         {item.directTags.length > 0 && <TagGroups tags={item.directTags} onOpen={openTag} />}
@@ -251,6 +253,7 @@ export function InfoView({
                   >
                     <span aria-hidden className="block size-2.5 shrink-0 rounded-xs border-2" style={{ borderColor: groupColor(r.color) }} />
                     <span className="truncate">{label}</span>
+                    {isWhole(r.rect) && <span className="shrink-0 text-ink-3">{strings.viewer.wholePhoto}</span>}
                   </button>
                 </li>
               );

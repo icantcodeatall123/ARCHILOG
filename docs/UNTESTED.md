@@ -36,3 +36,8 @@ Changes are committed and installed right after each edit without a test run (D-
 - Likely to fail: Rust search tests that expect Group: Work in alphabetical order with no-work images last; UI tests that assume the library's default order or that every card has its own caption (BrowseScreen, EditPanel, names, Viewer tests that open "the first card").
 - To check in the real app: the library loads (the window function runs in the bundled SQLite); a work with one image; a work that wraps across rows; 100k images (the sort has a window pass now); selection ring against the outline; marquee selection; arrow keys; captions off; dark mode.
 
+### A whole photo can be a snip (D-089)
+- Changed: `lib/snips.ts` (new: `WHOLE_RECT`, `isWhole`, `wholeSnip`), `viewer/InfoPanel.tsx` (the button, the list note), `viewer/InfoView.tsx` (the snip line for a whole-photo snip, the list note), `viewer/Viewer.tsx` and `annotate/Annotator.tsx` (no box for it), `strings.ts`.
+- No tests written for it. Worth adding: `isWhole` on edge rects; the button creates one region and hides once it exists.
+- To check in the real app: the backend accepts the rect 0, 0, 1, 1 (the preview's mock does); the snip's crop and thumbnail are the whole photo; a search for its tag shows it once, as a snip; export and copy give the whole photo; the annotator's snip count and Tab order skip it; deleting it from the editor.
+

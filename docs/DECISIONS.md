@@ -448,3 +448,10 @@ One entry per decision: context, decision, reason. Newest last.
 - Order: the works follow the sort instead of the alphabet. The work whose leading image sorts first comes first (with Date added, the work with the newest image). This is a window function over the group in `run_search`'s ORDER BY, used only for Group: Work; architect, folder and decade groups still go by label. Checked by hand against SQLite 3.45.
 - The layout is `computeJoined` in `src/lib/layout.ts` (pure, with a unit test); the grid draws one SVG path per block for the blocks on screen.
 - "No groups" in the Group menu turns it off.
+
+## D-089 A whole photo can be a snip
+- Asked for: a way to make a whole image work like a snip. A wide shot shows the building; a close-up of a doorway or a window should be filed as that element, not as another picture of the whole building, and not by drawing a snip box across the entire image.
+- "Make the whole photo a snip", under Draw a snip in the editor, creates a snip that covers the full photo and opens its tag picker. It is an ordinary snip (the existing `createRegion` with the rect 0, 0, 1, 1), so everything a snip does already applies: its tags are its own, a search for them shows it as a snip, it can be collected, copied and exported, and it can be deleted to undo it. No schema or backend change.
+- What marks it is its rect (`isWhole` in `src/lib/snips.ts`): it has no outline or label in the viewer, the draw mode leaves it alone (nothing to move or resize, and it can't get in the way of drawing), and the Snips list notes it as "Whole photo". One per photo: the button goes once it exists.
+- In the reading panel, a photo with a whole-photo snip always shows what it is of under the work's name, the way a snip in focus does (D-086).
+- Not done: the photo's card in the library is not marked as a detail (the card doesn't carry its snips' tags); a filter for details against wide shots.

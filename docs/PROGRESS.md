@@ -200,8 +200,13 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Grouped by work (now the default), a work's images sit together inside one outline with one caption; works follow the sort (D-088).
 
+## Phase 29: A whole photo as a snip (done)
+
+- "Make the whole photo a snip" files a close-up under its element with no box to draw; it works as any snip does (D-089).
+
 ## Known gaps
 
+- A whole-photo snip is not marked on its card in the library (the card shows the photo as before); it shows as a snip in searches for its tag.
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
 - Fonts are Space Mono and Plus Jakarta Sans (asked for, D-087), not Orderful's Telegraf and Modern Gothic.
 - Arrange mode renders every item of a collection (fine up to a few hundred; the grid view is virtualized).
