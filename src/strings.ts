@@ -125,6 +125,10 @@ export const strings = {
   info: {
     work: "Work",
     noWork: "No work set",
+    location: "Location",
+    opened: "Opened",
+    made: "Made",
+    year: "Year",
     tags: "Tags",
     noTags: "No tags yet",
     fromWork: "From the work",

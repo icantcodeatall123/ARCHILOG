@@ -33,8 +33,9 @@ describe("names", () => {
     // Named after its tags and building; the file name is only in the location row.
     const generated = itemName(ctx.engine.viewerItem("a-01"));
     expect(generated).not.toContain(asset.fileName);
-    await screen.findByRole("dialog", { name: generated });
-    expect(screen.getByRole("heading", { name: generated })).toBeInTheDocument();
+    // The name is the viewer's own; the panel beside it starts with the work, not a title.
+    expect(await screen.findByRole("dialog", { name: generated })).toHaveTextContent(generated);
+    expect(screen.queryByRole("heading", { name: generated })).toBeNull();
     expect(screen.queryByRole("heading", { name: asset.fileName })).toBeNull();
 
     // Renaming is editing: the pencil opens the editor.

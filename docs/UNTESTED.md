@@ -17,3 +17,9 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `Card.tsx` (line one Outfit 13 px; lines two and three Inter 12 px gray, no caps), `Grid.tsx` (`CAPTION_H` 58 → 56), `BrowseScreen.tsx` (facet headings Outfit 13 px caps ink; values 13 px `ink-2`, ink when picked), `edit/shared.tsx` (editor section headings), `viewer/InfoView.tsx` (section headings; small labels 12 px gray, no caps), `EditPanel.tsx` (`Fact` labels).
 - Styling only; no test asserts these classes, but run BrowseScreen, EditPanel and Viewer tests.
 - To check: a picked facet value is ink and medium, an excluded one red and struck; facet headings don't wrap in the 248 px sidebar (long names like "Architects and artists"); dark mode headings read as ink; the caption's three lines fit 56 px with no clipping of descenders.
+
+### The details panel opens on the work (D-086)
+- Changed: `viewer/InfoView.tsx` (no title; `WorkPart` headed by the kind with Location / Opened / role rows; `SnipLine` under the name; `SnipActions` under the Snips list; File at the foot), `lib/works.ts` (`yearLabel`), `edit/WorkSection.tsx` (section headed by the kind for one work), `strings.ts` (`info.location`, `opened`, `made`, `year`).
+- Tests touched but not run: `src/lib/names.test.tsx` now expects no heading with the image name in the reading view (the dialog carries it).
+- Likely to fail if they assert the old view: any test looking for the "Snip" heading, "Building / 1996", or a heading named "Work" in the viewer or editor (Viewer, EditPanel, Annotator tests).
+- To check: a work with a year range; two architects under one "Architect" row; a sculpture reads "Made" and "Artist"; an image with no work and a snip in focus; an untagged snip; File sits at the bottom with a short panel and scrolls with a long one; the pencil never covers a file row.

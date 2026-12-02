@@ -190,6 +190,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Captions are the work (black), who it is by (gray, same size), then the place (smaller gray caps) (D-083).
 - Headings in the display face, what is under them in a smaller gray: captions, the facet list, the details panel and editor (D-085).
+- The details panel opens on the work: kind as the heading, name, the snip in focus, Location, then Opened and who it is by; File at the foot (D-086).
 
 ## Known gaps
 
