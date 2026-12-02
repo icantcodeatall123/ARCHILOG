@@ -644,3 +644,14 @@ One entry per decision: context, decision, reason. Newest last.
 - **Browser surfaces:** the text caret and any native checkbox, radio or range take the accent red (`caret-color`, `accent-color`); selection, focus rings and scrollbars were already themed.
 - Left as it is: the works gallery's kinds keep their own navigation (links with `aria-current`, which is right for moving between pages), drawn to look like the shared tabs.
 - (Follow-up, found by the test run.) Compare and present put focus on their close button when they opened, which opened its new tooltip, so the first Esc only closed the tooltip. Both now focus the screen itself on opening; one Esc closes them.
+
+## D-115 Wheel scrolling that glides like a phone's
+- Asked for: scrolling should feel like scrolling on an iPhone, its easing and feel.
+- `lib/momentumScroll.ts`, installed once for the whole app, covers every scroll area (`.al-scroll`). A mouse wheel notch is a small throw: the page starts moving at once and glides to a stop on an exponential decay (0.996 per ms, settled in about 0.75 s), carrying about 1.1 times the notch's distance. Notches in quick succession add their speed, as repeated flicks do; a notch the other way stops the glide and sends it back.
+- At the top or bottom the page runs on past the end, held back harder the further it goes (the rubber band of the apple-design skill), and springs back over about 0.6 s: a fast scroll into the end stretches about 20 px, a notch pushed against it about 15. A notch away from the end while it springs catches the page at once. While past the end, the area's content is drawn shifted (`.al-scroll[data-overscroll] > *`), only then.
+- Left alone: touchpads (Windows already gives them momentum; their small movements are told from a notch's), Ctrl+wheel (zoom), sideways scrolling, anything another handler takes (the viewer's zoom, the map, compare, the annotator), a text box that can still scroll itself, and anything marked `data-native-wheel`. Reduced motion turns it off. Dragging the scrollbar, the keyboard, or code that moves the scroll (the covers' own moves) end a glide where they put the page.
+- Tokens: `--al-wheel-deceleration`, `--al-wheel-throw`.
+- Measured in the preview by driving its frames at a steady 60 per second (the preview pane itself was running at a few frames a second); not yet felt with a real mouse.
+
+## D-115a A large title keeps its descenders
+- The page title and the hero's name are clamped to two lines, which clips at the line box; with the hero's tight leading the tails of y, g and p were cut. Both titles now keep room under their last line (0.16 em for the hero, 0.12 em for the page title), and the hero's leading is 1.02.

@@ -73,7 +73,7 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
               <motion.h1
                 layoutId={reduce ? undefined : layoutId}
                 transition={m.glideMove}
-                className="display line-clamp-2 min-w-0 text-3xl font-bold"
+                className="display line-clamp-2 min-w-0 pb-[0.12em] text-3xl font-bold"
                 style={{ letterSpacing: "var(--al-tracking-display)" }}
                 title={title}
               >
@@ -105,7 +105,7 @@ export function BrowseScreen({ query, title, titleFromQuery = false, facts, layo
             changeLabel={hero.changeLabel}
             titleSlot={
               layoutId && !reduce ? (
-                <motion.h1 layoutId={layoutId} transition={m.glideMove} className="display line-clamp-2 min-w-0 text-display leading-[0.98] font-bold [overflow-wrap:anywhere]" style={{ letterSpacing: "var(--al-tracking-display)" }} title={title}>
+                <motion.h1 layoutId={layoutId} transition={m.glideMove} className="display line-clamp-2 min-w-0 pb-[0.16em] text-display leading-[1.02] font-bold [overflow-wrap:anywhere]" style={{ letterSpacing: "var(--al-tracking-display)" }} title={title}>
                   {title}
                 </motion.h1>
               ) : undefined

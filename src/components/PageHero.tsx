@@ -65,7 +65,7 @@ export function HeroBand({
           {kind && <div className="mb-2 font-display text-md font-bold text-ink">{typeof kind === "string" ? titleCase(kind) : kind}</div>}
           <div className="flex items-start gap-1">
             {titleSlot ?? (
-              <h1 className="display line-clamp-2 min-w-0 text-display leading-[0.98] font-bold [overflow-wrap:anywhere]" style={{ letterSpacing: "var(--al-tracking-display)" }} title={title}>
+              <h1 className="display line-clamp-2 min-w-0 pb-[0.16em] text-display leading-[1.02] font-bold [overflow-wrap:anywhere]" style={{ letterSpacing: "var(--al-tracking-display)" }} title={title}>
                 {title}
               </h1>
             )}

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { installMomentumScroll } from "@/lib/momentumScroll";
 import { useEffect, useRef } from "react";
 import { api } from "@/ipc";
 import { saveSettings } from "@/ipc/queries";
@@ -105,6 +106,8 @@ function ThemeSync() {
   useEffect(() => {
     document.documentElement.dataset.motion = motionPref;
   }, [motionPref]);
+  // Wheel scrolling glides and springs at the ends, everywhere (D-115).
+  useEffect(() => installMomentumScroll(), []);
   useEffect(() => {
     // CSS zoom scales the whole interface (WebView2 keeps pointer coordinates consistent).
     document.documentElement.style.zoom = scale === 1 ? "" : String(scale);
