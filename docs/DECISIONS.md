@@ -655,3 +655,9 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-115a A large title keeps its descenders
 - The page title and the hero's name are clamped to two lines, which clips at the line box; with the hero's tight leading the tails of y, g and p were cut. Both titles now keep room under their last line (0.16 em for the hero, 0.12 em for the page title), and the hero's leading is 1.02.
+
+## D-116 The tray has no heading line; its arrow is larger
+- Asked for: in the tray under an open cover, remove the whole heading line (name, count, who and where); make the arrow pointing up at the cover larger and easier to see, so it is clear which work the tray belongs to.
+- The heading line is gone: the open cover above, ringed in red with its name in red, says what the images are of, and the tray opens straight onto them. The images start 34 px under the tray's top (the arrow's room, then the usual 16 px padding) instead of 72.
+- The arrow is about three times the size: a square turned on its corner whose centre sits on the panel's top edge, 36 px across, its point 18 px above the edge, centred under the open cover (`TRAY_ARROW` in `lib/layout.ts`). The tray rises 4 px more toward its row (`TRAY_LIFT` 16), so the point nearly meets the cover's caption.
+- "Open its page" and close keep their place on the tray, as a small tab on its top edge at the right, clear of the images. Closing also works as before: a click on the cover again, or Esc.

@@ -13,6 +13,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test written. Worth adding: a notch glides and stops; at the end it springs back; a touchpad-sized event is left alone; reduced motion leaves the wheel alone.
 - To check in the real app, by feel: a real mouse wheel in the library, the sidebar, the details panel, Settings and a menu; a touchpad (it should feel as before); scrolling inside a note box; the viewer's wheel zoom and the map still work; the cover tray opening while a glide runs.
 
+### The tray has no heading line; larger arrow (D-116)
+- Changed: `lib/layout.ts` (`TRAY_ARROW`, `TRAY_HEAD` 34, `TRAY_LIFT` 16), `grid/Grid.tsx` (the tray's heading removed, the arrow, the button tab).
+- Tests that may need a look: `layout.test.ts` (tray positions), `BrowseScreen.test.tsx` covers test if it finds the tray's name in a heading line or its count.
+- To check in the real app: the arrow against the open cover at every width; the button tab against a tall first image; dark mode.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
