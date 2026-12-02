@@ -194,6 +194,12 @@ export function TopBar() {
         ) : null}
       </div>
       <nav className="no-drag flex shrink-0 items-stretch gap-6" aria-label="Main" data-tauri-drag-region="false">
+        {/* The whole library, unfiltered: first, as it is where everything starts (D-105). */}
+        <Tooltip label={strings.shell.library} shortcut="Ctrl+1">
+          <Link to="/" activeOptions={{ exact: true }} className={routeItem} onClick={() => set({ indexOpen: false })}>
+            {strings.shell.library}
+          </Link>
+        </Tooltip>
         <Tooltip label={strings.shell.index} shortcut="Ctrl+2">
           <button type="button" aria-expanded={indexOpen} aria-controls="index-menu" onClick={() => set({ indexOpen: !indexOpen })} className={cn(navItem, indexOpen && "text-ink after:opacity-100")}>
             {strings.shell.index}

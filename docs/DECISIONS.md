@@ -574,3 +574,7 @@ One entry per decision: context, decision, reason. Newest last.
 - `components/edit/CountrySelect.tsx` is the one country field. It is used by the place fields (Edit work, the photo editor's work card, creating a work) and by Edit person in Settings, which had been a free text box.
 - The list opens with **Most used**: the five countries with the most works and people placed in them, counted together, most first (ties alphabetical). **All countries** follows with every country in alphabetical order, the five included, so a country is always where it is expected. Before anything is placed, only the full list shows.
 - A person's country written some other way before ("USA") is shown as the list names it ("United States") and saved that way on the next save. A country the list does not know stays selectable, as before.
+
+## D-105 Library in the top bar
+- Asked for: a Library button in the top bar beside Index, Map, Insights, Inbox and Settings.
+- **Library** is the first item. It opens the whole library (the logo already did, which was easy to miss) and is underlined while the library is shown. Its tooltip gives Ctrl+1, the shortcut that already went there.

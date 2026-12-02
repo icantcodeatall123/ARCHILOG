@@ -47,6 +47,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test written. Worth adding: the top five follow the counts; a person with "USA" opens as United States.
 - To check in the real app: the order of the top five on the real library.
 
+### Library in the top bar (D-105)
+- Changed: `shell/TopBar.tsx`.
+- Tests that may need a look: any test that finds the link named "Library" (the logo link and this one may now both match) or counts the top bar links.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.
