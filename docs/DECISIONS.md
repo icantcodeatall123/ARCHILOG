@@ -528,3 +528,8 @@ One entry per decision: context, decision, reason. Newest last.
   - Reduced motion: no movement; the tray and its images fade.
 - Only transforms and opacity move, except the tray's height (one clipped box, out of the flow).
 - Not done: review-animations is not installed here, and break-ui was not run as a skill. Checked by hand instead: images with no work, a search for snips, a single work, opening across rows, the keys.
+
+## D-098 One place to edit a work
+- Asked for: once a work had been created there was no clear place to change its year and the rest, or to take extra architects off it. The year and place could only be changed by clicking a gray line under the work's name in the photo editor, which did not read as a control, and the name could not be changed anywhere.
+- **Edit work** opens one dialog with everything about the work: name, kind, the year it opened or was finished, the year it started (only for works that took years), country, state and city, website and note. A start year after the finish year is refused with a message. **Edit team** opens the team editor (roles, adding and removing people), and **Delete work** asks once more, saying the work's images stay in the library with no work.
+- The button is on the work's own page, beside its name, and on the work in the photo editor (pencil, Building section), next to Change. Change still means "these images show a different work"; Edit work changes the work itself, for every image of it.

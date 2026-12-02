@@ -15,6 +15,7 @@ import { IconClose, IconSearch } from "@/components/icons";
 import { RoleOptions, roleLabel } from "@/components/team/TeamEditor";
 import { PersonField } from "./PersonField";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
+import { WorkEditor } from "./WorkEditor";
 import { AddButton, Chip, Inline, Section, usePanelGo } from "./shared";
 
 const e = strings.edit;
@@ -462,6 +463,7 @@ function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: (
   const execute = useExecute();
   const go = usePanelGo();
   const [placing, setPlacing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const facts = [work.yearEnd ?? work.yearStart, placeLine(work)].filter(Boolean).join(" / ");
   return (
     <div>
@@ -469,6 +471,10 @@ function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: (
         <button type="button" className="min-w-0 flex-1 text-left text-md [overflow-wrap:anywhere] hover:text-brand" title={e.openWork(work.name)} onClick={() => go.work(work.id)}>
           {work.name}
         </button>
+        {/* Edit the work itself (name, years, place, team); Change picks another work for these images. */}
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setEditing(true)}>
+          {strings.workEditor.open}
+        </Button>
         <Button variant="ghost" size="sm" className="shrink-0" onClick={onChange}>
           {e.change}
         </Button>
@@ -493,6 +499,7 @@ function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: (
         <KindSelect className="w-[152px]" label={e.kindOf(work.name)} value={work.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { kind }) })} />
       </div>
       <Credits work={work} />
+      {editing && <WorkEditor work={work} open={editing} onOpenChange={setEditing} />}
     </div>
   );
 }
