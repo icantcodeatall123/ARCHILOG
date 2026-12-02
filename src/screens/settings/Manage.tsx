@@ -2,7 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import type { PersonInfo, ProjectInfo } from "@/ipc/types";
 import { useExecute, usePeople, useProjects } from "@/ipc/queries";
-import { placeLine } from "@/lib/places";
+import { canonicalCountry, placeLine } from "@/lib/places";
+import { CountrySelect } from "@/components/edit/CountrySelect";
 import { authors, kindLabel } from "@/lib/works";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,8 @@ function PersonEditor({ person, works, onClose }: { person: PersonInfo; works: n
   const t = s.person;
   const [name, setName] = useState(person.name);
   const [kind, setKind] = useState(person.kind === "firm" ? "firm" : "person");
-  const [country, setCountry] = useState(person.country ?? "");
+  // Written as the list names it ("USA" becomes "United States"), so the list can show it.
+  const [country, setCountry] = useState(canonicalCountry(person.country));
   const [website, setWebsite] = useState(person.website ?? "");
   const [note, setNote] = useState(person.note ?? "");
   const [deleting, setDeleting] = useState(false);
@@ -120,14 +122,14 @@ function PersonEditor({ person, works, onClose }: { person: PersonInfo; works: n
         </label>
         <label className="block min-w-0">
           <span className="block text-2xs text-ink-3">{t.kind}</span>
-          <Select wrapperClassName="mt-1" aria-label={t.kind} value={kind} onChange={(ev) => setKind(ev.target.value)}>
+          <Select wrapperClassName="mt-1 w-full" aria-label={t.kind} value={kind} onChange={(ev) => setKind(ev.target.value)}>
             <option value="person">{t.kinds.person}</option>
             <option value="firm">{t.kinds.firm}</option>
           </Select>
         </label>
         <label className="block min-w-0">
           <span className="block text-2xs text-ink-3">{t.country}</span>
-          <Input className="mt-1" aria-label={t.country} value={country} onChange={(ev) => setCountry(ev.target.value)} />
+          <CountrySelect label={t.country} value={country} onChange={setCountry} />
         </label>
         <label className="col-span-2 block min-w-0">
           <span className="block text-2xs text-ink-3">{t.website}</span>

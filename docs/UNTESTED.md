@@ -41,6 +41,12 @@ Changes are committed and installed right after each edit without a test run (D-
 - No test written. Worth adding: opening the last cover leaves its row at the top, with the page taller than its content.
 - To check in the real app, by eye: the slide to the top from a cover low in the window, opening the last row, closing at the bottom of a short library.
 
+### Country list with the five most used first (D-104)
+- Changed: `edit/CountrySelect.tsx` (new), `edit/PlaceFields.tsx`, `screens/settings/Manage.tsx` (Edit person), `strings.ts`.
+- Tests that may need a look: `EditPanel.test.tsx` picks "United States" and "Canada" by name; a country in the top five now appears twice in the list (user-event picks the first, which is fine). Any test that typed into the person country box.
+- No test written. Worth adding: the top five follow the counts; a person with "USA" opens as United States.
+- To check in the real app: the order of the top five on the real library.
+
 ## A test that is sensitive to load
 
 `Annotator.test.tsx` "stays light with 300 boxes" times 200 pointer moves and expects under 2000 ms. With the whole suite running it took 2027 ms once and failed; it passed three times alone and on the next full run. If it fails by a few percent, run it again before looking for a slowdown.

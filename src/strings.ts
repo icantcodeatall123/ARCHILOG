@@ -806,6 +806,8 @@ export const strings = {
     city: "City",
     country: "Country",
     chooseCountry: "Choose a country",
+    mostUsedCountries: "Most used",
+    allCountries: "All countries",
     state: "State",
     chooseState: "Choose a state",
     states: "States",
