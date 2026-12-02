@@ -221,6 +221,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Headers are in title case; the top bar says nothing when nothing is running; a double-click on the size slider goes back to the usual size; Settings lists unused people and works with a way to delete each (D-094).
 - A box's title is at its top, over its first photos; the box's corner is the photo's corner plus the padding (D-095).
+- The viewer's bar is under the image, its commands drawn as buttons; the draw bar sits on top of it in the same shape (D-096).
 
 ## Known gaps
 

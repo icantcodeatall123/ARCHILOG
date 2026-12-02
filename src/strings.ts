@@ -675,6 +675,7 @@ export const strings = {
     noTags: "No tags yet",
     noBoxes: "No snips yet",
     untaggedBox: "Untagged snip",
+    bar: "Viewer",
     wholePhoto: "Whole photo",
     primary: "Primary",
     allOf: (name: string) => `See every ${name}`,

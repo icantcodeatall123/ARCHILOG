@@ -134,8 +134,9 @@ function snipName(r: RegionView, item: ViewerItem): string {
  */
 function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: number; selected: boolean; panning: boolean; onPan: () => void; onKey: (key: string, ctrl?: boolean) => void; onDone: () => void }) {
   const a = strings.annotate;
-  const item = "inline-flex h-7 items-center gap-1.5 rounded-md px-2";
-  const button = cn(item, "transition-colors duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:text-viewer-ink aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-viewer-ink-2");
+  const item = "inline-flex h-8 items-center gap-1.5 rounded-md px-2";
+  // The same shape as the buttons of the bar under it.
+  const button = cn(item, "border border-viewer-line bg-viewer-hover px-3 text-viewer-ink transition-colors duration-[var(--al-dur-fast)] hover:bg-viewer-press aria-disabled:opacity-40 aria-disabled:hover:bg-viewer-hover");
   const secondary = "hidden @[920px]:inline-flex";
   // Focus stays on the image, so the keys keep working after a click on the bar.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
@@ -151,7 +152,7 @@ function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: nu
           aria-keyshortcuts={keys.replace("Ctrl+", "Control+").replace("Del", "Delete").replace("Esc", "Escape")}
           onMouseDown={keepFocus}
           onClick={() => !off && run()}
-          className={cn(button, opts.secondary && secondary, opts.pressed && "bg-viewer-hover text-viewer-ink")}
+          className={cn(button, opts.secondary && secondary, opts.pressed && "border-viewer-ink bg-viewer-ink text-viewer hover:bg-viewer-ink")}
         >
           {label}
         </button>
@@ -160,8 +161,8 @@ function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: nu
   };
   return (
     <div role="toolbar" aria-label={a.mode} className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome">
-      <div className="flex h-11 flex-nowrap items-center justify-center gap-x-1 overflow-hidden px-4 text-xs whitespace-nowrap text-viewer-ink-2">
-        <span aria-hidden className="mr-2 text-2xs text-viewer-ink">{a.mode}</span>
+      <div className="flex h-12 flex-nowrap items-center justify-center gap-x-1.5 overflow-hidden px-4 text-sm whitespace-nowrap text-viewer-ink-2">
+        <span aria-hidden className="mr-2 text-sm font-medium text-viewer-ink">{a.mode}</span>
         <span className="tabular mr-2">{a.boxCount(count)}</span>
         <span className={item}>{a.dragToDraw}</span>
         <span className={item}>{a.clickToSelect}</span>
@@ -341,51 +342,6 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   return (
     <div className="relative flex min-h-0 flex-1">
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="relative z-10 flex h-12 shrink-0 items-center gap-1.5 bg-viewer-chrome px-4 text-viewer-ink">
-          <Tooltip label={v.close} shortcut="Esc">
-            <Button variant="viewer" size="iconSm" aria-label={v.close} onClick={onClose}>
-              <IconClose />
-            </Button>
-          </Tooltip>
-          {/* In focus, the bar names the snip; otherwise the photo. */}
-          <span className="ml-2 min-w-0 truncate text-sm text-viewer-ink-2">{focused ? snipName(focused, item) : itemName(item)}</span>
-          {total > 0 && index >= 0 && <span className="tabular ml-3 text-xs text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
-          <div className="flex-1" />
-          {/* One control for "all of it": out of a snip's focus it reads Show full image. */}
-          <Tooltip label={focused ? v.showFullHint : v.fit} shortcut="0">
-            <Button variant="viewer" size="sm" className={cn("text-2xs", focused && "bg-viewer-hover text-viewer-ink")} onClick={showFull}>
-              {focused ? v.showFull : v.fit}
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.actual} shortcut="1">
-            <Button variant="viewer" size="sm" className="text-2xs" onClick={() => zp.actual()}>{v.actual}</Button>
-          </Tooltip>
-          <Tooltip label={v.overlay} shortcut="O">
-            <Button variant="viewer" size="sm" aria-pressed={overlayOn} className={cn("text-2xs", overlayOn && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ overlayOn: !overlayOn })}>
-              {v.overlay}
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.annotate} shortcut="A">
-            <Button variant="viewer" size="sm" aria-pressed={annotate} className={cn("text-2xs", annotate && "text-viewer-ink underline decoration-[var(--al-accent)] decoration-2 underline-offset-4")} onClick={() => set({ annotate: !annotate, overlayOn: true })}>
-              {v.annotate}
-            </Button>
-          </Tooltip>
-          <Tooltip label={item.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F">
-            <Button variant="viewer" size="iconSm" aria-label={strings.grid.favorite} aria-pressed={item.favorite} className={cn(item.favorite && "text-[var(--al-accent)]")} onClick={() => execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite })}>
-              <IconStar filled={item.favorite} />
-            </Button>
-          </Tooltip>
-          <Tooltip label={strings.grid.showInExplorer} shortcut="E">
-            <Button variant="viewer" size="iconSm" aria-label={strings.grid.showInExplorer} onClick={() => void revealInExplorer(item.id)}>
-              <IconFolder />
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.info} shortcut="I">
-            <Button variant="viewer" size="iconSm" aria-label={v.info} aria-pressed={infoOpen} className={cn(infoOpen && "text-viewer-ink")} onClick={() => set({ infoOpen: !infoOpen })}>
-              <IconInfo />
-            </Button>
-          </Tooltip>
-        </div>
         <div
           ref={stageRef}
           className={cn("@container relative flex-1 overflow-hidden", annotate && !panning ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
@@ -447,6 +403,56 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             onDone={() => set({ annotate: false })}
           />
         )}
+        {/* The bar is under the image: close and what this is on the left, the commands on the right.
+            In draw mode the draw bar sits directly on top of it, so the two read as one panel. */}
+        <div role="toolbar" aria-label={v.bar} className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-t border-viewer-line bg-viewer-chrome px-4 text-viewer-ink">
+          <Tooltip label={v.close} shortcut="Esc" side="top">
+            <Button variant="viewerBar" size="icon" aria-label={v.close} onClick={onClose}>
+              <IconClose />
+            </Button>
+          </Tooltip>
+          {/* In focus, the bar names the snip; otherwise the photo. */}
+          <span className="ml-2 min-w-0 truncate text-base text-viewer-ink">{focused ? snipName(focused, item) : itemName(item)}</span>
+          {total > 0 && index >= 0 && <span className="tabular ml-2 shrink-0 text-sm text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
+          <div className="flex-1" />
+          {/* One control for "all of it": out of a snip's focus it reads Show full image. */}
+          <Tooltip label={focused ? v.showFullHint : v.fit} shortcut="0" side="top">
+            <Button variant="viewerBar" size="md" onClick={showFull}>
+              {focused ? v.showFull : v.fit}
+            </Button>
+          </Tooltip>
+          <Tooltip label={v.actual} shortcut="1" side="top">
+            <Button variant="viewerBar" size="md" onClick={() => zp.actual()}>
+              {v.actual}
+            </Button>
+          </Tooltip>
+          <Tooltip label={v.overlay} shortcut="O" side="top">
+            <Button variant="viewerBar" size="md" aria-pressed={overlayOn} onClick={() => set({ overlayOn: !overlayOn })}>
+              {v.overlay}
+            </Button>
+          </Tooltip>
+          <Tooltip label={v.annotate} shortcut="A" side="top">
+            <Button variant="viewerBar" size="md" aria-pressed={annotate} onClick={() => set({ annotate: !annotate, overlayOn: true })}>
+              {v.annotate}
+            </Button>
+          </Tooltip>
+          <span aria-hidden className="mx-1 h-5 w-px bg-viewer-line" />
+          <Tooltip label={item.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" side="top">
+            <Button variant="viewerBar" size="icon" aria-label={strings.grid.favorite} aria-pressed={item.favorite} className="aria-pressed:border-viewer-line aria-pressed:bg-viewer-hover aria-pressed:text-[var(--al-accent)]" onClick={() => execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite })}>
+              <IconStar filled={item.favorite} />
+            </Button>
+          </Tooltip>
+          <Tooltip label={strings.grid.showInExplorer} shortcut="E" side="top">
+            <Button variant="viewerBar" size="icon" aria-label={strings.grid.showInExplorer} onClick={() => void revealInExplorer(item.id)}>
+              <IconFolder />
+            </Button>
+          </Tooltip>
+          <Tooltip label={v.info} shortcut="I" side="top">
+            <Button variant="viewerBar" size="icon" aria-label={v.info} aria-pressed={infoOpen} onClick={() => set({ infoOpen: !infoOpen })}>
+              <IconInfo />
+            </Button>
+          </Tooltip>
+        </div>
       </div>
       <AnimatePresence initial={false}>
         {infoOpen && (
