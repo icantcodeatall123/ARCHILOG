@@ -245,12 +245,28 @@ export class MockEngine {
         }
       }
     }
+    // Grouped by work: a work's items stay together, and the works follow the sort (the work whose
+    // first item comes first leads). Items with no work are one group, placed the same way.
+    const groups: SearchResult["groups"] = [];
+    if (req.group === "building") {
+      const runs = new Map<string, typeof items>();
+      for (const it of items) {
+        const projectId = this.db.assets.find((a) => a.id === it.assetId)?.projectId;
+        const label = this.db.projects.find((p) => p.id === projectId)?.name ?? "";
+        runs.set(label, [...(runs.get(label) ?? []), it]);
+      }
+      items.length = 0;
+      for (const [label, run] of runs) {
+        groups.push({ label, start: items.length, count: run.length });
+        items.push(...run);
+      }
+    }
     return {
       kinds: items.map((i) => i.kind).join(""),
       ids: items.map((i) => i.id),
       assetIds: items.map((i) => i.assetId),
       aspects: items.map((i) => Math.max(0.05, Math.min(20, i.aspect))),
-      groups: [],
+      groups,
       imageCount: items.filter((i) => i.kind === "a").length,
       snipCount: items.filter((i) => i.kind === "r").length,
       snipsActive,

@@ -18,6 +18,10 @@ export type CardProps = {
   focused: boolean;
   captions: boolean;
   captionHeight: number;
+  /** In a joined block the caption stands for the whole block, so it may run wider than its card. */
+  captionWidth?: number;
+  /** In a joined block a snip that doesn't carry the caption still says what it marks. */
+  captionMark?: boolean;
   fit: "cover" | "contain";
   /** For a snip: how much of its photo shows around it (see SnipThumb). */
   padding: number;
@@ -121,15 +125,22 @@ export const Card = memo(function Card(p: CardProps) {
           </>
         )}
       </div>
-      {p.captions && card && <Caption card={card} height={p.captionHeight} />}
+      {p.captions && card && <Caption card={card} height={p.captionHeight} width={p.captionWidth} mark={p.captionMark} />}
     </div>
   );
 });
 
-function Caption({ card, height }: { card: CardView; height: number }) {
+function Caption({ card, height, width, mark }: { card: CardView; height: number; width?: number; mark?: boolean }) {
   const [title, by, place] = captionLines(card);
+  if (mark) {
+    return (
+      <div className="pt-2" style={{ height }} title={card.element ?? undefined}>
+        <div className="truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">{card.element}</div>
+      </div>
+    );
+  }
   return (
-    <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
+    <div className="pt-2" style={{ height, width }} title={[title, by, place].filter(Boolean).join("\n")}>
       <div className={cn("truncate font-display text-base leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>{title || (card.kind === "a" ? strings.grid.noBuilding : "")}</div>
       {by && <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">{by}</div>}
       {place && <div className={cn("truncate text-sm leading-[var(--al-leading-snug)] text-ink-3", !by && "mt-0.5")}>{place}</div>}

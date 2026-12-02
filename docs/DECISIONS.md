@@ -438,3 +438,13 @@ One entry per decision: context, decision, reason. Newest last.
 - The `caps` and `caps-wide` utilities and their tracking tokens are gone, and the classes are removed from every component; copy shows as written in `strings.ts` (sentence case). The button variant `caps` is now `plain`. With no capitals, the smallest size (`text-2xs`) is 11 px, up from 10.
 - The facet list's top padding is 25.5 px, which puts the top of its first heading's letters level with the top of the page title's letters (measured in the preview: 86.3 and 86.4 px).
 - An image or card with no work reads "Not ingressed" (the user's word for filing a photo under its work).
+
+## D-088 A work's images are joined in one block
+- Asked for: on the library page, group the images of one project together; a header, plain adjacency, or a border joining them "like a tetris board" were all floated. Built the border.
+- Group: Work is now the default grouping, and it no longer puts a header over each work. All images flow in one run of rows, a work's images stay next to each other, and each work gets one outline (a light fill and a hairline, rounded corners) around all of them, so the page is a board of interlocking blocks. Images with no work are one block, "Not ingressed".
+- A block is captioned once, under its first image, and the caption may run as wide as the block's first row. Only rows where a block starts keep room for captions, so the rows of a long block sit close together. In a result with snips, a snip that isn't the block's first item still says what it marks.
+- A block that wraps from the end of one row to the start of the next without sharing at least 30 px of width is drawn as two pieces, each captioned.
+- Spacing: 5 px from outline to image, 5 px between outlines, so images of two works are 15 px apart and images of one work 6 px. The uniform grid uses 15 px throughout. The list view keeps headers.
+- Order: the works follow the sort instead of the alphabet. The work whose leading image sorts first comes first (with Date added, the work with the newest image). This is a window function over the group in `run_search`'s ORDER BY, used only for Group: Work; architect, folder and decade groups still go by label. Checked by hand against SQLite 3.45.
+- The layout is `computeJoined` in `src/lib/layout.ts` (pure, with a unit test); the grid draws one SVG path per block for the blocks on screen.
+- "No groups" in the Group menu turns it off.

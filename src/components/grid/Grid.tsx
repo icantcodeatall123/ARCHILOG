@@ -48,7 +48,20 @@ function useCards(result: SearchResult, from: number, to: number): Map<string, C
 
 export type GridHandle = { layout: Layout | null };
 
-export function Grid({ result, onOpen, label, padding: shownPadding }: { result: SearchResult; onOpen: (index: number) => void; label: string; padding?: number }) {
+export function Grid({
+  result,
+  onOpen,
+  label,
+  padding: shownPadding,
+  joined = false,
+}: {
+  result: SearchResult;
+  onOpen: (index: number) => void;
+  label: string;
+  padding?: number;
+  /** Draw the result's groups as joined blocks (one outline around each) instead of under headers. */
+  joined?: boolean;
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const view = useUiStore((s) => s.gridView);
@@ -81,6 +94,8 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
         ? computeLayout({
             aspects: result.aspects.map((a) => a ?? 1),
             groups: result.groups,
+            joined,
+            kinds: result.kinds,
             width,
             view,
             size: view === "uniform" ? size * 1.1 : size,
@@ -91,7 +106,7 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
             listRowHeight: LIST_ROW_H,
           })
         : null,
-    [result.aspects, result.groups, width, view, size, captionH],
+    [result.aspects, result.groups, result.kinds, joined, width, view, size, captionH],
   );
 
   // Publish the result set for the viewer's next/previous.
@@ -112,6 +127,11 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
   useEffect(() => virtualizer.measure(), [layout, virtualizer]);
 
   const virtualRows = virtualizer.getVirtualItems();
+  // The outlines of the blocks that reach into the rows on screen.
+  const blocks = layout?.blocks;
+  const firstRow = rows[virtualRows[0]?.index ?? -1];
+  const lastRow = rows[virtualRows[virtualRows.length - 1]?.index ?? -1];
+  const shownBlocks = blocks && firstRow && lastRow ? blocks.flatMap((b, i) => (b.y < lastRow.top + lastRow.height && b.y + b.h > firstRow.top ? [{ ...b, key: i }] : [])) : [];
   const firstIndex = useMemo(() => {
     for (const vr of virtualRows) {
       const r = rows[vr.index];
@@ -253,6 +273,11 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
       className="al-scroll relative h-full outline-none"
     >
       <div className="relative mx-6 mt-6" style={{ height: virtualizer.getTotalSize() }} onPointerDown={onBackgroundPointerDown}>
+        {shownBlocks.map((b) => (
+          <svg key={b.key} aria-hidden className="pointer-events-none absolute" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
+            <path d={b.d} className="fill-surface stroke-line" />
+          </svg>
+        ))}
         {virtualRows.map((vr) => {
           const row = rows[vr.index];
           if (!row) return null;
@@ -270,6 +295,9 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
                 const id = result.ids[it.index]!;
                 const card = cards.get(id);
                 const assetId = result.assetIds[it.index]!;
+                // In joined blocks one item speaks for its block; a snip elsewhere still names what it marks.
+                const band = row.band ?? captionH;
+                const mark = !!blocks && it.caption === undefined && result.kinds[it.index] === "r";
                 if (view === "list") {
                   return (
                     <div key={id} className="pointer-events-auto absolute right-0 left-0" style={{ height: it.h }}>
@@ -288,8 +316,10 @@ export function Grid({ result, onOpen, label, padding: shownPadding }: { result:
                         height={it.h}
                         selected={selection.has(id)}
                         focused={focus === id}
-                        captions={captionH > 0}
-                        captionHeight={captionH}
+                        captions={band > 0 && (!blocks || it.caption !== undefined || mark)}
+                        captionHeight={band}
+                        captionWidth={it.caption}
+                        captionMark={mark}
                         fit={view === "uniform" ? "contain" : "cover"}
                         padding={padding}
                         onPointerDown={(e) => onItemPointerDown(e, id)}

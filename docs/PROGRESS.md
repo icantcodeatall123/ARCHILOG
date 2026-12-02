@@ -196,6 +196,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Headings and the wordmark in Space Mono, the rest in Plus Jakarta Sans; no text in capitals anywhere; the facet list's first heading level with the page title; an image with no work reads "Not ingressed" (D-087).
 
+## Phase 28: A work's images joined in one block (done)
+
+- Grouped by work (now the default), a work's images sit together inside one outline with one caption; works follow the sort (D-088).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
