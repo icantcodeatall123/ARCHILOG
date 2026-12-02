@@ -208,6 +208,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - An audit of the whole UI against the unslop checklist found light signs only; fixed: charts in neutral ink, one accent button per screen, two text weights, drawn arrows, no trailing periods, roomier facet rows (D-090).
 
+## Phase 31: Works gallery (done)
+
+- The facet list no longer lists works; a kind of work opens a gallery with one cover for each of its works (D-091).
+
 ## Known gaps
 
 - A whole-photo snip is not marked on its card in the library (the card shows the photo as before); it shows as a snip in searches for its tag.

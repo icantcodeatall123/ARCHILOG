@@ -145,3 +145,26 @@ describe("snips in their photo", () => {
     window.location.hash = "";
   });
 });
+
+describe("works gallery", () => {
+  it("lists no works in the facet list; a kind of work opens the gallery of its works, and a cover opens the work", async () => {
+    installBrowserMocks();
+    window.location.hash = "#/";
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+    const rail = screen.getByRole("complementary", { name: "Facets" });
+    await within(rail).findByRole("heading", { name: "Kind of work" });
+    expect(within(rail).queryByRole("heading", { name: "Works" })).toBeNull();
+
+    await user.click(await within(rail).findByRole("button", { name: /^Building/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Buildings" })).toBeInTheDocument();
+    expect(window.location.hash).toContain("/works/building");
+
+    // One cover for each work; it opens the work's own page.
+    const covers = within(screen.getByRole("list", { name: "Buildings" }));
+    await user.click(await covers.findByRole("button", { name: /^Therme Vals/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: /Therme Vals/ })).toBeInTheDocument();
+    window.location.hash = "";
+  });
+});
