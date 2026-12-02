@@ -21,11 +21,14 @@ import { Kbd } from "@/components/ui/kbd";
 import { addFolders } from "./WelcomeScreen";
 import { openAdd } from "@/components/intake/AddDialog";
 import { restartToUpdate } from "@/components/shell/UpdateButton";
+import { PeopleManager, WorksManager } from "./settings/Manage";
 
 const s = strings.settings;
 
 const SECTIONS = [
   { id: "folders", label: s.sections.folders },
+  { id: "works", label: s.sections.works },
+  { id: "people", label: s.sections.people },
   { id: "tags", label: s.sections.tags },
   { id: "unused", label: s.sections.unused },
   { id: "appearance", label: s.sections.appearance },
@@ -87,8 +90,14 @@ export function SettingsScreen() {
         ))}
       </nav>
       <div ref={scrollRef} className="al-scroll min-w-0 flex-1 px-10 pb-24">
-        <div className="max-w-3xl">
+        <div className="max-w-4xl">
           <Folders />
+          <Section id="works" title={s.sections.works} intro={s.worksIntro}>
+            <WorksManager />
+          </Section>
+          <Section id="people" title={s.sections.people} intro={s.peopleIntro}>
+            <PeopleManager />
+          </Section>
           <TagsSection />
           <Unused />
           <Appearance />

@@ -14,6 +14,7 @@ import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
 import { UpdateButton } from "./UpdateButton";
 import { WindowControls } from "./WindowControls";
+import { HistoryButtons } from "./HistoryButtons";
 
 /** Focus the search field from anywhere (/ or Ctrl+F). */
 export const searchFieldId = "archilog-search";
@@ -95,6 +96,7 @@ export function TopBar() {
         <span aria-hidden className="block size-3.5 bg-brand" />
         {strings.app.name}
       </Link>
+      <HistoryButtons />
       <div className="no-drag relative mr-7 flex h-9 min-w-0 flex-1 items-center self-center" style={{ maxWidth: 560 }} data-tauri-drag-region="false">
         <span className="pointer-events-none absolute left-3 text-ink-3">
           <IconSearch />
@@ -211,6 +213,11 @@ export function TopBar() {
           <Link to="/inbox" className={routeItem} onClick={() => set({ indexOpen: false })}>
             {strings.shell.inbox}
             {inbox.data && inbox.data.imageCount > 0 && <span className="tabular ml-1.5 text-brand">{inbox.data.imageCount.toLocaleString()}</span>}
+          </Link>
+        </Tooltip>
+        <Tooltip label={strings.shell.settingsHint} shortcut="Ctrl+,">
+          <Link to="/settings" className={routeItem} onClick={() => set({ indexOpen: false })}>
+            {strings.shell.settings}
           </Link>
         </Tooltip>
       </nav>
