@@ -763,6 +763,14 @@ export class MockEngine {
         touch("collection", c.id);
         break;
       }
+      case "updatePerson": {
+        label = "Edit person";
+        const p = this.db.people.find((x) => x.id === cmd.personId) ?? appError({ kind: "notFound", entity: "person", id: cmd.personId });
+        const i = cmd.input;
+        Object.assign(p, { name: i.name, sortName: i.sortName ?? i.name, kind: i.kind ?? "person", country: i.country ?? null });
+        touch("person", p.id);
+        break;
+      }
       case "deletePerson":
         label = "Delete person";
         destructive = true;
