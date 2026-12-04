@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePeople, useProjects, useTags, redo, undo } from "@/ipc/queries";
 import { useUiStore } from "@/state/ui";
+import { toggleTheme, useIsDark } from "@/lib/theme";
 import { strings } from "@/strings";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
@@ -19,6 +20,7 @@ export function CommandPalette() {
   const projects = useProjects();
   const people = usePeople();
   const tags = useTags();
+  const isDark = useIsDark();
   const close = () => set({ paletteOpen: false });
   const go = (to: string, search?: Record<string, string>) => {
     close();
@@ -84,6 +86,9 @@ export function CommandPalette() {
             </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); set({ add: [] }); }}>
               {strings.add.openHint} <Kbd keys="Ctrl+O" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => { close(); toggleTheme(); }}>
+              {isDark ? strings.shell.toLight : strings.shell.toDark} <Kbd keys="Ctrl+Shift+L" />
             </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); set({ tourOpen: true }); }}>
               {strings.tour.open}

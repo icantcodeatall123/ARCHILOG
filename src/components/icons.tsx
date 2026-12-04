@@ -76,6 +76,17 @@ export const IconBox = () => (
     <path d="M12 12l2 2" />
   </svg>
 );
+export const IconSun = () => (
+  <svg {...base}>
+    <circle cx="8" cy="8" r="2.8" />
+    <path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1" />
+  </svg>
+);
+export const IconMoon = () => (
+  <svg {...base}>
+    <path d="M13.4 9.6A5.6 5.6 0 1 1 6.4 2.6a4.4 4.4 0 0 0 7 7z" />
+  </svg>
+);
 export const IconClose = () => (
   <svg {...base}>
     <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />

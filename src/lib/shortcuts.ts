@@ -21,6 +21,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "redo2", keys: "Ctrl+Shift+Z", label: "Redo", group: "General" },
   { id: "settings", keys: "Ctrl+,", label: "Settings", group: "General" },
   { id: "sheet", keys: "Ctrl+/", label: "Keyboard shortcuts", group: "General" },
+  { id: "theme", keys: "Ctrl+Shift+L", label: "Light or dark", group: "General" },
   { id: "open", keys: "Enter", label: "Open in the viewer", group: "Grid" },
   { id: "close", keys: "Esc", label: "Close or go back", group: "Grid" },
   { id: "move", keys: "Arrows", label: "Move in the grid", group: "Grid" },
@@ -54,7 +55,7 @@ export function typing(e: KeyboardEvent): boolean {
 }
 
 /** Actions whose keys can be changed in Settings (the rest are fixed by their screens). */
-export const EDITABLE = new Set(["compare", "palette", "search2", "goLibrary", "goIndex", "goInbox", "goCollections", "goFavorites", "goMissing", "goMap", "goInsights", "add", "settings", "sheet", "reveal", "favorite", "tag", "building", "openDefault", "copyPath"]);
+export const EDITABLE = new Set(["compare", "palette", "search2", "goLibrary", "goIndex", "goInbox", "goCollections", "goFavorites", "goMissing", "goMap", "goInsights", "add", "settings", "sheet", "theme", "reveal", "favorite", "tag", "building", "openDefault", "copyPath"]);
 
 /** The keys for an action, with the user's override if any. */
 export function effectiveKeys(id: string, overrides: Record<string, string> | undefined): string {

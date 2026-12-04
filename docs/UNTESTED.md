@@ -23,6 +23,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: any that finds a cover's count by its place in the caption; none is known to read a ring class.
 - To check in the real app: the tray's line against the open cover's and a selected image's at 100% and 125% scaling, in dark mode; the arrow against the first image of a tray; focus on a field, a button and a link with the keyboard; the clear button with a long query and with the suggestions open; a plain work name of two words.
 
+### A quick switch between light and dark (D-125)
+- Changed: `lib/theme.ts` (new), `shell/TopBar.tsx`, `shell/GlobalKeys.tsx`, `shell/CommandPalette.tsx`, `lib/shortcuts.ts`, `icons.tsx`, `styles/app.css`, `strings.ts`.
+- Tests that may need a look: `IndexMenu.test.tsx` or others that count top bar buttons; the shortcut list in `SettingsScreen.test.tsx`.
+- To check in the real app: the cross-fade in WebView2 with real photos on screen; the setting is saved and comes back after a restart; the viewer stays black; Ctrl+Shift+L does nothing unwanted in WebView2.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
