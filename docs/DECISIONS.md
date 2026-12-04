@@ -734,3 +734,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: the change between dark and light as a sweep that starts at the light/dark button and spreads across the rest of the interface.
 - The new theme is revealed through a circle that grows from the centre of the switch in the top bar until it reaches the farthest corner of the window; the old theme holds still underneath and nothing fades (this replaces D-125's cross-fade). It is a view transition whose new snapshot is clipped by a circle (`lib/theme.ts`); the circle is written in shares of the window, so it holds at any interface scale.
 - 900 ms (`--al-dur-sweep`) on the strong ease-out, like every other move (D-107): the edge leaves the button fast and settles into the far corner. The shortcut and the command palette sweep from the same button. With reduced motion the theme changes at once.
+
+## D-127 The theme sweep is slow enough to see, and eases out
+- Reported: "the transition is either way too fast or doesn't work because I see no sweep", then "effect should also ease out as well".
+- It was too fast. On the strong ease-out (D-107) the circle's edge had crossed more than half the window 70 ms after the click and nearly all of it by 260 ms: a flash. The sweep now has its own curve, `--al-ease-sweep` (cubic-bezier(0.22, 0.61, 0.36, 1), an ease-out with no ease-in), over 1400 ms (`--al-dur-sweep`): about a third of the way at 150 ms, three quarters at 500 ms, then it settles into the far corner. This is the one move that is not on the strong ease-out.
+- It is also run by the stylesheet now (`al-theme-sweep` in `styles/app.css`), not by script waiting for the transition to be ready, so it starts with the transition every time. `lib/theme.ts` only says where the circle starts and how far it must reach.
+- If Windows has animation effects turned off (and Motion in Settings is on System) or Motion is set to Reduce, the theme changes at once by design.

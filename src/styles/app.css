@@ -229,11 +229,15 @@
     caret-color: var(--al-accent);
   }
 
-  /* Switching light and dark (D-126): the old theme holds still underneath while the new one is
-     revealed through a growing circle, which lib/theme.ts animates. Nothing fades. */
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  /* Switching light and dark (D-127): the old theme holds still underneath while the new one is
+     revealed through a circle growing from the switch. lib/theme.ts sets where the circle starts
+     and how far it must reach; nothing fades. */
+  ::view-transition-old(root) {
     animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: al-theme-sweep var(--al-dur-sweep) var(--al-ease-sweep) both;
     mix-blend-mode: normal;
   }
 
@@ -275,6 +279,14 @@
  * Skeleton pulse: an opacity-only CSS loop (compositor-only), so hundreds of grid placeholders
  * cost nothing on the main thread. Off with reduced motion. (DECISIONS.md D-024)
  */
+@keyframes al-theme-sweep {
+  from {
+    clip-path: circle(0% at var(--al-sweep-x, 100%) var(--al-sweep-y, 0%));
+  }
+  to {
+    clip-path: circle(var(--al-sweep-r, 150%) at var(--al-sweep-x, 100%) var(--al-sweep-y, 0%));
+  }
+}
 @keyframes al-pulse {
   0%,
   100% {

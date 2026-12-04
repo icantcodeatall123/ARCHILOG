@@ -196,7 +196,11 @@
   --al-dur-base: 200ms;
   --al-dur-slow: 320ms;
   --al-dur-exit: 120ms;           /* exit is faster than enter */
-  --al-dur-sweep: 900ms;          /* the new theme spreading across the window (D-126) */
+  /* The new theme spreading across the window (D-127). It eases out like every other move, but on
+     a gentler curve and over a longer time: the strong ease-out crosses most of the window in
+     the first tenth of a second, which reads as a flash, not a sweep. */
+  --al-dur-sweep: 1400ms;
+  --al-ease-sweep: cubic-bezier(0.22, 0.61, 0.36, 1);
   --al-glide-default-duration: 0.35;
   --al-glide-move-duration: 0.4;    /* move / reposition */
   --al-glide-sheet-duration: 0.3;   /* panels and sheets opened by key or click */
