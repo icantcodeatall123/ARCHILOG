@@ -10,7 +10,7 @@ import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Tooltip } from "@/components/ui/tooltip";
 import { IconClose, IconMoon, IconPlus, IconSearch, IconSun } from "@/components/icons";
-import { toggleTheme, useIsDark } from "@/lib/theme";
+import { themeSwitchAttr, toggleTheme, useIsDark } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
@@ -261,7 +261,7 @@ export function TopBar() {
           {!native && <span className="text-xs text-ink-3">{strings.shell.browserMode}</span>}
           <JobsButton jobs={jobs.data ?? []} />
           <Tooltip label={isDark ? strings.shell.toLight : strings.shell.toDark} shortcut="Ctrl+Shift+L">
-            <Button variant="ghost" size="iconSm" aria-label={isDark ? strings.shell.toLight : strings.shell.toDark} onClick={toggleTheme} className="text-ink-2 hover:text-ink">
+            <Button variant="ghost" size="iconSm" aria-label={isDark ? strings.shell.toLight : strings.shell.toDark} onClick={toggleTheme} className="text-ink-2 hover:text-ink" {...{ [themeSwitchAttr]: "" }}>
               {isDark ? <IconSun /> : <IconMoon />}
             </Button>
           </Tooltip>
