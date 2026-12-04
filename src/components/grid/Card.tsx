@@ -69,8 +69,8 @@ export const Card = memo(function Card(p: CardProps) {
         aria-selected={p.selected}
         aria-label={card ? cardName(card) : undefined}
         className={cn(
-          "al-tile al-tile-frame relative cursor-default overflow-hidden rounded-md bg-skeleton outline-none",
-          p.selected && "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]",
+          "al-tile al-tile-frame relative cursor-default overflow-hidden rounded-md bg-skeleton",
+          p.selected ? "al-redring outline-offset-2" : "outline-none",
           p.focused && !p.selected && "ring-1 ring-ink ring-offset-1 ring-offset-[var(--al-canvas)]",
         )}
         style={{ width: p.width, height: p.height }}

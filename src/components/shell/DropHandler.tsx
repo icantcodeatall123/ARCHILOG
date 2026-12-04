@@ -50,7 +50,7 @@ export function DropHandler() {
   }, []);
   if (!over) return null;
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-3 z-[60] flex items-center justify-center rounded-xl border-2 border-dashed border-brand bg-brand-tint">
+    <div aria-hidden className="pointer-events-none fixed inset-3 z-[60] flex items-center justify-center rounded-xl border-(length:--al-accent-line) border-dashed border-brand bg-brand-tint">
       <div className="rounded-lg border border-line bg-raised px-6 py-4 text-center shadow-popover">
         <div className="text-md font-medium text-ink">{strings.add.dropHere}</div>
         <div className="mt-1 text-sm text-ink-3">{strings.add.dropHint}</div>

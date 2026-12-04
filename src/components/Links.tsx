@@ -6,7 +6,7 @@ import { usePlaceText } from "@/lib/useCityLabel";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 
-const link = "rounded-xs text-left hover:text-brand focus-visible:outline-2 focus-visible:outline-[var(--al-focus)]";
+const link = "rounded-xs text-left hover:text-brand focus-visible:outline-(length:--al-accent-line) focus-visible:outline-[var(--al-focus)]";
 
 export const workQuery = (name: string) => `building:${quoteValue(name)}`;
 export const personQuery = (name: string, field: "architect" | "photographer" = "architect") => `${field}:${quoteValue(name)}`;

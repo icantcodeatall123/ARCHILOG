@@ -18,6 +18,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: any test that measures a size in pixels; none is known to.
 - To check in the real app: every screen at the smallest window (1000 x 640) with the window buttons in the top bar, and during a scan when the jobs indicator is there too; the viewer's bar and details panel; dialogs with long content (edit work, the team editor); 125% and 100% display scaling.
 
+### One red line; raised counts on covers; the search field clears (D-124)
+- Changed: `styles/tokens.css` and `styles/app.css` (the token and the three utilities), `grid/Tray.tsx` (the arrow), `grid/Cover.tsx`, `grid/Card.tsx`, `grid/Grid.tsx`, `ui/count.tsx` (one form), `shell/TopBar.tsx` (clear button), and the focus classes in `ui/button.tsx`, `ui/controls.tsx`, `Links.tsx`, `edit/EditPanel.tsx`, `edit/BulkEdit.tsx`, `viewer/InfoPanel.tsx`, `CollectionsScreen.tsx`, `TagManagerScreen.tsx`, `shell/DropHandler.tsx`, `shell/GettingStarted.tsx`, `shell/UpdateButton.tsx`.
+- Tests that may need a look: any that finds a cover's count by its place in the caption; none is known to read a ring class.
+- To check in the real app: the tray's line against the open cover's and a selected image's at 100% and 125% scaling, in dark mode; the arrow against the first image of a tray; focus on a field, a button and a link with the keyboard; the clear button with a long query and with the suggestions open; a plain work name of two words.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

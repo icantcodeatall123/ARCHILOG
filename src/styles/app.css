@@ -230,7 +230,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--al-focus);
+    outline: var(--al-accent-line) solid var(--al-focus);
     outline-offset: 1px;
   }
 
@@ -244,6 +244,23 @@
     scrollbar-width: thin;
     scrollbar-color: var(--al-line-strong) transparent;
   }
+}
+
+/*
+ * The red line (D-124). Anything outlined in the accent uses one of these, so the line has one
+ * width everywhere. They are a border or an outline, never a ring: a ring is a shadow, which is
+ * not snapped to whole device pixels and so looks thicker than a border of the same width.
+ */
+@utility al-redline {
+  border: var(--al-accent-line) solid var(--al-accent);
+}
+@utility al-redring {
+  outline: var(--al-accent-line) solid var(--al-accent);
+}
+/* A field's focus: the line on the field's own edge, so the field keeps its size. */
+@utility al-redring-inset {
+  outline: var(--al-accent-line) solid var(--al-focus);
+  outline-offset: calc(var(--al-accent-line) * -1);
 }
 
 /*
@@ -417,8 +434,8 @@
   color: var(--al-ink-3);
 }
 .al-map .maplibregl-canvas:focus-visible {
-  outline: 2px solid var(--al-focus);
-  outline-offset: -2px;
+  outline: var(--al-accent-line) solid var(--al-focus);
+  outline-offset: calc(var(--al-accent-line) * -1);
 }
 [data-theme="dark"] .al-map {
   --al-map-icon-filter: invert(1);

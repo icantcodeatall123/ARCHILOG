@@ -221,7 +221,7 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
       </label>
       <label className="block">
         <span className="text-2xs text-ink-3">{s.description}</span>
-        <textarea className="mt-1 h-20 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-base focus-visible:border-[var(--al-focus)] focus-visible:outline-none" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={save} />
+        <textarea className="mt-1 h-20 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-base focus-visible:al-redring-inset" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={save} />
       </label>
       <label className="flex items-center gap-3 text-base">
         <Switch checked={tag.hidden} onChange={(v) => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { hidden: v } })} label={s.hidden} />
@@ -241,9 +241,9 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
       <div>
         <span className="text-2xs text-ink-3">{s.color}</span>
         <div className="mt-1 flex flex-wrap gap-1.5">
-          <button type="button" aria-label={s.noColor} className={cn("size-5 rounded-full border border-line-strong", !tag.color && "ring-2 ring-brand ring-offset-1")} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: null } })} />
+          <button type="button" aria-label={s.noColor} className={cn("size-5 rounded-full border border-line-strong", !tag.color && "al-redring outline-offset-1")} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: null } })} />
           {GROUP_COLORS.map((c) => (
-            <button key={c} type="button" aria-label={c} className={cn("size-5 rounded-full", tag.color === c && "ring-2 ring-brand ring-offset-1")} style={{ backgroundColor: `var(--al-group-${c})` }} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: c } })} />
+            <button key={c} type="button" aria-label={c} className={cn("size-5 rounded-full", tag.color === c && "al-redring outline-offset-1")} style={{ backgroundColor: `var(--al-group-${c})` }} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: c } })} />
           ))}
         </div>
       </div>

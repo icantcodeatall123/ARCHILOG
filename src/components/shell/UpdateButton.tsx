@@ -30,7 +30,7 @@ export function UpdateButton() {
   return (
     <PopoverRoot open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button size="sm" className="gap-2 border-brand px-3 text-brand hover:bg-brand-tint">
+        <Button size="sm" className="gap-2 border-(length:--al-accent-line) border-brand px-3 text-brand hover:bg-brand-tint">
           <span aria-hidden className="block size-1.5 rounded-full bg-brand" />
           {s.ready}
         </Button>

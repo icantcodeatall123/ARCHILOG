@@ -476,7 +476,7 @@ export function Grid({
         {marquee && (
           <div
             aria-hidden
-            className="pointer-events-none absolute border border-brand bg-brand-tint"
+            className="al-redline pointer-events-none absolute bg-brand-tint"
             style={{ left: Math.min(marquee.x0, marquee.x1), top: Math.min(marquee.y0, marquee.y1), width: Math.abs(marquee.x1 - marquee.x0), height: Math.abs(marquee.y1 - marquee.y0) }}
           />
         )}

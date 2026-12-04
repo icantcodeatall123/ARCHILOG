@@ -290,7 +290,7 @@ function SavedText({ value, label, placeholder, multiline, onSave }: { value: st
     const next = text.trim();
     if (next !== value.trim()) onSave(next || null);
   };
-  const cls = "w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink placeholder:text-ink-4 focus-visible:border-[var(--al-focus)] focus-visible:outline-none";
+  const cls = "w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-ink placeholder:text-ink-4 focus-visible:al-redring-inset";
   const onKeyDown = (ev: React.KeyboardEvent<HTMLElement>) => {
     if (ev.key === "Escape") {
       ev.stopPropagation();
