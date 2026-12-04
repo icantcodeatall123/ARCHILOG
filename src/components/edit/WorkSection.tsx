@@ -1,21 +1,19 @@
 import { useMemo, useState } from "react";
 import { PersonLink, WorkLink } from "@/components/Links";
 import { usePlaceText } from "@/lib/useCityLabel";
-import type { CreditRole, CreditView, EditState, ProjectInfo, WorkCandidate } from "@/ipc/types";
+import type { CreditRole, EditState, ProjectInfo, WorkCandidate } from "@/ipc/types";
 import { LookupButton, LookupResults, creditsFor, readCandidate, useWorkLookup } from "./WorkLookup";
 import { useExecute, usePeople, useProjects } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
-import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, isAuthor, kindLabel, workFacts, workInput } from "@/lib/works";
+import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, kindLabel, workFacts } from "@/lib/works";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconChevron, IconClose } from "@/components/icons";
-import { titleCase } from "@/lib/titleCase";
-import { RoleOptions, roleLabel } from "@/components/team/TeamEditor";
-import { PersonField } from "./PersonField";
+import { IconClose } from "@/components/icons";
+import { roleLabel } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { WorkEditor } from "./WorkEditor";
 import { AddButton, Chip, Inline, Section } from "./shared";
@@ -36,7 +34,7 @@ function useKinds(current?: string): string[] {
 const OTHER = "__other__";
 
 /** What the work is. The list is a start, not a limit: "Something else" takes any word. */
-export function KindSelect({ value, onChange, label, size = "sm", className }: { value: string; onChange: (kind: string) => void; label: string; size?: "sm" | "md" | "heading"; className?: string }) {
+export function KindSelect({ value, onChange, label, size = "sm", className }: { value: string; onChange: (kind: string) => void; label: string; size?: "sm" | "md"; className?: string }) {
   const kinds = useKinds(value);
   const [custom, setCustom] = useState<string | null>(null);
   if (custom !== null) {
@@ -52,7 +50,7 @@ export function KindSelect({ value, onChange, label, size = "sm", className }: {
         placeholder={s.kindCustom}
         aria-label={s.kindCustom}
         maxLength={40}
-        className={cn(size !== "md" && "h-7 px-2.5 text-sm", className)}
+        className={cn(size === "sm" && "h-7 px-2.5 text-sm", className)}
         onChange={(ev) => setCustom(ev.target.value)}
         onBlur={commit}
         onKeyDown={(ev) => {
@@ -78,20 +76,6 @@ export function KindSelect({ value, onChange, label, size = "sm", className }: {
       <option value={OTHER}>{s.kindOther}</option>
     </>
   );
-  if (size === "heading") {
-    // Reads as the section's heading, sized by its word; the native list lies over it, unseen.
-    return (
-      <span className={cn("group/kind relative -ml-1.5 inline-flex h-7 items-center gap-1 rounded-md pr-1.5 pl-1.5 has-[:focus-visible]:al-redring-inset hover:bg-hover", className)}>
-        <span className="font-display text-md font-bold text-ink">{titleCase(kindLabel(value))}</span>
-        <span aria-hidden className="flex text-ink-3 group-hover/kind:text-ink [&_svg]:size-3">
-          <IconChevron dir="down" />
-        </span>
-        <select aria-label={label} value={value} onChange={(ev) => pick(ev.target.value)} className="absolute inset-0 cursor-default appearance-none opacity-0">
-          {options}
-        </select>
-      </span>
-    );
-  }
   return (
     <Select size={size} aria-label={label} wrapperClassName={className} value={value} onChange={(ev) => pick(ev.target.value)}>
       {options}
@@ -314,149 +298,35 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
   );
 }
 
-function Credits({ work }: { work: ProjectInfo }) {
-  const execute = useExecute();
-  const [adding, setAdding] = useState(false);
-  const [role, setRole] = useState<CreditRole | null>(null);
-  // The first person on a work is who it is by; after that the next one is more often a collaborator.
-  const nextRole = role ?? (work.credits.some((c) => isAuthor(c.role)) ? "collaborator" : defaultRole(work.kind));
-  const save = (credits: Pick<CreditView, "personId" | "role">[]) => {
-    const seen = new Set<string>();
-    execute.mutate({
-      type: "setProjectCredits",
-      projectId: work.id,
-      credits: credits.filter((c) => !seen.has(`${c.personId}:${c.role}`) && seen.add(`${c.personId}:${c.role}`)).map((c) => ({ personId: c.personId, role: c.role as CreditRole })),
-    });
-  };
-  return (
-    <div className="mt-3">
-      <div className="text-2xs text-ink-3">{e.by}</div>
-      {work.credits.length === 0 && !adding && <p className="mt-1 text-sm text-ink-3">{e.noBy}</p>}
-      <ul className="mt-1">
-        {work.credits.map((c, i) => (
-          <li key={`${c.personId}:${c.role}`} className="flex items-center gap-1.5 py-0.5">
-            <PersonLink name={c.name} className="min-w-0 flex-1 truncate text-sm" />
-            <Select size="sm" wrapperClassName="w-[152px] shrink-0" aria-label={e.roleOf(c.name)} value={c.role} onChange={(ev) => save(work.credits.map((x, j) => (j === i ? { ...x, role: ev.target.value } : x)))}>
-              <RoleOptions />
-            </Select>
-            <Tooltip label={e.removeBy(c.name)} hint={false}>
-              <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.removeBy(c.name)} onClick={() => save(work.credits.filter((_, j) => j !== i))}>
-                <IconClose />
-              </Button>
-            </Tooltip>
-          </li>
-        ))}
-      </ul>
-      {adding ? (
-        <div className="mt-1.5 flex items-start gap-1.5">
-          <div className="min-w-0 flex-1">
-            <PersonField
-              autoFocus
-              placeholder={e.addBy}
-              professions={nextRole.includes("architect") ? ["architect"] : []}
-              onCancel={() => setAdding(false)}
-              onPick={(personId) => {
-                save([...work.credits, { personId, role: nextRole }]);
-                setRole(null);
-              }}
-            />
-          </div>
-          <Select wrapperClassName="w-[152px] shrink-0" aria-label={strings.team.roleForNew} value={nextRole} onChange={(ev) => setRole(ev.target.value as CreditRole)}>
-            <RoleOptions />
-          </Select>
-        </div>
-      ) : (
-        <AddButton onClick={() => setAdding(true)}>{e.addBy}</AddButton>
-      )}
-    </div>
-  );
-}
-
-/** A work's year and place, edited where they are shown. */
-function PlaceForm({ work, onDone }: { work: ProjectInfo; onDone: () => void }) {
-  const execute = useExecute();
-  const [year, setYear] = useState(String(work.yearEnd ?? work.yearStart ?? ""));
-  const [place, setPlace] = useState<Place>(() => placeOf(work));
-  const save = () => {
-    const yearEnd = /^\d{1,4}$/.test(year.trim()) ? Number(year.trim()) : null;
-    // A start year after the new end year would be a range that runs backwards: drop it.
-    const yearStart = work.yearStart != null && yearEnd != null && work.yearStart > yearEnd ? null : (work.yearStart ?? null);
-    execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { yearStart, yearEnd, ...placeInput(place) }) }, { onSuccess: onDone });
-  };
-  return (
-    <form
-      className="grid grid-cols-2 gap-x-3 gap-y-3 p-4"
-      onSubmit={(ev) => {
-        ev.preventDefault();
-        save();
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === "Escape") {
-          ev.stopPropagation();
-          onDone();
-        }
-      }}
-    >
-      <PlaceFields value={place} onChange={setPlace} autoFocus />
-      <label className="block min-w-0">
-        <span className="text-2xs text-ink-3">{s.year}</span>
-        <Input className="mt-1" aria-label={s.year} inputMode="numeric" pattern="\d{1,4}" value={year} onChange={(ev) => setYear(ev.target.value)} />
-      </label>
-      <div className="col-span-2 mt-1 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onDone}>
-          {s.cancel}
-        </Button>
-        <Button variant="primary" type="submit" disabled={execute.isPending}>
-          {e.save}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/** The one work all the images show. */
-function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: () => void; onRemove: () => void }) {
-  const [placing, setPlacing] = useState(false);
-  const [editing, setEditing] = useState(false);
+/** The one work all the images show, as it is: it is changed in Edit work (D-132). */
+function WorkCard({ work }: { work: ProjectInfo }) {
   const placeText = usePlaceText();
   const facts = [work.yearEnd ?? work.yearStart, placeText(work.city, work.region, work.country)].filter(Boolean).join(" / ");
   return (
     <div>
-      <div className="flex items-start gap-1">
-        {/* The name as the reading view shows it. */}
-        <WorkLink name={work.name} title={e.openWork(work.name)} className="min-w-0 flex-1 text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
-        {/* Edit the work itself (name, years, place, team); Change picks another work for these images. */}
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setEditing(true)}>
-          {strings.workEditor.open}
-        </Button>
-        <Button variant="ghost" size="sm" className="shrink-0" onClick={onChange}>
-          {e.change}
-        </Button>
-        <Tooltip label={e.removeWork} hint={false}>
-          <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.removeWork} onClick={onRemove}>
-            <IconClose />
-          </Button>
-        </Tooltip>
-      </div>
-      {!placing && (
-        <button type="button" title={e.editPlace} onClick={() => setPlacing(true)} className={cn("mt-0.5 block max-w-full text-left text-2xs [overflow-wrap:anywhere] hover:text-ink", facts ? "text-ink-3" : "text-ink-4")}>
-          {facts || e.addPlace}
-        </button>
+      <WorkLink name={work.name} title={e.openWork(work.name)} className="block max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
+      {facts && <p className="mt-0.5 text-2xs text-ink-3 [overflow-wrap:anywhere]">{facts}</p>}
+      <div className="mt-3 text-2xs text-ink-3">{e.by}</div>
+      {work.credits.length === 0 ? (
+        <p className="mt-1 text-sm text-ink-3">{e.noBy}</p>
+      ) : (
+        <ul className="mt-1">
+          {work.credits.map((c) => (
+            <li key={`${c.personId}:${c.role}`} className="flex items-baseline gap-2 py-0.5">
+              <PersonLink name={c.name} className="min-w-0 truncate text-sm" />
+              <span className="shrink-0 text-2xs text-ink-3">{roleLabel(c.role)}</span>
+            </li>
+          ))}
+        </ul>
       )}
-      {placing && (
-        <Inline>
-          <PlaceForm work={work} onDone={() => setPlacing(false)} />
-        </Inline>
-      )}
-      <Credits work={work} />
-      {editing && <WorkEditor work={work} open={editing} onOpenChange={setEditing} />}
     </div>
   );
 }
 
 /**
- * What the images show. One work for all of them reads as a card that can be edited in place;
- * a selection with different works lists them, and any one can be set for the whole selection.
+ * What the images show. One work for all of them reads as a card, with Edit work, Change and
+ * remove on the heading's line; a selection with different works lists them, and any one can be
+ * set for the whole selection.
  */
 export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: string[]; state: EditState | undefined; open: boolean; onOpen: (open: boolean) => void }) {
   const execute = useExecute();
@@ -465,14 +335,33 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   const only = works.length === 1 && works[0]!.count >= total ? works[0]!.work : null;
   const clear = () => execute.mutate({ type: "setBuilding", assetIds, projectId: null });
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
+  const [editing, setEditing] = useState(false);
+  const card = only && !open;
   return (
     <Section
       title={only ? kindLabel(only.kind) : e.work}
-      // One work: its kind is its heading, and is changed there.
-      heading={only && !open ? <KindSelect size="heading" label={e.kindOf(only.name)} value={only.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: only.id, input: workInput(only, { kind }) })} /> : undefined}
+      actions={
+        card && (
+          <>
+            {/* Edit the work itself (name, kind, years, place, team); Change picks another work for these images. */}
+            <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setEditing(true)}>
+              {strings.workEditor.open}
+            </Button>
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onOpen(true)}>
+              {e.change}
+            </Button>
+            <Tooltip label={e.removeWork} hint={false}>
+              <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.removeWork} onClick={clear}>
+                <IconClose />
+              </Button>
+            </Tooltip>
+          </>
+        )
+      }
       hint={works.length === 0 && !open ? e.workHint : undefined}
     >
-      {only && !open && <WorkCard work={only} onChange={() => onOpen(true)} onRemove={clear} />}
+      {card && <WorkCard work={only} />}
+      {only && editing && <WorkEditor work={only} open={editing} onOpenChange={setEditing} />}
       {!only && works.length > 0 && (
         <>
           <p className="text-sm text-ink-2">{works.length === 1 ? e.share(works[0]!.count, total) : e.mixed(works.length)}</p>
