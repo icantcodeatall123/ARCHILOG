@@ -6,6 +6,7 @@ import { tinykeys } from "tinykeys";
 import { redo, undo, useExecute, useSettings } from "@/ipc/queries";
 import { copyFilePath, copyImage, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
 import { motionTokens } from "@/lib/motion";
+import { toggleTheme } from "@/lib/theme";
 import { EDITABLE, effectiveKeys, toTinykeys, typing } from "@/lib/shortcuts";
 import { useUiStore, selectedAssetIds } from "@/state/ui";
 import { openEditor } from "@/components/edit/BulkEdit";
@@ -93,6 +94,10 @@ export function GlobalKeys() {
       add: (e) => {
         e.preventDefault();
         if (st().add === null) set({ add: [] });
+      },
+      theme: (e) => {
+        e.preventDefault();
+        toggleTheme();
       },
       sheet: (e) => {
         e.preventDefault();

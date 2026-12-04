@@ -38,6 +38,8 @@ export const strings = {
     commandPalette: "Command palette",
     nav: "Main",
     shortcuts: "Keyboard shortcuts",
+    toDark: "Switch to dark",
+    toLight: "Switch to light",
     tagManager: "Tags and facets",
     rules: "Folder rules",
     triage: "Triage the inbox",

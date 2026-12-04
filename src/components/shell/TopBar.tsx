@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconClose, IconPlus, IconSearch } from "@/components/icons";
+import { IconClose, IconMoon, IconPlus, IconSearch, IconSun } from "@/components/icons";
+import { toggleTheme, useIsDark } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
@@ -97,6 +98,7 @@ export function TopBar() {
     } else inputRef.current?.focus();
   };
 
+  const isDark = useIsDark();
   const native = isTauri();
   // A route's underline steps aside while the index menu is open, so only one item is marked.
   const routeItem = cn(navItem, !indexOpen && "[&.active]:text-ink [&.active]:after:opacity-100");
@@ -258,6 +260,11 @@ export function TopBar() {
         <div className="no-drag flex items-center gap-4 self-center pr-4" data-tauri-drag-region="false">
           {!native && <span className="text-xs text-ink-3">{strings.shell.browserMode}</span>}
           <JobsButton jobs={jobs.data ?? []} />
+          <Tooltip label={isDark ? strings.shell.toLight : strings.shell.toDark} shortcut="Ctrl+Shift+L">
+            <Button variant="ghost" size="iconSm" aria-label={isDark ? strings.shell.toLight : strings.shell.toDark} onClick={toggleTheme} className="text-ink-2 hover:text-ink">
+              {isDark ? <IconSun /> : <IconMoon />}
+            </Button>
+          </Tooltip>
           <UpdateButton />
           <Tooltip label={strings.add.openHint} shortcut="Ctrl+O">
             <Button size="sm" className="gap-1.5 pr-3 pl-2" onClick={() => set({ add: [], indexOpen: false })}>

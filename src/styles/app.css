@@ -229,6 +229,13 @@
     caret-color: var(--al-accent);
   }
 
+  /* Switching light and dark cross-fades the window (D-125); the default 250 ms, eased out. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--al-dur-base);
+    animation-timing-function: var(--al-ease-out);
+  }
+
   :focus-visible {
     outline: var(--al-accent-line) solid var(--al-focus);
     outline-offset: 1px;

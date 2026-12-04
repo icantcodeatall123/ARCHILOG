@@ -723,3 +723,9 @@ One entry per decision: context, decision, reason. Newest last.
 - **The search field has a clear button** at its right end while it holds text. It empties the field; when a search is applied it also goes back to the whole library.
 - **A plain name already searches.** Bare words match work names and aliases, people, tags, file and folder names (`archilog-store/src/fts.rs`), each word as a prefix: `thorncrown` finds the chapel without `building:`. Picking a suggestion from the list is what writes `building:"…"`, since that is exact. Nothing was changed.
 - A field's focus is now the 2 px line on its edge (it was its 1 px border turning red), and focus in a collection's note fields is 2 px (it was 1).
+
+## D-125 A quick switch between light and dark
+- Asked for: "build a dark mode". The dark theme already existed (tokens in `styles/tokens.css`, Settings, Appearance, Theme) and was checked again on the library, an open tray, Settings, Insights and the map. What was missing was a way to reach it.
+- A sun or moon button in the top bar, before Add, switches to the other theme; so do Ctrl+Shift+L (changeable in Settings, Keyboard) and the command palette. From System it switches to the opposite of what is shown and stays there; Settings still offers System.
+- The window cross-fades (a view transition, 200 ms, eased out) instead of jumping in brightness, following the apple-design skill. With reduced motion it switches at once.
+- `lib/theme.ts` holds `useIsDark` and `toggleTheme`.
