@@ -1,6 +1,5 @@
-// Insights: what the library holds and how far the tagging has got. Every chart (Bklit) has a
-// table view; its rows open the matching images.
-import { useNavigate } from "@tanstack/react-router";
+// Insights: what the library holds and how far the tagging has got. One chart leads (the works
+// by decade); the rest is an index of ranked lists whose names open the matching images (D-122).
 import { EmptyState } from "./BrowseScreen";
 import { titleCase } from "@/lib/titleCase";
 import { useMemo, useState } from "react";
@@ -9,10 +8,11 @@ import { useIndexCounts, useLibraryStats } from "@/ipc/queries";
 import { useReduceMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
+import { QueryLink } from "@/components/Links";
+import { Count } from "@/components/ui/count";
 import { BarChart } from "@/components/charts/bar-chart";
 import { Bar } from "@/components/charts/bar";
 import { BarXAxis } from "@/components/charts/bar-x-axis";
-import { BarYAxis } from "@/components/charts/bar-y-axis";
 import { ChartTooltip } from "@/components/charts/chart-tooltip";
 import { Grid } from "@/components/charts/grid";
 
@@ -60,6 +60,16 @@ export default function InsightsScreen() {
     );
   }
 
+  const lists: { id: string; title: string; rows: Row[] }[] = [
+    { id: "elements", title: s.elements, rows: topRows(leaves(facet("elements"))) },
+    { id: "materials", title: s.materials, rows: topRows(leaves(facet("materiality"))) },
+    { id: "styles", title: s.styles, rows: topRows(leaves(facet("styles"))) },
+    { id: "types", title: s.types, rows: topRows(leaves(facet("types"))) },
+    { id: "buildings", title: s.buildings, rows: topRows(buildings) },
+    { id: "architects", title: s.architects, rows: topRows(architects) },
+    { id: "countries", title: s.countries, rows: topRows(facet("countries")) },
+  ];
+
   return (
     <div className="al-scroll h-full">
       <Header>
@@ -71,34 +81,31 @@ export default function InsightsScreen() {
           <Figure label={s.favorites} value={st?.favorites} />
         </dl>
       </Header>
-      <div className="space-y-14 px-6 pt-10 pb-16">
-
-        {st && (
-          <section aria-labelledby="ins-coverage" className="max-w-3xl">
-            <h2 id="ins-coverage" className="font-display text-md font-bold text-ink">
-              {titleCase(s.coverage)}
-            </h2>
-            <ul className="mt-4 space-y-3.5">
-              <Meter label={s.tagged} value={st.tagged} total={st.images} />
-              <Meter label={s.withBuilding} value={st.withBuilding} total={st.images} />
-              <Meter label={s.withBoxes} value={st.withBoxes} total={st.images} />
-            </ul>
-          </section>
-        )}
-
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] gap-x-12 gap-y-14">
-          <ChartSection id="decade" title={s.decade} hint={s.decadeHint} rows={decades} kind="columns" />
-          <ChartSection id="taken" title={s.taken} hint={s.takenHint} rows={taken} kind="columns" />
+      <div className="space-y-16 px-6 pt-10 pb-16">
+        <div className="grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <ChartSection id="decade" title={s.decade} hint={s.decadeHint} rows={decades} lead />
+          <div className="min-w-0 space-y-12">
+            {st && (
+              <section aria-labelledby="ins-coverage">
+                <SectionHead id="coverage" title={s.coverage} hint={s.coverageHint} />
+                <ul className="mt-4 space-y-4">
+                  <Meter label={s.tagged} value={st.tagged} total={st.images} />
+                  <Meter label={s.withBuilding} value={st.withBuilding} total={st.images} />
+                  <Meter label={s.withBoxes} value={st.withBoxes} total={st.images} />
+                </ul>
+              </section>
+            )}
+            <ChartSection id="taken" title={s.taken} hint={s.takenHint} rows={taken} />
+          </div>
         </div>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-x-12 gap-y-14">
-          <ChartSection id="elements" title={s.elements} hint={s.topHint(TOP)} rows={topRows(leaves(facet("elements")))} kind="ranked" />
-          <ChartSection id="materials" title={s.materials} hint={s.topHint(TOP)} rows={topRows(leaves(facet("materiality")))} kind="ranked" />
-          <ChartSection id="styles" title={s.styles} hint={s.topHint(TOP)} rows={topRows(leaves(facet("styles")))} kind="ranked" />
-          <ChartSection id="types" title={s.types} hint={s.topHint(TOP)} rows={topRows(leaves(facet("types")))} kind="ranked" />
-          <ChartSection id="buildings" title={s.topBuildings} hint={s.topHint(TOP)} rows={topRows(buildings)} kind="ranked" />
-          <ChartSection id="architects" title={s.topArchitects} hint={s.topHint(TOP)} rows={topRows(architects)} kind="ranked" />
-          <ChartSection id="countries" title={s.countries} hint={s.topHint(TOP)} rows={topRows(facet("countries"))} kind="ranked" />
+        <div>
+          <p className="border-t border-line pt-4 text-sm text-ink-3">{s.mostHint(TOP)}</p>
+          <div className="mt-8 columns-[272px] gap-x-16">
+            {lists.map((l) => (
+              <Ranked key={l.id} {...l} />
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -109,9 +116,7 @@ function Header({ children }: { children?: React.ReactNode }) {
   return (
     <header className="mx-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-7 pb-5">
       <div className="min-w-0">
-        <h1 className="display text-3xl font-bold">
-          {titleCase(s.title)}
-        </h1>
+        <h1 className="display text-3xl font-bold">{titleCase(s.title)}</h1>
         <p className="mt-2 text-md text-ink-2">{s.intro}</p>
       </div>
       {children}
@@ -129,40 +134,82 @@ function Figure({ label, value }: { label: string; value: number | undefined }) 
   );
 }
 
-function Meter({ label, value, total }: { label: string; value: number; total: number }) {
-  const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+function SectionHead({ id, title, hint, children }: { id: string; title: string; hint?: string; children?: React.ReactNode }) {
   return (
-    <li className="grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-x-5">
-      <span className="text-base text-ink">{label}</span>
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={value} aria-valuetext={`${s.ofTotal(value, total)} (${pct}%)`} className="h-2 overflow-hidden rounded-full bg-brand-tint">
-        <div className="h-full rounded-full bg-brand" style={{ width: `${total > 0 ? (value / total) * 100 : 0}%` }} />
+    <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
+      <div className="min-w-0">
+        <h2 id={`ins-${id}`} className="font-display text-md font-bold text-ink">
+          {titleCase(title)}
+        </h2>
+        {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
       </div>
-      <span className="tabular text-sm text-ink-2">
-        {s.ofTotal(value, total)} <span className="ml-2 text-ink-3">{pct}%</span>
-      </span>
+      {children}
+    </div>
+  );
+}
+
+/** How far a job has got: the share in words, then a bar. Ink, not the accent: it is not the lead. */
+function Meter({ label, value, total }: { label: string; value: number; total: number }) {
+  const share = total > 0 ? value / total : 0;
+  const pct = Math.round(share * 100);
+  return (
+    <li>
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="text-base text-ink">{label}</span>
+        <span className="tabular text-sm text-ink-3">
+          {s.ofTotal(value, total)} <span className="ml-2 text-ink">{pct}%</span>
+        </span>
+      </div>
+      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={value} aria-valuetext={`${s.ofTotal(value, total)} (${pct}%)`} className="mt-2 h-1 overflow-hidden rounded-full bg-line">
+        <div className="h-full rounded-full bg-ink" style={{ width: `${share * 100}%` }} />
+      </div>
     </li>
   );
 }
 
-function ChartSection({ id, title, hint, rows, kind }: { id: string; title: string; hint: string; rows: Row[]; kind: "columns" | "ranked" }) {
+/** One facet's most pictured values: a name that opens its images, its count, and a thin bar. */
+function Ranked({ id, title, rows }: { id: string; title: string; rows: Row[] }) {
+  const max = rows[0]?.count ?? 0;
+  return (
+    <section aria-labelledby={`ins-${id}`} className="mb-12 break-inside-avoid">
+      <SectionHead id={id} title={title} />
+      {rows.length === 0 ? (
+        <p className="py-4 text-sm text-ink-3">{s.noData}</p>
+      ) : (
+        <ol className="mt-2">
+          {rows.map((r, i) => (
+            <li key={r.id} className="py-1.5">
+              <div className="flex items-start">
+                {r.clause ? (
+                  <QueryLink query={r.clause} title={r.label} className="min-w-0 truncate text-base text-ink-2">
+                    {r.label}
+                  </QueryLink>
+                ) : (
+                  <span className="min-w-0 truncate text-base text-ink-2">{r.label}</span>
+                )}
+                <Count size="sm" value={r.count} label={s.imagesN(r.count)} />
+              </div>
+              <div aria-hidden className={cn("mt-1.5 h-0.5 rounded-full", i === 0 ? "bg-ink" : "bg-line-strong")} style={{ width: `${max > 0 ? (r.count / max) * 100 : 0}%` }} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/** A column chart with a table view. The lead chart is larger and marks its tallest column. */
+function ChartSection({ id, title, hint, rows, lead = false }: { id: string; title: string; hint: string; rows: Row[]; lead?: boolean }) {
   const [table, setTable] = useState(false);
-  const navigate = useNavigate();
-  const open = (r: Row) => r.clause && void navigate({ to: "/browse", search: { q: r.clause, title: r.label } });
   return (
     <section aria-labelledby={`ins-${id}`} className="min-w-0">
-      <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
-        <div className="min-w-0">
-          <h2 id={`ins-${id}`} className="font-display text-md font-bold text-ink">
-            {titleCase(title)}
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-3">{hint}</p>
-        </div>
+      <SectionHead id={id} title={title} hint={hint}>
         {rows.length > 0 && (
           <button type="button" aria-pressed={table} aria-label={table ? s.showChart(title) : s.showTable(title)} onClick={() => setTable((t) => !t)} className="shrink-0 rounded-xs text-2xs text-ink-3 hover:text-ink">
             {table ? s.chart : s.table}
           </button>
         )}
-      </div>
+      </SectionHead>
       {rows.length === 0 ? (
         <p className="py-6 text-sm text-ink-3">{s.noData}</p>
       ) : table ? (
@@ -178,9 +225,9 @@ function ChartSection({ id, title, hint, rows, kind }: { id: string; title: stri
               <tr key={r.id} className="border-b border-line last:border-b-0">
                 <td className="py-1.5">
                   {r.clause ? (
-                    <button type="button" className="rounded-xs text-left text-ink hover:text-brand" onClick={() => open(r)}>
+                    <QueryLink query={r.clause} title={r.label} className="text-ink">
                       {r.label}
-                    </button>
+                    </QueryLink>
                   ) : (
                     r.label
                   )}
@@ -190,57 +237,45 @@ function ChartSection({ id, title, hint, rows, kind }: { id: string; title: stri
             ))}
           </tbody>
         </table>
-      ) : kind === "ranked" ? (
-        <RankedBars rows={rows} title={title} />
       ) : (
-        <Columns rows={rows} title={title} />
+        <Columns rows={rows} title={title} lead={lead} />
       )}
     </section>
   );
 }
 
-function tooltip(point: Record<string, unknown>) {
-  return (
-    <div className="px-3.5 py-2.5">
-      <div className="text-md font-medium text-ink">{Number(point.value).toLocaleString()}</div>
-      <div className="mt-0.5 text-xs text-ink-3">{String(point.name)}</div>
-    </div>
-  );
-}
-
-function RankedBars({ rows, title }: { rows: Row[]; title: string }) {
+function Columns({ rows, title, lead }: { rows: Row[]; title: string; lead: boolean }) {
   const reduce = useReduceMotion();
-  const data = useMemo(() => rows.map((r) => ({ name: r.label, value: r.count })), [rows]);
+  // The tallest column is its own series, so it can take the accent.
+  const data = useMemo(() => {
+    const peak = lead ? rows.reduce((best, r, i) => (r.count > rows[best]!.count ? i : best), 0) : -1;
+    return rows.map((r, i) => ({ name: r.label, rest: i === peak ? 0 : r.count, peak: i === peak ? r.count : 0 }));
+  }, [rows, lead]);
+  const widest = lead ? 36 : 14;
   return (
     <figure aria-label={title} className="mt-3">
       <BarChart
         data={data}
-        orientation="horizontal"
+        stacked
         aspectRatio="auto"
-        className={cn(rows.length > 4 ? "h-[248px]" : "h-[140px]")}
-        margin={{ top: 4, right: 16, bottom: 8, left: 136 }}
-        barWidth={14}
-        barGap={0.35}
+        className={lead ? "h-[320px]" : "h-[152px]"}
+        margin={{ top: 12, right: 8, bottom: 28, left: 8 }}
+        barWidth={Math.min(widest, Math.max(6, (lead ? 560 : 240) / Math.max(1, rows.length)))}
         animationDuration={reduce ? 0 : 700}
       >
-        <Bar dataKey="value" fill="var(--chart-1)" lineCap={4} animate={!reduce} fadedOpacity={0.45} />
-        <BarYAxis />
-        <ChartTooltip showDatePill={false} content={({ point }) => tooltip(point)} />
-      </BarChart>
-    </figure>
-  );
-}
-
-function Columns({ rows, title }: { rows: Row[]; title: string }) {
-  const reduce = useReduceMotion();
-  const data = useMemo(() => rows.map((r) => ({ name: r.label, value: r.count })), [rows]);
-  return (
-    <figure aria-label={title} className="mt-3">
-      <BarChart data={data} aspectRatio="auto" className="h-[232px]" margin={{ top: 12, right: 8, bottom: 28, left: 8 }} barWidth={Math.min(20, Math.max(6, 360 / Math.max(1, rows.length)))} animationDuration={reduce ? 0 : 700}>
-        <Grid horizontal numTicksRows={4} strokeDasharray="" />
-        <Bar dataKey="value" fill="var(--chart-1)" lineCap={4} animate={!reduce} fadedOpacity={0.45} />
-        <BarXAxis maxLabels={8} />
-        <ChartTooltip showDatePill={false} content={({ point }) => tooltip(point)} />
+        {lead && <Grid horizontal numTicksRows={4} strokeDasharray="" />}
+        <Bar dataKey="rest" fill={lead ? "var(--chart-1)" : "var(--chart-2)"} lineCap={4} animate={!reduce} fadedOpacity={0.45} />
+        <Bar dataKey="peak" fill="var(--al-accent)" lineCap={4} animate={!reduce} fadedOpacity={0.45} showValue={lead} valueLabelPosition="top" valueLabelColor="var(--al-on-accent)" />
+        <BarXAxis maxLabels={lead ? 10 : 4} />
+        <ChartTooltip
+          showDatePill={false}
+          content={({ point }) => (
+            <div className="px-3.5 py-2.5">
+              <div className="text-md font-medium text-ink">{(Number(point.rest ?? 0) + Number(point.peak ?? 0)).toLocaleString()}</div>
+              <div className="mt-0.5 text-xs text-ink-3">{String(point.name)}</div>
+            </div>
+          )}
+        />
       </BarChart>
     </figure>
   );

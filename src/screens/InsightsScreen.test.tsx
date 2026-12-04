@@ -5,7 +5,7 @@ import { App } from "@/app/App";
 import { installBrowserMocks } from "@/mocks/browser";
 
 describe("insights", () => {
-  it("shows headline figures, coverage, and a table view whose rows open the images", async () => {
+  it("shows headline figures, coverage, and ranked lists whose names open the images", async () => {
     const ctx = installBrowserMocks();
     window.location.hash = "#/insights";
     render(<App />);
@@ -19,11 +19,15 @@ describe("insights", () => {
     const tagged = await screen.findByRole("meter", { name: "Tagged" });
     expect(tagged).toHaveAttribute("aria-valuenow", String(stats.tagged));
 
+    // The lead chart keeps a table view; the ranked lists are lists already.
+    const decade = screen.getByRole("region", { name: "Images by Decade Built" });
+    await user.click(within(decade).getByRole("button", { name: "Show Images by decade built as a table" }));
+    expect(within(decade).getAllByRole("row").length).toBeGreaterThan(2);
+
     const elements = screen.getByRole("region", { name: "Elements" });
-    await user.click(within(elements).getByRole("button", { name: "Show Elements as a table" }));
-    const rows = within(elements).getAllByRole("row");
-    expect(rows.length).toBeGreaterThan(2);
-    const first = within(rows[1]!).getByRole("button");
+    const items = within(elements).getAllByRole("listitem");
+    expect(items.length).toBeGreaterThan(1);
+    const first = within(items[0]!).getByRole("button");
     const label = first.textContent ?? "";
     await user.click(first);
     await waitFor(() => expect(window.location.hash).toContain("/browse"));
