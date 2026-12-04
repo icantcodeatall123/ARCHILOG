@@ -29,6 +29,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - The switch now sweeps out from its button (D-126, D-127; 1400 ms, eased out): `lib/theme.ts`, `styles/app.css`, `styles/tokens.css`, `shell/TopBar.tsx`.
 - To check in the real app: the sweep in WebView2 with real photos on screen, at 100% and 125% scaling and with the interface scale changed in Settings; the setting is saved and comes back after a restart; the viewer stays black; Ctrl+Shift+L does nothing unwanted in WebView2.
 
+### "Make the whole photo a snip" is removed (D-128)
+- Changed: `viewer/InfoPanel.tsx`, `viewer/InfoView.tsx`, `lib/snips.ts`, `annotate/Annotator.tsx` (comment), `strings.ts`.
+- Run: the viewer, edit and annotate tests (14 passed).
+- To check in the real app: a photo that already has a whole-photo snip: it is listed as "Whole photo", has no outline, does not block drawing, and can be deleted.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
@@ -69,6 +74,5 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - The viewer's bar under the image at a narrow window, and with a toast or the tag popover near the bottom.
 - Settings, Unused People and Works: deleting a real unused person and a real unused work, and that someone credited only as a photographer is not listed.
 - The jobs indicator appearing in the top bar during a scan, now that it is hidden when idle.
-- "Make the whole photo a snip": the backend accepts the full-photo rect, and the snip's thumbnail, copy and export are the whole photo.
 - Look up (D-082) against live Wikidata.
 - A kind of work typed by hand (not one of the listed kinds) in the sidebar and on a cover.

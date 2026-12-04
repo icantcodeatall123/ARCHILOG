@@ -449,7 +449,7 @@ One entry per decision: context, decision, reason. Newest last.
 - The layout is `computeJoined` in `src/lib/layout.ts` (pure, with a unit test); the grid draws one SVG path per block for the blocks on screen.
 - "No groups" in the Group menu turns it off.
 
-## D-089 A whole photo can be a snip
+## D-089 A whole photo can be a snip (withdrawn by D-128)
 - Asked for: a way to make a whole image work like a snip. A wide shot shows the building; a close-up of a doorway or a window should be filed as that element, not as another picture of the whole building, and not by drawing a snip box across the entire image.
 - "Make the whole photo a snip", under Draw a snip in the editor, creates a snip that covers the full photo and opens its tag picker. It is an ordinary snip (the existing `createRegion` with the rect 0, 0, 1, 1), so everything a snip does already applies: its tags are its own, a search for them shows it as a snip, it can be collected, copied and exported, and it can be deleted to undo it. No schema or backend change.
 - What marks it is its rect (`isWhole` in `src/lib/snips.ts`): it has no outline or label in the viewer, the draw mode leaves it alone (nothing to move or resize, and it can't get in the way of drawing), and the Snips list notes it as "Whole photo". One per photo: the button goes once it exists.
@@ -740,3 +740,8 @@ One entry per decision: context, decision, reason. Newest last.
 - It was too fast. On the strong ease-out (D-107) the circle's edge had crossed more than half the window 70 ms after the click and nearly all of it by 260 ms: a flash. The sweep now has its own curve, `--al-ease-sweep` (cubic-bezier(0.22, 0.61, 0.36, 1), an ease-out with no ease-in), over 1400 ms (`--al-dur-sweep`): about a third of the way at 150 ms, three quarters at 500 ms, then it settles into the far corner. This is the one move that is not on the strong ease-out.
 - It is also run by the stylesheet now (`al-theme-sweep` in `styles/app.css`), not by script waiting for the transition to be ready, so it starts with the transition every time. `lib/theme.ts` only says where the circle starts and how far it must reach.
 - If Windows has animation effects turned off (and Motion in Settings is on System) or Motion is set to Reduce, the theme changes at once by design.
+
+## D-128 "Make the whole photo a snip" is removed
+- Asked for: take it out, since an image's own tags do that job: a close-up of a door is tagged Door and found by a search for doors, without a snip.
+- The button and its hint under Snips in the editor are gone, and the reading panel no longer promotes a whole-photo snip under the work's name (D-089 withdrawn).
+- Snips made with it before stay in libraries, since removing them would change people's data without asking. They are listed under Snips as "Whole photo" so they can be found and deleted, and are still not outlined or grabbed in the viewer, where a box the size of the photo would get in the way of drawing (`isWhole` in `lib/snips.ts`). No backend change.

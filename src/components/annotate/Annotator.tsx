@@ -83,7 +83,7 @@ export function Annotator({
   const [tagFor, setTagFor] = useState<{ id: string; at: Anchor } | null>(null);
   const nudge = useRef<{ id: string; rect: R; timer: ReturnType<typeof setTimeout> } | null>(null);
 
-  // A whole-photo snip has no box: nothing to draw, move or resize.
+  // A snip covering the whole photo (made before D-128) has no box: nothing to draw, move or resize.
   const regions = useMemo(() => item.regions.filter((r) => !isWhole(r.rect)).sort((a, b) => a.zIndex - b.zIndex), [item.regions]);
   // A committed edit shows until the refreshed item arrives (no flash back to the old rect).
   const current = live && (!live.committed || live.base === item.regions) ? live : null;

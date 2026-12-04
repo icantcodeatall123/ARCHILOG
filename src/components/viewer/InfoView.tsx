@@ -13,7 +13,7 @@ import { FileSection } from "@/components/edit/EditPanel";
 import { Chip } from "@/components/edit/shared";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { groupColor } from "./BoxOverlay";
-import { isWhole, wholeSnip } from "@/lib/snips";
+import { isWhole } from "@/lib/snips";
 
 const v = strings.info;
 
@@ -174,8 +174,7 @@ export function InfoView({
   const tagged = item.directTags.length + item.inheritedTags.length > 0;
   return (
     <div className="flex min-h-full flex-col pb-10 text-ink">
-      {/* A photo that is itself a snip (a close-up of one element) always says what it is of. */}
-      <WorkPart item={item} snip={selected ?? wholeSnip(item.regions)} />
+      <WorkPart item={item} snip={selected} />
       <Part title={v.tags}>
         {!tagged && <p className="text-sm text-ink-3">{v.noTags}</p>}
         {item.directTags.length > 0 && <TagGroups tags={item.directTags} onOpen={openTag} />}
