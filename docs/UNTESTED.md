@@ -8,7 +8,10 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### Unslop pass: Insights and the sidebar's empty values (D-122)
+- Changed: `screens/InsightsScreen.tsx` (rewritten: lead chart, coverage, ranked lists as an index), `screens/BrowseScreen.tsx` (the sidebar hides values with a count of 0), `strings.ts` (insights).
+- Tests that may need a look: `InsightsScreen.test.tsx` was rewritten with the screen and has not been run (it opens the decade chart's table, then clicks the first name in the Elements list); `BrowseScreen.test.tsx` if it expects a sidebar value with a count of 0.
+- To check in the real app: Insights on the real library (many decades, many years taken, long names in the lists, a facet with no values), at a narrow window and in dark mode; the Inbox sidebar.
 
 ## Tests worth writing
 

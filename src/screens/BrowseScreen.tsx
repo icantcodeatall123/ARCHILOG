@@ -194,7 +194,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
 function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
   const cityLabel = useCityLabel();
   const order = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
-  const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f && f.values.length > 0);
+  const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f);
   // A pick adds the value to its field (element:arch+ceiling); picking it again takes it out.
   const pick = (clause: string, exclude: boolean) => {
     const next = toggleClause(query, clause, exclude);
@@ -206,7 +206,8 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
         // What the search is filtered on comes first and is never cut off by the limit.
         const marked = f.values.map((v) => ({ v, state: clauseState(query, v.clause) }));
         const picked = marked.filter((x) => x.state);
-        const shown = [...picked, ...marked.filter((x) => !x.state)].slice(0, Math.max(8, picked.length));
+        const shown = [...picked, ...marked.filter((x) => !x.state && x.v.count > 0)].slice(0, Math.max(8, picked.length));
+        if (shown.length === 0) return null;
         return (
           <section key={f.key} className="mb-6">
             <h2 className="mb-2 px-2 font-display text-md font-bold text-ink">{titleCase(f.name)}</h2>
