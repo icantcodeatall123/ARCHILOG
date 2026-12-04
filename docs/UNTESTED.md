@@ -26,7 +26,8 @@ Changes are committed and installed right after each edit without a test run (D-
 ### A quick switch between light and dark (D-125)
 - Changed: `lib/theme.ts` (new), `shell/TopBar.tsx`, `shell/GlobalKeys.tsx`, `shell/CommandPalette.tsx`, `lib/shortcuts.ts`, `icons.tsx`, `styles/app.css`, `strings.ts`.
 - Tests that may need a look: `IndexMenu.test.tsx` or others that count top bar buttons; the shortcut list in `SettingsScreen.test.tsx`.
-- To check in the real app: the cross-fade in WebView2 with real photos on screen; the setting is saved and comes back after a restart; the viewer stays black; Ctrl+Shift+L does nothing unwanted in WebView2.
+- The switch now sweeps out from its button (D-126): `lib/theme.ts`, `styles/app.css`, `styles/tokens.css`, `shell/TopBar.tsx`.
+- To check in the real app: the sweep in WebView2 with real photos on screen, at 100% and 125% scaling and with the interface scale changed in Settings; the setting is saved and comes back after a restart; the viewer stays black; Ctrl+Shift+L does nothing unwanted in WebView2.
 
 ## Tests worth writing
 

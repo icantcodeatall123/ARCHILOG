@@ -729,3 +729,8 @@ One entry per decision: context, decision, reason. Newest last.
 - A sun or moon button in the top bar, before Add, switches to the other theme; so do Ctrl+Shift+L (changeable in Settings, Keyboard) and the command palette. From System it switches to the opposite of what is shown and stays there; Settings still offers System.
 - The window cross-fades (a view transition, 200 ms, eased out) instead of jumping in brightness, following the apple-design skill. With reduced motion it switches at once.
 - `lib/theme.ts` holds `useIsDark` and `toggleTheme`.
+
+## D-126 The theme sweeps out from its switch
+- Asked for: the change between dark and light as a sweep that starts at the light/dark button and spreads across the rest of the interface.
+- The new theme is revealed through a circle that grows from the centre of the switch in the top bar until it reaches the farthest corner of the window; the old theme holds still underneath and nothing fades (this replaces D-125's cross-fade). It is a view transition whose new snapshot is clipped by a circle (`lib/theme.ts`); the circle is written in shares of the window, so it holds at any interface scale.
+- 900 ms (`--al-dur-sweep`) on the strong ease-out, like every other move (D-107): the edge leaves the button fast and settles into the far corner. The shortcut and the command palette sweep from the same button. With reduced motion the theme changes at once.

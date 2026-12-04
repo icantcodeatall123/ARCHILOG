@@ -229,11 +229,12 @@
     caret-color: var(--al-accent);
   }
 
-  /* Switching light and dark cross-fades the window (D-125); the default 250 ms, eased out. */
+  /* Switching light and dark (D-126): the old theme holds still underneath while the new one is
+     revealed through a growing circle, which lib/theme.ts animates. Nothing fades. */
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: var(--al-dur-base);
-    animation-timing-function: var(--al-ease-out);
+    animation: none;
+    mix-blend-mode: normal;
   }
 
   :focus-visible {
