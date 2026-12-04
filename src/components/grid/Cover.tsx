@@ -53,17 +53,17 @@ export const Cover = memo(function Cover({
       <div className="al-tile relative">
         <button type="button" aria-expanded={open} aria-label={strings.grid.coverLabel(title, countLabel)} onClick={onToggle} className="group/toggle block w-full text-left outline-none">
           <div
-            className={cn("al-tile-frame relative overflow-hidden rounded-md bg-skeleton", open ? "ring-2 ring-brand ring-offset-2 ring-offset-[var(--al-canvas)]" : "group-focus-visible/toggle:ring-2 group-focus-visible/toggle:ring-[var(--al-focus)]")}
+            className={cn("al-tile-frame relative overflow-hidden rounded-md bg-skeleton", open ? "al-redring outline-offset-2" : "group-focus-visible/toggle:al-redring")}
             style={{ height: imageHeight }}
           >
             {card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" fit="cover" className="h-full w-full" />}
           </div>
           {captionHeight > 0 && (
-            <div className="flex items-baseline pt-2">
+            <div className="flex items-start pt-2">
               <span className={cn("min-w-0 truncate font-display text-md leading-[var(--al-leading-snug)] group-hover/cover:text-brand", name ? "font-bold text-ink" : "text-ink-3", open && "text-brand")} title={title}>
                 {title}
               </span>
-              <Count level value={count} />
+              <Count value={count} />
             </div>
           )}
         </button>

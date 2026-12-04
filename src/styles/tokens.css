@@ -145,6 +145,10 @@
   --al-inset-list: 6px;
   --al-inset-panel: 16px;
 
+  /* The red line (D-124): the one width of anything outlined in the accent: the open work's
+     tray and its cover, a selection, focus, the line under the current tab. */
+  --al-accent-line: 2px;
+
   /* Typography. Open-license fonts bundled in the app; no network fonts. */
   --al-font-display: "Space Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   --al-font-sans: "Plus Jakarta Sans Variable", "Segoe UI Variable", system-ui, sans-serif;

@@ -222,7 +222,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
                     onClick={(e) => pick(v.clause, e.altKey)}
                     className={cn(
                       "relative flex w-full items-start rounded-sm px-2 py-1.5 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
-                      state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand hover:bg-canvas",
+                      state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-(--al-accent-line) before:rounded-full before:bg-brand hover:bg-canvas",
                       state === "off" && "text-danger line-through",
                     )}
                   >

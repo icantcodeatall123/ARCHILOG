@@ -209,10 +209,10 @@ function BoxVignette() {
         <line x1="110" y1="125" x2="200" y2="35" strokeOpacity={0.5} />
       </svg>
       {/* The box, in the same proportions as the drawing (320 × 180). */}
-      <div className="absolute rounded-xs border-2 border-brand" style={{ left: "31.25%", top: "16.5%", width: "33.75%", height: "70%" }}>
+      <div className="al-redline absolute rounded-xs" style={{ left: "31.25%", top: "16.5%", width: "33.75%", height: "70%" }}>
         <span className="absolute -top-0.5 left-[-2px] -translate-y-full rounded-xs bg-brand px-1.5 py-0.5 text-2xs font-medium text-on-brand">{t.boxTag}</span>
         {(["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-bottom-1 -right-1"] as const).map((pos) => (
-          <span key={pos} className={cn("absolute size-2 rounded-xs border border-brand bg-canvas", pos)} />
+          <span key={pos} className={cn("al-redline absolute size-2 rounded-xs bg-canvas", pos)} />
         ))}
       </div>
     </figure>

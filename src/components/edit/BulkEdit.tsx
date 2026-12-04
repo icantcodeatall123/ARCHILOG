@@ -116,7 +116,7 @@ function BulkOverlay({ ids }: { ids: string[] }) {
                       aria-label={e.bulkInclude(cardName(card))}
                       title={cardName(card)}
                       onClick={() => toggle(card.assetId)}
-                      className="group relative block overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)]"
+                      className="group relative block overflow-hidden rounded-sm focus-visible:outline-(length:--al-accent-line) focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)]"
                       style={{ height: TILE_H, width: Math.round(TILE_H * aspect) }}
                     >
                       <Thumb src={imageUrls.thumb(card.assetId, card.contentHash, 512)} alt="" skeleton={false} className={cn("h-full w-full transition-opacity duration-[var(--al-dur-fast)]", !on && "opacity-30 group-hover:opacity-60")} />

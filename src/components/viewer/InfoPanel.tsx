@@ -167,7 +167,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
           onClick={toggle}
           initial={reduce ? false : { scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1, transition: { duration: m.durFast, ease: m.easeOut } }}
-          className="absolute right-4 bottom-4 z-10 flex size-10 items-center justify-center rounded-full bg-brand text-on-brand shadow-popover transition-colors duration-[var(--al-dur-fast)] hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)] [&_svg]:size-4"
+          className="absolute right-4 bottom-4 z-10 flex size-10 items-center justify-center rounded-full bg-brand text-on-brand shadow-popover transition-colors duration-[var(--al-dur-fast)] hover:bg-brand-hover focus-visible:outline-(length:--al-accent-line) focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)] [&_svg]:size-4"
         >
           {editing ? <IconCheck /> : <IconEdit />}
         </motion.button>

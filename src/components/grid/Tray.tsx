@@ -99,12 +99,13 @@ export function Tray({
             })}
           </AnimatePresence>
         </motion.div>
-        <div aria-hidden className="pointer-events-none absolute inset-0 border-2 border-brand" style={{ borderRadius: RADIUS }} />
+        <div aria-hidden className="al-redline pointer-events-none absolute inset-0" style={{ borderRadius: RADIUS }} />
       </motion.div>
-      {/* A square on its corner, centred on the box's top edge: its upper half is the arrow, its
-          lower half opens the edge under it. */}
-      <motion.span aria-hidden className="absolute top-0 left-0 block" style={{ x: arrowX, width: TRAY_ARROW * 2, height: TRAY_ARROW * 2 }}>
-        <span className="absolute block rotate-45 rounded-tl-xs border-t-2 border-l-2 border-brand bg-canvas" style={{ width: ARROW_SIDE, height: ARROW_SIDE, left: TRAY_ARROW - ARROW_SIDE / 2, top: TRAY_ARROW - ARROW_SIDE / 2 }} />
+      {/* A square on its corner, centred on the box's top edge. Only its upper half shows, plus
+          the strip of the box's own line under it: the edge opens into the arrow and nothing
+          covers the images. */}
+      <motion.span aria-hidden className="absolute top-0 left-0 block overflow-hidden" style={{ x: arrowX, width: TRAY_ARROW * 2, height: `calc(${TRAY_ARROW}px + var(--al-accent-line))` }}>
+        <span className="absolute block rotate-45 rounded-tl-xs border-t-(length:--al-accent-line) border-l-(length:--al-accent-line) border-brand bg-canvas" style={{ width: ARROW_SIDE, height: ARROW_SIDE, left: TRAY_ARROW - ARROW_SIDE / 2, top: TRAY_ARROW - ARROW_SIDE / 2 }} />
       </motion.span>
     </motion.div>
   );

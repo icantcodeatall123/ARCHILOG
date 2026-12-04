@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconPlus, IconSearch } from "@/components/icons";
+import { IconClose, IconPlus, IconSearch } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
@@ -22,7 +22,7 @@ export const searchFieldId = "archilog-search";
 
 /** A top bar item fills the bar's height; the marked one carries a 2px accent rule on the bar's bottom edge. */
 const navItem =
-  "relative flex h-full items-center text-xs font-medium text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-brand after:opacity-0 after:transition-opacity after:duration-[var(--al-dur-fast)]";
+  "relative flex h-full items-center text-xs font-medium text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-(--al-accent-line) after:bg-brand after:opacity-0 after:transition-opacity after:duration-[var(--al-dur-fast)]";
 
 export function TopBar() {
   const navigate = useNavigate();
@@ -84,6 +84,17 @@ export function TopBar() {
     set({ indexOpen: false });
     void navigate({ to: "/browse", search: { q: text.trim(), title: undefined } });
     inputRef.current?.blur();
+  };
+
+  // Empties the field; a search that is applied is dropped too, back to the whole library.
+  const clear = () => {
+    setText("");
+    setCaret(0);
+    setActive(-1);
+    if (filtered) {
+      set({ indexOpen: false });
+      void navigate({ to: "/" });
+    } else inputRef.current?.focus();
   };
 
   const native = isTauri();
@@ -151,10 +162,19 @@ export function TopBar() {
           aria-describedby={error ? "search-error" : undefined}
           spellCheck={false}
           className={cn(
-            "h-9 w-full rounded-lg border bg-surface pr-3 pl-9 text-base text-ink placeholder:text-ink-4 focus:bg-canvas focus:outline-none",
+            "h-9 w-full rounded-lg border bg-surface pl-9 text-base text-ink placeholder:text-ink-4 focus:bg-canvas focus:outline-none",
+            text ? "pr-10" : "pr-3",
             error ? "border-danger" : "border-transparent focus:border-line-strong",
           )}
         />
+        {text && (
+          <Tooltip label={strings.grid.clear} hint={false}>
+            {/* Pressing it must not take focus from the field first (that would close the list under it). */}
+            <button type="button" aria-label={strings.grid.clear} onPointerDown={(e) => e.preventDefault()} onClick={clear} className="absolute right-1.5 flex size-6 items-center justify-center rounded-sm text-ink-3 hover:bg-hover hover:text-ink">
+              <IconClose />
+            </button>
+          </Tooltip>
+        )}
         {suggestions.length > 0 ? (
           <ul id="search-suggestions" role="listbox" aria-label={strings.search.suggestions} className="absolute top-full left-0 z-40 mt-2 w-max max-w-[min(44rem,calc(100vw-32px))] min-w-full rounded-lg border border-line bg-raised p-inset-list shadow-popover">
             {suggestions.map((sg, i) => (

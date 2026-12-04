@@ -75,11 +75,11 @@ export function CollectionsScreen() {
                 <div className="al-tile-frame aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">
                   <Cover c={c} padding={padding} />
                 </div>
-                <div className="mt-2 flex items-baseline">
+                <div className="mt-2 flex items-start">
                   <span className="min-w-0 truncate font-display text-md font-bold text-ink group-hover:text-brand" title={c.name}>
                     {c.name}
                   </span>
-                  {c.kind === "manual" && <Count level value={c.itemCount} />}
+                  {c.kind === "manual" && <Count value={c.itemCount} />}
                 </div>
                 <div className="mt-0.5 truncate text-sm text-ink-3">{c.kind === "smart" ? <span className="text-brand">{s.smart}</span> : null}{c.kind === "smart" && c.query ? <span className="ml-2">{c.query}</span> : null}{c.kind === "manual" && c.note ? c.note : null}</div>
               </button>
@@ -236,7 +236,7 @@ function NoteEditor({ info }: { info: CollectionInfo }) {
         setSaving(true);
         execute.mutateAsync({ type: "updateCollection", collectionId: info.id, note: draft.trim() || null }).catch(() => setSaving(false));
       }}
-      className="mt-3 block max-h-[6lh] rounded-xs w-full max-w-2xl resize-none overflow-y-auto bg-transparent text-md text-ink-2 [field-sizing:content] placeholder:text-ink-4 focus:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--al-focus)]"
+      className="mt-3 block max-h-[6lh] rounded-xs w-full max-w-2xl resize-none overflow-y-auto bg-transparent text-md text-ink-2 [field-sizing:content] placeholder:text-ink-4 focus:text-ink focus-visible:outline-(length:--al-accent-line) focus-visible:outline-offset-4 focus-visible:outline-[var(--al-focus)]"
     />
   );
 }
@@ -446,7 +446,7 @@ function ItemNote({ itemId, note }: { itemId: string; note: string | null }) {
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
       }}
-      className="mt-0.5 block w-full bg-transparent text-sm text-ink-2 placeholder:text-ink-4 focus:text-ink focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)]"
+      className="mt-0.5 block w-full bg-transparent text-sm text-ink-2 placeholder:text-ink-4 focus:text-ink focus-visible:outline-(length:--al-accent-line) focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)]"
     />
   );
 }

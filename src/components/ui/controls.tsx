@@ -8,7 +8,7 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
     <input
       ref={ref}
       className={cn(
-        "h-8 w-full rounded-md border border-line-strong bg-canvas px-3 text-base text-ink placeholder:text-ink-4 focus-visible:border-[var(--al-focus)] focus-visible:outline-none",
+        "h-8 w-full rounded-md border border-line-strong bg-canvas px-3 text-base text-ink placeholder:text-ink-4 focus-visible:al-redring-inset",
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export const Select = forwardRef<HTMLSelectElement, Omit<React.SelectHTMLAttribu
       <select
         ref={ref}
         className={cn(
-          "w-full min-w-0 cursor-default appearance-none rounded-md border border-line-strong bg-canvas pr-8 text-ink focus-visible:border-[var(--al-focus)] focus-visible:outline-none disabled:opacity-40",
+          "w-full min-w-0 cursor-default appearance-none rounded-md border border-line-strong bg-canvas pr-8 text-ink focus-visible:al-redring-inset disabled:opacity-40",
           size === "sm" ? "h-7 pl-2.5 text-sm" : "h-8 pl-3 text-base",
           className,
         )}
@@ -73,7 +73,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
             )}
           >
             {o.label}
-            <span aria-hidden className={cn("absolute right-0 -bottom-px left-0 h-[2px] bg-brand transition-opacity duration-[var(--al-dur-fast)]", active ? "opacity-100" : "opacity-0")} />
+            <span aria-hidden className={cn("absolute right-0 -bottom-px left-0 h-(--al-accent-line) bg-brand transition-opacity duration-[var(--al-dur-fast)]", active ? "opacity-100" : "opacity-0")} />
           </button>
         );
       })}
@@ -118,7 +118,7 @@ export function Slider({
       <Sl.Track className="relative h-px grow bg-line-strong">
         <Sl.Range className="absolute h-full bg-ink" />
       </Sl.Track>
-      <Sl.Thumb aria-label={label} className="block size-3 rounded-full border border-ink bg-canvas focus-visible:outline-2 focus-visible:outline-[var(--al-focus)]" />
+      <Sl.Thumb aria-label={label} className="block size-3 rounded-full border border-ink bg-canvas focus-visible:outline-(length:--al-accent-line) focus-visible:outline-[var(--al-focus)]" />
     </Sl.Root>
   );
 }
