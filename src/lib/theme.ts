@@ -27,26 +27,28 @@ function reduceMotion(): boolean {
 }
 
 /**
- * The circle the new theme is revealed through, as a clip-path at a given share of its full size.
- * Everything is a share of the window, so it holds at any interface scale: the centre is the
- * switch's (the top right corner when the switch is not on screen), and at full size the circle
- * reaches the farthest corner. A circle's radius in percent is measured against the box's
- * diagonal divided by the square root of two.
+ * Where the circle the new theme is revealed through starts and how far it must grow, handed to
+ * the stylesheet (al-theme-sweep). Everything is a share of the window, so it holds at any
+ * interface scale: the centre is the switch's (the top right corner when the switch is not on
+ * screen), and at full size the circle reaches the farthest corner. A circle's radius in percent
+ * is measured against the box's diagonal divided by the square root of two.
  */
-function sweep(): (share: number) => string {
+function aimSweep() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const r = document.querySelector(`[${themeSwitchAttr}]`)?.getBoundingClientRect();
   const x = r ? r.left + r.width / 2 : w;
   const y = r ? r.top + r.height / 2 : 0;
   const reach = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-  const full = (reach / (Math.hypot(w, h) / Math.SQRT2)) * 100;
-  return (share) => `circle(${(full * share).toFixed(3)}% at ${((x / w) * 100).toFixed(3)}% ${((y / h) * 100).toFixed(3)}%)`;
+  const root = document.documentElement.style;
+  root.setProperty("--al-sweep-x", `${((x / w) * 100).toFixed(3)}%`);
+  root.setProperty("--al-sweep-y", `${((y / h) * 100).toFixed(3)}%`);
+  root.setProperty("--al-sweep-r", `${((reach / (Math.hypot(w, h) / Math.SQRT2)) * 100).toFixed(3)}%`);
 }
 
 /**
  * Switch between light and dark (from System, to the other of what is shown). The new theme
- * sweeps out from the switch in the top bar and spreads across the window (D-126); with reduced
+ * sweeps out from the switch in the top bar and spreads across the window (D-127); with reduced
  * motion it changes at once.
  */
 export function toggleTheme() {
@@ -58,14 +60,6 @@ export function toggleTheme() {
     set({ theme: next });
   };
   if (!document.startViewTransition || reduceMotion()) return apply();
-
-  const circle = sweep();
-  const css = getComputedStyle(document.documentElement);
-  const transition = document.startViewTransition(apply);
-  void transition.ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [circle(0), circle(1)] },
-      { duration: parseFloat(css.getPropertyValue("--al-dur-sweep")) || 700, easing: css.getPropertyValue("--al-ease-out").trim() || "ease-out", pseudoElement: "::view-transition-new(root)" },
-    );
-  });
+  aimSweep();
+  document.startViewTransition(apply);
 }
