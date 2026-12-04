@@ -49,7 +49,10 @@ pub struct SeedGroup {
     pub tags: Vec<SeedTagSpec>,
 }
 
-/// A tag in the seed: either a plain name or `{ name, key, aliases }`.
+/// A tag in the seed: either a plain name or `{ name, key, seed_key, aliases }`.
+///
+/// `seed_key` is for a tag moved from another group: it keeps the whole key it had there, so an
+/// upgrade moves the tag (and everything tagged with it) instead of adding a second one.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum SeedTagSpec {
@@ -58,6 +61,8 @@ pub enum SeedTagSpec {
         name: String,
         #[serde(default)]
         key: Option<String>,
+        #[serde(default)]
+        seed_key: Option<String>,
         #[serde(default)]
         aliases: Vec<String>,
     },
@@ -74,6 +79,13 @@ impl SeedTagSpec {
         match self {
             Self::Full { key: Some(k), .. } => k.clone(),
             _ => slug(self.name()),
+        }
+    }
+    /// The tag's seed key under `parent`: its own whole key if it kept one when it moved.
+    fn seed_key(&self, parent: &str) -> String {
+        match self {
+            Self::Full { seed_key: Some(k), .. } => k.clone(),
+            _ => format!("{parent}.{}", self.key_part()),
         }
     }
     fn aliases(&self) -> Vec<String> {
@@ -234,7 +246,7 @@ pub fn flatten(seed: &TaxonomySeed) -> Result<SeedRows, SeedError> {
                 let aliases = t.aliases();
                 push(TagRow {
                     seed_hash: tag_hash(t.name(), Some(&gkey), &aliases, None, order),
-                    seed_key: format!("{gkey}.{}", t.key_part()),
+                    seed_key: t.seed_key(&gkey),
                     facet_key: f.key.clone(),
                     parent_seed_key: Some(gkey.clone()),
                     name: t.name().to_string(),
@@ -249,7 +261,7 @@ pub fn flatten(seed: &TaxonomySeed) -> Result<SeedRows, SeedError> {
             let aliases = t.aliases();
             push(TagRow {
                 seed_hash: tag_hash(t.name(), None, &aliases, None, order),
-                seed_key: format!("{}.{}", f.key, t.key_part()),
+                seed_key: t.seed_key(&f.key),
                 facet_key: f.key.clone(),
                 parent_seed_key: None,
                 name: t.name().to_string(),

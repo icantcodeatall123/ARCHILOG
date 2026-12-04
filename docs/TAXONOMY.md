@@ -26,6 +26,8 @@ Every seeded tag has a stable `seed_key`:
 
 Slug: transliterate to ASCII, lowercase, `&` → `and`, every run of other characters → `-`, trim dashes. `Double-skin facade` → `double-skin-facade`, `ETFE` → `etfe`.
 
+A tag moved to another group keeps its whole old key with `{ name, seed_key }` (D-133): Airport under Transportation is still `types.infrastructure-and-landscape.airport`. The upgrade then moves the existing tag, with everything tagged with it, instead of adding a second Airport, and the starter catalog's references still resolve.
+
 Tags you create have no seed key.
 
 ## Hierarchy

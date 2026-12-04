@@ -770,3 +770,11 @@ One entry per decision: context, decision, reason. Newest last.
 - Gone from the card: the kind picker in the heading (D-130, withdrawn), the click-to-edit year and place, and adding, removing or re-roling people. All of it is in Edit work (kind, years, place, website, note) and its Edit team.
 - Change and remove stay on the card: they set which work these images show, not the work itself.
 - `Section` takes `actions` for the heading's line, in place of `heading`.
+
+## D-133 Transportation in the taxonomy
+- Asked for: a transportation category for works such as airports and train stations, in the right places.
+- **Types** has a Transportation group, ordered by mode: Airport, Airport terminal, Control tower, Hangar; Train station, Metro station, Tram and light rail stop, Rail depot, Cable car station; Bus station, Parking garage, Service station, Bicycle station; Ferry terminal, Port and harbor; Bridge, Tunnel, Transit hub. Each has the aliases a search would use (Railway station, Union station and Depot for Train station; Subway and Tube for Metro station; Car park for Parking garage; Gas station for Service station).
+- Airport, Station, Bridge and Parking moved there from Infrastructure and landscape, which keeps Infrastructure, Landscape, parks, squares, streets and the rest. They keep their seed keys (the seed format now takes `seed_key` on a tag for this), so on upgrade they move with every image and work tagged with them; Station becomes Train station and Parking becomes Parking garage. A tag the user had renamed or edited is left where it is, as the upgrade rules say.
+- **Spaces** has a Transportation group for the rooms of these buildings: Concourse, Platform, Departure hall, Arrival hall, Ticket hall, Waiting room, Departure gate, Passenger walkway.
+- **Elements**, Roof, has Train shed.
+- Seed version 3. Two levels, as every hierarchical facet has: a group and its tags. Sub-groups by mode (Air, Rail, Road, Water) would need a third level, which the seed and the index do not have; the order inside the group reads by mode instead.
