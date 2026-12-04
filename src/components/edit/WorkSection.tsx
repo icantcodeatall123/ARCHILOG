@@ -12,7 +12,8 @@ import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconClose } from "@/components/icons";
+import { IconChevron, IconClose } from "@/components/icons";
+import { titleCase } from "@/lib/titleCase";
 import { RoleOptions, roleLabel } from "@/components/team/TeamEditor";
 import { PersonField } from "./PersonField";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
@@ -35,7 +36,7 @@ function useKinds(current?: string): string[] {
 const OTHER = "__other__";
 
 /** What the work is. The list is a start, not a limit: "Something else" takes any word. */
-export function KindSelect({ value, onChange, label, size = "sm", className }: { value: string; onChange: (kind: string) => void; label: string; size?: "sm" | "md"; className?: string }) {
+export function KindSelect({ value, onChange, label, size = "sm", className }: { value: string; onChange: (kind: string) => void; label: string; size?: "sm" | "md" | "heading"; className?: string }) {
   const kinds = useKinds(value);
   const [custom, setCustom] = useState<string | null>(null);
   if (custom !== null) {
@@ -51,7 +52,7 @@ export function KindSelect({ value, onChange, label, size = "sm", className }: {
         placeholder={s.kindCustom}
         aria-label={s.kindCustom}
         maxLength={40}
-        className={cn(size === "sm" && "h-7 px-2.5 text-sm", className)}
+        className={cn(size !== "md" && "h-7 px-2.5 text-sm", className)}
         onChange={(ev) => setCustom(ev.target.value)}
         onBlur={commit}
         onKeyDown={(ev) => {
@@ -66,14 +67,34 @@ export function KindSelect({ value, onChange, label, size = "sm", className }: {
       />
     );
   }
-  return (
-    <Select size={size} aria-label={label} wrapperClassName={className} value={value} onChange={(ev) => (ev.target.value === OTHER ? setCustom("") : onChange(ev.target.value))}>
+  const pick = (v: string) => (v === OTHER ? setCustom("") : onChange(v));
+  const options = (
+    <>
       {kinds.map((k) => (
         <option key={k} value={k}>
           {kindLabel(k)}
         </option>
       ))}
       <option value={OTHER}>{s.kindOther}</option>
+    </>
+  );
+  if (size === "heading") {
+    // Reads as the section's heading, sized by its word; the native list lies over it, unseen.
+    return (
+      <span className={cn("group/kind relative -ml-1.5 inline-flex h-7 items-center gap-1 rounded-md pr-1.5 pl-1.5 has-[:focus-visible]:al-redring-inset hover:bg-hover", className)}>
+        <span className="font-display text-md font-bold text-ink">{titleCase(kindLabel(value))}</span>
+        <span aria-hidden className="flex text-ink-3 group-hover/kind:text-ink [&_svg]:size-3">
+          <IconChevron dir="down" />
+        </span>
+        <select aria-label={label} value={value} onChange={(ev) => pick(ev.target.value)} className="absolute inset-0 cursor-default appearance-none opacity-0">
+          {options}
+        </select>
+      </span>
+    );
+  }
+  return (
+    <Select size={size} aria-label={label} wrapperClassName={className} value={value} onChange={(ev) => pick(ev.target.value)}>
+      {options}
     </Select>
   );
 }
@@ -395,7 +416,6 @@ function PlaceForm({ work, onDone }: { work: ProjectInfo; onDone: () => void }) 
 
 /** The one work all the images show. */
 function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: () => void; onRemove: () => void }) {
-  const execute = useExecute();
   const [placing, setPlacing] = useState(false);
   const [editing, setEditing] = useState(false);
   const placeText = usePlaceText();
@@ -428,9 +448,6 @@ function WorkCard({ work, onChange, onRemove }: { work: ProjectInfo; onChange: (
           <PlaceForm work={work} onDone={() => setPlacing(false)} />
         </Inline>
       )}
-      <div className="mt-2.5">
-        <KindSelect className="w-[152px]" label={e.kindOf(work.name)} value={work.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: work.id, input: workInput(work, { kind }) })} />
-      </div>
       <Credits work={work} />
       {editing && <WorkEditor work={work} open={editing} onOpenChange={setEditing} />}
     </div>
@@ -449,7 +466,12 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   const clear = () => execute.mutate({ type: "setBuilding", assetIds, projectId: null });
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
   return (
-    <Section title={only ? kindLabel(only.kind) : e.work} hint={works.length === 0 && !open ? e.workHint : undefined}>
+    <Section
+      title={only ? kindLabel(only.kind) : e.work}
+      // One work: its kind is its heading, and is changed there.
+      heading={only && !open ? <KindSelect size="heading" label={e.kindOf(only.name)} value={only.kind} onChange={(kind) => execute.mutate({ type: "updateProject", projectId: only.id, input: workInput(only, { kind }) })} /> : undefined}
+      hint={works.length === 0 && !open ? e.workHint : undefined}
+    >
       {only && !open && <WorkCard work={only} onChange={() => onOpen(true)} onRemove={clear} />}
       {!only && works.length > 0 && (
         <>
