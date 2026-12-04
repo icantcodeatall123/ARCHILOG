@@ -190,8 +190,6 @@ export const strings = {
     snip: "Selected snip",
     deleteSnip: "Delete snip",
     drawSnip: "Draw a snip",
-    wholeSnip: "Make the whole photo a snip",
-    wholeSnipHint: "For a close-up of one element, such as a door or a window. The photo itself becomes the snip, with nothing to draw.",
     file: "File",
     remove: "Remove from library",
     removeMany: (n: number) => `Remove ${n.toLocaleString()} images from library`,

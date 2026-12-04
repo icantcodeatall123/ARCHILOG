@@ -16,7 +16,7 @@ import { InfoView } from "./InfoView";
 import { AddButton, Chip, Inline, Section } from "@/components/edit/shared";
 import { TagPicker } from "@/components/tagging/TagPicker";
 import { groupColor } from "./BoxOverlay";
-import { WHOLE_RECT, isWhole, wholeSnip } from "@/lib/snips";
+import { isWhole } from "@/lib/snips";
 
 const e = strings.edit;
 
@@ -104,15 +104,6 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
   const ids = useMemo(() => [item.id], [item.id]);
   const selected = item.regions.find((r) => r.id === selectedBox) ?? null;
   const toggle = () => set({ infoEditing: !editing, editSection: null });
-  const execute = useExecute();
-  // A close-up of one element: the photo itself becomes a snip, selected with its tag picker open.
-  const makeWhole = () =>
-    void execute.mutateAsync({ type: "createRegion", assetId: item.id, rect: WHOLE_RECT, tagIds: [], label: null }).then((r) => {
-      const id = r.created[0];
-      if (!id) return;
-      onSelectBox({ id, rect: WHOLE_RECT, label: null, note: null, zIndex: 0, version: 1, needsReview: false, tags: [], color: null });
-      set({ editSection: "snip" });
-    });
   return (
     <div data-theme="dark" className="relative h-full">
       {editing ? (
@@ -144,12 +135,6 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
               </ul>
             )}
             <AddButton onClick={() => set({ annotate: true, overlayOn: true })}>{e.drawSnip}</AddButton>
-            {!wholeSnip(item.regions) && (
-              <>
-                <AddButton onClick={makeWhole}>{e.wholeSnip}</AddButton>
-                <p className="mt-1 text-xs text-ink-3">{e.wholeSnipHint}</p>
-              </>
-            )}
           </Section>
         </EditPanel>
       ) : (
