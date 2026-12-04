@@ -752,3 +752,8 @@ One entry per decision: context, decision, reason. Newest last.
 - The team is the user's: if the work already has an architect, artist or designer it is left alone. If it has none, the people Wikidata names are shown under the name ("Saving adds to the team", each removable) and are added on Save, using people already in the library where the name matches.
 - The lookup is one shared piece now (`edit/WorkLookup.tsx`), used by both forms.
 - Every dialog is now at most the window's height less 48 px and scrolls inside: Edit work with the results open was taller than the window and lost its title.
+
+## D-130 A work's kind is picked in its heading
+- Asked for: the kind dropdown under the work's name moved up to the section heading ("Building"), so things sit with what they pair with.
+- In the image editor, when the images show one work, the section's heading is the kind itself, set in the heading's type with a small chevron, and it is the picker: the native list opens from it. The dropdown under the name is gone, so the kind is said once, where the heading says it. With no work, or several, the heading stays "Work".
+- `Section` takes a `heading` that replaces its title; `KindSelect` has a `heading` size (its own label, sized by the word, with the native select lying over it unseen, so the list and the keyboard work as usual).
