@@ -49,6 +49,12 @@ Changes are committed and installed right after each edit without a test run (D-
 - Run: the lookup's Rust tests (4 passed, two of them new) and clippy on the app crate.
 - To check in the real app, against live Wikidata: "Union Station" with Saint Louis, MO; a name with a city that is not in the first 50 (the second search); a name with only a country; a name with no place (unchanged); the time it takes with 50 names.
 
+### Transportation in the taxonomy (D-133)
+- Changed: `seed/taxonomy.toml` (version 3), `archilog-core/src/taxonomy.rs` (`seed_key` on a tag), `mocks/fixtures.ts`, `docs/TAXONOMY.md`.
+- Checked: the embedded taxonomy loads (496 tags, no duplicate keys) in a scratch program; not by the test suite.
+- Tests that may need a look: `archilog-core` taxonomy tests that count tags or groups; `archilog-store` seed upgrade tests.
+- To check in the real app after the update: Types shows Transportation; images tagged Airport, Station, Bridge or Parking before keep the tag, now under Transportation (Station as Train station); the starter catalog's TWA Flight Center is an Airport; a backup was taken before the upgrade.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

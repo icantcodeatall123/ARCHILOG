@@ -140,6 +140,7 @@ const TAGS: MockTag[] = [
     ["Civic and religious", null, ["Church", "Chapel"]],
     ["Health and sport", null, ["Bath and spa"]],
     ["Education and research", null, ["Research center"]],
+    ["Transportation", null, ["Airport", "Airport terminal", "Train station", "Metro station", "Bus station", "Ferry terminal", "Bridge", "Transit hub"]],
   ]),
   ...tree("spaces", [["Public", null, ["Lobby", "Reading room", "Worship space"]]]),
   ...tree("media", [

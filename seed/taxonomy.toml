@@ -1,9 +1,11 @@
 # Archilog default taxonomy. Embedded in the binary at build time.
 #
 # Seed keys are stable: "<facet>.<group-slug>.<tag-slug>" for hierarchical facets and
-# "<facet>.<tag-slug>" for flat ones. A child can override its key with { name, key }.
+# "<facet>.<tag-slug>" for flat ones. A child can override its last part with { name, key }.
+# A tag moved to another group keeps its whole old key with { name, seed_key }, so an upgrade
+# moves it, with everything tagged with it, instead of adding a second one.
 # Bump `version` when you change this file. See docs/TAXONOMY.md for the upgrade rules.
-version = 2
+version = 3
 
 [[facet]]
 key = "elements"
@@ -21,7 +23,7 @@ tags = ["Beam", "Girder", "Joist", "Rafter", "Purlin", "Truss", "Space frame", "
 [[facet.group]]
 name = "Roof"
 color = "roof"
-tags = ["Flat roof", "Sloping roof", "Gable roof", "Hip roof", "Mansard roof", "Butterfly roof", "Sawtooth roof", "Barrel roof", "Curved roof", "Folded roof", "Green roof", "Roof garden", "Roof terrace", "Eave", "Soffit", "Fascia", "Parapet", "Gutter", "Downspout", "Rain chain", "Ridge", "Skylight", "Roof lantern", "Oculus", "Clerestory", "Chimney"]
+tags = ["Flat roof", "Sloping roof", "Gable roof", "Hip roof", "Mansard roof", "Butterfly roof", "Sawtooth roof", "Barrel roof", "Curved roof", "Folded roof", { name = "Train shed", aliases = ["Station roof", "Platform roof"] }, "Green roof", "Roof garden", "Roof terrace", "Eave", "Soffit", "Fascia", "Parapet", "Gutter", "Downspout", "Rain chain", "Ridge", "Skylight", "Roof lantern", "Oculus", "Clerestory", "Chimney"]
 
 [[facet.group]]
 name = "Envelope and facade"
@@ -132,8 +134,36 @@ name = "Health and sport"
 tags = ["Hospital", "Clinic", "Care home", "Sport venue", "Stadium", "Swimming pool", "Bath and spa"]
 
 [[facet.group]]
+name = "Transportation"
+tags = [
+  # Air
+  { name = "Airport", seed_key = "types.infrastructure-and-landscape.airport", aliases = ["Aerodrome", "Airfield"] },
+  { name = "Airport terminal", aliases = ["Air terminal", "Passenger terminal", "Terminal building"] },
+  { name = "Control tower", aliases = ["Air traffic control tower"] },
+  { name = "Hangar", aliases = ["Aircraft hangar"] },
+  # Rail
+  { name = "Train station", seed_key = "types.infrastructure-and-landscape.station", aliases = ["Station", "Railway station", "Railroad station", "Rail station", "Union station", "Depot"] },
+  { name = "Metro station", aliases = ["Subway station", "Underground station", "Tube station", "U-Bahn station"] },
+  { name = "Tram and light rail stop", aliases = ["Tram stop", "Streetcar stop", "Light rail station"] },
+  { name = "Rail depot", aliases = ["Train yard", "Maintenance depot", "Roundhouse", "Signal box"] },
+  { name = "Cable car station", aliases = ["Funicular station", "Gondola station", "Ropeway station"] },
+  # Road
+  { name = "Bus station", aliases = ["Bus terminal", "Coach station", "Bus stop", "Bus shelter"] },
+  { name = "Parking garage", seed_key = "types.infrastructure-and-landscape.parking", aliases = ["Parking", "Car park", "Parking structure", "Parking deck"] },
+  { name = "Service station", aliases = ["Gas station", "Petrol station", "Filling station", "Charging station", "Rest stop"] },
+  { name = "Bicycle station", aliases = ["Bicycle parking", "Bike parking", "Bike station"] },
+  # Water
+  { name = "Ferry terminal", aliases = ["Ferry station", "Water taxi stop"] },
+  { name = "Port and harbor", aliases = ["Port", "Harbor", "Harbour", "Seaport", "Marina", "Cruise terminal"] },
+  # Crossings and hubs
+  { name = "Bridge", seed_key = "types.infrastructure-and-landscape.bridge", aliases = ["Footbridge", "Pedestrian bridge", "Viaduct"] },
+  { name = "Tunnel", aliases = ["Underpass"] },
+  { name = "Transit hub", aliases = ["Transport hub", "Intermodal station", "Interchange", "Mobility hub"] },
+]
+
+[[facet.group]]
 name = "Infrastructure and landscape"
-tags = ["Station", "Airport", "Bridge", "Parking", "Infrastructure", "Landscape", "Public park", "Square", "Street", "Waterfront", "Mountain hut", "Micro architecture", "Urban plan"]
+tags = ["Infrastructure", "Landscape", "Public park", "Square", "Street", "Waterfront", "Mountain hut", "Micro architecture", "Urban plan"]
 
 [[facet.group]]
 name = "Interventions"
@@ -154,6 +184,19 @@ tags = ["Living room", "Kitchen", "Dining room", "Bedroom", "Bathroom", "Study",
 [[facet.group]]
 name = "Public"
 tags = ["Lobby", "Foyer", "Reading room", "Gallery space", "Auditorium", "Classroom", "Worship space", "Cafe", "Restaurant", "Shop interior", "Office space", "Meeting room", "Workshop", "Corridor", "Atrium"]
+
+[[facet.group]]
+name = "Transportation"
+tags = [
+  { name = "Concourse", aliases = ["Station hall", "Main hall"] },
+  { name = "Platform", aliases = ["Train platform", "Track"] },
+  { name = "Departure hall", aliases = ["Departures", "Check-in hall"] },
+  { name = "Arrival hall", aliases = ["Arrivals", "Baggage claim", "Baggage hall"] },
+  { name = "Ticket hall", aliases = ["Booking hall", "Ticket office"] },
+  { name = "Waiting room", aliases = ["Waiting hall", "Waiting area"] },
+  { name = "Departure gate", aliases = ["Gate", "Gate lounge", "Boarding gate"] },
+  { name = "Passenger walkway", aliases = ["Jet bridge", "Pedestrian tunnel", "Moving walkway", "Travelator"] },
+]
 
 [[facet]]
 key = "media"
