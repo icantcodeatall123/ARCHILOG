@@ -181,7 +181,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       <PlaceFields value={place} onChange={setPlace} autoFocus />
       <div className="col-span-2 flex items-end gap-2">
         <div className="min-w-0 flex-1">{field("name", s.buildingName, { required: true })}</div>
-        <LookupButton name={form.name} busy={lookup?.status === "busy"} onClick={() => runLookup(form.name)} />
+        <LookupButton name={form.name} busy={lookup?.status === "busy"} onClick={() => runLookup(form.name, place)} />
       </div>
       {lookup && <LookupResults state={lookup} onUse={use} onClose={closeLookup} />}
       {filled && !lookup && <p className="col-span-2 -mt-1 text-xs text-ink-3">{l.filled}</p>}

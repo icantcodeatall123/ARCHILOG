@@ -162,7 +162,13 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     intakeAdd: ({ folders, files, filing }) => rec("intakeAdd", { folders, files, filing }, () => ({ folders: folders.length, photos: files.length, errors: [] })),
     editState: ({ assetIds }) => rec("editState", assetIds, () => c.engine.editState(assetIds)),
     // Browser mode never goes online: a few answers shaped like Wikidata's, for names that match.
-    lookupWork: ({ query }) => rec("lookupWork", query, () => LOOKUP_SAMPLES.filter((w) => w.name.toLowerCase().includes(query.trim().toLowerCase()) && query.trim().length > 1)),
+    lookupWork: ({ query, near }) =>
+      rec("lookupWork", { query, near }, () => {
+        const found = LOOKUP_SAMPLES.filter((w) => w.name.toLowerCase().includes(query.trim().toLowerCase()) && query.trim().length > 1);
+        const city = near?.city?.toLowerCase().replace(/^saint /, "st. ");
+        const here = (w: (typeof LOOKUP_SAMPLES)[number]) => !!city && [w.city, w.description].some((t) => t?.toLowerCase().includes(city));
+        return [...found.filter(here), ...found.filter((w) => !here(w))];
+      }),
     folderRules: () => rec("folderRules", null, () => []),
     previewRule: ({ rootId, pathGlob }) => rec("previewRule", { rootId, pathGlob }, () => ({ fileCount: 0, assetCount: 0, sample: [] })),
     suggestRules: () => rec("suggestRules", null, () => []),

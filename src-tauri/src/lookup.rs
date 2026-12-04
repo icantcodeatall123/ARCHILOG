@@ -1,13 +1,17 @@
 //! The work lookup: the one place Archilog reaches the internet (CLAUDE.md rule 8, D-082).
 //!
 //! It runs only when the user presses Look up, it talks only to Wikidata (the search API and the
-//! query service), and the only thing it sends is the name that was typed. Nothing is saved from
-//! here: the answers fill the new-work form, and the user decides what to keep.
+//! query service), and it sends the name that was typed. The place typed in the same form is used
+//! here, on this machine, to put the work in that place first (there are dozens of Union
+//! Stations); only when none of the works by that name is there are the city and state sent too,
+//! in a second search (D-131). Nothing is saved from here: the answers fill the form, and the user
+//! decides what to keep.
 
 use std::collections::HashMap;
 use std::time::Duration;
 
-use serde::Serialize;
+use archilog_core::text::fold;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
 
@@ -22,6 +26,8 @@ const AGENT: &str = concat!(
     " (desktop architecture image library)"
 );
 const MAX_RESULTS: usize = 8;
+/// How many works by the name are looked through when a place is given.
+const WIDE_SEARCH: &str = "50";
 
 /// One work Wikidata knows by the name that was typed, with what it says about it.
 #[derive(Debug, Clone, Default, Serialize, Type, PartialEq)]
@@ -48,14 +54,24 @@ pub struct WorkCandidate {
     pub types: Vec<String>,
 }
 
-/// Look a work up on Wikidata by name.
+/// Where the work is, as typed in the form. Any part may be missing.
+#[derive(Debug, Clone, Default, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaceHint {
+    pub city: Option<String>,
+    pub state: Option<String>,
+    pub country: Option<String>,
+}
+
+/// Look a work up on Wikidata by name; with a place, the works in that place come first.
 #[tauri::command]
 #[specta::specta]
-pub async fn lookup_work(query: String) -> AppResult<Vec<WorkCandidate>> {
+pub async fn lookup_work(query: String, near: Option<PlaceHint>) -> AppResult<Vec<WorkCandidate>> {
     let query = query.trim();
     if query.is_empty() {
         return Ok(vec![]);
     }
+    let place = Place::new(near.unwrap_or_default());
     let client = reqwest::Client::builder()
         .user_agent(AGENT)
         .connect_timeout(Duration::from_secs(8))
@@ -63,27 +79,45 @@ pub async fn lookup_work(query: String) -> AppResult<Vec<WorkCandidate>> {
         .build()
         .map_err(offline)?;
 
-    // 1. Which items have this name.
-    let found: Value = client
-        .get(SEARCH_URL)
-        .query(&[
+    // 1. Which items have this name. With a place, more of them, and the ones there first.
+    let found = get_json(
+        &client,
+        &[
             ("action", "wbsearchentities"),
             ("search", query),
             ("language", "en"),
             ("uselang", "en"),
             ("type", "item"),
-            ("limit", "10"),
+            ("limit", if place.is_empty() { "10" } else { WIDE_SEARCH }),
             ("format", "json"),
-        ])
-        .send()
-        .await
-        .map_err(offline)?
-        .error_for_status()
-        .map_err(offline)?
-        .json()
-        .await
-        .map_err(offline)?;
-    let hits = search_hits(&found);
+        ],
+    )
+    .await?;
+    let mut hits = search_hits(&found);
+    place.rank(&mut hits);
+    hits.truncate(MAX_RESULTS);
+
+    // 1b. None of them is in the city or state typed: search the text for the name and the place.
+    if place.has_local() && !hits.first().is_some_and(|h| place.is_local(h)) {
+        let text = format!("{query} {}", place.typed_local());
+        let more = get_json(
+            &client,
+            &[
+                ("action", "query"),
+                ("list", "search"),
+                ("srsearch", text.as_str()),
+                ("srnamespace", "0"),
+                ("srlimit", "10"),
+                ("format", "json"),
+            ],
+        )
+        .await?;
+        let extra: Vec<WorkCandidate> = text_hits(&more)
+            .into_iter()
+            .filter(|e| !hits.iter().any(|h| h.wikidata_id == e.wikidata_id))
+            .collect();
+        hits.splice(0..0, extra);
+    }
     if hits.is_empty() {
         return Ok(vec![]);
     }
@@ -102,7 +136,128 @@ pub async fn lookup_work(query: String) -> AppResult<Vec<WorkCandidate>> {
         .json()
         .await
         .map_err(offline)?;
-    Ok(merge(hits, &rows))
+    let mut out = merge(hits, &rows);
+    // Ranked again with what Wikidata says about each: its city, state and country.
+    place.rank(&mut out);
+    out.truncate(MAX_RESULTS);
+    Ok(out)
+}
+
+async fn get_json(client: &reqwest::Client, params: &[(&str, &str)]) -> AppResult<Value> {
+    client
+        .get(SEARCH_URL)
+        .query(params)
+        .send()
+        .await
+        .map_err(offline)?
+        .error_for_status()
+        .map_err(offline)?
+        .json()
+        .await
+        .map_err(offline)
+}
+
+/// Words for matching places: folded, punctuation dropped, "Saint" and "St." alike.
+fn words(s: &str) -> Vec<String> {
+    fold(s)
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect::<String>()
+        .split_whitespace()
+        .map(|w| match w {
+            "saint" => "st".to_owned(),
+            "sainte" => "ste".to_owned(),
+            "mount" => "mt".to_owned(),
+            "fort" => "ft".to_owned(),
+            _ => w.to_owned(),
+        })
+        .collect()
+}
+
+/// Whether `needle` appears in `hay` as whole words, in order.
+fn has_phrase(hay: &[String], needle: &[String]) -> bool {
+    !needle.is_empty() && hay.windows(needle.len()).any(|w| w == needle)
+}
+
+/// The place typed in the form, ready to match against what Wikidata says about a work.
+struct Place {
+    hint: PlaceHint,
+    city: Vec<String>,
+    state: Vec<String>,
+    /// The country's names (the United States is also "USA" in many descriptions).
+    country: Vec<Vec<String>>,
+}
+
+impl Place {
+    fn new(hint: PlaceHint) -> Self {
+        let city = hint.city.as_deref().map(words).unwrap_or_default();
+        let state = hint.state.as_deref().map(words).unwrap_or_default();
+        let country = match hint.country.as_deref().map(words).unwrap_or_default() {
+            c if c.is_empty() => vec![],
+            c if c == ["united", "states"] || c == ["usa"] => {
+                vec![c.clone(), words("USA"), words("United States of America")]
+            }
+            c if c == ["united", "kingdom"] || c == ["uk"] => vec![
+                c.clone(),
+                words("UK"),
+                words("England"),
+                words("Scotland"),
+                words("Wales"),
+            ],
+            c => vec![c],
+        };
+        Self {
+            hint,
+            city,
+            state,
+            country,
+        }
+    }
+    fn is_empty(&self) -> bool {
+        self.city.is_empty() && self.state.is_empty() && self.country.is_empty()
+    }
+    fn has_local(&self) -> bool {
+        !self.city.is_empty() || !self.state.is_empty()
+    }
+    /// The city and state as typed: what a second search sends.
+    fn typed_local(&self) -> String {
+        [self.hint.city.as_deref(), self.hint.state.as_deref()]
+            .into_iter()
+            .flatten()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+    fn hay(c: &WorkCandidate) -> Vec<String> {
+        [
+            Some(c.name.as_str()),
+            c.description.as_deref(),
+            c.city.as_deref(),
+            c.state.as_deref(),
+            c.country.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        .flat_map(words)
+        .collect()
+    }
+    /// The city counts most, then the state, then the country.
+    fn score(&self, c: &WorkCandidate) -> u8 {
+        let hay = Self::hay(c);
+        4 * u8::from(has_phrase(&hay, &self.city))
+            + 2 * u8::from(has_phrase(&hay, &self.state))
+            + u8::from(self.country.iter().any(|n| has_phrase(&hay, n)))
+    }
+    fn is_local(&self, c: &WorkCandidate) -> bool {
+        self.score(c) >= 2
+    }
+    /// The works in the place first; otherwise Wikidata's order is kept.
+    fn rank(&self, hits: &mut [WorkCandidate]) {
+        if !self.is_empty() {
+            hits.sort_by_key(|h| std::cmp::Reverse(self.score(h)));
+        }
+    }
 }
 
 fn offline(e: reqwest::Error) -> AppError {
@@ -124,6 +279,25 @@ fn is_item_id(id: &str) -> bool {
     id.len() > 1 && id.starts_with('Q') && id[1..].bytes().all(|b| b.is_ascii_digit())
 }
 
+/// The items a text search found, in its order. Their names come with the details.
+fn text_hits(found: &Value) -> Vec<WorkCandidate> {
+    found["query"]["search"]
+        .as_array()
+        .map(|hits| {
+            hits.iter()
+                .filter_map(|h| {
+                    let id = h["title"].as_str()?;
+                    is_item_id(id).then(|| WorkCandidate {
+                        wikidata_id: id.to_owned(),
+                        name: id.to_owned(),
+                        ..Default::default()
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// The items a search found, in its order: id, label, description.
 fn search_hits(found: &Value) -> Vec<WorkCandidate> {
     found["search"]
@@ -139,7 +313,6 @@ fn search_hits(found: &Value) -> Vec<WorkCandidate> {
                         ..Default::default()
                     })
                 })
-                .take(MAX_RESULTS)
                 .collect()
         })
         .unwrap_or_default()
@@ -162,6 +335,7 @@ fn details_query(ids: &[&str]) -> String {
   (SAMPLE(?cityLabel) AS ?city) (SAMPLE(?stateLabel) AS ?state) (SAMPLE(?countryLabel) AS ?country)
   (SAMPLE(?coord) AS ?coords)
   (GROUP_CONCAT(DISTINCT ?typeLabel; separator="|") AS ?types)
+  (SAMPLE(?itemLabel) AS ?label) (SAMPLE(?itemDescription) AS ?description)
 WHERE {{
   VALUES ?item {{ {values} }}
   OPTIONAL {{ ?item wdt:P84 ?architect. ?architect rdfs:label ?architectLabel FILTER(LANG(?architectLabel) = "en") }}
@@ -174,6 +348,8 @@ WHERE {{
   OPTIONAL {{ ?item wdt:P17 ?countryItem. ?countryItem rdfs:label ?countryLabel FILTER(LANG(?countryLabel) = "en") }}
   OPTIONAL {{ ?item wdt:P625 ?coord }}
   OPTIONAL {{ ?item wdt:P31 ?type. ?type rdfs:label ?typeLabel FILTER(LANG(?typeLabel) = "en") }}
+  OPTIONAL {{ ?item rdfs:label ?itemLabel FILTER(LANG(?itemLabel) = "en") }}
+  OPTIONAL {{ ?item schema:description ?itemDescription FILTER(LANG(?itemDescription) = "en") }}
 }}
 GROUP BY ?item"#,
         values = values.join(" ")
@@ -196,6 +372,13 @@ fn merge(mut hits: Vec<WorkCandidate>, rows: &Value) -> Vec<WorkCandidate> {
         let Some(row) = by_id.get(&hit.wikidata_id) else {
             continue;
         };
+        // A text search gives only the id: the name and description come from here.
+        if hit.name == hit.wikidata_id {
+            hit.name = text(row, "label").unwrap_or_else(|| hit.name.clone());
+        }
+        if hit.description.is_none() {
+            hit.description = text(row, "description");
+        }
         hit.architects = list(row, "architects");
         let mut makers = list(row, "creators");
         for d in list(row, "designers") {
@@ -311,6 +494,89 @@ mod tests {
         );
         assert_eq!(out[1].year, Some(1965));
         assert!(out[1].architects.is_empty() && out[1].city.is_none());
+    }
+
+    fn station(id: &str, description: &str) -> WorkCandidate {
+        WorkCandidate {
+            wikidata_id: id.into(),
+            name: "Union Station".into(),
+            description: Some(description.into()),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn puts_the_work_in_the_place_typed_first() {
+        let mut hits = vec![
+            station(
+                "Q1",
+                "major railroad station which opened in 1925 in Chicago",
+            ),
+            station(
+                "Q2",
+                "main railway station in Kansas City, Missouri, United States",
+            ),
+            station(
+                "Q3",
+                "railroad station in St. Louis, Missouri, United States",
+            ),
+            station(
+                "Q4",
+                "MetroLink light rail station in St. Louis, Missouri, United States",
+            ),
+        ];
+        let place = Place::new(PlaceHint {
+            city: Some("Saint Louis".into()),
+            state: None,
+            country: Some("United States".into()),
+        });
+        place.rank(&mut hits);
+        let order: Vec<&str> = hits.iter().map(|h| h.wikidata_id.as_str()).collect();
+        assert_eq!(
+            order,
+            ["Q3", "Q4", "Q2", "Q1"],
+            "St. Louis first, Wikidata's order kept within a score"
+        );
+        assert!(place.is_local(&hits[0]) && !place.is_local(&hits[2]));
+
+        let state = Place::new(PlaceHint {
+            city: None,
+            state: Some("Missouri".into()),
+            country: None,
+        });
+        assert!(state.is_local(&hits[2]), "a state alone is local");
+        let none = Place::new(PlaceHint::default());
+        let mut same = hits.clone();
+        none.rank(&mut same);
+        assert_eq!(same, hits, "no place, no change");
+        assert_eq!(
+            Place::new(PlaceHint {
+                city: Some(" Saint Louis ".into()),
+                state: Some("Missouri".into()),
+                country: Some("United States".into())
+            })
+            .typed_local(),
+            "Saint Louis Missouri"
+        );
+    }
+
+    #[test]
+    fn reads_a_text_search() {
+        let found = json!({ "query": { "search": [ { "title": "Q2320348" }, { "title": "Property:P31" } ] } });
+        let hits = text_hits(&found);
+        assert_eq!(hits.len(), 1);
+        let rows = json!({ "results": { "bindings": [
+            { "item": { "value": "http://www.wikidata.org/entity/Q2320348" },
+              "label": { "value": "Union Station" }, "description": { "value": "railroad station in St. Louis, Missouri, United States" } }
+        ]}});
+        let out = merge(hits, &rows);
+        assert_eq!(out[0].name, "Union Station");
+        assert!(
+            out[0]
+                .description
+                .as_deref()
+                .is_some_and(|d| d.contains("St. Louis"))
+        );
     }
 
     #[test]

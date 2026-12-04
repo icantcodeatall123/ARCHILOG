@@ -121,7 +121,7 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
               <span className="block text-2xs text-ink-3">{s.name}</span>
               <Input className="mt-1" aria-label={s.name} value={name} onChange={(ev) => setName(ev.target.value)} autoFocus />
             </label>
-            <LookupButton name={name} busy={lookup?.status === "busy"} onClick={() => runLookup(name)} />
+            <LookupButton name={name} busy={lookup?.status === "busy"} onClick={() => runLookup(name, place)} />
           </div>
           {lookup && <LookupResults state={lookup} onUse={use} onClose={closeLookup} />}
           {filled && !lookup && <p className="col-span-2 -mt-2 text-xs text-ink-3">{l.filled}</p>}

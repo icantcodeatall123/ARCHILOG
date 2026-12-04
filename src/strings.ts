@@ -116,7 +116,7 @@ export const strings = {
   },
   lookup: {
     action: "Look up",
-    hint: "Find this work on Wikidata (online) and fill in what it knows",
+    hint: "Find this work on Wikidata (online) and fill in what it knows. A city or state typed here puts the one there first",
     typeFirst: "Type its name first",
     busy: "Looking it up on Wikidata…",
     none: (q: string) => `Wikidata has nothing called “${q}”`,

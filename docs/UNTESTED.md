@@ -44,6 +44,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: `EditPanel.test.tsx` if it finds the kind select under the work's name.
 - To check in the real app: the list opening from the heading by mouse and by keyboard (Tab, then Alt+Down or Space); "Something else" typing a new kind; a long kind name in a narrow panel.
 
+### Look up uses the place in the form (D-131)
+- Changed: `src-tauri/src/lookup.rs` (wider search, ranking by place, the second search, label and description in the details query), `ipc/bindings.ts` (regenerated), `ipc/index.ts`, `edit/WorkLookup.tsx` (`placeHint`), `edit/WorkEditor.tsx`, `edit/WorkSection.tsx`, `mocks/handlers.ts`, `strings.ts`.
+- Run: the lookup's Rust tests (4 passed, two of them new) and clippy on the app crate.
+- To check in the real app, against live Wikidata: "Union Station" with Saint Louis, MO; a name with a city that is not in the first 50 (the second search); a name with only a country; a name with no place (unchanged); the time it takes with 50 names.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

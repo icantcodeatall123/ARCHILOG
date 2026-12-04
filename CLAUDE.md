@@ -11,7 +11,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 5. Files outside Archilog's folders are created only for an explicit export with a save dialog.
 6. Cloud placeholders (OneDrive etc.) are never hydrated during a scan unless the user enables it for that root.
 7. `crates/archilog-index/tests/read_only.rs` scans the source for write calls and fails if one appears outside the allowlist (see docs/DATA_SAFETY.md). Never weaken it.
-8. No network calls in the app, with one exception: the work lookup (`src-tauri/src/lookup.rs`, D-082; new work and Edit work, D-129) reaches Wikidata only when the user presses Look up, and sends only the name they typed. Nothing else goes online. No remote fonts. No analytics.
+8. No network calls in the app, with one exception: the work lookup (`src-tauri/src/lookup.rs`, D-082; new work and Edit work, D-129) reaches Wikidata only when the user presses Look up, and sends the name they typed; the city and state typed in the same form are sent only when no work by that name is there (D-131). Nothing else goes online. No remote fonts. No analytics.
 
 ## Stack
 
