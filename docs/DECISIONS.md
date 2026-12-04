@@ -745,3 +745,10 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: take it out, since an image's own tags do that job: a close-up of a door is tagged Door and found by a search for doors, without a snip.
 - The button and its hint under Snips in the editor are gone, and the reading panel no longer promotes a whole-photo snip under the work's name (D-089 withdrawn).
 - Snips made with it before stay in libraries, since removing them would change people's data without asking. They are listed under Snips as "Whole photo" so they can be found and deleted, and are still not outlined or grabbed in the viewer, where a box the size of the photo would get in the way of drawing (`isWhole` in `lib/snips.ts`). No backend change.
+
+## D-129 Look up in Edit work
+- Asked for: the Wikidata search in Edit work too, not only when a work is made.
+- Look up sits beside the name, as it does in the new-work form, and sends only the name in the field when it is pressed (D-082). Picking a result fills in the name, kind, year (the start year is cleared), country, state and city, and the map position; fields Wikidata has nothing for are left as they are. Nothing is saved until Save.
+- The team is the user's: if the work already has an architect, artist or designer it is left alone. If it has none, the people Wikidata names are shown under the name ("Saving adds to the team", each removable) and are added on Save, using people already in the library where the name matches.
+- The lookup is one shared piece now (`edit/WorkLookup.tsx`), used by both forms.
+- Every dialog is now at most the window's height less 48 px and scrolls inside: Edit work with the results open was taller than the window and lost its title.
