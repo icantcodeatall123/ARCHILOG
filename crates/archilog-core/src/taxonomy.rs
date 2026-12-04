@@ -84,7 +84,9 @@ impl SeedTagSpec {
     /// The tag's seed key under `parent`: its own whole key if it kept one when it moved.
     fn seed_key(&self, parent: &str) -> String {
         match self {
-            Self::Full { seed_key: Some(k), .. } => k.clone(),
+            Self::Full {
+                seed_key: Some(k), ..
+            } => k.clone(),
             _ => format!("{parent}.{}", self.key_part()),
         }
     }
