@@ -241,9 +241,9 @@ function TagEditor({ tag, all, count, onGone }: { tag: TagInfo; all: TagInfo[]; 
       <div>
         <span className="text-2xs text-ink-3">{s.color}</span>
         <div className="mt-1 flex flex-wrap gap-1.5">
-          <button type="button" aria-label={s.noColor} className={cn("size-6 rounded-full border border-line-strong", !tag.color && "ring-2 ring-brand ring-offset-1")} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: null } })} />
+          <button type="button" aria-label={s.noColor} className={cn("size-5 rounded-full border border-line-strong", !tag.color && "ring-2 ring-brand ring-offset-1")} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: null } })} />
           {GROUP_COLORS.map((c) => (
-            <button key={c} type="button" aria-label={c} className={cn("size-6 rounded-full", tag.color === c && "ring-2 ring-brand ring-offset-1")} style={{ backgroundColor: `var(--al-group-${c})` }} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: c } })} />
+            <button key={c} type="button" aria-label={c} className={cn("size-5 rounded-full", tag.color === c && "ring-2 ring-brand ring-offset-1")} style={{ backgroundColor: `var(--al-group-${c})` }} onClick={() => execute.mutate({ type: "updateTag", tagId: tag.id, patch: { color: c } })} />
           ))}
         </div>
       </div>

@@ -705,3 +705,11 @@ One entry per decision: context, decision, reason. Newest last.
 - The sidebar no longer offers a value with nothing in the current result (the Inbox showed five decades at 0); a value the search is filtered on always stays.
 - Left alone, on purpose: Space Mono bold headings and the red counts (asked for, D-087, D-106); the tray growing by height and width (asked for, D-120); 18 px switches and keycaps (2 px nudges inside small controls).
 - Noted, not changed: spacing runs on a 3.25 px unit, because the rem is 13 px (D-110), so rows are 31.2 px and gutters 19.5 px. A 4 px unit (`--spacing: 4px`) would land on whole pixels, and on whole device pixels at 125% scaling, but makes every screen about 23% roomier. That is a change of density, which was kept on purpose, so it waits for a yes.
+
+## D-123 Spacing is a 4 px grid
+- Asked for: "Try 4 px", after D-122 noted that spacing ran on a 3.25 px unit.
+- `--spacing: 4px` in the Tailwind theme (`styles/app.css`). Every padding, gap, margin and size written as a step is now a whole number of pixels, and a whole number of device pixels at 125% scaling. The rem stays 13 px (D-110): only steps of the scale changed, so text sizes, named widths (`max-w-xl`) and pixel tokens (the top bar, the rail, the panel) are where they were.
+- The interface is about 23% roomier between things; text is the same size. The grid's own pixel constants (the 24 px gutters it subtracts, caption and row heights) were written for a 4 px step and now match what is drawn.
+- Two things were retuned for it: the top bar's gaps tighten below 1280 px so the search box keeps its width at the smallest window (1000 px); the tag colour swatches are 20 px so the twelve stay on one line.
+- Not on the grid: heights that follow a line of text. Text is 12.1, 13.2 and 14.3 px (D-110) at a line height of 1.5, so a sidebar row is 33.45 px. Whole-pixel rows would need whole-pixel type and fixed line heights, which changes how text sets; not done.
+- To go back: remove the one `--spacing` line and the two retunes.

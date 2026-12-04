@@ -27,7 +27,7 @@ How Archilog looks and moves, where every value lives, and how to change it. For
 | Overlay insets | `--al-inset-list`, `--al-inset-panel` | 6 px around row lists, 16 px panel padding |
 | Charts | `--chart-*` in `app.css` | Bklit variables mapped onto the tokens above; marks use the accent |
 | Map | `markerColors()` in `src/components/map/style.ts` | Pins read the accent and canvas tokens when the style is built |
-| Space | Tailwind's spacing scale | 4 px grid; the root font size is fixed, so spacing does not follow type |
+| Space | Tailwind's spacing scale, `--spacing: 4px` | 4 px grid in whole pixels (D-123); it follows neither the rem nor the type scale |
 | Type | `--al-font-*`, `--al-text-2xs` … `--al-text-display`, `--al-leading-*`, `--al-tracking-*` | Index values are `text-md` on 26 px rows |
 | Layout | `--al-topbar-h`, `--al-titlebar-h`, `--al-caption-btn-w`, `--al-rail-w`, `--al-index-row-h`, `--al-panel-w` | The top bar (56 px) is the title bar; `--al-titlebar-h` is the viewer's caption strip. Pages start on a 24 px gutter (`px-6`), under the wordmark |
 | Motion | `--al-ease-*`, `--al-dur-*`, `--al-spring-*` | Read by `src/lib/motion.ts`; `/dev/motion` edits them live |
