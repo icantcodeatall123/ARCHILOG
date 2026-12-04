@@ -13,6 +13,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: `InsightsScreen.test.tsx` was rewritten with the screen and has not been run (it opens the decade chart's table, then clicks the first name in the Elements list); `BrowseScreen.test.tsx` if it expects a sidebar value with a count of 0.
 - To check in the real app: Insights on the real library (many decades, many years taken, long names in the lists, a facet with no values), at a narrow window and in dark mode; the Inbox sidebar.
 
+### Spacing is a 4 px grid (D-123)
+- Changed: `styles/app.css` (`--spacing: 4px`), `shell/TopBar.tsx` (gaps below 1280 px), `screens/TagManagerScreen.tsx` (swatch size).
+- Tests that may need a look: any test that measures a size in pixels; none is known to.
+- To check in the real app: every screen at the smallest window (1000 x 640) with the window buttons in the top bar, and during a scan when the jobs indicator is there too; the viewer's bar and details panel; dialogs with long content (edit work, the team editor); 125% and 100% display scaling.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

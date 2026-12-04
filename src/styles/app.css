@@ -9,6 +9,8 @@
  * work without edits.
  */
 @theme inline {
+  /* Spacing is a 4 px grid in whole pixels, whatever the rem is (D-123). */
+  --spacing: 4px;
   --color-canvas: var(--al-canvas);
   --color-surface: var(--al-surface);
   --color-surface-2: var(--al-surface-2);
