@@ -60,8 +60,8 @@ export const commands = {
 	 *  collections, each with how many of the images carry it.
 	 */
 	editState: (assetIds: string[], options?: InvokeOptions) => typedError<EditState_Serialize, AppError>(__TAURI_INVOKE("edit_state", { assetIds }, options)),
-	/**  Look a work up on Wikidata by name. */
-	lookupWork: (query: string, options?: InvokeOptions) => typedError<WorkCandidate_Serialize[], AppError>(__TAURI_INVOKE("lookup_work", { query }, options)),
+	/**  Look a work up on Wikidata by name; with a place, the works in that place come first. */
+	lookupWork: (query: string, near: PlaceHint_Deserialize | null, options?: InvokeOptions) => typedError<WorkCandidate_Serialize[], AppError>(__TAURI_INVOKE("lookup_work", { query, near }, options)),
 	folderRules: (options?: InvokeOptions) => typedError<FolderRuleInfo_Serialize[], AppError>(__TAURI_INVOKE("folder_rules", undefined, options)),
 	/**  What a rule would touch, before it is saved or applied. */
 	previewRule: (rootId: string, pathGlob: string, options?: InvokeOptions) => typedError<RulePreview, AppError>(__TAURI_INVOKE("preview_rule", { rootId, pathGlob }, options)),
@@ -1007,6 +1007,23 @@ export type PersonInput_Serialize = {
 
 export type PersonKind = "person" | "firm";
 
+/**  Where the work is, as typed in the form. Any part may be missing. */
+export type PlaceHint = PlaceHint_Serialize | PlaceHint_Deserialize;
+
+/**  Where the work is, as typed in the form. Any part may be missing. */
+export type PlaceHint_Deserialize = {
+	city?: string | null,
+	state?: string | null,
+	country?: string | null,
+};
+
+/**  Where the work is, as typed in the form. Any part may be missing. */
+export type PlaceHint_Serialize = {
+	city: string | null,
+	state: string | null,
+	country: string | null,
+};
+
 export type Profession = "architect" | "photographer";
 
 export type ProjectInfo = ProjectInfo_Serialize | ProjectInfo_Deserialize;
@@ -1709,7 +1726,7 @@ export type MockCommandHandlers = {
     setSettings: (args: { settings: AppSettings_Deserialize }) => AppSettings_Serialize | Promise<AppSettings_Serialize>,
     tagStates: (args: { assetIds: string[] }) => TagState[] | Promise<TagState[]>,
     editState: (args: { assetIds: string[] }) => EditState_Serialize | Promise<EditState_Serialize>,
-    lookupWork: (args: { query: string }) => WorkCandidate_Serialize[] | Promise<WorkCandidate_Serialize[]>,
+    lookupWork: (args: { query: string; near: PlaceHint_Deserialize | null }) => WorkCandidate_Serialize[] | Promise<WorkCandidate_Serialize[]>,
     folderRules: () => FolderRuleInfo_Serialize[] | Promise<FolderRuleInfo_Serialize[]>,
     previewRule: (args: { rootId: string; pathGlob: string }) => RulePreview | Promise<RulePreview>,
     suggestRules: () => RuleSuggestion_Serialize[] | Promise<RuleSuggestion_Serialize[]>,

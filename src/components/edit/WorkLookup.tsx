@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, errorMessage } from "@/ipc";
 import type { CreditRole, PersonInfo, WorkCandidate } from "@/ipc/types";
 import type { useExecute } from "@/ipc/queries";
+import { US_STATES, isUnitedStates } from "@/lib/places";
 import { defaultRole, kindFromTypes } from "@/lib/works";
 import { strings } from "@/strings";
 import { cityLine } from "@/components/Links";
@@ -13,17 +14,32 @@ import { IconClose, IconSearch } from "@/components/icons";
 
 const l = strings.lookup;
 
+/**
+ * The place a form holds, for the lookup to put works there first. A city typed with its state
+ * ("Saint Louis, MO") gives the state too, when the State field is empty.
+ */
+export function placeHint(p: { city: string; region: string; country: string }) {
+  const [city = "", ...rest] = p.city.split(",").map((x) => x.trim());
+  let state = p.region.trim();
+  if (!state && rest.length && (isUnitedStates(p.country) || !p.country.trim())) {
+    const code = rest.at(-1)!.toUpperCase();
+    state = US_STATES.find(([name, c]) => c === code || name.toUpperCase() === code)?.[0] ?? "";
+  }
+  const near = { city: city || null, state: state || null, country: p.country.trim() || null };
+  return near.city || near.state || near.country ? near : null;
+}
+
 type Lookup = { query: string; status: "busy" | "done" | "error"; items: WorkCandidate[]; error?: string };
 
 /** The state of one lookup: run it for a name, close it. A late answer for an older name is dropped. */
 export function useWorkLookup() {
   const [lookup, setLookup] = useState<Lookup | null>(null);
-  const run = (name: string) => {
+  const run = (name: string, place?: { city: string; region: string; country: string }) => {
     const q = name.trim();
     if (!q) return;
     setLookup({ query: q, status: "busy", items: [] });
     api
-      .lookupWork(q)
+      .lookupWork(q, place ? placeHint(place) : null)
       .then((items) => setLookup((cur) => (cur?.query === q ? { query: q, status: "done", items } : cur)))
       .catch((err: unknown) => setLookup((cur) => (cur?.query === q ? { query: q, status: "error", items: [], error: errorMessage(err) } : cur)));
   };

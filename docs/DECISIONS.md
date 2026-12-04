@@ -757,3 +757,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: the kind dropdown under the work's name moved up to the section heading ("Building"), so things sit with what they pair with.
 - In the image editor, when the images show one work, the section's heading is the kind itself, set in the heading's type with a small chevron, and it is the picker: the native list opens from it. The dropdown under the name is gone, so the kind is said once, where the heading says it. With no work, or several, the heading stays "Work".
 - `Section` takes a `heading` that replaces its title; `KindSelect` has a `heading` size (its own label, sized by the word, with the native select lying over it unseen, so the list and the keyboard work as usual).
+
+## D-131 Look up uses the place in the form
+- Asked for: when the name and the place are already filled in, the place should go into the search too, to tell apart works with the same name (there are dozens of Union Stations).
+- With a place in the form, Look up asks Wikidata for 50 works by the name instead of 10 and puts the ones in that city first, then that state, then that country; Wikidata's order is kept otherwise. The matching runs on this machine, against each work's description, city, state and country, with accents and "Saint" and "St." folded alike. For "Union Station" in Saint Louis the St. Louis station is 15th of 50 by name; it comes first.
+- Only when none of those works is in the city or state typed does a second search go out, with the name and the city and state as typed (Wikidata's text search, which reads descriptions such as "railroad station in St. Louis, Missouri"). That is the one change to what leaves the machine: CLAUDE.md rule 8 and `src-tauri/src/lookup.rs` say so. The country alone is never sent.
+- A city typed with its state ("Saint Louis, MO") gives the state when the State field is empty. Both forms do this: Edit work and the new-work form.
