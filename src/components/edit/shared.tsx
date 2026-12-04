@@ -2,11 +2,18 @@ import { titleCase } from "@/lib/titleCase";
 import { cn } from "@/lib/utils";
 import { IconClose, IconPlus } from "@/components/icons";
 
-/** A part of the editor. `heading` replaces the title with a control set in the heading's type. */
-export function Section({ title, heading, hint, children, className }: { title: string; heading?: React.ReactNode; hint?: string; children: React.ReactNode; className?: string }) {
+/** A part of the editor. `actions` sit at the right of its heading, on the heading's line. */
+export function Section({ title, actions, hint, children, className }: { title: string; actions?: React.ReactNode; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-t border-line px-5 py-4", className)}>
-      {heading ?? <h3 className="font-display text-md font-bold text-ink">{titleCase(title)}</h3>}
+      {actions ? (
+        <div className="flex min-h-7 items-center gap-1">
+          <h3 className="min-w-0 flex-1 font-display text-md font-bold text-ink">{titleCase(title)}</h3>
+          {actions}
+        </div>
+      ) : (
+        <h3 className="font-display text-md font-bold text-ink">{titleCase(title)}</h3>
+      )}
       {hint && <p className="mt-1 text-xs text-ink-3">{hint}</p>}
       <div className="mt-2.5">{children}</div>
     </section>

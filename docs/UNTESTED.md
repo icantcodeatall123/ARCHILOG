@@ -39,10 +39,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: `TeamEditor.test.tsx` (opens Edit work), any test of the new-work form's lookup.
 - To check in the real app: Look up against live Wikidata from Edit work; saving a found work with no team adds the people; a work that has a team keeps it; the map position moves; a long dialog at the smallest window.
 
-### A work's kind is picked in its heading (D-130)
-- Changed: `edit/WorkSection.tsx` (KindSelect heading size, WorkCard), `edit/shared.tsx` (Section heading).
-- Tests that may need a look: `EditPanel.test.tsx` if it finds the kind select under the work's name.
-- To check in the real app: the list opening from the heading by mouse and by keyboard (Tab, then Alt+Down or Space); "Something else" typing a new kind; a long kind name in a narrow panel.
+### The work in the image editor is changed only in Edit work (D-132, replaces D-130)
+- Changed: `edit/WorkSection.tsx` (WorkCard read-only; Credits and PlaceForm removed; KindSelect back to two sizes), `edit/shared.tsx` (Section actions), `strings.ts`.
+- Tests that may need a look: `EditPanel.test.tsx` and `TeamEditor.test.tsx` if they add a person, change a role, or edit the place from the card.
+- To check in the real app: the heading line at the panel's narrowest with a long kind name; Edit work then Edit team adds a person and the card shows it.
 
 ### Look up uses the place in the form (D-131)
 - Changed: `src-tauri/src/lookup.rs` (wider search, ranking by place, the second search, label and description in the details query), `ipc/bindings.ts` (regenerated), `ipc/index.ts`, `edit/WorkLookup.tsx` (`placeHint`), `edit/WorkEditor.tsx`, `edit/WorkSection.tsx`, `mocks/handlers.ts`, `strings.ts`.
