@@ -1,8 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import type { ProjectInfo } from "@/ipc/types";
-import { useExecute } from "@/ipc/queries";
-import { workInput } from "@/lib/works";
+import type { CreditRole, ProjectInfo, WorkCandidate } from "@/ipc/types";
+import { useExecute, usePeople } from "@/ipc/queries";
+import { authors, workInput } from "@/lib/works";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/controls";
@@ -10,18 +10,22 @@ import { Dialog } from "@/components/ui/dialog";
 import { TeamEditor } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { KindSelect } from "./WorkSection";
+import { Chip } from "./shared";
+import { LookupButton, LookupResults, creditsFor, readCandidate, useWorkLookup } from "./WorkLookup";
 
 const s = strings.workEditor;
 
 const year = (v: string): number | null => (/^\d{1,4}$/.test(v.trim()) ? Number(v.trim()) : null);
 
 /**
- * Everything about a work in one place. The team has its own editor (opened from here), and the
- * work can be deleted (its images stay; they lose the work).
+ * Everything about a work in one place. Look up fills it in from Wikidata (D-129). The team has its
+ * own editor (opened from here), and the work can be deleted (its images stay; they lose the work).
  */
 export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; open: boolean; onOpenChange: (open: boolean) => void }) {
   const execute = useExecute();
+  const people = usePeople();
   const navigate = useNavigate();
+  const l = strings.lookup;
   const [name, setName] = useState(work.name);
   const [kind, setKind] = useState(work.kind);
   const [start, setStart] = useState(work.yearStart != null && work.yearStart !== work.yearEnd ? String(work.yearStart) : "");
@@ -31,13 +35,36 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
   const [note, setNote] = useState(work.note ?? "");
   const [team, setTeam] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const { lookup, run: runLookup, close: closeLookup } = useWorkLookup();
+  const [filled, setFilled] = useState(false);
+  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
+  // Who Wikidata says it is by. Only offered when the work has no one yet: a team that is
+  // already set is the user's, and is changed in Edit team.
+  const hasTeam = authors(work.credits).length > 0;
+  const [found, setFound] = useState<{ names: string[]; role: CreditRole } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const use = (c: WorkCandidate) => {
+    const r = readCandidate(c);
+    setName(c.name);
+    setKind(r.kind);
+    if (c.year) {
+      setEnd(String(c.year));
+      setStart("");
+    }
+    if (c.country || c.state || c.city) setPlace(placeOf({ country: c.country, region: c.state, city: c.city }));
+    if (c.lat != null && c.lon != null) setCoords({ lat: c.lat, lon: c.lon });
+    setFound(!hasTeam && r.role && r.by.length ? { names: r.by.slice(0, 4), role: r.role } : null);
+    closeLookup();
+    setFilled(true);
+  };
   const endYear = year(end);
   const startYear = year(start);
   const badRange = startYear != null && endYear != null && startYear > endYear;
-  const save = () => {
-    if (!name.trim() || badRange) return;
-    execute.mutate(
-      {
+  const save = async () => {
+    if (!name.trim() || badRange || busy) return;
+    setBusy(true);
+    try {
+      await execute.mutateAsync({
         type: "updateProject",
         projectId: work.id,
         input: workInput(work, {
@@ -46,12 +73,21 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
           yearStart: startYear ?? endYear,
           yearEnd: endYear ?? startYear,
           ...placeInput(place),
+          ...(coords ?? {}),
           website: website.trim() || null,
           note: note.trim() || null,
         }),
-      },
-      { onSuccess: () => onOpenChange(false) },
-    );
+      });
+      if (found?.names.length) {
+        const credits = await creditsFor(found.names, found.role, people.data ?? [], execute);
+        await execute.mutateAsync({ type: "setProjectCredits", projectId: work.id, credits: [...work.credits.map((c) => ({ personId: c.personId, role: c.role as CreditRole })), ...credits] });
+      }
+      onOpenChange(false);
+    } catch {
+      // The toast from useExecute already says what went wrong.
+    } finally {
+      setBusy(false);
+    }
   };
   const remove = () =>
     execute.mutate(
@@ -71,13 +107,32 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
           className="grid grid-cols-2 gap-x-3 gap-y-4"
           onSubmit={(ev) => {
             ev.preventDefault();
-            save();
+            void save();
+          }}
+          onKeyDown={(ev) => {
+            if (ev.key === "Escape" && lookup) {
+              ev.stopPropagation();
+              closeLookup();
+            }
           }}
         >
-          <label className="col-span-2 block min-w-0">
-            <span className="block text-2xs text-ink-3">{s.name}</span>
-            <Input className="mt-1" aria-label={s.name} value={name} onChange={(ev) => setName(ev.target.value)} autoFocus />
-          </label>
+          <div className="col-span-2 flex items-end gap-2">
+            <label className="block min-w-0 flex-1">
+              <span className="block text-2xs text-ink-3">{s.name}</span>
+              <Input className="mt-1" aria-label={s.name} value={name} onChange={(ev) => setName(ev.target.value)} autoFocus />
+            </label>
+            <LookupButton name={name} busy={lookup?.status === "busy"} onClick={() => runLookup(name)} />
+          </div>
+          {lookup && <LookupResults state={lookup} onUse={use} onClose={closeLookup} />}
+          {filled && !lookup && <p className="col-span-2 -mt-2 text-xs text-ink-3">{l.filled}</p>}
+          {found && !lookup && (
+            <div className="col-span-2 -mt-1 flex flex-wrap items-center gap-1.5">
+              <span className="text-2xs text-ink-3">{s.addsTeam}</span>
+              {found.names.map((n) => (
+                <Chip key={n} label={n} removeLabel={l.removeAlso(n)} onRemove={() => setFound((f) => (f && f.names.length > 1 ? { ...f, names: f.names.filter((x) => x !== n) } : null))} />
+              ))}
+            </div>
+          )}
           <label className="block min-w-0">
             <span className="block text-2xs text-ink-3">{s.kind}</span>
             <KindSelect className="mt-1" size="md" label={s.kind} value={kind} onChange={setKind} />
@@ -130,7 +185,7 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               {s.cancel}
             </Button>
-            <Button variant="primary" type="submit" disabled={!name.trim() || badRange || execute.isPending}>
+            <Button variant="primary" type="submit" disabled={!name.trim() || badRange || busy || execute.isPending}>
               {s.save}
             </Button>
           </div>

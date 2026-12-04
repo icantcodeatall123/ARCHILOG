@@ -1,19 +1,18 @@
 import { useMemo, useState } from "react";
 import { PersonLink, WorkLink } from "@/components/Links";
-import { cityLine } from "@/components/Links";
 import { usePlaceText } from "@/lib/useCityLabel";
-import { api, errorMessage } from "@/ipc";
 import type { CreditRole, CreditView, EditState, ProjectInfo, WorkCandidate } from "@/ipc/types";
+import { LookupButton, LookupResults, creditsFor, readCandidate, useWorkLookup } from "./WorkLookup";
 import { useExecute, usePeople, useProjects } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
-import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, isAuthor, kindFromTypes, kindLabel, workFacts, workInput } from "@/lib/works";
+import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, isAuthor, kindLabel, workFacts, workInput } from "@/lib/works";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconClose, IconSearch } from "@/components/icons";
+import { IconClose } from "@/components/icons";
 import { RoleOptions, roleLabel } from "@/components/team/TeamEditor";
 import { PersonField } from "./PersonField";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
@@ -87,44 +86,6 @@ function AuthorRoleOptions() {
   ));
 }
 
-/** What Wikidata found for a name: pick one to fill the form in. */
-function LookupResults({ state, onUse, onClose }: { state: Lookup; onUse: (c: WorkCandidate) => void; onClose: () => void }) {
-  const l = strings.lookup;
-  return (
-    <div className="col-span-2 -mt-1 overflow-hidden rounded-md border border-line bg-surface">
-      <div className="flex min-h-8 items-center justify-between gap-2 border-b border-line py-1 pr-1 pl-3">
-        <span role="status" className="text-xs text-ink-3">
-          {state.status === "busy" ? l.busy : state.status === "error" ? state.error : state.items.length ? l.pick : l.none(state.query)}
-        </span>
-        <Tooltip label={l.close} hint={false}>
-          <Button variant="ghost" size="iconSm" aria-label={l.close} onClick={onClose}>
-            <IconClose />
-          </Button>
-        </Tooltip>
-      </div>
-      {state.items.length > 0 && (
-        <ul className="al-scroll max-h-[260px] p-inset-list" aria-label={l.pick}>
-          {state.items.map((c) => {
-            const by = [...c.architects, ...c.makers].slice(0, 2).join(", ");
-            const facts = [by, c.year, cityLine(c.city, c.state, c.country)].filter(Boolean).join(" / ");
-            return (
-              <li key={c.wikidataId}>
-                <button type="button" aria-label={l.use(c.name)} onClick={() => onUse(c)} className="block w-full rounded-sm px-2.5 py-1.5 text-left hover:bg-hover">
-                  <span className="block text-sm [overflow-wrap:anywhere]">{c.name}</span>
-                  {c.description && <span className="block text-xs text-ink-3 [overflow-wrap:anywhere]">{c.description}</span>}
-                  {facts && <span className="mt-0.5 block text-2xs text-ink-2 [overflow-wrap:anywhere]">{facts}</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-type Lookup = { query: string; status: "busy" | "done" | "error"; items: WorkCandidate[]; error?: string };
-
 /**
  * A new work. Nothing but the name is needed. Look up asks Wikidata (online) about the name and
  * fills in what it knows.
@@ -138,32 +99,21 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
   // More than one author (a found work can have several); the first is in By.
   const [others, setOthers] = useState<string[]>([]);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
-  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const { lookup, run: runLookup, close: closeLookup } = useWorkLookup();
   const [filled, setFilled] = useState(false);
   const [busy, setBusy] = useState(false);
   // The role follows the kind (a sculpture is by an artist) until it is picked by hand.
   const [role, setRole] = useState<CreditRole | null>(null);
   const byRole = role ?? defaultRole(form.kind);
 
-  const look = () => {
-    const q = form.name.trim();
-    if (!q) return;
-    setLookup({ query: q, status: "busy", items: [] });
-    api
-      .lookupWork(q)
-      .then((items) => setLookup((cur) => (cur?.query === q ? { query: q, status: "done", items } : cur)))
-      .catch((err: unknown) => setLookup((cur) => (cur?.query === q ? { query: q, status: "error", items: [], error: errorMessage(err) } : cur)));
-  };
-
   const use = (c: WorkCandidate) => {
-    const kind = kindFromTypes(c.types);
-    const by = c.architects.length ? c.architects : c.makers;
+    const { kind, by, role: found } = readCandidate(c);
     setForm({ name: c.name, kind, by: by[0] ?? form.by, year: c.year ? String(c.year) : form.year });
     setOthers(by.slice(1, 4));
-    setRole(c.architects.length ? (kind === "landscape" ? "landscape_architect" : "architect") : c.makers.length ? (defaultRole(kind) === "architect" ? "designer" : defaultRole(kind)) : null);
+    setRole(found);
     setPlace(placeOf({ country: c.country, region: c.state, city: c.city }));
     setCoords(c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : null);
-    setLookup(null);
+    closeLookup();
     setFilled(true);
   };
 
@@ -172,13 +122,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
     if (!title || busy) return;
     setBusy(true);
     try {
-      const names = [...new Set([form.by.trim(), ...others].filter(Boolean))];
-      const credits: { personId: string; role: CreditRole }[] = [];
-      for (const n of names) {
-        const known = (people.data ?? []).find((p) => p.name.toLowerCase() === n.toLowerCase());
-        const id = known?.id ?? (await execute.mutateAsync({ type: "createPerson", input: { name: n, professions: byRole.includes("architect") ? ["architect"] : [] } })).created[0];
-        if (id) credits.push({ personId: id, role: byRole });
-      }
+      const credits = await creditsFor([form.by, ...others], byRole, people.data ?? [], execute);
       const r = await execute.mutateAsync({
         type: "createProject",
         input: { name: title, kind: form.kind, yearEnd: /^\d{1,4}$/.test(form.year.trim()) ? Number(form.year.trim()) : null, ...placeInput(place), lat: coords?.lat ?? null, lon: coords?.lon ?? null },
@@ -208,7 +152,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       onKeyDown={(ev) => {
         if (ev.key === "Escape") {
           ev.stopPropagation();
-          if (lookup) setLookup(null);
+          if (lookup) closeLookup();
           else onCancel();
         }
       }}
@@ -216,14 +160,9 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       <PlaceFields value={place} onChange={setPlace} autoFocus />
       <div className="col-span-2 flex items-end gap-2">
         <div className="min-w-0 flex-1">{field("name", s.buildingName, { required: true })}</div>
-        <Tooltip label={form.name.trim() ? l.hint : l.typeFirst}>
-          <Button variant="secondary" className="shrink-0" aria-label={l.action} disabled={lookup?.status === "busy"} onClick={look}>
-            <IconSearch />
-            {l.action}
-          </Button>
-        </Tooltip>
+        <LookupButton name={form.name} busy={lookup?.status === "busy"} onClick={() => runLookup(form.name)} />
       </div>
-      {lookup && <LookupResults state={lookup} onUse={use} onClose={() => setLookup(null)} />}
+      {lookup && <LookupResults state={lookup} onUse={use} onClose={closeLookup} />}
       {filled && !lookup && <p className="col-span-2 -mt-1 text-xs text-ink-3">{l.filled}</p>}
       <label className="block min-w-0">
         <span className="text-2xs text-ink-3">{s.kind}</span>

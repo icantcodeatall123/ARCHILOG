@@ -45,7 +45,7 @@ export function Dialog({
             <D.Content forceMount asChild>
               <motion.div
                 className={cn(
-                  "fixed top-1/2 left-1/2 z-50 w-[min(560px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-line bg-raised text-ink shadow-popover outline-none",
+                  "fixed top-1/2 left-1/2 z-50 w-[min(560px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 max-h-[calc(100dvh-48px)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-raised text-ink shadow-popover outline-none",
                   !flush && "p-7",
                   className,
                 )}

@@ -732,6 +732,7 @@ export const strings = {
     website: "Website",
     note: "Note",
     team: "Edit team",
+    addsTeam: "Saving adds to the team",
     delete: "Delete work",
     deleteConfirm: (n: number) => (n ? `Its ${plural(n, "image stays", "images stay")} in the library, with no work.` : "It has no images."),
     deleteYes: "Delete",

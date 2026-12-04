@@ -34,6 +34,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Run: the viewer, edit and annotate tests (14 passed).
 - To check in the real app: a photo that already has a whole-photo snip: it is listed as "Whole photo", has no outline, does not block drawing, and can be deleted.
 
+### Look up in Edit work (D-129)
+- Changed: `edit/WorkLookup.tsx` (new), `edit/WorkEditor.tsx`, `edit/WorkSection.tsx` (uses the shared lookup), `ui/dialog.tsx` (height cap), `strings.ts`.
+- Tests that may need a look: `TeamEditor.test.tsx` (opens Edit work), any test of the new-work form's lookup.
+- To check in the real app: Look up against live Wikidata from Edit work; saving a found work with no team adds the people; a work that has a team keeps it; the map position moves; a long dialog at the smallest window.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
