@@ -202,7 +202,8 @@ enum RKind {
     Kinds(Vec<String>),
     Photographers(Vec<String>),
     Place {
-        city: bool,
+        /// The project column compared: city_fold, region (state) or country_fold.
+        col: &'static str,
         folds: Vec<String>,
         tag_ids: Vec<String>,
     },
@@ -425,11 +426,21 @@ async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<
                         tag_ids.extend(tag_ids_for(conn, Some("locations"), v).await?);
                     }
                     RKind::Place {
-                        city: *entity == EntityField::City,
+                        col: if *entity == EntityField::City {
+                            "p.city_fold"
+                        } else {
+                            "p.country_fold"
+                        },
                         folds,
                         tag_ids: expand_tags(conn, &tag_ids).await?,
                     }
                 }
+                // A state is only ever a work's: location tags have no states.
+                EntityField::State => RKind::Place {
+                    col: "p.region",
+                    folds: values.iter().map(|v| v.trim().to_string()).collect(),
+                    tag_ids: vec![],
+                },
             }
         }
         Predicate::Year { from, to } => RKind::Year(*from, *to),
@@ -636,14 +647,15 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
             }
         }
         RKind::Place {
-            city,
+            col,
             folds,
             tag_ids,
         } => {
-            let col = if *city {
-                "p.city_fold"
+            // The state is stored as typed: compared without regard to case (ASCII, as LIKE is).
+            let cmp = if *col == "p.region" {
+                " COLLATE NOCASE"
             } else {
-                "p.country_fold"
+                ""
             };
             let mut s = Sql::raw("(");
             let mut first = true;
@@ -653,7 +665,7 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
                 }
                 first = false;
                 s.push(&exists_project(&format!(
-                    "({col} = ? OR {col} LIKE ? ESCAPE '\\')"
+                    "({col} = ?{cmp} OR {col} LIKE ? ESCAPE '\\')"
                 )));
                 s.p.push(P::T(f.clone()));
                 s.p.push(P::T(format!("{}%", like_escape(f))));
@@ -1282,6 +1294,7 @@ pub(crate) async fn counts_over_res(
         .await?;
         out.push(entity_counts(facet, rows, limit, all_values));
     }
+    out.push(place_counts(conn, all_values).await?);
 
     let collections: Vec<(String, String, i64)> = sqlx::query_as(
         "SELECT c.id, c.name, COUNT(DISTINCT temp.res.id) FROM collections c
@@ -1414,6 +1427,101 @@ pub(crate) async fn counts_over_res(
     ));
 
     Ok(out)
+}
+
+/// Every place as one tree, from the works: a country, its states or regions, their cities (a
+/// city with no state sits under its country). Each counts its images once. A city's clause names
+/// its state or country too, so two cities with one name stay apart (D-135).
+async fn place_counts(conn: &mut SqliteConnection, all_values: bool) -> StoreResult<FacetCounts> {
+    use archilog_core::facets::quote_value as q;
+    let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>, i64)> = sqlx::query_as(
+        "SELECT p.country_fold, min(p.country), nullif(trim(p.region), ''), p.city_fold, min(p.city),
+                COUNT(DISTINCT temp.res.id)
+         FROM projects p
+         LEFT JOIN asset_projects ap ON ap.project_id = p.id
+         LEFT JOIN temp.res ON temp.res.id = ap.asset_id
+         WHERE p.country_fold IS NOT NULL AND p.country_fold <> ''
+         GROUP BY p.country_fold, lower(nullif(trim(p.region), '')), p.city_fold
+         ORDER BY p.country_fold",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    // Parents count their images once, not once per child (an image of two works in one city).
+    let country_n: HashMap<String, i64> = sqlx::query_as::<_, (String, i64)>(
+        "SELECT p.country_fold, COUNT(DISTINCT temp.res.id) FROM temp.res
+         JOIN asset_projects ap ON ap.asset_id = temp.res.id JOIN projects p ON p.id = ap.project_id
+         WHERE p.country_fold IS NOT NULL AND p.country_fold <> '' GROUP BY p.country_fold",
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .collect();
+    let state_n: HashMap<(String, String), i64> = sqlx::query_as::<_, (String, String, i64)>(
+        "SELECT p.country_fold, lower(trim(p.region)), COUNT(DISTINCT temp.res.id) FROM temp.res
+         JOIN asset_projects ap ON ap.asset_id = temp.res.id JOIN projects p ON p.id = ap.project_id
+         WHERE p.country_fold IS NOT NULL AND p.country_fold <> '' AND nullif(trim(p.region), '') IS NOT NULL
+         GROUP BY p.country_fold, lower(trim(p.region))",
+    )
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .map(|(c, r, n)| ((c, r), n))
+    .collect();
+
+    let mut values: Vec<FacetValueCount> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for (cf, country, region, city_fold, city, n) in rows {
+        let cid = format!("country:{cf}");
+        if seen.insert(cid.clone()) {
+            values.push(FacetValueCount {
+                id: cid.clone(),
+                label: country.clone(),
+                clause: format!("country:{}", q(&country)),
+                count: *country_n.get(&cf).unwrap_or(&0) as u32,
+                parent_id: None,
+            });
+        }
+        let mut parent = cid.clone();
+        let mut within = format!("country:{}", q(&country));
+        if let Some(region) = &region {
+            let sid = format!("state:{cf}/{}", region.to_lowercase());
+            if seen.insert(sid.clone()) {
+                values.push(FacetValueCount {
+                    id: sid.clone(),
+                    label: region.clone(),
+                    clause: format!("state:{}", q(region)),
+                    count: *state_n
+                        .get(&(cf.clone(), region.to_lowercase()))
+                        .unwrap_or(&0) as u32,
+                    parent_id: Some(cid.clone()),
+                });
+            }
+            parent = sid;
+            within = format!("state:{}", q(region));
+        }
+        if let (Some(city_fold), Some(city)) = (city_fold.filter(|c| !c.is_empty()), city) {
+            let id = format!("city:{parent}/{city_fold}");
+            if seen.insert(id.clone()) {
+                values.push(FacetValueCount {
+                    id,
+                    label: city.clone(),
+                    clause: format!("city:{} {within}", q(&city)),
+                    count: n as u32,
+                    parent_id: Some(parent.clone()),
+                });
+            }
+        }
+    }
+    if !all_values {
+        values.retain(|v| v.count > 0);
+    }
+    let total = values.iter().filter(|v| v.count > 0).count() as u32;
+    Ok(FacetCounts {
+        key: FixedFacet::Places.key().to_string(),
+        name: FixedFacet::Places.name().to_string(),
+        values,
+        total_values: total,
+    })
 }
 
 fn entity_counts(

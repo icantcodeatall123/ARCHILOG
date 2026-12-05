@@ -789,3 +789,14 @@ One entry per decision: context, decision, reason. Newest last.
   - Renamed for clarity: Facade cladding system is Cladding, Clear glass is Glass, Single-family house is House, Solar shading system is Sun shading (with Louvers, Brise-soleil and Fin under it), the circulation Bridge is Walkway, the types Workshop is Studio and workshop (so it no longer shares a name with the Workshop space).
 - Kept on purpose: the structural Arch and the Ornamental arch (D-065).
 - Insights ranks the tags right under each group (Window, counting its variants), not the deepest ones.
+
+## D-135 The Index, arranged by question
+- Asked for: a better arrangement of the index, built from the suggestions: the rail grouped by question, places as one tree, decades as a timeline, an A to Z letter rail, recently used values, narrowing to the current search, and the index as a page.
+- **Rail:** grouped under small grey labels: Parts (Elements, Spaces, Materiality), What (Types, Works, Kind of work), Who (Architects and artists, Photographers), Where (Places), When (Decade), How (Styles, Ideas, Drawings and media), Yours (Collections, Favorites, Inbox, Missing), Across (General index, Combinations). Facets the user made come last under More. Parts leads because elements are what the library is mostly about; Elements stays the facet the menu opens on. Rows are 32 px and the menu is taller (84% of the window) so the whole rail fits more often.
+- **Places** (`FixedFacet::Places`, built in Rust): country › state or region › city, each counting its images once. A city's clause names its state or country too (`city:Portland state:Oregon`), so two cities with one name stay apart. The query language has a `state:` field (also `region:`). Cities and Countries stay in the general index and the sidebar.
+- **Trees open as trees:** a facet with nesting opens grouped (A to Z one click away); groups are clickable, being filters too; deeper tags are indented.
+- **Decade:** a strip of bars from the first decade with images to the last, empty decades left as gaps, each bar opening its decade.
+- **A to Z:** a list of more than eight letters gets a letter strip; a letter with no value is dimmed.
+- **Recent:** the values last opened from this facet (up to six, kept per viewer) sit above its list.
+- **Narrowed:** opened over a filtered library, the Index shows only the values in those results, with their counts there; "Whole library" is one click away.
+- **The Index page** (`/index`, "Full index" in the menu): every facet on one page, grouped the same way, each facet's values in as many columns as it needs, side by side.

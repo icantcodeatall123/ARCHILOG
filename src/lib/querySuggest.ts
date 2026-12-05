@@ -51,6 +51,7 @@ export const FIELDS: { name: string; example: string }[] = [
   { name: "style", example: "style:brutalism" },
   { name: "idea", example: "idea:threshold" },
   { name: "city", example: "city:porto" },
+  { name: "state", example: "state:missouri" },
   { name: "country", example: "country:japan" },
   { name: "year", example: "year:1960..1975" },
   { name: "decade", example: "decade:1970s" },

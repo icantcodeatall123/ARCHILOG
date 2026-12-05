@@ -11,6 +11,8 @@ const KIND: Record<string, () => React.ReactNode> = {
   photographer: IconPerson,
   building: IconBuilding,
   city: IconPin,
+  state: IconPin,
+  region: IconPin,
   country: IconPin,
   location: IconPin,
   year: IconClock,

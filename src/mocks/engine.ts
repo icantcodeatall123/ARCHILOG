@@ -78,7 +78,7 @@ export function parseQuery(text: string): Clause[] {
       return [...out, cur].filter(Boolean);
     };
     const groups = field ? pieces(raw, "+").map((g) => pieces(g, ",").map((v) => v.replace(/^"|"$/g, ""))) : [[raw.replace(/^"|"$/g, "")]];
-    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "country", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
+    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "state", "region", "country", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
       const start = m.index + (m[1] ? 1 : 0);
       appError({ kind: "query", message: `Unknown field \`${field}\``, start, end: start + field.length });
     }
@@ -177,6 +177,8 @@ export class MockEngine {
       ok = !!p && c.values.some((v) => workKind(p.kind) === workKind(v));
     } else if (field === "city") {
       ok = !!p?.city && c.values.some((v) => fold(p.city ?? "").startsWith(fold(v)));
+    } else if (field === "state" || field === "region") {
+      ok = !!p?.region && c.values.some((v) => fold(p.region ?? "").startsWith(fold(v)));
     } else if (field === "country") {
       ok = !!p?.country && c.values.some((v) => fold(p.country ?? "").startsWith(fold(v)));
     } else if (field === "year") {
@@ -304,6 +306,28 @@ export class MockEngine {
     }
     ent("cities", "Cities", "city", [...cities].map(([label, count]) => ({ id: label, label, count })));
     ent("countries", "Countries", "country", [...countries].map(([label, count]) => ({ id: label, label, count })));
+    // Places: country › state › city, as the backend builds it.
+    const places = new Map<string, { id: string; label: string; clause: string; count: number; parentId: string | null }>();
+    const add = (id: string, label: string, clause: string, parentId: string | null, n: number) => {
+      const cur = places.get(id);
+      if (cur) cur.count += n;
+      else places.set(id, { id, label, clause, count: n, parentId });
+    };
+    for (const p of this.db.projects) {
+      if (!p.country) continue;
+      const n = assets.filter((a) => a.projectId === p.id).length;
+      const cid = `country:${fold(p.country)}`;
+      add(cid, p.country, `country:${quote(p.country)}`, null, n);
+      let parent = cid;
+      let within = `country:${quote(p.country)}`;
+      if (p.region) {
+        parent = `state:${fold(p.country)}/${fold(p.region)}`;
+        within = `state:${quote(p.region)}`;
+        add(parent, p.region, within, cid, n);
+      }
+      if (p.city) add(`city:${parent}/${fold(p.city)}`, p.city, `city:${quote(p.city)} ${within}`, parent, n);
+    }
+    out.push(finish("places", "Places", [...places.values()].filter((v) => allValues || v.count > 0), true));
     const decades = new Map<number, number>();
     for (const p of this.db.projects) {
       if (p.yearEnd == null) continue;

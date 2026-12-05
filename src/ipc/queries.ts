@@ -30,6 +30,11 @@ export function useFacetCounts(query: string, enabled = true) {
   return useQuery({ queryKey: keys.facetCounts(query), queryFn: () => api.facetCounts(query, 40), enabled, placeholderData: keepPreviousData });
 }
 
+/** Every value present in a search's results, with no limit per facet (the Index, narrowed). */
+export function useFacetCountsAll(query: string, enabled = true) {
+  return useQuery({ queryKey: keys.facetCountsAll(query), queryFn: () => api.facetCounts(query, 0), enabled: enabled && !!query.trim(), placeholderData: keepPreviousData });
+}
+
 export function useViewerItem(assetId: string | null) {
   return useQuery({ queryKey: keys.viewer(assetId ?? ""), queryFn: () => api.viewerItem(assetId!), enabled: !!assetId });
 }

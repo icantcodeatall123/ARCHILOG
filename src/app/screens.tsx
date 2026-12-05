@@ -19,6 +19,7 @@ import { lazy, Suspense } from "react";
 // The map and charts carry heavy libraries: loaded on first visit.
 const MapScreen = lazy(() => import("@/screens/MapScreen"));
 const InsightsScreen = lazy(() => import("@/screens/InsightsScreen"));
+const IndexScreen = lazy(() => import("@/screens/IndexScreen"));
 
 /** Map a location to its screen. Params come from the path; search from the router. */
 export function renderScreen(pathname: string, search: Record<string, unknown>): React.ReactNode {
@@ -49,6 +50,12 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
     return (
       <Suspense fallback={null}>
         <InsightsScreen />
+      </Suspense>
+    );
+  if (pathname === "/index")
+    return (
+      <Suspense fallback={null}>
+        <IndexScreen />
       </Suspense>
     );
   if (pathname === "/tags") return <TagManagerScreen />;

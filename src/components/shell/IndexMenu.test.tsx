@@ -16,8 +16,9 @@ describe("index menu", () => {
     await waitFor(() => expect(rail).toHaveFocus());
     expect(within(rail).getByRole("menuitem", { name: /elements/i })).toHaveAttribute("aria-current", "true");
 
-    // Down to Architects, right into its values, down one, Enter filters the library by that person.
-    await user.keyboard("{ArrowDown}");
+    // The rail is grouped (D-135): Parts (Elements, Spaces, Materiality), What (Types, Works, Kind),
+    // then Who. Down to Architects, right into its values, down one, Enter filters the library.
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
     expect(within(rail).getByRole("menuitem", { name: /architects/i })).toHaveAttribute("aria-current", "true");
     const values = await screen.findByRole("menu", { name: "Architects and artists" });
     const names = within(values).getAllByRole("menuitem").map((b) => b.textContent ?? "");
@@ -27,6 +28,32 @@ describe("index menu", () => {
     // The second value (A to Z) is the one that opened.
     const second = names[1]!.replace(/\d[\d,]*$/, "").trim();
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(new RegExp(second, "i"));
+  });
+
+  it("lists places as a tree and decades as a strip", async () => {
+    installBrowserMocks();
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+    await user.keyboard("{Control>}2{/Control}");
+    const rail = await screen.findByRole("menu", { name: "Index" });
+    await user.click(within(rail).getByRole("menuitem", { name: /^places/i }));
+    const places = await screen.findByRole("menu", { name: "Places" });
+    const order = within(places).getAllByRole("menuitem").map((b) => (b.textContent ?? "").replace(/\d[\d,]*$/, "").trim());
+    // A state sits between its country and its city.
+    expect(order.indexOf("United States")).toBeLessThan(order.indexOf("California"));
+    expect(order.indexOf("California")).toBeLessThan(order.indexOf("La Jolla"));
+    await user.click(within(places).getByRole("menuitem", { name: /^la jolla/i }));
+    await waitFor(() => expect(decodeURIComponent(window.location.hash.replace(/\+/g, " "))).toMatch(/city:"La Jolla" state:California/));
+
+    await user.keyboard("{Control>}2{/Control}");
+    const again = await screen.findByRole("menu", { name: "Index" });
+    await user.click(within(again).getByRole("menuitem", { name: /^decade/i }));
+    const decades = await screen.findByRole("menu", { name: "Decade" });
+    expect(within(decades).getByRole("menuitem", { name: /1960s/ })).toBeInTheDocument();
+    // The store outlives the render: leave the menu closed for the next test.
+    useUiStore.getState().set({ indexOpen: false });
+    window.location.hash = "";
   });
 
   it("shows the general index with letters, and combination entries", async () => {

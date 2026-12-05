@@ -218,6 +218,7 @@ fn entity_field(name: &str) -> Option<EntityField> {
         "kind" | "kinds" => EntityField::Kind,
         "photographer" | "photographers" => EntityField::Photographer,
         "city" => EntityField::City,
+        "state" | "region" => EntityField::State,
         "country" => EntityField::Country,
         _ => return None,
     })

@@ -994,6 +994,72 @@ tags = ["Beam", "Girder", "Cantilever", "Overhang", "Pier"]
     assert!(hits.is_empty(), "no images, but the query resolves");
 }
 
+/// Places are one tree, country › state › city, and two cities with one name stay apart (D-135).
+#[tokio::test]
+async fn places_are_a_tree() {
+    let lib = open().await;
+    let s = &lib.store;
+    for (name, city, state) in [
+        ("A", "Portland", "Oregon"),
+        ("B", "Portland", "Maine"),
+        ("C", "Lyon", ""),
+    ] {
+        run(
+            s,
+            Command::CreateProject {
+                input: ProjectInput {
+                    name: name.into(),
+                    city: Some(city.into()),
+                    region: (!state.is_empty()).then(|| state.into()),
+                    country: Some(
+                        if state.is_empty() {
+                            "France"
+                        } else {
+                            "United States"
+                        }
+                        .into(),
+                    ),
+                    ..Default::default()
+                },
+                credits: vec![],
+            },
+        )
+        .await;
+    }
+    let counts = s.index_counts().await.unwrap();
+    let places = counts
+        .iter()
+        .find(|f| f.key == "places")
+        .expect("places facet");
+    let get = |label: &str| {
+        places
+            .values
+            .iter()
+            .filter(|v| v.label == label)
+            .collect::<Vec<_>>()
+    };
+    let us = get("United States");
+    assert_eq!(us.len(), 1);
+    let oregon = get("Oregon");
+    assert_eq!(oregon[0].parent_id.as_deref(), Some(us[0].id.as_str()));
+    let portlands = get("Portland");
+    assert_eq!(portlands.len(), 2, "one Portland per state");
+    assert!(
+        portlands
+            .iter()
+            .any(|p| p.parent_id.as_deref() == Some(oregon[0].id.as_str())
+                && p.clause.contains("state:Oregon"))
+    );
+    // A city with no state sits under its country.
+    let lyon = get("Lyon");
+    assert_eq!(
+        lyon[0].parent_id.as_deref(),
+        Some(get("France")[0].id.as_str())
+    );
+    // The state field resolves.
+    search(s, "state:oregon", ResultMode::FullImages).await;
+}
+
 /// Several values in one field (`+`), and the two arch tags: the structural one and the
 /// ornamental one are separate, and typing "arch" finds boxes of either.
 #[tokio::test]
