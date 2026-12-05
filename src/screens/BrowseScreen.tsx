@@ -17,7 +17,7 @@ import { Segmented, Slider } from "@/components/ui/controls";
 import { DropdownMenu } from "@/components/ui/menu";
 import { Button } from "@/components/ui/button";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
-import { clauseState, toggleClause } from "@/lib/queryText";
+import { clauseState, partsOf, toggleClause } from "@/lib/queryText";
 import { FilterTokens } from "@/components/grid/FilterTokens";
 import { cn } from "@/lib/utils";
 import { DEFAULT_GRID_SIZE, selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
@@ -62,6 +62,11 @@ export function BrowseScreen({
   const showSkeleton = useSkeleton(search.isPending);
   const reduce = useReduceMotion();
   const compact = titleFromQuery && !onQueryChange && query.trim().length > 0;
+  // A lone filter that the title already names is not said twice (D-143): "Kolumba" over a
+  // "Kolumba" token. The search field still shows it, and clears it.
+  const parts = partsOf(query);
+  const lone = parts.length === 1 && !parts[0]!.negated && parts[0]!.groups.length === 1 && parts[0]!.groups[0]!.length === 1 ? parts[0]!.groups[0]![0]! : null;
+  const repeats = lone !== null && lone.localeCompare(title, undefined, { sensitivity: "base" }) === 0;
   const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
   const count = search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />;
@@ -93,7 +98,7 @@ export function BrowseScreen({
             {children}
           </div>
           {below}
-          {!compact && !onQueryChange && <FilterTokens query={query} onQuery={setQuery} className="mt-4" />}
+          {!compact && !onQueryChange && !repeats && <FilterTokens query={query} onQuery={setQuery} className="mt-4" />}
           <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
         <div className="relative min-h-0 flex-1">

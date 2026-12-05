@@ -11,7 +11,7 @@ import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { Swatch } from "@/components/ui/swatch";
-import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
+import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, blocksOf, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
 import { cn } from "@/lib/utils";
 import { useRecent } from "@/state/recent";
 import { useUiStore } from "@/state/ui";
@@ -271,7 +271,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
     const focused = zone === "values" && vi === focusIdx;
     const top = isTree && v.depth === 0;
     return (
-      <li key={`${v.id}-${v.facetName ?? ""}`} className={cn("break-inside-avoid", top && "break-after-avoid pt-3 first:pt-0")}>
+      <li key={`${v.id}-${v.facetName ?? ""}`} className={cn("break-inside-avoid", top && "break-after-avoid")}>
         <button
           type="button"
           role="menuitem"
@@ -411,15 +411,28 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
             <p className="text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? s.noCombinations : s.empty}</p>
           ) : (
             <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? (active === "combinations" ? s.combinations : s.general)}>
-              {values.map((v) =>
-                v.heading ? (
-                  <li key={`h-${v.id}`} className="break-after-avoid pt-3 pb-1 text-2xs font-medium text-ink-3 first:pt-0">
-                    {v.label}
+              {/* A group and what is under it (or a letter and its names) stay in one column, and
+                  every column starts level with the first (D-143). */}
+              {blocksOf(values, isTree && !f).map((block) => {
+                const first = block[0]!;
+                const rows = block.map((v) =>
+                  v.heading ? (
+                    <li key={`h-${v.id}`} className="break-after-avoid pb-1 text-2xs font-medium text-ink-3">
+                      {v.label}
+                    </li>
+                  ) : (
+                    valueButton(v)
+                  ),
+                );
+                if (!first.heading && !(isTree && !f)) return rows;
+                return (
+                  <li key={`block-${first.id}`} role="none" className="break-inside-avoid pb-3">
+                    <ul role="group" aria-label={first.label}>
+                      {rows}
+                    </ul>
                   </li>
-                ) : (
-                  valueButton(v)
-                ),
-              )}
+                );
+              })}
             </ul>
           )}
         </div>
@@ -435,18 +448,21 @@ export function DecadeStrip({ facet, onOpen }: { facet: FacetCounts | undefined;
   if (!span.length) return <p className="text-sm text-ink-3">{s.noDecades}</p>;
   const max = Math.max(...span.map((d) => d.value?.count ?? 0), 1);
   return (
-    <ol role="menu" aria-label={facet?.name} className="flex h-64 items-end gap-1 overflow-x-auto pb-1">
+    // Slim bars standing on one baseline, the empty decades holding their place on it (D-143).
+    <ol role="menu" aria-label={facet?.name} className="flex h-56 items-stretch overflow-x-auto pb-1">
       {span.map(({ decade, value }) => (
-        <li key={decade} className="flex h-full min-w-11 flex-1 flex-col justify-end">
+        <li key={decade} className="flex max-w-24 min-w-11 flex-1 flex-col">
           {value ? (
-            <button type="button" role="menuitem" aria-label={s.decadeOf(value.label, value.count)} onClick={() => onOpen(value)} className="group flex h-full flex-col justify-end text-left">
-              <span className="tabular mb-1 text-2xs text-brand">{value.count.toLocaleString()}</span>
-              <span className="block rounded-t-xs bg-ink-3 transition-colors duration-[var(--al-dur-fast)] group-hover:bg-brand" style={{ height: `${Math.max(4, (value.count / max) * 100)}%` }} />
+            <button type="button" role="menuitem" aria-label={s.decadeOf(value.label, value.count)} onClick={() => onOpen(value)} className="group flex min-h-0 flex-1 flex-col text-left">
+              <span className="flex min-h-0 flex-1 flex-col justify-end border-b border-line-strong">
+                <span className="tabular mb-1 text-2xs text-brand">{value.count.toLocaleString()}</span>
+                <span className="block w-3/5 min-w-5 rounded-t-xs bg-ink-2 transition-colors duration-[var(--al-dur-fast)] group-hover:bg-brand" style={{ height: `${Math.max(3, (value.count / max) * 82)}%` }} />
+              </span>
               <span className="tabular mt-2 text-xs text-ink-2 group-hover:text-brand">{value.label}</span>
             </button>
           ) : (
-            <div aria-hidden className="flex h-full flex-col justify-end">
-              <span className="block h-px bg-line" />
+            <div aria-hidden className="flex min-h-0 flex-1 flex-col">
+              <span className="block flex-1 border-b border-line-strong" />
               <span className="tabular mt-2 text-xs text-ink-4">{decade}s</span>
             </div>
           )}

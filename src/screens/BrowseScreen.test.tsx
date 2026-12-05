@@ -106,12 +106,14 @@ describe("search header", () => {
     await waitFor(() => expect(q()).toBe(""));
     view.unmount();
 
-    // A page opened by name keeps its title, with its filter as a small token under it.
+    // A page opened by name keeps its title. The one filter its title already names is not
+    // said again under it (D-143); the search field shows it and clears it.
     window.location.hash = `#/browse?q=${encodeURIComponent('element:"Beam"')}&title=Beam`;
     render(<App />);
     const named = await screen.findByRole("heading", { level: 1, name: "Beam" });
     expect(named).not.toHaveClass("sr-only");
-    expect(screen.getByRole("button", { name: "Remove filter element:Beam" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove filter element:Beam" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue('element:"Beam"');
     window.location.hash = "";
   });
 });

@@ -1,6 +1,6 @@
 import { BrowseScreen } from "@/screens/BrowseScreen";
 import { FilterActions } from "@/screens/FilterActions";
-import { SubjectFacts } from "@/screens/SubjectFacts";
+import { SubjectFacts, useSubject } from "@/screens/SubjectFacts";
 import { AtlasScreen } from "@/screens/AtlasScreen";
 import { TimelineScreen } from "@/screens/TimelineScreen";
 import { titleOf } from "@/lib/queryText";
@@ -24,17 +24,26 @@ const MapScreen = lazy(() => import("@/screens/MapScreen"));
 const InsightsScreen = lazy(() => import("@/screens/InsightsScreen"));
 const IndexScreen = lazy(() => import("@/screens/IndexScreen"));
 
+/**
+ * The library filtered by a search. When the search is exactly one work or one person, the page
+ * is theirs: the name is its title however it was reached, typed or followed (D-143).
+ */
+function FilteredLibrary({ q, title }: { q: string; title?: string }) {
+  const { work, person } = useSubject(q);
+  const name = title ?? work?.name ?? person?.name;
+  return (
+    <BrowseScreen query={q} title={name ?? (q ? titleOf(q, { or: strings.grid.or, not: strings.grid.not }) : strings.shell.library)} titleFromQuery={!name && !!q} layoutId={title ? `index-${title}` : undefined} below={<SubjectFacts query={q} />}>
+      <FilterActions query={q} />
+    </BrowseScreen>
+  );
+}
+
 /** Map a location to its screen. Params come from the path; search from the router. */
 export function renderScreen(pathname: string, search: Record<string, unknown>): React.ReactNode {
   const q = typeof search.q === "string" ? search.q : "";
   const title = typeof search.title === "string" ? search.title : undefined;
   if (pathname === "/") return <LibraryScreen />;
-  if (pathname === "/browse")
-    return (
-      <BrowseScreen query={q} title={title ?? (q ? titleOf(q, { or: strings.grid.or, not: strings.grid.not }) : strings.shell.library)} titleFromQuery={!title && !!q} layoutId={title ? `index-${title}` : undefined} below={<SubjectFacts query={q} />}>
-        <FilterActions query={q} />
-      </BrowseScreen>
-    );
+  if (pathname === "/browse") return <FilteredLibrary q={q} title={title} />;
   if (pathname === "/inbox") return <InboxScreen />;
   if (pathname === "/missing") return <MissingScreen />;
   if (pathname === "/collections") return <CollectionsScreen />;
