@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/app/App";
@@ -6,6 +6,12 @@ import { installBrowserMocks } from "@/mocks/browser";
 import { useUiStore } from "@/state/ui";
 
 describe("index menu", () => {
+  // The store outlives a render: every test starts with the menu closed.
+  beforeEach(() => {
+    useUiStore.getState().set({ indexOpen: false });
+    window.location.hash = "";
+  });
+
   it("works from the keyboard: rail, values, open", async () => {
     installBrowserMocks();
     render(<App />);
@@ -16,9 +22,10 @@ describe("index menu", () => {
     await waitFor(() => expect(rail).toHaveFocus());
     expect(within(rail).getByRole("menuitem", { name: /elements/i })).toHaveAttribute("aria-current", "true");
 
-    // The rail is grouped (D-135): Parts (Elements, Spaces, Materiality), What (Types, Works, Kind),
-    // then Who. Down to Architects, right into its values, down one, Enter filters the library.
-    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    // The rail is grouped (D-135): Parts (Elements, Spaces, Materiality, then the Details atlas link),
+    // What (Types, Works, Kind), then Who. Down to Architects, right into its values, down one,
+    // Enter filters the library.
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
     expect(within(rail).getByRole("menuitem", { name: /architects/i })).toHaveAttribute("aria-current", "true");
     const values = await screen.findByRole("menu", { name: "Architects and artists" });
     const names = within(values).getAllByRole("menuitem").map((b) => b.textContent ?? "");

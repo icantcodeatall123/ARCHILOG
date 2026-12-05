@@ -233,6 +233,17 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Like things look alike: one red count, "City, State" everywhere, one set of name links, three heading levels, one quiet danger button, Edit work / Edit person (D-106). Every transition eases out strongly (D-107).
 - Cover motion: images come out of the cover, the tray swaps across a row, closes back into it, and a cover in another row opens while the old tray closes with the pressed cover held still; rows, tray and page keep one clock (D-101).
 
+## Phase 35: Finding things: the Index by question, colors, the map, measuring (done)
+
+- The taxonomy is three levels deep and cleaner: 59 near-duplicates folded into their neighbours (a rail depot is a train station), the tags on images carried over by the upgrade; Transportation has nine types (D-133, D-134). The tag picker shows a tag's path on its own line.
+- The Index is arranged by the question it answers (parts, what, who, where, when, how, yours, across), with places as a tree of country, state and city, decades as a strip, an A to Z rail, recent values, and a switch between this search and the whole library; it is also a full page (D-135). `state:` is a query field.
+- Look up suggests type tags; a work's tags are edited in Edit work (D-136). The library filtered to one work or person shows its facts in a line; the viewer offers more by the same hand and in the same city; firms list their members (D-137).
+- The details atlas: every snip, grouped by element (D-138). The timeline: works by decade, each by its first image, for the library or one architect (D-139).
+- The map searches an area drawn on it (`area:`) and shows a photo on each cluster (D-140).
+- Every image has a palette; `color:` and `tone:` search it, with a Color facet (D-141).
+- Measure on drawings: set the scale once from a known length, then read any length (D-142).
+- Full check passed on 2026-12-05 (88 frontend tests, every Rust test).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -257,3 +268,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Shortcut letters follow the printed key; on non-Latin layouts (Cyrillic, Greek) letter shortcuts need the Latin layout.
 - The offline map stops at zoom 5 data (cities, major roads); pins are placed by hand; non-Latin map labels lose the characters outside the bundled Latin glyphs.
 - Insights' coverage figures are one aggregate over every image; not yet timed on the 100k stress library.
+- Color names come from five dominant colors per image and simple rules; they will sometimes disagree with the eye (a pale sky can read as white). Tones are judged from the same five colors.
+- A measured line is not kept with the image; only the scale is. The scale assumes a drawing with one scale and no perspective.
+- An area search finds only works with a pin on the map.
+- No link from a work to Wikidata or its website: the app goes online only for Look up (rule 8).

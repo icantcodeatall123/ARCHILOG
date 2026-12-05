@@ -98,7 +98,7 @@ resolve_ok! {
 }
 
 resolve_err! {
-    unknown_field: "zumthor colour:red";
+    unknown_field: "zumthor height:red";
     unknown_field_without_custom_facet: "epoch:baroque";
     bad_year: "year:19x0";
     bad_year_too_long: "year:19900";
