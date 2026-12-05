@@ -32,6 +32,12 @@ const mapRoute = createRoute({
 const insightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/insights", component: Empty });
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/index", component: Empty });
 const atlasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/atlas", component: Empty });
+const timelineRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/timeline",
+  component: Empty,
+  validateSearch: (s: Record<string, unknown>): { q?: string } => ({ q: typeof s.q === "string" && s.q ? s.q : undefined }),
+});
 const triageRoute = createRoute({ getParentRoute: () => rootRoute, path: "/triage", component: Empty });
 const duplicatesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -57,6 +63,7 @@ const routeTree = rootRoute.addChildren([
   insightsRoute,
   indexRoute,
   atlasRoute,
+  timelineRoute,
   duplicatesRoute,
   tagManagerRoute,
   rulesRoute,

@@ -78,6 +78,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Run: a new store test for grouping by element.
 - To check in the real app: the atlas on a library with hundreds of snips (speed of the grouped search); a snip tagged two elements; the Group menu's Element on the library.
 
+### The timeline (D-139)
+- Changed: `screens/TimelineScreen.tsx` (new), `screens/SubjectFacts.tsx` (Timeline link), `lib/indexShape.ts`, the router, `strings.ts`.
+- To check in the real app: a library spanning centuries (many empty decades); two works of one name; an architect's timeline from their facts line; dark mode.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
