@@ -2,7 +2,8 @@
 // from what it knows. Used by the new-work form and by Edit work.
 import { useState } from "react";
 import { api, errorMessage } from "@/ipc";
-import type { CreditRole, PersonInfo, WorkCandidate } from "@/ipc/types";
+import type { CreditRole, PersonInfo, TagInfo, WorkCandidate } from "@/ipc/types";
+import { fold } from "@/lib/fuzzy";
 import type { useExecute } from "@/ipc/queries";
 import { US_STATES, isUnitedStates } from "@/lib/places";
 import { defaultRole, kindFromTypes } from "@/lib/works";
@@ -110,4 +111,28 @@ export async function creditsFor(names: string[], role: CreditRole, people: Pers
     if (id) credits.push({ personId: id, role });
   }
   return credits;
+}
+
+/**
+ * The Types tags for what Wikidata says a work is: "railway station" is a Train station (an alias),
+ * "art museum" a Museum (the last words). Groups are left out: "Transportation" says too little.
+ */
+export function suggestTypes(types: string[], tags: TagInfo[]): TagInfo[] {
+  const named = new Map<string, TagInfo>();
+  for (const t of tags) {
+    if (t.facetKey !== "types" || t.hidden || !t.parentId) continue;
+    for (const n of [t.name, ...t.aliases]) if (!named.has(fold(n).trim())) named.set(fold(n).trim(), t);
+  }
+  const out: TagInfo[] = [];
+  for (const raw of types) {
+    const words = fold(raw).split(/\s+/).filter(Boolean);
+    for (let i = 0; i < words.length; i++) {
+      const hit = named.get(words.slice(i).join(" "));
+      if (hit) {
+        if (!out.includes(hit)) out.push(hit);
+        break;
+      }
+    }
+  }
+  return out.slice(0, 4);
 }

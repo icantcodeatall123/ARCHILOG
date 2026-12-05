@@ -65,6 +65,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Run: the Index tests (one new: places and decades) and a new store test for the places tree.
 - To check in the real app: Places on the real library (US states, regions elsewhere, a city typed with its state); the rail at the smallest window; the Index page with a long Elements list; narrowing over a search with many results; dark mode.
 
+### A work's tags in Edit work, and types from Look up (D-136)
+- Changed: `edit/WorkEditor.tsx`, `edit/WorkSection.tsx` (new-work form), `edit/WorkLookup.tsx` (`suggestTypes`), `strings.ts`.
+- To check in the real app: Look up against live Wikidata on a station, a museum, a church and a bridge; the suggested types are right and are added on Save; tags added in the dialog show on the work's images.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

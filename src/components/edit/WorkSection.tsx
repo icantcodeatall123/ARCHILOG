@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { PersonLink, WorkLink } from "@/components/Links";
 import { usePlaceText } from "@/lib/useCityLabel";
-import type { CreditRole, EditState, ProjectInfo, WorkCandidate } from "@/ipc/types";
-import { LookupButton, LookupResults, creditsFor, readCandidate, useWorkLookup } from "./WorkLookup";
-import { useExecute, usePeople, useProjects } from "@/ipc/queries";
+import type { CreditRole, EditState, ProjectInfo, TagInfo, WorkCandidate } from "@/ipc/types";
+import { LookupButton, LookupResults, creditsFor, readCandidate, suggestTypes, useWorkLookup } from "./WorkLookup";
+import { useExecute, usePeople, useProjects, useTags } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
 import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, kindLabel, workFacts } from "@/lib/works";
@@ -105,6 +105,8 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
   const [others, setOthers] = useState<string[]>([]);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const { lookup, run: runLookup, close: closeLookup } = useWorkLookup();
+  const tags = useTags();
+  const [types, setTypes] = useState<TagInfo[]>([]);
   const [filled, setFilled] = useState(false);
   const [busy, setBusy] = useState(false);
   // The role follows the kind (a sculpture is by an artist) until it is picked by hand.
@@ -118,6 +120,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
     setRole(found);
     setPlace(placeOf({ country: c.country, region: c.state, city: c.city }));
     setCoords(c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : null);
+    setTypes(suggestTypes(c.types, tags.data ?? []));
     closeLookup();
     setFilled(true);
   };
@@ -133,7 +136,9 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
         input: { name: title, kind: form.kind, yearEnd: /^\d{1,4}$/.test(form.year.trim()) ? Number(form.year.trim()) : null, ...placeInput(place), lat: coords?.lat ?? null, lon: coords?.lon ?? null },
         credits,
       });
-      if (r.created[0]) onCreated(r.created[0]);
+      const id = r.created[0];
+      if (id && types.length) await execute.mutateAsync({ type: "addTags", targets: [{ kind: "project", id }], tagIds: types.map((t) => t.id) });
+      if (id) onCreated(id);
     } catch {
       // The toast from useExecute already says what went wrong.
     } finally {
@@ -169,6 +174,14 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       </div>
       {lookup && <LookupResults state={lookup} onUse={use} onClose={closeLookup} />}
       {filled && !lookup && <p className="col-span-2 -mt-1 text-xs text-ink-3">{l.filled}</p>}
+      {types.length > 0 && !lookup && (
+        <div className="col-span-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-2xs text-ink-3">{l.types}</span>
+          {types.map((t) => (
+            <Chip key={t.id} label={t.name} removeLabel={l.removeType(t.name)} onRemove={() => setTypes((xs) => xs.filter((x) => x.id !== t.id))} />
+          ))}
+        </div>
+      )}
       <label className="block min-w-0">
         <span className="text-2xs text-ink-3">{s.kind}</span>
         <KindSelect size="md" className="mt-1 w-full" label={s.kind} value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
