@@ -20,7 +20,7 @@ export function indexGroups(): IndexGroup[] {
     { key: "what", label: g.what, facets: ["types", "buildings", "kinds"] },
     { key: "who", label: g.who, facets: ["architects", "photographers"] },
     { key: "where", label: g.where, facets: ["places"] },
-    { key: "when", label: g.when, facets: ["decade"] },
+    { key: "when", label: g.when, facets: ["decade"], links: [{ key: "timeline", label: strings.timeline.title, to: "/timeline" }] },
     { key: "how", label: g.how, facets: ["styles", "ideas", "media"] },
     {
       key: "yours",

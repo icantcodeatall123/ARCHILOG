@@ -735,6 +735,15 @@ export const strings = {
       memberOf: "Member of",
     },
   },
+  timeline: {
+    title: "Timeline",
+    intro: "Every work by the decade it was finished, each by its first image",
+    introFor: "These works by the decade they were finished",
+    undated: "No year",
+    empty: "No works with images yet",
+    emptyHint: "Set the work of your images, and its year, to see them here.",
+    open: "Timeline",
+  },
   atlas: {
     title: "Details atlas",
     intro: "Every snip, by the element it shows, each the same size: one detail next to how others solved it",

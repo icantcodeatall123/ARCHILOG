@@ -7,7 +7,7 @@ import { usePeople, useProjects } from "@/ipc/queries";
 import { partsOf } from "@/lib/queryText";
 import { authors, kindLabel } from "@/lib/works";
 import { strings } from "@/strings";
-import { LocationLinks, PersonLink } from "@/components/Links";
+import { LocationLinks, PersonLink, personQuery } from "@/components/Links";
 import { IconPin } from "@/components/icons";
 
 const s = strings.subject;
@@ -88,7 +88,6 @@ export function SubjectFacts({ query }: { query: string }) {
   if (person) {
     const life = person.birthYear ? `${person.birthYear}${person.deathYear ? `–${person.deathYear}` : ""}` : null;
     const bits = [person.kind === "firm" ? s.firm : null, person.country, life].filter(Boolean) as string[];
-    if (!bits.length && !person.members.length && !person.firms.length) return null;
     return (
       <p className="mt-3 flex flex-wrap items-baseline text-sm text-ink-2">
         {bits.map((b, i) => (
@@ -113,6 +112,12 @@ export function SubjectFacts({ query }: { query: string }) {
             </span>
           </>
         )}
+        <>
+          {(bits.length > 0 || person.members.length > 0 || person.firms.length > 0) && <Sep />}
+          <button type="button" onClick={() => void navigate({ to: "/timeline", search: { q: personQuery(person.name) } })} className="rounded-xs hover:text-brand">
+            {strings.timeline.open}
+          </button>
+        </>
       </p>
     );
   }

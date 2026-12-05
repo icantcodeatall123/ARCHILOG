@@ -817,3 +817,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: a grid of snips only, grouped by element (every door, every column), each the same size, to compare how architects solve the same detail.
 - `/atlas` ("Details atlas", under Parts in the Index): every snip, grouped by element, in the uniform grid (every tile the same square, `Grid` takes a fixed `view`). A row of element groups (Structure, Roof, …) narrows it. A tile opens the snip in the viewer.
 - The search groups by element (`GroupBy::Element`, Rust): a snip goes under the tag right under its element group (a bay window under Window), so variants sit together; an image under its own first element. Groups run A to Z. The library's Group menu offers it too.
+
+## D-139 The timeline
+- Asked for: works laid out by year on a horizontal axis using their covers, to see a movement or an architect's career at a glance.
+- `/timeline` (under When in the Index): a column per decade from the first to the last, each work by its first image, name, year and place, in year order inside its decade; decades with no work stay as narrow gaps; works with no year come last. A work opens the library filtered by it.
+- `/timeline?q=…` narrows it to a search. A person's facts line on the filtered library has "Timeline", which opens their works this way.
+- One grouped search gives the works and their first images (`group: building`, sorted by year), so it costs no more than the library.
