@@ -7,7 +7,8 @@ use specta::Type;
 
 use crate::geometry::NormRect;
 use crate::model::{
-    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, PersonKind, Profession, ProjectStatus,
+    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, DrawingScale, PersonKind, Profession,
+    ProjectStatus,
 };
 
 /// Something a tag can be applied to.
@@ -297,6 +298,11 @@ pub enum Command {
     RemoveFromLibrary {
         asset_ids: Vec<String>,
     },
+    /// Set or clear the scale a drawing is measured with (D-142).
+    SetDrawingScale {
+        asset_id: String,
+        scale: Option<DrawingScale>,
+    },
 
     // Boxes
     CreateRegion {
@@ -415,6 +421,8 @@ impl Command {
             } => "Unfavorite",
             Self::UpdateAsset { .. } => "Edit image",
             Self::RemoveFromLibrary { .. } => "Remove from library",
+            Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",
+            Self::SetDrawingScale { scale: None, .. } => "Remove scale",
             Self::CreateRegion { .. } => "Draw snip",
             Self::UpdateRegion { .. } => "Edit snip",
             Self::DuplicateRegion { .. } => "Duplicate snip",

@@ -232,6 +232,8 @@ pub struct ViewerItem {
     pub regions: Vec<RegionView>,
     pub collections: Vec<NameRef>,
     pub dominant_colors: Vec<String>,
+    /// The scale lengths are measured with, once set (D-142).
+    pub drawing_scale: Option<archilog_core::model::DrawingScale>,
     /// The plain name of each dominant color, in the same order (D-141).
     pub color_names: Vec<String>,
     /// The image's tones: light or dark, warm or cool, mono.
@@ -895,9 +897,10 @@ pub async fn load_viewer_item(
         added_at: String,
         sort_file_name: String,
         dominant_colors: String,
+        drawing_scale: Option<String>,
     }
     let r: Row = sqlx::query_as(
-        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, source_url, source_note, license_note, needs_review, added_at, sort_file_name, dominant_colors FROM assets WHERE id = ?",
+        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, source_url, source_note, license_note, needs_review, added_at, sort_file_name, dominant_colors, drawing_scale FROM assets WHERE id = ?",
     )
     .bind(asset_id)
     .fetch_optional(&mut *conn)
@@ -1070,6 +1073,10 @@ pub async fn load_viewer_item(
         needs_review: r.needs_review != 0,
         added_at: r.added_at,
         file_name: r.sort_file_name,
+        drawing_scale: r
+            .drawing_scale
+            .as_deref()
+            .and_then(|j| serde_json::from_str(j).ok()),
         color_names: parse_json_list(&r.dominant_colors)
             .iter()
             .map(|h| {

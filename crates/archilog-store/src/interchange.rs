@@ -90,6 +90,9 @@ pub struct ImageJ {
     pub note: Option<String>,
     pub favorite: bool,
     pub source_url: Option<String>,
+    /// The scale the image is measured with (D-142).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scale: Option<archilog_core::model::DrawingScale>,
     pub buildings: Vec<String>,
     pub tags: Vec<TagPath>,
     pub credits: Vec<CreditJ>,
@@ -267,9 +270,10 @@ impl Store {
         }
 
         // Images with anything a person added.
-        let assets: Vec<(String, String, Option<String>, Option<String>, i64, Option<String>)> = sqlx::query_as(
-            "SELECT a.id, a.content_hash, a.title, a.note, a.favorite, a.source_url FROM assets a
+        let assets: Vec<(String, String, Option<String>, Option<String>, i64, Option<String>, Option<String>)> = sqlx::query_as(
+            "SELECT a.id, a.content_hash, a.title, a.note, a.favorite, a.source_url, a.drawing_scale FROM assets a
              WHERE a.favorite = 1 OR a.title IS NOT NULL OR a.note IS NOT NULL OR a.source_url IS NOT NULL
+                OR a.drawing_scale IS NOT NULL
                 OR EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id AND x.source = 'manual')
                 OR EXISTS (SELECT 1 FROM asset_projects x WHERE x.asset_id = a.id)
                 OR EXISTS (SELECT 1 FROM asset_credits x WHERE x.asset_id = a.id)
@@ -339,12 +343,13 @@ impl Store {
             assets.iter().map(|a| (a.0.clone(), a.1.clone())).collect();
         let images = assets
             .into_iter()
-            .map(|(id, hash, title, note, fav, source_url)| ImageJ {
+            .map(|(id, hash, title, note, fav, source_url, scale)| ImageJ {
                 file: files.get(&id).cloned(),
                 title,
                 note,
                 favorite: fav != 0,
                 source_url,
+                scale: scale.as_deref().and_then(|j| serde_json::from_str(j).ok()),
                 buildings: aprojects
                     .get(&id)
                     .map(|ps| {
@@ -641,19 +646,29 @@ impl Store {
         let mut asset_of: HashMap<String, String> = HashMap::new();
         let mut box_ids: HashMap<(String, usize), String> = HashMap::new();
         for img in &data.images {
-            let asset: Option<(String, Option<String>, Option<String>, Option<String>)> =
+            let asset: Option<(String, Option<String>, Option<String>, Option<String>, Option<String>)> =
                 sqlx::query_as(
-                    "SELECT id, title, note, source_url FROM assets WHERE content_hash = ?",
+                    "SELECT id, title, note, source_url, drawing_scale FROM assets WHERE content_hash = ?",
                 )
                 .bind(&img.content_hash)
                 .fetch_optional(&self.pool)
                 .await?;
-            let Some((aid, title, note, source)) = asset else {
+            let Some((aid, title, note, source, scale)) = asset else {
                 report.images_not_found += 1;
                 continue;
             };
             report.images_matched += 1;
             asset_of.insert(img.content_hash.clone(), aid.clone());
+            // A scale already set here is kept, like a title.
+            if scale.is_none()
+                && let Some(s) = img.scale.filter(|s| s.is_valid())
+            {
+                self.run(Command::SetDrawingScale {
+                    asset_id: aid.clone(),
+                    scale: Some(s),
+                })
+                .await?;
+            }
             if img.favorite {
                 self.run(Command::SetFavorite {
                     asset_ids: vec![aid.clone()],

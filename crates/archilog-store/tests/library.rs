@@ -1583,3 +1583,52 @@ async fn color_and_tone() {
     let warm = colors.values.iter().find(|v| v.id == "warm").unwrap();
     assert_eq!(warm.clause, "tone:warm");
 }
+
+/// A drawing's scale (D-142): set, read with the image, refused when it measures nothing, and
+/// undone like any edit.
+#[tokio::test]
+async fn drawing_scale() {
+    use archilog_core::model::{DrawingScale, LengthUnit};
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let plan = insert_test_asset(&mut conn, &root, "plan.png", 4000, 3000)
+        .await
+        .unwrap();
+    drop(conn);
+    assert_eq!(s.viewer_item(&plan).await.unwrap().drawing_scale, None);
+    let scale = DrawingScale {
+        px: 812.5,
+        meters: 6.0,
+        unit: LengthUnit::M,
+    };
+    let (_, rows) = run(
+        s,
+        Command::SetDrawingScale {
+            asset_id: plan.clone(),
+            scale: Some(scale),
+        },
+    )
+    .await;
+    assert_eq!(
+        s.viewer_item(&plan).await.unwrap().drawing_scale,
+        Some(scale)
+    );
+    for bad in [0.0, -1.0, f64::NAN] {
+        assert!(
+            s.execute(&Command::SetDrawingScale {
+                asset_id: plan.clone(),
+                scale: Some(DrawingScale {
+                    meters: bad,
+                    ..scale
+                }),
+            })
+            .await
+            .is_err(),
+            "{bad}"
+        );
+    }
+    s.undo(&rows).await.unwrap();
+    assert_eq!(s.viewer_item(&plan).await.unwrap().drawing_scale, None);
+}

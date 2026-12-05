@@ -935,6 +935,19 @@ async fn run(
                 }
             }
         }
+        Command::SetDrawingScale { asset_id, scale } => {
+            require(conn, "assets", "image", asset_id).await?;
+            if scale.is_some_and(|s| !s.is_valid()) {
+                return Err(invalid("A scale needs a length above zero"));
+            }
+            let json = scale.map(|s| serde_json::to_string(&s)).transpose()?;
+            sqlx::query("UPDATE assets SET drawing_scale = ?, updated_at = ? WHERE id = ?")
+                .bind(json)
+                .bind(&now)
+                .bind(asset_id)
+                .execute(&mut *conn)
+                .await?;
+        }
         Command::RemoveFromLibrary { asset_ids } => {
             for a in asset_ids {
                 let files: Vec<(String, String)> =

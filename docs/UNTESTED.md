@@ -90,6 +90,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `archilog-core/src/color.rs` (new), `query/ast.rs`, `query/resolve.rs`, `facets.rs` (Colors), `store/migrations/0004_asset_colors.sql` (new), `store/src/colors.rs` (new), `store/src/lib.rs` (fill on open), `assets.rs`, `search.rs` (SQL and facet), `read.rs` (color names and tones on the viewer item), `ui/swatch.tsx` (new), `viewer/InfoView.tsx` (palette), `shell/IndexMenu.tsx`, `screens/IndexScreen.tsx`, `screens/BrowseScreen.tsx`, `grid/FilterTokens.tsx`, `lib/indexShape.ts`, `lib/querySuggest.ts`, `tokens.css`, `app.css`, mocks. Tests: `color::tests` (core) and `color_and_tone` (store) pass.
 - To check in the real app: the first open of a large library (fill time); whether the names match what you would say for your own photos (night shots, sepia, snow, foliage); the palette in dark mode; a color filter combined with an element.
 
+### Measure on drawings (D-142)
+- Changed: `archilog-core/src/model.rs` (DrawingScale, LengthUnit), `command.rs` (setDrawingScale), `store/migrations/0005_drawing_scale.sql` (new), `commands.rs`, `read.rs`, `interchange.rs`, `viewer/Measure.tsx` (new), `viewer/Viewer.tsx`, `state/ui.ts`, `lib/length.ts` (new), `lib/shortcuts.ts`, `ipc/types.ts`, `strings.ts`, mocks. Tests: `drawing_scale` (store) and `length.test.ts` pass; measured in the browser preview.
+- To check in the real app: a large scan zoomed past the preview (the original loads; lengths must not change); a rotated phone photo (EXIF orientation); undo of Set scale from the menu; the export and import of a library with a scale; Space to pan while measuring.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

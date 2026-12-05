@@ -560,6 +560,7 @@ export class MockEngine {
       regions,
       collections: this.db.collections.filter((c) => c.items.some((i) => i.assetId === a.id)).map((c) => ({ id: c.id, name: c.name })),
       dominantColors: a.colors?.hex ?? [],
+      drawingScale: a.scale ?? null,
       colorNames: a.colors?.names ?? [],
       tones: a.colors?.tones ?? [],
     };
@@ -673,6 +674,14 @@ export class MockEngine {
           touch(t.kind === "project" ? "project" : t.kind, t.id);
         }
         touch("tag");
+        break;
+      }
+      case "setDrawingScale": {
+        label = cmd.scale ? "Set scale" : "Remove scale";
+        const a = asset(cmd.assetId);
+        if (cmd.scale && !((cmd.scale.px ?? 0) > 0 && (cmd.scale.meters ?? 0) > 0)) appError({ kind: "invalid", message: "A scale needs a length above zero" });
+        a.scale = cmd.scale ?? null;
+        touch("asset", a.id);
         break;
       }
       case "setFavorite":
