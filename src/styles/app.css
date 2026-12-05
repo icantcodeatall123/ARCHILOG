@@ -453,6 +453,41 @@
   font-size: var(--al-text-2xs);
   color: var(--al-ink-3);
 }
+/* A photo on a cluster of works (D-140): the image, framed in the page's colour, its count raised. */
+.al-map-thumb {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border-radius: var(--al-radius-md);
+  background: var(--al-canvas);
+  box-shadow: var(--al-shadow-popover);
+  cursor: pointer;
+}
+.al-map-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--al-radius-sm);
+}
+.al-map-thumb span {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: var(--al-radius-full);
+  background: var(--al-accent);
+  color: var(--al-on-accent);
+  font-size: var(--al-text-2xs);
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.al-map-thumb:hover {
+  outline: var(--al-accent-line) solid var(--al-accent);
+}
 .al-map .maplibregl-canvas:focus-visible {
   outline: var(--al-accent-line) solid var(--al-focus);
   outline-offset: calc(var(--al-accent-line) * -1);

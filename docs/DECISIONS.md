@@ -823,3 +823,10 @@ One entry per decision: context, decision, reason. Newest last.
 - `/timeline` (under When in the Index): a column per decade from the first to the last, each work by its first image, name, year and place, in year order inside its decade; decades with no work stay as narrow gaps; works with no year come last. A work opens the library filtered by it.
 - `/timeline?q=…` narrows it to a search. A person's facts line on the filtered library has "Timeline", which opens their works this way.
 - One grouped search gives the works and their first images (`group: building`, sorted by year), so it costs no more than the library.
+
+## D-140 Search an area; photos on the map's clusters
+- Asked for: draw a box on the map to filter the library to it, with photo thumbnails on the map's clusters.
+- "Search an area" on the map turns dragging into drawing: the map stops panning, a red box follows the pointer, and letting go opens the library filtered to the works pinned inside it. Esc or Cancel leaves drawing; a click without a drag does nothing.
+- The filter is a query field, `area:"south west north east"` in degrees (four decimals, about 10 m), so the box can be saved as a collection, combined with other filters, and read back. The token reads "Area on the map", not four numbers. Resolved to millionths of a degree; a box whose west is above its east crosses the date line; a box wider than the world is the world.
+- Only works with a pin match; works without one are not guessed from their city.
+- Each cluster on the map shows a photo of one of its works (its chosen image, else its first) with the count raised on its corner, in the page's colour; clicking it zooms in as the cluster did. Single pins stay dots, so the map stays legible.

@@ -1445,3 +1445,66 @@ async fn a_work_is_not_always_a_building() {
     assert_eq!(one.works.len(), 1);
     assert!(one.tags.is_empty() && one.credits.is_empty() && one.collections.is_empty());
 }
+
+/// A box drawn on the map (D-140): works placed inside it, with their images; a box across the
+/// date line wraps.
+#[tokio::test]
+async fn area_finds_works_in_a_box() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let mut photos = vec![];
+    for name in ["vals.jpg", "tokyo.jpg", "fiji.jpg", "nowhere.jpg"] {
+        photos.push(
+            insert_test_asset(&mut conn, &root, name, 3000, 2000)
+                .await
+                .unwrap(),
+        );
+    }
+    drop(conn);
+    let places = [
+        ("Therme Vals", Some((46.62, 9.14))),
+        ("Tokyo work", Some((35.68, 139.69))),
+        ("Fiji work", Some((-17.71, 178.06))),
+        ("No pin", None),
+    ];
+    for ((name, at), photo) in places.into_iter().zip(&photos) {
+        let (ids, _) = run(
+            s,
+            Command::CreateProject {
+                input: ProjectInput {
+                    name: name.into(),
+                    lat: at.map(|a| a.0),
+                    lon: at.map(|a| a.1),
+                    ..Default::default()
+                },
+                credits: vec![],
+            },
+        )
+        .await;
+        run(
+            s,
+            Command::SetBuilding {
+                asset_ids: vec![photo.clone()],
+                project_id: Some(ids[0].clone()),
+            },
+        )
+        .await;
+    }
+    let found = |q: &'static str| async move {
+        search(s, q, ResultMode::FullImages)
+            .await
+            .into_iter()
+            .map(|(_, id)| id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(found(r#"area:"45 8 48 11""#).await, vec![photos[0].clone()]);
+    // From Japan east across the date line to Fiji.
+    let mut wide = found(r#"area:"-20 130 40 -170""#).await;
+    wide.sort();
+    let mut want = vec![photos[1].clone(), photos[2].clone()];
+    want.sort();
+    assert_eq!(wide, want);
+    assert!(found(r#"area:"0 0 1 1""#).await.is_empty());
+}

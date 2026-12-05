@@ -210,6 +210,7 @@ enum RKind {
         folds: Vec<String>,
         tag_ids: Vec<String>,
     },
+    Area(i64, i64, i64, i64),
     Year(Option<i32>, Option<i32>),
     Decades(Vec<i32>),
     Orient(Vec<Orientation>),
@@ -446,6 +447,12 @@ async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<
                 },
             }
         }
+        Predicate::Area {
+            south,
+            west,
+            north,
+            east,
+        } => RKind::Area(*south, *west, *north, *east),
         Predicate::Year { from, to } => RKind::Year(*from, *to),
         Predicate::Decade { decades } => RKind::Decades(decades.clone()),
         Predicate::Orientation { values } => RKind::Orient(values.clone()),
@@ -688,6 +695,21 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
                 s.push("0");
             }
             s.push(")");
+            s
+        }
+        RKind::Area(south, west, north, east) => {
+            // In millionths of a degree, like the predicate; across the date line when west > east.
+            let lon = if west <= east {
+                "p.lon * 1000000 BETWEEN ? AND ?"
+            } else {
+                "(p.lon * 1000000 >= ? OR p.lon * 1000000 <= ?)"
+            };
+            let mut s = Sql::raw(exists_project(&format!(
+                "p.lat IS NOT NULL AND p.lon IS NOT NULL AND p.lat * 1000000 BETWEEN ? AND ? AND {lon}"
+            )));
+            for v in [south, north, west, east] {
+                s.p.push(P::I(*v));
+            }
             s
         }
         RKind::Year(from, to) => {

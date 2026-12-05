@@ -116,6 +116,14 @@ pub enum Predicate {
         entity: EntityField,
         values: Vec<String>,
     },
+    /// Works placed in a box on the map, in millionths of a degree. West above east crosses the
+    /// date line.
+    Area {
+        south: i64,
+        west: i64,
+        north: i64,
+        east: i64,
+    },
     /// Building year range, inclusive. `None` means open-ended.
     Year {
         from: Option<i32>,

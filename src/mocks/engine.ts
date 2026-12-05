@@ -78,7 +78,7 @@ export function parseQuery(text: string): Clause[] {
       return [...out, cur].filter(Boolean);
     };
     const groups = field ? pieces(raw, "+").map((g) => pieces(g, ",").map((v) => v.replace(/^"|"$/g, ""))) : [[raw.replace(/^"|"$/g, "")]];
-    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "state", "region", "country", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
+    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "state", "region", "country", "area", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
       const start = m.index + (m[1] ? 1 : 0);
       appError({ kind: "query", message: `Unknown field \`${field}\``, start, end: start + field.length });
     }
@@ -181,6 +181,11 @@ export class MockEngine {
       ok = !!p?.region && c.values.some((v) => fold(p.region ?? "").startsWith(fold(v)));
     } else if (field === "country") {
       ok = !!p?.country && c.values.some((v) => fold(p.country ?? "").startsWith(fold(v)));
+    } else if (field === "area") {
+      const [south, west, north, east] = (c.values[0] ?? "").split(/\s+/).map(Number) as [number, number, number, number];
+      const lat = p?.lat ?? null;
+      const lon = p?.lon ?? null;
+      ok = lat != null && lon != null && lat >= south && lat <= north && (west <= east ? lon >= west && lon <= east : lon >= west || lon <= east);
     } else if (field === "year") {
       const [from, to] = (c.values[0] ?? "").split("..");
       const y = p?.yearEnd ?? null;
