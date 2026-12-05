@@ -1571,6 +1571,10 @@ export type ViewerItem_Deserialize = {
 	regions: RegionView_Deserialize[],
 	collections: NameRef[],
 	dominantColors: string[],
+	/**  The plain name of each dominant color, in the same order (D-141). */
+	colorNames: string[],
+	/**  The image's tones: light or dark, warm or cool, mono. */
+	tones: string[],
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
 };
@@ -1604,6 +1608,10 @@ export type ViewerItem_Serialize = {
 	regions: RegionView_Serialize[],
 	collections: NameRef[],
 	dominantColors: string[],
+	/**  The plain name of each dominant color, in the same order (D-141). */
+	colorNames: string[],
+	/**  The image's tones: light or dark, warm or cool, mono. */
+	tones: string[],
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
 };

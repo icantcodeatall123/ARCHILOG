@@ -13,6 +13,7 @@ pub mod capture;
 pub mod catalog;
 pub mod closure;
 pub mod collections;
+pub mod colors;
 pub mod commands;
 pub mod fts;
 pub mod index_db;
@@ -148,6 +149,8 @@ impl Store {
             sqlx::query("UPDATE capture_state SET active = 0 WHERE id = 1")
                 .execute(&mut *tx)
                 .await?;
+            // Color words for images indexed before there were any (D-141).
+            colors::fill_missing(&mut tx).await?;
             tx.commit().await?;
         }
         if !opts.skip_seed {

@@ -232,6 +232,10 @@ pub struct ViewerItem {
     pub regions: Vec<RegionView>,
     pub collections: Vec<NameRef>,
     pub dominant_colors: Vec<String>,
+    /// The plain name of each dominant color, in the same order (D-141).
+    pub color_names: Vec<String>,
+    /// The image's tones: light or dark, warm or cool, mono.
+    pub tones: Vec<String>,
     /// What the image shows, for its name when it has no title (see [`CardView::subjects`]).
     pub subjects: Vec<String>,
 }
@@ -1066,6 +1070,18 @@ pub async fn load_viewer_item(
         needs_review: r.needs_review != 0,
         added_at: r.added_at,
         file_name: r.sort_file_name,
+        color_names: parse_json_list(&r.dominant_colors)
+            .iter()
+            .map(|h| {
+                archilog_core::color::name(h)
+                    .unwrap_or_default()
+                    .to_string()
+            })
+            .collect(),
+        tones: archilog_core::color::tones(&parse_json_list(&r.dominant_colors))
+            .into_iter()
+            .map(str::to_string)
+            .collect(),
         dominant_colors: parse_json_list(&r.dominant_colors),
         locations,
         buildings,

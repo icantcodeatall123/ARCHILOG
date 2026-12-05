@@ -133,6 +133,18 @@ fn resolve_field(
         "decade" => Predicate::Decade {
             decades: values.iter().map(decade).collect::<Result<_, _>>()?,
         },
+        "color" | "colour" => Predicate::Color {
+            words: values
+                .iter()
+                .map(|v| color_word(name, v, crate::color::COLORS))
+                .collect::<Result<_, _>>()?,
+        },
+        "tone" => Predicate::Color {
+            words: values
+                .iter()
+                .map(|v| color_word(name, v, crate::color::TONES))
+                .collect::<Result<_, _>>()?,
+        },
         "orientation" => Predicate::Orientation {
             values: values
                 .iter()
@@ -289,7 +301,23 @@ fn keyword<T: Copy>(
         })
 }
 
-/// `YYYY`, `YYYY..YYYY`, `YYYY..` or `..YYYY`, inclusive.
+/// A color for `color:`, or a tone for `tone:`, as stored.
+fn color_word(field: &str, value: &RawValue, allowed: &[&str]) -> Result<String, QueryError> {
+    crate::color::word(&value.text)
+        .filter(|w| allowed.contains(w))
+        .map(str::to_string)
+        .ok_or_else(|| {
+            error(
+                format!(
+                    "Unknown value `{}` for `{field}:`. Use {}",
+                    value.text,
+                    allowed.join(", ")
+                ),
+                value.span,
+            )
+        })
+}
+
 /// `area:"south west north east"` in degrees, as the map writes it.
 fn area(value: &RawValue) -> Result<Predicate, QueryError> {
     let invalid = || {
@@ -324,6 +352,7 @@ fn area(value: &RawValue) -> Result<Predicate, QueryError> {
     })
 }
 
+/// `YYYY`, `YYYY..YYYY`, `YYYY..` or `..YYYY`, inclusive.
 fn year(value: &RawValue) -> Result<Predicate, QueryError> {
     let invalid = || {
         error(

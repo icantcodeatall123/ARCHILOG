@@ -1508,3 +1508,78 @@ async fn area_finds_works_in_a_box() {
     assert_eq!(wide, want);
     assert!(found(r#"area:"0 0 1 1""#).await.is_empty());
 }
+
+/// Color words (D-141): filled for images indexed before them, searched by `color:` and
+/// `tone:`, counted in the Color facet.
+#[tokio::test]
+async fn color_and_tone() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let brick = insert_test_asset(&mut conn, &root, "brick.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    let concrete = insert_test_asset(&mut conn, &root, "concrete.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    for (id, colors) in [
+        (&brick, r##"["#9c4a2f","#a0703f","#f1c40f"]"##),
+        (&concrete, r##"["#a8a8a0","#87ceeb","#5d6d7e"]"##),
+    ] {
+        sqlx::query("UPDATE assets SET dominant_colors = ? WHERE id = ?")
+            .bind(colors)
+            .bind(id)
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        archilog_store::colors::fill_missing(&mut conn)
+            .await
+            .unwrap(),
+        2
+    );
+    assert_eq!(
+        archilog_store::colors::fill_missing(&mut conn)
+            .await
+            .unwrap(),
+        0,
+        "filled once"
+    );
+    drop(conn);
+    let ids = |r: Vec<(char, String)>| r.into_iter().map(|(_, id)| id).collect::<Vec<_>>();
+    assert_eq!(
+        ids(search(s, "color:red", ResultMode::FullImages).await),
+        vec![brick.clone()]
+    );
+    assert_eq!(
+        ids(search(s, "colour:grey", ResultMode::FullImages).await),
+        vec![concrete.clone()]
+    );
+    assert_eq!(
+        ids(search(s, "tone:warm", ResultMode::FullImages).await),
+        vec![brick.clone()]
+    );
+    assert_eq!(
+        ids(search(s, "tone:cool -color:red", ResultMode::FullImages).await),
+        vec![concrete.clone()]
+    );
+    assert!(
+        s.search(&SearchRequest {
+            query: "color:teal".into(),
+            ..Default::default()
+        })
+        .await
+        .is_err()
+    );
+    let counts = s.index_counts().await.unwrap();
+    let colors = counts
+        .iter()
+        .find(|f| f.key == "colors")
+        .expect("colors facet");
+    let red = colors.values.iter().find(|v| v.id == "red").unwrap();
+    assert_eq!((red.count, red.clause.as_str()), (1, "color:red"));
+    let warm = colors.values.iter().find(|v| v.id == "warm").unwrap();
+    assert_eq!(warm.clause, "tone:warm");
+}

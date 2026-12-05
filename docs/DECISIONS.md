@@ -830,3 +830,12 @@ One entry per decision: context, decision, reason. Newest last.
 - The filter is a query field, `area:"south west north east"` in degrees (four decimals, about 10 m), so the box can be saved as a collection, combined with other filters, and read back. The token reads "Area on the map", not four numbers. Resolved to millionths of a degree; a box whose west is above its east crosses the date line; a box wider than the world is the world.
 - Only works with a pin match; works without one are not guessed from their city.
 - Each cluster on the map shows a photo of one of its works (its chosen image, else its first) with the count raised on its corner, in the page's colour; clicking it zooms in as the cluster did. Single pins stay dots, so the map stays legible.
+
+## D-141 Colors: a palette per image, and search by color and tone
+- Asked for: each image's color palette, and searching by color or tone.
+- The five dominant colors were already taken from every image at indexing. Each is now named in plain words (`archilog_core::color`): red, orange, yellow, green, blue, purple, pink, brown, black, gray, white. Brick is red; wood, tan and rust are brown; cream and pale stone are white; olive is green; teal and sky are blue. The image as a whole gets tones: light or dark (by its weighted lightness), warm or cool (by the share of warm or cool hues), mono (no hue at all, as in a black and white photo).
+- Search: `color:red` (also `colour:`, `grey`, `violet`) and `tone:warm`, OR across values like every field. An unknown value is an error that lists the allowed ones.
+- The words live in a table of their own, `asset_colors`, not on the image's row: filling them is not an edit, so it is not captured for undo and does not touch `change_seq`. They are written with an image's file facts and filled on open for images indexed before (once; an image with no colors gets an empty row so it is not read again).
+- A Color facet (colors, then tones, in the order of the spectrum, not A to Z) sits under How in the Index, on the Index page and in the library's sidebar, each value with its swatch. A color or tone filter shows its swatch instead of an icon.
+- The viewer's details show the palette as a strip, most common first and widest; each color opens the library filtered by its name; the tones follow as links.
+- Swatches are tokens (`--al-swatch-*`); an image's own colors are data, drawn as they are.

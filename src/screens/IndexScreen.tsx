@@ -4,7 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { useIndexCounts } from "@/ipc/queries";
-import { GROUPED_FACETS, HIDDEN_FACETS, TREE_FACETS, byLetter, indexGroups, treeRows, type TreeRow } from "@/lib/indexShape";
+import { Swatch } from "@/components/ui/swatch";
+import { GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, indexGroups, treeRows, type TreeRow } from "@/lib/indexShape";
 import { titleCase } from "@/lib/titleCase";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { cn } from "@/lib/utils";
@@ -70,7 +71,8 @@ export default function IndexScreen() {
                     </div>
                   );
                 }
-                const rows: TreeRow[] = TREE_FACETS.has(f.key) ? treeRows(f.values, (v) => v.count > 0) : byLetter(f.values.filter((v) => v.count > 0)).map((v) => ({ ...v, depth: 1 }));
+                const live = f.values.filter((v) => v.count > 0);
+                const rows: TreeRow[] = TREE_FACETS.has(f.key) ? treeRows(f.values, (v) => v.count > 0) : (ORDERED_FACETS.has(f.key) ? live : byLetter(live)).map((v) => ({ ...v, depth: 1 }));
                 const cols = Math.min(4, Math.max(1, Math.ceil(rows.length / PER_COLUMN)));
                 return (
                   <div key={f.key} style={{ gridColumn: `span ${cols}` }} className="min-w-0">
@@ -86,6 +88,7 @@ export default function IndexScreen() {
                               className={cn("flex w-full items-start text-left transition-colors duration-[var(--al-dur-fast)] hover:text-brand", top ? "text-xs font-medium text-ink-2" : "text-base text-ink")}
                               style={{ lineHeight: "var(--al-leading-index)", paddingLeft: v.depth > 1 ? (v.depth - 1) * 14 : undefined }}
                             >
+                              {SWATCH_FACETS.has(f.key) && <Swatch word={v.id} className="mr-2.5 self-center" />}
                               <span className="min-w-0">{top ? titleCase(v.label) : f.key === "cities" ? cityLabel(v.label) : v.label}</span>
                               <Count size="sm" value={v.count} />
                             </button>

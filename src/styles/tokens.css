@@ -127,6 +127,26 @@
   --al-group-furniture: #ff6fb5;
   --al-group-details: #d4a373;
   --al-group-other: #ffffff;
+  /* Named colors and tones (D-141): the dot beside a color word in the index, the filters,
+     and the viewer. Tones are drawn as what they mean: warm and cool as two of their hues,
+     mono as black and white. */
+  --al-swatch-red: #d0352b;
+  --al-swatch-orange: #ef7d22;
+  --al-swatch-yellow: #f2c31b;
+  --al-swatch-green: #3f9a4f;
+  --al-swatch-blue: #3a7bd5;
+  --al-swatch-purple: #8a4fbf;
+  --al-swatch-pink: #ee8fb8;
+  --al-swatch-brown: #8a5a36;
+  --al-swatch-black: #141414;
+  --al-swatch-gray: #9a9a96;
+  --al-swatch-white: #ffffff;
+  --al-swatch-light: #f3f1ec;
+  --al-swatch-dark: #26241f;
+  --al-swatch-warm: linear-gradient(135deg, #f2a33a 0 50%, #c8442a 50% 100%);
+  --al-swatch-cool: linear-gradient(135deg, #8ec5e8 0 50%, #2f5f9e 50% 100%);
+  --al-swatch-mono: linear-gradient(135deg, #f4f4f4 0 50%, #1a1a1a 50% 100%);
+
   /* Text on a group color (labels): dark reads on every group except interior. */
   --al-on-group: #0d0d0d;
   --al-on-group-interior: #ffffff;

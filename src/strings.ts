@@ -130,6 +130,9 @@ export const strings = {
     close: "Close the results",
   },
   info: {
+    colors: "Colors",
+    colorOf: (name: string, hex: string) => `${name}, ${hex}. Images with ${name}`,
+    tones: "Tone",
     work: "Work",
     noWork: "Not ingressed",
     location: "Location",

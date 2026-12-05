@@ -39,6 +39,8 @@ export type MockAsset = {
   /** Other image credits (drawing author, source). */
   credits?: { personId: string; role: string }[];
   status: string;
+  /** Dominant colors, their names and the tones (as archilog_core::color would give them). */
+  colors?: { hex: string[]; names: string[]; tones: string[] };
 };
 
 export type MockPerson = {
@@ -226,6 +228,15 @@ function boxesFor(kind: string, assetId: string, i: number): MockRegion[] {
   }
 }
 
+/** The colors of each kind of fixture image, named as the app names them (D-141). */
+const PALETTES: Record<string, { hex: string[]; names: string[]; tones: string[] }> = {
+  frame: { hex: ["#d8d3ca", "#8b8681", "#3e3b37", "#87b4d8"], names: ["white", "gray", "gray", "blue"], tones: [] },
+  stair: { hex: ["#b9773f", "#6e4024", "#e6d2b0", "#2b2420"], names: ["brown", "brown", "brown", "black"], tones: ["warm"] },
+  facade: { hex: ["#a4abb2", "#6c8fb0", "#3b4550", "#d5dade"], names: ["gray", "blue", "gray", "white"], tones: ["cool"] },
+  vault: { hex: ["#e9e1d1", "#b5a482", "#6b5a41", "#c98a4b"], names: ["white", "brown", "brown", "brown"], tones: ["warm"] },
+  plan: { hex: ["#fbfbfa", "#1b1b1b", "#c8c8c8"], names: ["white", "black", "gray"], tones: ["mono"] },
+};
+
 export function createFixtureDb(): MockDb {
   const assets: MockAsset[] = [];
   const regions: MockRegion[] = [];
@@ -253,6 +264,7 @@ export function createFixtureDb(): MockDb {
       addedAt: new Date(Date.UTC(2026, 10, 1, 12, 0, 0) - i * 3_600_000).toISOString(),
       photographerId: i % 4 === 0 ? "p-binet" : null,
       status: i === 9 ? "missing" : "ok",
+      colors: PALETTES[m.kind],
     });
     if (i % 7 !== 6) regions.push(...boxesFor(m.kind, id, i));
   });
