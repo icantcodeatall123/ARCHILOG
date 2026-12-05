@@ -105,12 +105,23 @@ const FACETS: MockDb["facets"] = [
 
 const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-function tree(facetKey: string, groups: [string, string | null, string[]][]): MockTag[] {
+/** A tag, or a tag with tags under it. Ids are `t-<facet>-<group>-<name>` however deep, like seed keys. */
+type MockNode = string | [string, MockNode[]];
+
+function tree(facetKey: string, groups: [string, string | null, MockNode[]][]): MockTag[] {
   const out: MockTag[] = [];
   for (const [group, color, children] of groups) {
     const gid = `t-${facetKey}-${slug(group)}`;
     out.push({ id: gid, facetKey, parentId: null, name: group, color, aliases: [] });
-    for (const c of children) out.push({ id: `${gid}-${slug(c)}`, facetKey, parentId: gid, name: c, color, aliases: [] });
+    const add = (nodes: MockNode[], parentId: string) => {
+      for (const n of nodes) {
+        const [name, kids] = typeof n === "string" ? [n, []] : n;
+        const id = `${gid}-${slug(name)}`;
+        out.push({ id, facetKey, parentId, name, color, aliases: [] });
+        add(kids, id);
+      }
+    };
+    add(children, gid);
   }
   return out;
 }
@@ -120,35 +131,36 @@ function flat(facetKey: string, names: string[]): MockTag[] {
 
 const TAGS: MockTag[] = [
   ...tree("elements", [
-    ["Structure", "structure", ["Beam", "Column", "Cantilever", "Overhang", "Truss", "Vault"]],
-    ["Roof", "roof", ["Flat roof", "Eave", "Skylight"]],
-    ["Envelope and facade", "envelope", ["Curtain wall", "Louvers", "Brise-soleil"]],
-    ["Openings", "openings", ["Window", "Ribbon window", "Door", "Threshold"]],
-    ["Circulation", "circulation", ["Indoor stair", "Handrail", "Ramp", "Tread"]],
+    ["Structure", "structure", ["Beam", "Column", "Cantilever", "Truss", "Vault"]],
+    ["Roof", "roof", ["Flat roof", ["Roof edge", ["Eave"]], "Skylight"]],
+    ["Envelope and facade", "envelope", ["Curtain wall"]],
+    ["Openings", "openings", [["Window", ["Ribbon window"]], "Door", ["Entrance", ["Threshold"]]]],
+    ["Circulation", "circulation", [["Stair", ["Indoor stair", "Tread"]], ["Railing", ["Handrail"]], "Ramp"]],
     ["Interior", "interior", ["Ceiling", "Fireplace", "Built-in furniture"]],
+    ["Light and climate", "light", [["Sun shading", ["Louvers", "Brise-soleil"]]]],
   ]),
   ...tree("materiality", [
     ["Concrete", null, ["Exposed concrete", "Board-formed concrete"]],
     ["Masonry and earth", null, ["Stone", "Brick"]],
     ["Timber", null, ["Wood", "Glulam"]],
     ["Metal", null, ["Steel", "Copper"]],
-    ["Glass and plastics", null, ["Clear glass", "Channel glass"]],
+    ["Glass and plastics", null, [["Glass", ["Channel glass"]]]],
   ]),
   ...tree("types", [
-    ["Residential", null, ["Villa", "Single-family house"]],
+    ["Residential", null, [["House", ["Villa"]]]],
     ["Culture", null, ["Museum", "Library"]],
     ["Civic and religious", null, ["Church", "Chapel"]],
     ["Health and sport", null, ["Bath and spa"]],
     ["Education and research", null, ["Research center"]],
-    ["Transportation", null, ["Airport", "Airport terminal", "Train station", "Metro station", "Bus station", "Ferry terminal", "Bridge", "Transit hub"]],
+    ["Transportation", null, ["Airport", "Train station", "Metro station", "Bus station", "Port", "Bridge"]],
   ]),
   ...tree("spaces", [["Public", null, ["Lobby", "Reading room", "Worship space"]]]),
   ...tree("media", [
     ["Photograph", null, ["Exterior photo", "Interior photo", "Detail photo"]],
-    ["Drawing", null, ["Plan", "Section", "Axonometric"]],
+    ["Drawing", null, [["Plan", ["Site plan"]], "Section", "Axonometric"]],
   ]),
   ...flat("styles", ["Modernism", "Brutalism", "Minimalism", "Critical Regionalism"]),
-  ...flat("ideas", ["Light and shadow", "Tectonics", "Threshold", "Repetition"]),
+  ...flat("ideas", ["Light and shadow", "Tectonics", "Indoor-outdoor", "Repetition"]),
 ];
 
 export const T = (facet: string, ...path: string[]) => `t-${facet}-${path.map(slug).join("-")}`;
@@ -195,8 +207,8 @@ function boxesFor(kind: string, assetId: string, i: number): MockRegion[] {
       return [
         mk(1, { x: 0.05, y: 0.17, w: 0.93, h: 0.09 }, [T("elements", "Structure", "Beam")]),
         mk(2, { x: 0.11, y: 0.25, w: 0.05, h: 0.53 }, [T("elements", "Structure", "Column")]),
-        mk(3, { x: 0.41, y: 0.47, w: 0.14, h: 0.32 }, [T("elements", "Openings", "Door"), T("ideas", "Threshold")], "entry"),
-        mk(4, { x: 0.85, y: 0.15, w: 0.14, h: 0.12 }, [T("elements", "Structure", "Overhang")]),
+        mk(3, { x: 0.41, y: 0.47, w: 0.14, h: 0.32 }, [T("elements", "Openings", "Door"), T("elements", "Openings", "Threshold")], "entry"),
+        mk(4, { x: 0.85, y: 0.15, w: 0.14, h: 0.12 }, [T("elements", "Structure", "Cantilever")]),
       ];
     case "stair":
       return [

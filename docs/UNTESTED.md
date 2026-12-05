@@ -55,6 +55,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests that may need a look: `archilog-core` taxonomy tests that count tags or groups; `archilog-store` seed upgrade tests.
 - To check in the real app after the update: Types shows Transportation; images tagged Airport, Station, Bridge or Parking before keep the tag, now under Transportation (Station as Train station); the starter catalog's TWA Flight Center is an Airport; a backup was taken before the upgrade.
 
+### A cleaner taxonomy, three levels deep (D-134)
+- Changed: `seed/taxonomy.toml` (version 4), `archilog-core/src/taxonomy.rs` (nesting, group aliases, retire), `archilog-store/src/seed.rs` (retiring, free-text rebuild after an upgrade), `mocks/fixtures.ts`, `InsightsScreen.tsx`.
+- Run: the taxonomy tests and the seed upgrade tests (a new one covers nesting and retiring).
+- To check in the real app after the update: a backup named seed-upgrade is made; images tagged Glass facade are now Curtain wall, Brick facade is Envelope and facade plus Brick; Window lists its variants in the tag manager; `element:window` finds bay windows; a tag you had renamed is untouched.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

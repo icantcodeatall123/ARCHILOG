@@ -14,11 +14,16 @@ Facet fields: `key`, `name` (shown uppercase), `sort_order`, `is_system`, `hiera
 
 ## Default tags
 
-`seed/taxonomy.toml` holds the full list (≈ 420 tags). Hierarchical facets have groups (Structure, Roof, …) whose children are the tags. Groups are tags too: a filter on `element:structure` matches every child.
+`seed/taxonomy.toml` holds the full list (441 tags in version 4). Hierarchical facets have groups (Structure, Roof, …) whose children are the tags, and a tag can have tags of its own: Window › Bay window, Stair › Spiral stair, Railing › Handrail. Groups are tags too. A filter on a tag matches everything under it: `element:window` finds bay windows, `element:structure` every structural element.
+
+The list is kept lean on purpose (D-134): one tag per thing, variants under their parent, and no tag that only repeats another facet (a brick facade is Envelope and facade plus the material Brick, not a tag of its own). Other names for a thing are aliases, found by search and by the tag picker.
 
 ELEMENTS groups carry a color token (`--al-group-structure`, `--al-group-roof`, …) used for box outlines in the viewer overlay.
 
 ## Seed keys
+
+- `<facet>.<group-slug>.<tag-slug>` for every tag in a group, however deep it sits: Bay window under Window is `elements.openings.bay-window`. Nesting a tag under another in its group keeps its key.
+- `{ name, key }` keeps a renamed tag's last part ("Cladding" is still `…facade-cladding-system`); `{ name, seed_key }` keeps the whole key of a tag moved to another group.
 
 Every seeded tag has a stable `seed_key`:
 - hierarchical: `<facet>.<group-slug>.<tag-slug>`, e.g. `elements.structure.beam`; the group itself is `elements.structure`
@@ -54,6 +59,8 @@ On start, if the seed version is newer than the applied one:
 3. **Tags you changed** (current hash ≠ stored `seed_hash`): left alone.
 4. **Tags you deleted**: the delete writes the seed key to `seed_tombstones`; the upgrade never re-adds them.
 5. Seed tags removed from the file are left in place (your tags may reference them).
+6. **Retired seed tags** (`[[retire]]`, each with the tags that replace it): when unchanged and with no tags under them, everything tagged with one (images, snips, works) is tagged with each replacement, keyword mappings and folder rules point at the first, and the tag is deleted and tombstoned. The old name is an alias of the first replacement, so searches and saved queries for it still work. A retired tag the user changed stays as it is.
+7. After an upgrade that changed anything, the free-text index is rebuilt, so new names and aliases are found.
 
 A backup is taken before the upgrade. The same rules apply to seeded facets.
 

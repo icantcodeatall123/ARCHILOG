@@ -21,10 +21,13 @@ const TOP = 8;
 
 type Row = { id: string; label: string; count: number; clause?: string };
 
-/** Leaves only for nested tag facets (a parent's count already includes its children). */
-function leaves(values: FacetValueCount[]): FacetValueCount[] {
-  const parents = new Set(values.map((v) => v.parentId).filter(Boolean));
-  return values.filter((v) => !parents.has(v.id));
+/**
+ * In a facet with groups, the tags right under the groups: "Window", whose count already includes
+ * its bay and ribbon windows, not the groups and not each variant (D-134). A flat facet as it is.
+ */
+function firstLevel(values: FacetValueCount[]): FacetValueCount[] {
+  const groups = new Set(values.filter((v) => !v.parentId).map((v) => v.id));
+  return values.some((v) => v.parentId) ? values.filter((v) => v.parentId && groups.has(v.parentId)) : values;
 }
 
 function topRows(values: FacetValueCount[], n = TOP): Row[] {
@@ -61,10 +64,10 @@ export default function InsightsScreen() {
   }
 
   const lists: { id: string; title: string; rows: Row[] }[] = [
-    { id: "elements", title: s.elements, rows: topRows(leaves(facet("elements"))) },
-    { id: "materials", title: s.materials, rows: topRows(leaves(facet("materiality"))) },
-    { id: "styles", title: s.styles, rows: topRows(leaves(facet("styles"))) },
-    { id: "types", title: s.types, rows: topRows(leaves(facet("types"))) },
+    { id: "elements", title: s.elements, rows: topRows(firstLevel(facet("elements"))) },
+    { id: "materials", title: s.materials, rows: topRows(firstLevel(facet("materiality"))) },
+    { id: "styles", title: s.styles, rows: topRows(firstLevel(facet("styles"))) },
+    { id: "types", title: s.types, rows: topRows(firstLevel(facet("types"))) },
     { id: "buildings", title: s.buildings, rows: topRows(buildings) },
     { id: "architects", title: s.architects, rows: topRows(architects) },
     { id: "countries", title: s.countries, rows: topRows(facet("countries")) },

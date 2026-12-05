@@ -1,11 +1,12 @@
 # Archilog default taxonomy. Embedded in the binary at build time.
 #
-# Seed keys are stable: "<facet>.<group-slug>.<tag-slug>" for hierarchical facets and
-# "<facet>.<tag-slug>" for flat ones. A child can override its last part with { name, key }.
-# A tag moved to another group keeps its whole old key with { name, seed_key }, so an upgrade
-# moves it, with everything tagged with it, instead of adding a second one.
-# Bump `version` when you change this file. See docs/TAXONOMY.md for the upgrade rules.
-version = 3
+# Seed keys are stable: "<facet>.<group-slug>.<tag-slug>" in hierarchical facets, however deep a
+# tag sits in its group, and "<facet>.<tag-slug>" in flat ones. { name, key } keeps a renamed tag's
+# old last part; { name, seed_key } keeps the whole key of a tag moved from another group; { name,
+# tags } nests tags under it (a filter on it matches them too). A retired tag lists the tags that
+# take its place; its old name stays as an alias of the first, so searches and saved queries for it
+# still work. Bump `version` when you change this file. See docs/TAXONOMY.md for the upgrade rules.
+version = 4
 
 [[facet]]
 key = "elements"
@@ -18,42 +19,140 @@ sort_order = 10
 [[facet.group]]
 name = "Structure"
 color = "structure"
-tags = ["Beam", "Girder", "Joist", "Rafter", "Purlin", "Truss", "Space frame", "Column", "Pier", "Pilotis", "Post and beam", "Frame", "Cantilever", "Overhang", { name = "Arch", aliases = ["Structural arch", "Arch structure"] }, "Vault", "Dome", "Shell", "Folded plate", "Slab", "Waffle slab", "Coffered slab", "Bearing wall", "Shear wall", "Core", "Bracing", "Diagrid", "Buttress", "Flying buttress", "Tension cable", "Mast", "Exoskeleton", "Transfer structure", "Foundation", "Plinth", "Bracket", "Corbel", "Capital", "Structural connection"]
+aliases = ["Transfer structure"]
+tags = [
+  { name = "Beam", tags = ["Girder", "Joist", "Rafter", "Purlin"] },
+  { name = "Truss", tags = ["Space frame"] },
+  { name = "Column", tags = ["Pier", "Pilotis", "Capital"] },
+  { name = "Frame", tags = ["Post and beam"] },
+  { name = "Cantilever", aliases = ["Overhang", "Cantilevered volume"] },
+  { name = "Arch", aliases = ["Structural arch", "Arch structure"] },
+  "Vault",
+  "Dome",
+  "Shell",
+  "Folded plate",
+  { name = "Slab", tags = [{ name = "Waffle slab", aliases = ["Coffered slab"] }] },
+  "Bearing wall",
+  "Shear wall",
+  "Core",
+  { name = "Bracing", tags = ["Diagrid"] },
+  { name = "Buttress", tags = ["Flying buttress"] },
+  "Tension cable",
+  "Mast",
+  "Exoskeleton",
+  "Foundation",
+  { name = "Plinth", aliases = ["Base", "Base detail"] },
+  { name = "Bracket", tags = ["Corbel"] },
+  "Structural connection",
+]
 
 [[facet.group]]
 name = "Roof"
 color = "roof"
-tags = ["Flat roof", "Sloping roof", "Gable roof", "Hip roof", "Mansard roof", "Butterfly roof", "Sawtooth roof", "Barrel roof", "Curved roof", "Folded roof", { name = "Train shed", aliases = ["Station roof", "Platform roof"] }, "Green roof", "Roof garden", "Roof terrace", "Eave", "Soffit", "Fascia", "Parapet", "Gutter", "Downspout", "Rain chain", "Ridge", "Skylight", "Roof lantern", "Oculus", "Clerestory", "Chimney"]
+aliases = ["Train shed"]
+tags = [
+  "Flat roof",
+  { name = "Sloping roof", aliases = ["Pitched roof"], tags = ["Gable roof", "Hip roof", "Mansard roof", "Butterfly roof", "Sawtooth roof"] },
+  { name = "Curved roof", tags = ["Barrel roof"] },
+  "Folded roof",
+  { name = "Green roof", tags = ["Roof garden"] },
+  "Roof terrace",
+  { name = "Roof edge", aliases = ["Roof edge detail"], tags = ["Eave", "Soffit", "Fascia", "Parapet"] },
+  { name = "Rainwater", aliases = ["Drainage"], tags = ["Gutter", "Downspout", "Rain chain"] },
+  "Ridge",
+  { name = "Skylight", tags = ["Roof lantern", "Oculus"] },
+  "Clerestory",
+  "Chimney",
+]
 
 [[facet.group]]
 name = "Envelope and facade"
 color = "envelope"
-tags = ["Curtain wall", "Glass facade", "Double-skin facade", "Brick facade", "Stone facade", "Concrete facade", "Metal cladding", "Wood cladding", "Terracotta facade", "Rainscreen", "Facade cladding system", "Slat facade", "Louvers", "Brise-soleil", "Perforated screen", "Mashrabiya", "Skin", "Panel joint", "Reveal", "Shadow gap", "Corner", "Cornice", "String course", "Pilaster", "Spandrel", "Mullion", "Transom", "Fin", "Expansion joint"]
+aliases = ["Facade", "Brick facade", "Stone facade", "Concrete facade", "Terracotta facade", "Facade detail", "Skin"]
+tags = [
+  { name = "Curtain wall", aliases = ["Glass facade"], tags = ["Double-skin facade"] },
+  { name = "Cladding", key = "facade-cladding-system", aliases = ["Facade cladding", "Facade cladding system", "Metal cladding", "Wood cladding"], tags = ["Rainscreen", { name = "Slat facade", aliases = ["Slats", "Battens"] }] },
+  { name = "Perforated screen", aliases = ["Screen wall"], tags = ["Mashrabiya"] },
+  { name = "Corner", aliases = ["The corner"] },
+  "Cornice",
+  "String course",
+  "Pilaster",
+  "Spandrel",
+  "Mullion",
+  "Transom",
+]
 
 [[facet.group]]
 name = "Openings"
 color = "openings"
-tags = ["Window", "Ribbon window", "Punched window", "Corner window", "Round window", "Bay window", "Oriel window", "Picture window", "Window frame", "Window seat", "Sill", "Lintel", "Jamb", "Shutter", "Shop window", "Door", "Pivot door", "Sliding door", "Folding door", "Sliding element", "Entrance", "Portal", "Threshold"]
+tags = [
+  { name = "Window", aliases = ["Window detail"], tags = ["Ribbon window", "Punched window", "Corner window", { name = "Round window", aliases = ["Porthole", "Oculus window"] }, { name = "Bay window", aliases = ["Oriel window"] }, "Picture window", "Shop window", "Window frame", "Window seat", "Shutter"] },
+  "Sill",
+  "Lintel",
+  "Jamb",
+  { name = "Door", aliases = ["Door detail"], tags = ["Pivot door", { name = "Sliding door", aliases = ["Sliding element", "Sliding panel"] }, "Folding door"] },
+  { name = "Entrance", aliases = ["Portal"], tags = [{ name = "Threshold", aliases = ["Doorstep"] }] },
+]
 
 [[facet.group]]
 name = "Circulation"
 color = "circulation"
-tags = ["Indoor stair", "Outdoor stair", "Spiral stair", "Cantilevered stair", "Stringer", "Tread", "Landing", "Ramp", "Elevator", "Escalator", "Skybridge", "Hanging walkway", "Bridge", "Corridor", "Gallery", "Handrail", "Railing", "Balustrade", "Guardrail"]
+tags = [
+  { name = "Stair", aliases = ["Staircase", "Stair detail"], tags = ["Indoor stair", "Outdoor stair", "Spiral stair", "Cantilevered stair", "Stringer", "Tread", "Landing"] },
+  "Ramp",
+  "Elevator",
+  "Escalator",
+  { name = "Walkway", key = "bridge", aliases = ["Bridge", "Gallery", "Catwalk", "Passenger walkway", "Jet bridge", "Moving walkway"], tags = ["Skybridge", "Hanging walkway"] },
+  { name = "Railing", tags = [{ name = "Handrail", aliases = ["Handrail detail"] }, "Balustrade", "Guardrail"] },
+]
 
 [[facet.group]]
 name = "Outdoor spaces"
 color = "outdoor"
-tags = ["Balcony", "Loggia", "Terrace", "Porch", "Patio", "Veranda", "Engawa", "Courtyard", "Atrium", "Colonnade", "Arcade", "Portico", "Pergola", "Deck", "Private pool", "Reflecting pool", "Fountain", "Garden", "Vertical garden", "Planter", "Retaining wall", "External paving", "Seating steps", "Boundary wall", "Gate", "Fence"]
+tags = [
+  "Balcony",
+  "Loggia",
+  { name = "Terrace", aliases = ["Patio", "Deck"] },
+  { name = "Porch", aliases = ["Veranda"], tags = ["Engawa"] },
+  "Courtyard",
+  "Colonnade",
+  "Arcade",
+  "Portico",
+  "Pergola",
+  { name = "Pool", key = "private-pool", aliases = ["Private pool"] },
+  { name = "Water feature", tags = ["Reflecting pool", "Fountain"] },
+  { name = "Garden", tags = ["Vertical garden", "Planter"] },
+  { name = "Paving", key = "external-paving", aliases = ["External paving"] },
+  "Seating steps",
+  { name = "Boundary", key = "boundary-wall", aliases = ["Boundary wall", "Enclosure"], tags = ["Gate", "Fence"] },
+  "Retaining wall",
+]
 
 [[facet.group]]
 name = "Interior"
 color = "interior"
-tags = ["Ceiling", "Coffered ceiling", "Exposed ceiling", "Suspended ceiling", "Floor", "Wall finish", "Partition", "Glass partition", "Wooden partition", "Built-in furniture", "Bookcase", "Shelving", "Niche", "Fireplace", "Hearth", "Kitchen", "Kitchen island", "Joinery", "Cabinetry", "Handle", "Hardware", "Bathroom fixture", "Curtain", "Room divider"]
+tags = [
+  { name = "Ceiling", tags = ["Coffered ceiling", "Exposed ceiling", "Suspended ceiling"] },
+  "Floor",
+  "Wall finish",
+  { name = "Partition", aliases = ["Room divider", "Glass partition", "Wooden partition"] },
+  { name = "Built-in furniture", aliases = ["Joinery", "Cabinetry", "Millwork"], tags = [{ name = "Shelving", aliases = ["Bookcase", "Bookshelf"] }, "Kitchen island"] },
+  "Niche",
+  { name = "Fireplace", aliases = ["Hearth"] },
+  { name = "Hardware", tags = ["Handle"] },
+  "Bathroom fixture",
+  "Curtain",
+]
 
 [[facet.group]]
 name = "Light and climate"
 color = "light"
-tags = ["Daylighting", "Light well", "Light shelf", "Light scoop", "Solar shading system", "Interior lighting", "Pendant light", "Cove lighting", "Lamp", "Ventilation stack", "Wind tower"]
+tags = [
+  { name = "Daylighting", tags = ["Light well", "Light shelf", "Light scoop"] },
+  { name = "Sun shading", key = "solar-shading-system", aliases = ["Solar shading", "Solar shading system", "Shading"], tags = [{ name = "Louvers", seed_key = "elements.envelope-and-facade.louvers", aliases = ["Louvres"] }, { name = "Brise-soleil", seed_key = "elements.envelope-and-facade.brise-soleil" }, { name = "Fin", seed_key = "elements.envelope-and-facade.fin", aliases = ["Fins"] }] },
+  { name = "Interior lighting", aliases = ["Lighting"], tags = ["Pendant light", "Cove lighting", "Lamp"] },
+  { name = "Ventilation stack", tags = ["Wind tower"] },
+]
 
 [[facet.group]]
 name = "Furniture and objects"
@@ -63,7 +162,13 @@ tags = ["Chair", "Sofa", "Table", "Bench", "Desk", "Bed", "Design object", "Urba
 [[facet.group]]
 name = "Details and junctions"
 color = "details"
-tags = ["Roof edge detail", "Base detail", "Window detail", "Door detail", "Stair detail", "Handrail detail", "Facade detail", "Joint", "Drip edge", "Flashing", "Anchor", { name = "Ornamental arch", aliases = ["Arch design", "Decorative arch", "Blind arch"] }]
+tags = [
+  { name = "Joint", tags = [{ name = "Expansion joint", seed_key = "elements.envelope-and-facade.expansion-joint" }, { name = "Panel joint", seed_key = "elements.envelope-and-facade.panel-joint" }, { name = "Shadow gap", seed_key = "elements.envelope-and-facade.shadow-gap" }, { name = "Reveal", seed_key = "elements.envelope-and-facade.reveal" }] },
+  "Drip edge",
+  "Flashing",
+  "Anchor",
+  { name = "Ornamental arch", aliases = ["Arch design", "Decorative arch", "Blind arch"] },
+]
 
 [[facet]]
 key = "materiality"
@@ -75,27 +180,34 @@ sort_order = 50
 
 [[facet.group]]
 name = "Concrete"
-tags = ["Exposed concrete", "Board-formed concrete", "Precast concrete", "Polished concrete", "Concrete block"]
+tags = [{ name = "Exposed concrete", tags = ["Board-formed concrete"] }, "Precast concrete", "Polished concrete", "Concrete block"]
 
 [[facet.group]]
 name = "Masonry and earth"
-tags = ["Brick", "Glazed brick", "Stone", "Limestone", "Sandstone", "Marble", "Granite", "Travertine", "Slate", "Basalt", "Terracotta", "Ceramic tile", "Rammed earth", "Adobe"]
+tags = [
+  { name = "Brick", tags = ["Glazed brick"] },
+  { name = "Stone", tags = ["Limestone", "Sandstone", "Marble", "Granite", "Travertine", "Slate", "Basalt"] },
+  "Terracotta",
+  "Ceramic tile",
+  "Rammed earth",
+  "Adobe",
+]
 
 [[facet.group]]
 name = "Timber"
-tags = ["Wood", "Cross-laminated timber", "Glulam", "Plywood", "Charred timber", "Bamboo", "Cork"]
+tags = [{ name = "Wood", aliases = ["Timber"], tags = ["Cross-laminated timber", "Glulam", "Plywood", "Charred timber"] }, "Bamboo", "Cork"]
 
 [[facet.group]]
 name = "Metal"
-tags = ["Steel", "Weathering steel", "Stainless steel", "Aluminum", "Copper", "Zinc", "Brass", "Bronze", "Perforated metal", "Expanded metal mesh", "Corrugated metal"]
+tags = [{ name = "Steel", tags = ["Weathering steel", "Stainless steel"] }, "Aluminum", "Copper", "Zinc", "Brass", "Bronze", "Perforated metal", "Expanded metal mesh", "Corrugated metal"]
 
 [[facet.group]]
 name = "Glass and plastics"
-tags = ["Clear glass", "Frosted glass", "Channel glass", "Glass block", "Polycarbonate", "ETFE", "Acrylic"]
+tags = [{ name = "Glass", key = "clear-glass", aliases = ["Clear glass"], tags = ["Frosted glass", "Channel glass", "Glass block"] }, "Polycarbonate", "ETFE", "Acrylic"]
 
 [[facet.group]]
 name = "Finishes"
-tags = ["Plaster", "Lime render", "Terrazzo", "Microcement", "Linoleum", "Rubber", "Paint", "Mirror"]
+tags = [{ name = "Plaster", tags = ["Lime render"] }, "Terrazzo", "Microcement", "Linoleum", "Rubber", "Paint", "Mirror"]
 
 [[facet.group]]
 name = "Soft and natural"
@@ -111,11 +223,22 @@ sort_order = 60
 
 [[facet.group]]
 name = "Residential"
-tags = ["Single-family house", "Villa", "Housing block", "Apartment", "Social housing", "Holiday house", "Cabin"]
+tags = [
+  { name = "House", key = "single-family-house", aliases = ["Single-family house", "Detached house"], tags = ["Villa", "Holiday house", "Cabin"] },
+  { name = "Housing block", aliases = ["Apartment building"], tags = ["Apartment", "Social housing"] },
+]
 
 [[facet.group]]
 name = "Culture"
-tags = ["Museum", "Gallery", "Library", "Cultural center", "Performing arts center", "Concert hall", "Theater", "Cinema", "Pavilion", "Installation", "Exhibition"]
+tags = [
+  { name = "Museum", tags = ["Gallery"] },
+  "Library",
+  "Cultural center",
+  { name = "Performing arts center", aliases = ["Arts center"], tags = ["Concert hall", "Theater"] },
+  "Cinema",
+  "Pavilion",
+  { name = "Exhibition", aliases = ["Exhibition design"], tags = ["Installation"] },
+]
 
 [[facet.group]]
 name = "Education and research"
@@ -123,51 +246,57 @@ tags = ["Kindergarten", "School", "University", "Research center"]
 
 [[facet.group]]
 name = "Work and commerce"
-tags = ["Office block", "Mixed-use", "Shop", "Showroom", "Market", "Restaurant and bar", "Hotel", "Winery", "Industrial facility", "Workshop"]
+tags = [
+  "Office block",
+  "Mixed-use",
+  { name = "Shop", aliases = ["Store", "Retail"], tags = ["Showroom"] },
+  "Market",
+  "Restaurant and bar",
+  "Hotel",
+  { name = "Studio and workshop", key = "workshop", aliases = ["Atelier", "Artist studio", "Workshop"] },
+  { name = "Industrial facility", aliases = ["Factory"], tags = ["Winery"] },
+]
 
 [[facet.group]]
 name = "Civic and religious"
-tags = ["Town hall", "Civic building", "Courthouse", "Church", "Chapel", "Mosque", "Temple", "Synagogue", "Monastery", "Memorial", "Cemetery", "Crematorium"]
+tags = [
+  { name = "Civic building", tags = ["Town hall", "Courthouse"] },
+  { name = "Church", tags = ["Chapel"] },
+  "Mosque",
+  "Temple",
+  "Synagogue",
+  "Monastery",
+  "Memorial",
+  "Cemetery",
+  "Crematorium",
+]
 
 [[facet.group]]
 name = "Health and sport"
-tags = ["Hospital", "Clinic", "Care home", "Sport venue", "Stadium", "Swimming pool", "Bath and spa"]
+tags = [{ name = "Hospital", tags = ["Clinic"] }, "Care home", { name = "Sport venue", aliases = ["Sports hall", "Gym"], tags = ["Stadium", "Swimming pool"] }, "Bath and spa"]
 
 [[facet.group]]
 name = "Transportation"
+aliases = ["Transport", "Transit", "Cable car station", "Funicular station"]
 tags = [
-  # Air
-  { name = "Airport", seed_key = "types.infrastructure-and-landscape.airport", aliases = ["Aerodrome", "Airfield"] },
-  { name = "Airport terminal", aliases = ["Air terminal", "Passenger terminal", "Terminal building"] },
-  { name = "Control tower", aliases = ["Air traffic control tower"] },
-  { name = "Hangar", aliases = ["Aircraft hangar"] },
-  # Rail
-  { name = "Train station", seed_key = "types.infrastructure-and-landscape.station", aliases = ["Station", "Railway station", "Railroad station", "Rail station", "Union station", "Depot"] },
-  { name = "Metro station", aliases = ["Subway station", "Underground station", "Tube station", "U-Bahn station"] },
-  { name = "Tram and light rail stop", aliases = ["Tram stop", "Streetcar stop", "Light rail station"] },
-  { name = "Rail depot", aliases = ["Train yard", "Maintenance depot", "Roundhouse", "Signal box"] },
-  { name = "Cable car station", aliases = ["Funicular station", "Gondola station", "Ropeway station"] },
-  # Road
+  { name = "Airport", seed_key = "types.infrastructure-and-landscape.airport", aliases = ["Aerodrome", "Airfield", "Airport terminal", "Air terminal", "Terminal building", "Control tower", "Hangar"] },
+  { name = "Train station", seed_key = "types.infrastructure-and-landscape.station", aliases = ["Station", "Railway station", "Railroad station", "Rail station", "Union station", "Depot", "Rail depot", "Train yard", "Transit hub", "Transport hub", "Interchange"] },
+  { name = "Metro station", aliases = ["Subway station", "Underground station", "Tube station", "Tram and light rail stop", "Tram stop", "Streetcar stop", "Light rail station"] },
   { name = "Bus station", aliases = ["Bus terminal", "Coach station", "Bus stop", "Bus shelter"] },
-  { name = "Parking garage", seed_key = "types.infrastructure-and-landscape.parking", aliases = ["Parking", "Car park", "Parking structure", "Parking deck"] },
-  { name = "Service station", aliases = ["Gas station", "Petrol station", "Filling station", "Charging station", "Rest stop"] },
-  { name = "Bicycle station", aliases = ["Bicycle parking", "Bike parking", "Bike station"] },
-  # Water
-  { name = "Ferry terminal", aliases = ["Ferry station", "Water taxi stop"] },
-  { name = "Port and harbor", aliases = ["Port", "Harbor", "Harbour", "Seaport", "Marina", "Cruise terminal"] },
-  # Crossings and hubs
+  { name = "Port", key = "port-and-harbor", aliases = ["Port and harbor", "Harbor", "Harbour", "Seaport", "Marina", "Ferry terminal", "Ferry station", "Cruise terminal"] },
   { name = "Bridge", seed_key = "types.infrastructure-and-landscape.bridge", aliases = ["Footbridge", "Pedestrian bridge", "Viaduct"] },
   { name = "Tunnel", aliases = ["Underpass"] },
-  { name = "Transit hub", aliases = ["Transport hub", "Intermodal station", "Interchange", "Mobility hub"] },
+  { name = "Parking garage", seed_key = "types.infrastructure-and-landscape.parking", aliases = ["Parking", "Car park", "Parking structure", "Bicycle station", "Bicycle parking", "Bike parking"] },
+  { name = "Service station", aliases = ["Gas station", "Petrol station", "Filling station", "Charging station", "Rest stop"] },
 ]
 
 [[facet.group]]
 name = "Infrastructure and landscape"
-tags = ["Infrastructure", "Landscape", "Public park", "Square", "Street", "Waterfront", "Mountain hut", "Micro architecture", "Urban plan"]
+tags = ["Infrastructure", { name = "Landscape", tags = ["Public park", "Waterfront"] }, "Square", "Street", "Mountain hut", "Micro architecture", "Urban plan"]
 
 [[facet.group]]
 name = "Interventions"
-tags = ["Conservation", "Adaptive reuse", "Extension", "Renovation"]
+tags = ["Conservation", { name = "Adaptive reuse", aliases = ["Reuse"] }, "Extension", "Renovation"]
 
 [[facet]]
 key = "spaces"
@@ -179,23 +308,33 @@ sort_order = 70
 
 [[facet.group]]
 name = "Private"
-tags = ["Living room", "Kitchen", "Dining room", "Bedroom", "Bathroom", "Study", "Entrance hall", "Stair hall", "Home library", "Studio"]
+tags = ["Living room", "Kitchen", "Dining room", "Bedroom", "Bathroom", { name = "Study", aliases = ["Home library", "Home office"] }, "Entrance hall", "Stair hall", "Studio"]
 
 [[facet.group]]
 name = "Public"
-tags = ["Lobby", "Foyer", "Reading room", "Gallery space", "Auditorium", "Classroom", "Worship space", "Cafe", "Restaurant", "Shop interior", "Office space", "Meeting room", "Workshop", "Corridor", "Atrium"]
+tags = [
+  { name = "Lobby", aliases = ["Foyer"] },
+  "Reading room",
+  "Gallery space",
+  "Auditorium",
+  "Classroom",
+  "Worship space",
+  { name = "Restaurant", aliases = ["Cafe", "Café"] },
+  "Shop interior",
+  "Office space",
+  "Meeting room",
+  "Workshop",
+  "Corridor",
+  "Atrium",
+  { name = "Waiting room", seed_key = "spaces.transportation.waiting-room", aliases = ["Waiting area", "Waiting hall"] },
+]
 
 [[facet.group]]
 name = "Transportation"
 tags = [
-  { name = "Concourse", aliases = ["Station hall", "Main hall"] },
-  { name = "Platform", aliases = ["Train platform", "Track"] },
-  { name = "Departure hall", aliases = ["Departures", "Check-in hall"] },
-  { name = "Arrival hall", aliases = ["Arrivals", "Baggage claim", "Baggage hall"] },
-  { name = "Ticket hall", aliases = ["Booking hall", "Ticket office"] },
-  { name = "Waiting room", aliases = ["Waiting hall", "Waiting area"] },
-  { name = "Departure gate", aliases = ["Gate", "Gate lounge", "Boarding gate"] },
-  { name = "Passenger walkway", aliases = ["Jet bridge", "Pedestrian tunnel", "Moving walkway", "Travelator"] },
+  { name = "Concourse", aliases = ["Station hall", "Main hall", "Departure hall", "Arrival hall", "Ticket hall", "Check-in hall", "Baggage hall"] },
+  { name = "Platform", aliases = ["Train platform"] },
+  { name = "Departure gate", aliases = ["Boarding gate", "Gate lounge"] },
 ]
 
 [[facet]]
@@ -212,7 +351,7 @@ tags = ["Exterior photo", "Interior photo", "Detail photo", "Aerial photo", "Con
 
 [[facet.group]]
 name = "Drawing"
-tags = ["Site plan", "Plan", "Section", "Elevation", "Detail drawing", "Axonometric", "Isometric", "Perspective", "Sketch", "Diagram", "Render", "Collage", "Montage"]
+tags = [{ name = "Plan", tags = ["Site plan"] }, "Section", "Elevation", "Detail drawing", { name = "Axonometric", aliases = ["Isometric"] }, "Perspective", "Sketch", "Diagram", "Render", { name = "Collage", aliases = ["Montage"] }]
 
 [[facet.group]]
 name = "Document"
@@ -234,7 +373,7 @@ hierarchical = false
 applies_to = "any"
 show_in_index = true
 sort_order = 100
-tags = ["Threshold", "Light and shadow", "Framing views", "Indoor-outdoor", "Massing", "Tectonics", "Transparency", "Repetition", "Rhythm", "Proportion", "Scale", "Weight", "Lightness", "Topography", "Landscape integration", "The corner", "Roof as landscape", "Section as idea", "Craft", "Ruin and memory", "Reuse", "Color", "Texture", "Void"]
+tags = ["Light and shadow", "Framing views", "Indoor-outdoor", "Massing", "Tectonics", "Transparency", { name = "Repetition", aliases = ["Rhythm"] }, "Proportion", "Scale", "Weight", "Lightness", { name = "Landscape integration", aliases = ["Topography"] }, "Roof as landscape", "Section as idea", "Craft", "Ruin and memory", "Color", "Texture", "Void"]
 
 # Manual location tags (country > city) for images with no building. Merged into the
 # CITIES and COUNTRIES entity facets, so it is not listed in the index on its own.
@@ -246,3 +385,194 @@ applies_to = "asset"
 show_in_index = false
 sort_order = 110
 tags = []
+
+# Retired tags: on upgrade, what is tagged with one is tagged with each tag in `into` instead.
+# Variants that only repeated a material ("Brick facade") keep both halves: the element and the
+# material. A tag the user changed is left as it is.
+
+# Elements
+[[retire]]
+seed_key = "elements.structure.overhang"
+into = ["elements.structure.cantilever"]
+[[retire]]
+seed_key = "elements.structure.coffered-slab"
+into = ["elements.structure.waffle-slab"]
+[[retire]]
+seed_key = "elements.structure.transfer-structure"
+into = ["elements.structure"]
+[[retire]]
+seed_key = "elements.roof.train-shed"
+into = ["elements.roof"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.glass-facade"
+into = ["elements.envelope-and-facade.curtain-wall"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.brick-facade"
+into = ["elements.envelope-and-facade", "materiality.masonry-and-earth.brick"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.stone-facade"
+into = ["elements.envelope-and-facade", "materiality.masonry-and-earth.stone"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.concrete-facade"
+into = ["elements.envelope-and-facade", "materiality.concrete"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.terracotta-facade"
+into = ["elements.envelope-and-facade", "materiality.masonry-and-earth.terracotta"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.metal-cladding"
+into = ["elements.envelope-and-facade.facade-cladding-system", "materiality.metal"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.wood-cladding"
+into = ["elements.envelope-and-facade.facade-cladding-system", "materiality.timber.wood"]
+[[retire]]
+seed_key = "elements.envelope-and-facade.skin"
+into = ["elements.envelope-and-facade"]
+[[retire]]
+seed_key = "elements.openings.oriel-window"
+into = ["elements.openings.bay-window"]
+[[retire]]
+seed_key = "elements.openings.sliding-element"
+into = ["elements.openings.sliding-door"]
+[[retire]]
+seed_key = "elements.openings.portal"
+into = ["elements.openings.entrance"]
+[[retire]]
+seed_key = "elements.circulation.gallery"
+into = ["elements.circulation.bridge"]
+[[retire]]
+seed_key = "elements.circulation.corridor"
+into = ["spaces.public.corridor"]
+[[retire]]
+seed_key = "elements.outdoor-spaces.atrium"
+into = ["spaces.public.atrium"]
+[[retire]]
+seed_key = "elements.outdoor-spaces.patio"
+into = ["elements.outdoor-spaces.terrace"]
+[[retire]]
+seed_key = "elements.outdoor-spaces.deck"
+into = ["elements.outdoor-spaces.terrace"]
+[[retire]]
+seed_key = "elements.outdoor-spaces.veranda"
+into = ["elements.outdoor-spaces.porch"]
+[[retire]]
+seed_key = "elements.interior.glass-partition"
+into = ["elements.interior.partition", "materiality.glass-and-plastics.clear-glass"]
+[[retire]]
+seed_key = "elements.interior.wooden-partition"
+into = ["elements.interior.partition", "materiality.timber.wood"]
+[[retire]]
+seed_key = "elements.interior.room-divider"
+into = ["elements.interior.partition"]
+[[retire]]
+seed_key = "elements.interior.bookcase"
+into = ["elements.interior.shelving"]
+[[retire]]
+seed_key = "elements.interior.hearth"
+into = ["elements.interior.fireplace"]
+[[retire]]
+seed_key = "elements.interior.kitchen"
+into = ["spaces.private.kitchen"]
+[[retire]]
+seed_key = "elements.interior.joinery"
+into = ["elements.interior.built-in-furniture"]
+[[retire]]
+seed_key = "elements.interior.cabinetry"
+into = ["elements.interior.built-in-furniture"]
+[[retire]]
+seed_key = "elements.details-and-junctions.roof-edge-detail"
+into = ["elements.roof.roof-edge"]
+[[retire]]
+seed_key = "elements.details-and-junctions.base-detail"
+into = ["elements.structure.plinth"]
+[[retire]]
+seed_key = "elements.details-and-junctions.window-detail"
+into = ["elements.openings.window"]
+[[retire]]
+seed_key = "elements.details-and-junctions.door-detail"
+into = ["elements.openings.door"]
+[[retire]]
+seed_key = "elements.details-and-junctions.stair-detail"
+into = ["elements.circulation.stair"]
+[[retire]]
+seed_key = "elements.details-and-junctions.handrail-detail"
+into = ["elements.circulation.handrail"]
+[[retire]]
+seed_key = "elements.details-and-junctions.facade-detail"
+into = ["elements.envelope-and-facade"]
+
+# Types
+[[retire]]
+seed_key = "types.transportation.airport-terminal"
+into = ["types.infrastructure-and-landscape.airport"]
+[[retire]]
+seed_key = "types.transportation.control-tower"
+into = ["types.infrastructure-and-landscape.airport"]
+[[retire]]
+seed_key = "types.transportation.hangar"
+into = ["types.infrastructure-and-landscape.airport"]
+[[retire]]
+seed_key = "types.transportation.rail-depot"
+into = ["types.infrastructure-and-landscape.station"]
+[[retire]]
+seed_key = "types.transportation.transit-hub"
+into = ["types.infrastructure-and-landscape.station"]
+[[retire]]
+seed_key = "types.transportation.tram-and-light-rail-stop"
+into = ["types.transportation.metro-station"]
+[[retire]]
+seed_key = "types.transportation.cable-car-station"
+into = ["types.transportation"]
+[[retire]]
+seed_key = "types.transportation.ferry-terminal"
+into = ["types.transportation.port-and-harbor"]
+[[retire]]
+seed_key = "types.transportation.bicycle-station"
+into = ["types.infrastructure-and-landscape.parking"]
+
+# Spaces
+[[retire]]
+seed_key = "spaces.private.home-library"
+into = ["spaces.private.study"]
+[[retire]]
+seed_key = "spaces.public.foyer"
+into = ["spaces.public.lobby"]
+[[retire]]
+seed_key = "spaces.public.cafe"
+into = ["spaces.public.restaurant"]
+[[retire]]
+seed_key = "spaces.transportation.departure-hall"
+into = ["spaces.transportation.concourse"]
+[[retire]]
+seed_key = "spaces.transportation.arrival-hall"
+into = ["spaces.transportation.concourse"]
+[[retire]]
+seed_key = "spaces.transportation.ticket-hall"
+into = ["spaces.transportation.concourse"]
+[[retire]]
+seed_key = "spaces.transportation.passenger-walkway"
+into = ["elements.circulation.bridge"]
+
+# Drawings and media
+[[retire]]
+seed_key = "media.drawing.isometric"
+into = ["media.drawing.axonometric"]
+[[retire]]
+seed_key = "media.drawing.montage"
+into = ["media.drawing.collage"]
+
+# Ideas that repeated an element, a type or another idea
+[[retire]]
+seed_key = "ideas.threshold"
+into = ["elements.openings.threshold"]
+[[retire]]
+seed_key = "ideas.the-corner"
+into = ["elements.envelope-and-facade.corner"]
+[[retire]]
+seed_key = "ideas.reuse"
+into = ["types.interventions.adaptive-reuse"]
+[[retire]]
+seed_key = "ideas.rhythm"
+into = ["ideas.repetition"]
+[[retire]]
+seed_key = "ideas.topography"
+into = ["ideas.landscape-integration"]
