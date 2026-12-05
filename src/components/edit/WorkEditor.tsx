@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import type { CreditRole, ProjectInfo, WorkCandidate } from "@/ipc/types";
-import { useExecute, usePeople } from "@/ipc/queries";
+import type { CreditRole, ProjectInfo, TagInfo, WorkCandidate } from "@/ipc/types";
+import { useExecute, usePeople, useProjects, useTags } from "@/ipc/queries";
 import { authors, workInput } from "@/lib/works";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,9 @@ import { Dialog } from "@/components/ui/dialog";
 import { TeamEditor } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { KindSelect } from "./WorkSection";
-import { Chip } from "./shared";
-import { LookupButton, LookupResults, creditsFor, readCandidate, useWorkLookup } from "./WorkLookup";
+import { AddButton, Chip, Inline } from "./shared";
+import { TagPicker } from "@/components/tagging/TagPicker";
+import { LookupButton, LookupResults, creditsFor, readCandidate, suggestTypes, useWorkLookup } from "./WorkLookup";
 
 const s = strings.workEditor;
 
@@ -21,9 +22,14 @@ const year = (v: string): number | null => (/^\d{1,4}$/.test(v.trim()) ? Number(
  * Everything about a work in one place. Look up fills it in from Wikidata (D-129). The team has its
  * own editor (opened from here), and the work can be deleted (its images stay; they lose the work).
  */
-export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectInfo; open: boolean; onOpenChange: (open: boolean) => void }) {
   const execute = useExecute();
   const people = usePeople();
+  const tags = useTags();
+  // The work as it is now: its tags change while the dialog is open.
+  const work = useProjects().data?.find((p) => p.id === given.id) ?? given;
+  const [tagging, setTagging] = useState(false);
+  const [types, setTypes] = useState<TagInfo[]>([]);
   const navigate = useNavigate();
   const l = strings.lookup;
   const [name, setName] = useState(work.name);
@@ -54,6 +60,7 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
     if (c.country || c.state || c.city) setPlace(placeOf({ country: c.country, region: c.state, city: c.city }));
     if (c.lat != null && c.lon != null) setCoords({ lat: c.lat, lon: c.lon });
     setFound(!hasTeam && r.role && r.by.length ? { names: r.by.slice(0, 4), role: r.role } : null);
+    setTypes(suggestTypes(c.types, tags.data ?? []).filter((t) => !work.tags.some((x) => x.id === t.id)));
     closeLookup();
     setFilled(true);
   };
@@ -78,6 +85,7 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
           note: note.trim() || null,
         }),
       });
+      if (types.length) await execute.mutateAsync({ type: "addTags", targets: [{ kind: "project", id: work.id }], tagIds: types.map((t) => t.id) });
       if (found?.names.length) {
         const credits = await creditsFor(found.names, found.role, people.data ?? [], execute);
         await execute.mutateAsync({ type: "setProjectCredits", projectId: work.id, credits: [...work.credits.map((c) => ({ personId: c.personId, role: c.role as CreditRole })), ...credits] });
@@ -133,6 +141,14 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
               ))}
             </div>
           )}
+          {types.length > 0 && !lookup && (
+            <div className="col-span-2 -mt-1 flex flex-wrap items-center gap-1.5">
+              <span className="text-2xs text-ink-3">{s.addsTypes}</span>
+              {types.map((t) => (
+                <Chip key={t.id} label={t.name} removeLabel={l.removeType(t.name)} onRemove={() => setTypes((xs) => xs.filter((x) => x.id !== t.id))} />
+              ))}
+            </div>
+          )}
           <label className="block min-w-0">
             <span className="block text-2xs text-ink-3">{s.kind}</span>
             <KindSelect className="mt-1" size="md" label={s.kind} value={kind} onChange={setKind} />
@@ -162,6 +178,28 @@ export function WorkEditor({ work, open, onOpenChange }: { work: ProjectInfo; op
               className="mt-1 block w-full resize-y rounded-md border border-line-strong bg-canvas px-3 py-2 text-base text-ink outline-none focus-visible:border-ink"
             />
           </label>
+          <div className="col-span-2 min-w-0">
+            <span className="block text-2xs text-ink-3">{s.tags}</span>
+            <p className="mt-0.5 text-2xs text-ink-4">{s.tagsHint}</p>
+            {work.tags.length === 0 ? (
+              <p className="mt-1.5 text-sm text-ink-3">{s.noTags}</p>
+            ) : (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {work.tags.map((t) => (
+                  <Chip key={t.id} label={t.name} title={t.facetName} removeLabel={s.removeTag(t.name)} onRemove={() => execute.mutate({ type: "removeTags", targets: [{ kind: "project", id: work.id }], tagIds: [t.id] })} />
+                ))}
+              </div>
+            )}
+            {tagging ? (
+              <Inline>
+                <TagPicker targets={[{ kind: "project", id: work.id }]} counts={new Map(work.tags.map((t) => [t.id, 1]))} appliesTo="project" onDone={() => setTagging(false)} />
+              </Inline>
+            ) : (
+              <div className="mt-1">
+                <AddButton onClick={() => setTagging(true)}>{s.addTags}</AddButton>
+              </div>
+            )}
+          </div>
           <div className="col-span-2 mt-1 flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <Button variant="secondary" onClick={() => setTeam(true)}>
               {s.team}

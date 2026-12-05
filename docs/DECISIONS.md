@@ -800,3 +800,8 @@ One entry per decision: context, decision, reason. Newest last.
 - **Recent:** the values last opened from this facet (up to six, kept per viewer) sit above its list.
 - **Narrowed:** opened over a filtered library, the Index shows only the values in those results, with their counts there; "Whole library" is one click away.
 - **The Index page** (`/index`, "Full index" in the menu): every facet on one page, grouped the same way, each facet's values in as many columns as it needs, side by side.
+
+## D-136 A work's tags in Edit work, and types from Look up
+- Asked for: the work's own tags in Edit work, now that the image editor's work section reads only (D-132); Look up to suggest types from what Wikidata says a work is.
+- Edit work has "Tags of the work": its tags as chips, removable, and Add tags opening the tag picker for the work (facets that apply to works). Like every tag picker, a pick takes effect at once; the hint says so, since the rest of the dialog waits for Save.
+- Look up reads Wikidata's "instance of" (`types`) against the Types tags, their names and aliases: the whole phrase first, then fewer words from the front ("railway station" is Train station by alias, "art museum" is Museum). Up to four, never a group. They show as "Saving adds these types", each removable, and are added on Save (Edit work) or when the work is made (the new-work form). Types the work already has are not offered.
