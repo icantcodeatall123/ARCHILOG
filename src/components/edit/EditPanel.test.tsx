@@ -29,9 +29,12 @@ describe("the details panel", () => {
     expect(await panel.findByRole("button", { name: "Therme Vals" })).toBeInTheDocument();
     expect(panel.queryByRole("combobox")).toBeNull();
     await user.click(panel.getByRole("button", { name: "Edit details" }));
-    // The image's work is shown as it is, with its kind and who it is by.
-    expect(await panel.findByRole("combobox", { name: "Kind of Therme Vals" })).toHaveValue("building");
-    expect(panel.getByRole("combobox", { name: "Role of Peter Zumthor" })).toHaveValue("architect");
+    // The image's work reads as a card (D-132): its kind heads it, then who it is by. The work
+    // itself changes only in Edit work.
+    expect(await panel.findByRole("heading", { name: "Building" })).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: "Edit work" })).toBeInTheDocument();
+    expect(panel.getByText("Architect")).toBeInTheDocument();
+    expect(panel.queryByRole("combobox", { name: /^Kind of/ })).toBeNull();
 
     // A new work, made in the panel: a sculpture is by an artist unless the role is picked.
     await user.click(panel.getByRole("button", { name: "Change" }));
@@ -41,8 +44,8 @@ describe("the details panel", () => {
     await user.type(panel.getByRole("combobox", { name: "By" }), "Richard Serra");
     await user.click(panel.getByRole("button", { name: "Create and set" }));
 
-    expect(await panel.findByRole("combobox", { name: "Kind of Tilted Arc" })).toHaveValue("sculpture");
-    expect(panel.getByRole("combobox", { name: "Role of Richard Serra" })).toHaveValue("artist");
+    expect(await panel.findByRole("heading", { name: "Sculpture" })).toBeInTheDocument();
+    expect(panel.getByText("Artist")).toBeInTheDocument();
     const work = ctx.engine.db.projects.find((p) => p.name === "Tilted Arc")!;
     expect(work.kind).toBe("sculpture");
     expect(ctx.engine.db.assets.find((a) => a.id === "a-01")!.projectId).toBe(work.id);
@@ -50,11 +53,14 @@ describe("the details panel", () => {
     expect(ctx.engine.search({ query: "kind:sculpture", mode: "fullImages" }).ids).toEqual(["a-01"]);
     expect(ctx.engine.search({ query: "artist:serra", mode: "fullImages" }).ids).toEqual(["a-01"]);
 
-    // Any word can be a kind.
-    await user.selectOptions(panel.getByRole("combobox", { name: "Kind of Tilted Arc" }), "Something else…");
-    await user.type(panel.getByRole("textbox", { name: "What kind of work is it?" }), "Land Art{Enter}");
+    // Any word can be a kind, set in Edit work.
+    await user.click(panel.getByRole("button", { name: "Edit work" }));
+    const dialog = within(await screen.findByRole("dialog", { name: /^edit work$/i }));
+    await user.selectOptions(dialog.getByRole("combobox", { name: "Kind" }), "Something else…");
+    await user.type(dialog.getByRole("textbox", { name: "What kind of work is it?" }), "Land Art{Enter}");
+    await user.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(ctx.engine.db.projects.find((p) => p.id === work.id)!.kind).toBe("land art"));
-    expect(await panel.findByRole("combobox", { name: "Kind of Tilted Arc" })).toHaveValue("land art");
+    expect(await panel.findByRole("heading", { name: /^land art$/i })).toBeInTheDocument();
 
     // A tag comes off with its own button.
     await user.click(panel.getByRole("button", { name: "Remove Exterior photo" }));
@@ -91,13 +97,15 @@ describe("where a work is", () => {
     const card = ctx.engine.cards("a", ["a-01"])[0]!;
     expect(captionLines(card)).toEqual(["Fly's Eye Dome", "", "Bentonville, Arkansas"]);
 
-    // The year and place are edited where they are shown (a place reads "City, State", D-106);
+    // The card reads "City, State" (D-106); the year and place change in Edit work (D-132), where
     // another country drops the state.
-    await user.click(await panel.findByRole("button", { name: "Bentonville, Arkansas" }));
-    await user.type(panel.getByRole("textbox", { name: "Year" }), "1965");
-    await user.selectOptions(panel.getByRole("combobox", { name: "Country" }), "Canada");
-    expect(panel.getByRole("textbox", { name: "State or region" })).toHaveValue("");
-    await user.click(panel.getByRole("button", { name: "Save" }));
+    expect(await panel.findByText("Bentonville, Arkansas")).toBeInTheDocument();
+    await user.click(panel.getByRole("button", { name: "Edit work" }));
+    const dialog = within(await screen.findByRole("dialog", { name: /^edit work$/i }));
+    await user.type(dialog.getByRole("textbox", { name: "Year opened or finished" }), "1965");
+    await user.selectOptions(dialog.getByRole("combobox", { name: "Country" }), "Canada");
+    expect(dialog.getByRole("textbox", { name: "State or region" })).toHaveValue("");
+    await user.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(ctx.engine.db.projects.find((p) => p.id === work.id)!.country).toBe("Canada"));
     expect(ctx.engine.db.projects.find((p) => p.id === work.id)).toMatchObject({ region: null, yearEnd: 1965 });
   });
@@ -121,7 +129,8 @@ describe("bulk edit", () => {
 
     await user.click(bulk.getByRole("button", { name: "Set Kolumba for all" }));
     await waitFor(() => expect(ctx.engine.db.assets.filter((a) => ["a-01", "a-02"].includes(a.id)).map((a) => a.projectId)).toEqual(["b-kolumba", "b-kolumba"]));
-    expect(await bulk.findByRole("combobox", { name: "Kind of Kolumba" })).toBeInTheDocument();
+    // One work for both: it reads as its card, with Edit work.
+    expect(await bulk.findByRole("button", { name: "Edit work" })).toBeInTheDocument();
 
     // An image taken out of the wall is left alone.
     const tiles = bulk.getAllByRole("button", { pressed: true }).filter((b) => b.getAttribute("aria-label")?.startsWith("Include "));
