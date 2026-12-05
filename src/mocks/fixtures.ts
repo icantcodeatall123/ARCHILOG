@@ -50,6 +50,8 @@ export type MockPerson = {
   deathYear: number | null;
   country: string | null;
   professions: string[];
+  /** For a firm: the ids of its people. */
+  memberIds?: string[];
 };
 
 export type MockProject = {

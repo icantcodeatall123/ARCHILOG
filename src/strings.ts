@@ -614,6 +614,8 @@ export const strings = {
     needsSnip: "Select a snip first",
   },
   viewer: {
+    moreBy: "More by",
+    moreIn: "More in",
     close: "Close",
     fit: "Fit",
     showFull: "Show full image",
@@ -726,7 +728,19 @@ export const strings = {
       deleteYes: "Delete",
       cancel: "Cancel",
       save: "Save",
+      members: "Members",
+      membersHint: "The people of the firm. Their names show beside the firm's",
+      addMember: "Add a member",
+      removeMember: (name: string) => `Remove ${name}`,
+      memberOf: "Member of",
     },
+  },
+  subject: {
+    by: "By",
+    onMap: "On the map",
+    firm: "Firm",
+    members: "Members",
+    memberOf: "Member of",
   },
   workEditor: {
     open: "Edit work",

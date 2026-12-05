@@ -575,7 +575,16 @@ export class MockEngine {
   }
 
   people(): PersonInfo[] {
-    return this.db.people.map((p) => ({ ...p, website: null, note: null, aliases: [], isStarter: false, firms: [], members: [] }));
+    const ref = (id: string) => ({ id, name: this.db.people.find((x) => x.id === id)?.name ?? id });
+    return this.db.people.map(({ memberIds, ...p }) => ({
+      ...p,
+      website: null,
+      note: null,
+      aliases: [],
+      isStarter: false,
+      members: (memberIds ?? []).map(ref),
+      firms: this.db.people.filter((f) => f.memberIds?.includes(p.id)).map((f) => ref(f.id)),
+    }));
   }
 
   projects(): ProjectInfo[] {
@@ -787,6 +796,13 @@ export class MockEngine {
         const i = cmd.input;
         Object.assign(p, { name: i.name, sortName: i.sortName ?? i.name, kind: i.kind ?? "person", country: i.country ?? null });
         touch("person", p.id);
+        break;
+      }
+      case "setFirmMembers": {
+        label = "Set firm members";
+        const f = this.db.people.find((x) => x.id === cmd.firmId) ?? appError({ kind: "notFound", entity: "person", id: cmd.firmId });
+        f.memberIds = [...cmd.personIds];
+        touch("person", f.id);
         break;
       }
       case "deletePerson":

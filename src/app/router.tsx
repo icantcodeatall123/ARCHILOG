@@ -23,7 +23,12 @@ const missingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/miss
 const collectionsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/collections", component: Empty });
 const collectionRoute = createRoute({ getParentRoute: () => rootRoute, path: "/collection/$id", component: Empty });
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: Empty });
-const mapRoute = createRoute({ getParentRoute: () => rootRoute, path: "/map", component: Empty });
+const mapRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/map",
+  component: Empty,
+  validateSearch: (s: Record<string, unknown>): { work?: string } => ({ work: typeof s.work === "string" && s.work ? s.work : undefined }),
+});
 const insightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/insights", component: Empty });
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/index", component: Empty });
 const triageRoute = createRoute({ getParentRoute: () => rootRoute, path: "/triage", component: Empty });

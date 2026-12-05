@@ -1,5 +1,6 @@
 import { BrowseScreen } from "@/screens/BrowseScreen";
 import { FilterActions } from "@/screens/FilterActions";
+import { SubjectFacts } from "@/screens/SubjectFacts";
 import { titleOf } from "@/lib/queryText";
 import { LibraryScreen } from "@/screens/LibraryScreen";
 import { MissingScreen } from "@/screens/MissingScreen";
@@ -28,7 +29,7 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   if (pathname === "/") return <LibraryScreen />;
   if (pathname === "/browse")
     return (
-      <BrowseScreen query={q} title={title ?? (q ? titleOf(q, { or: strings.grid.or, not: strings.grid.not }) : strings.shell.library)} titleFromQuery={!title && !!q} layoutId={title ? `index-${title}` : undefined}>
+      <BrowseScreen query={q} title={title ?? (q ? titleOf(q, { or: strings.grid.or, not: strings.grid.not }) : strings.shell.library)} titleFromQuery={!title && !!q} layoutId={title ? `index-${title}` : undefined} below={<SubjectFacts query={q} />}>
         <FilterActions query={q} />
       </BrowseScreen>
     );
@@ -43,7 +44,7 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   if (pathname === "/map")
     return (
       <Suspense fallback={null}>
-        <MapScreen />
+        <MapScreen workId={typeof search.work === "string" ? search.work : undefined} />
       </Suspense>
     );
   if (pathname === "/insights")

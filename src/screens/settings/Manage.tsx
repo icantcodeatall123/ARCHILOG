@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 import { WorkEditor } from "@/components/edit/WorkEditor";
+import { PersonField } from "@/components/edit/PersonField";
+import { AddButton, Chip } from "@/components/edit/shared";
 
 const s = strings.manage;
 /** Rows drawn at once; a longer list is narrowed with the filter. */
@@ -86,8 +88,13 @@ export function PersonEditor({ person, works, onClose }: { person: PersonInfo; w
   const [website, setWebsite] = useState(person.website ?? "");
   const [note, setNote] = useState(person.note ?? "");
   const [deleting, setDeleting] = useState(false);
+  // A firm's members, saved with the rest (D-137).
+  const [members, setMembers] = useState(person.members);
+  const [adding, setAdding] = useState(false);
+  const membersChanged = members.map((m) => m.id).join() !== person.members.map((m) => m.id).join();
   const save = () => {
     if (!name.trim()) return;
+    if (kind === "firm" && membersChanged) execute.mutate({ type: "setFirmMembers", firmId: person.id, personIds: members.map((m) => m.id) });
     execute.mutate(
       {
         type: "updatePerson",
@@ -141,6 +148,43 @@ export function PersonEditor({ person, works, onClose }: { person: PersonInfo; w
           <span className="block text-2xs text-ink-3">{t.note}</span>
           <Input className="mt-1" aria-label={t.note} value={note} onChange={(ev) => setNote(ev.target.value)} />
         </label>
+        {kind === "firm" ? (
+          <div className="col-span-2 min-w-0">
+            <span className="block text-2xs text-ink-3">{t.members}</span>
+            <p className="mt-0.5 text-2xs text-ink-4">{t.membersHint}</p>
+            {members.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {members.map((m) => (
+                  <Chip key={m.id} label={m.name} removeLabel={t.removeMember(m.name)} onRemove={() => setMembers((xs) => xs.filter((x) => x.id !== m.id))} />
+                ))}
+              </div>
+            )}
+            {adding ? (
+              <div className="mt-1.5">
+                <PersonField
+                  autoFocus
+                  placeholder={t.addMember}
+                  professions={["architect"]}
+                  onCancel={() => setAdding(false)}
+                  onPick={(id, n) => {
+                    if (id !== person.id && !members.some((m) => m.id === id)) setMembers((xs) => [...xs, { id, name: n }]);
+                    setAdding(false);
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="mt-1">
+                <AddButton onClick={() => setAdding(true)}>{t.addMember}</AddButton>
+              </div>
+            )}
+          </div>
+        ) : (
+          person.firms.length > 0 && (
+            <p className="col-span-2 text-sm text-ink-2">
+              <span className="text-2xs text-ink-3">{t.memberOf}</span> {person.firms.map((f) => f.name).join(", ")}
+            </p>
+          )
+        )}
         <div className="col-span-2 mt-1 flex flex-wrap items-center gap-2 border-t border-line pt-4">
           {deleting ? (
             <>
