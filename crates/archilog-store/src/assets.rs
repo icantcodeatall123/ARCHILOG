@@ -70,6 +70,7 @@ pub async fn upsert_asset(
     .bind(&now)
     .execute(&mut *conn)
     .await?;
+    crate::colors::set(&mut *conn, &id, &facts.dominant_colors).await?;
     Ok((id, true))
 }
 
@@ -106,6 +107,7 @@ pub async fn update_asset_facts(
     .bind(asset_id)
     .execute(&mut *conn)
     .await?;
+    crate::colors::set(&mut *conn, asset_id, &facts.dominant_colors).await?;
     let changed = match old {
         Some((w, h)) if w > 0 && h > 0 => {
             let (nw, nh) = (i64::from(facts.width), i64::from(facts.height));

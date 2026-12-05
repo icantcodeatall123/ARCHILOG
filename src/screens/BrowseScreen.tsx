@@ -1,5 +1,6 @@
 import { openEditor } from "@/components/edit/BulkEdit";
 import { Count } from "@/components/ui/count";
+import { Swatch } from "@/components/ui/swatch";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
 import { CONTEXTS } from "@/lib/snipFrame";
@@ -193,7 +194,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
 
 function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
   const cityLabel = useCityLabel();
-  const order = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "orientation", "has-boxes", "status", "collections"];
+  const order = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "colors", "orientation", "has-boxes", "status", "collections"];
   const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f);
   // A pick adds the value to its field (element:arch+ceiling); picking it again takes it out.
   const pick = (clause: string, exclude: boolean) => {
@@ -226,6 +227,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
                       state === "off" && "text-danger line-through",
                     )}
                   >
+                    {f.key === "colors" && <Swatch word={v.id} className="mt-[0.45em] mr-2" />}
                     <span className="truncate">{f.key === "cities" ? cityLabel(v.label) : v.label}</span>
                     <Count size="sm" value={v.count} />
                   </button>
@@ -243,7 +245,7 @@ function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: st
 function dropTarget(facetKey: string, id: string): string | undefined {
   if (facetKey === "buildings") return `building:${id}`;
   if (facetKey === "collections") return `collection:${id}`;
-  if (["architects", "photographers", "cities", "countries", "decade", "orientation", "has-boxes", "status"].includes(facetKey)) return undefined;
+  if (["architects", "photographers", "cities", "countries", "decade", "colors", "orientation", "has-boxes", "status"].includes(facetKey)) return undefined;
   return `tag:${id}`;
 }
 

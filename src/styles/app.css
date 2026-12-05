@@ -453,6 +453,11 @@
   font-size: var(--al-text-2xs);
   color: var(--al-ink-3);
 }
+/* A color or tone as a dot (D-141). The hairline keeps white and light visible on the page. */
+.al-swatch {
+  box-shadow: inset 0 0 0 1px var(--al-line-strong);
+}
+
 /* A photo on a cluster of works (D-140): the image, framed in the page's colour, its count raised. */
 .al-map-thumb {
   position: relative;

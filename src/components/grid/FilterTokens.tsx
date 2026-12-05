@@ -3,6 +3,7 @@ import { IconClose } from "@/components/icons";
 import { partsOf, removeGroup, type Part } from "@/lib/queryText";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
+import { Swatch, swatchWord } from "@/components/ui/swatch";
 import { IconBuilding, IconClock, IconFlag, IconFolder, IconPerson, IconPin, IconSearch, IconStack, IconTag } from "@/components/icons";
 
 /** What kind of thing a field filters on, for its icon. */
@@ -72,6 +73,8 @@ function Token({ part, values, lg, onRemove }: { part: Part; values: string[]; l
   // A box from the map reads as what it is, not as four numbers.
   const label = part.field === "area" ? strings.map.areaToken : part.field && SPOKEN.has(part.field) ? `${part.field} ${said}` : part.field ? said : (part.raw ?? said);
   const name = part.field ? `${part.negated ? `${strings.grid.not} ` : ""}${fieldName(part.field)}` : strings.shell.search;
+  // A color or tone shows its own dot instead of an icon (D-141).
+  const swatch = part.field && ["color", "colour", "tone"].includes(part.field) && values.length === 1 ? swatchWord(values[0]!) : null;
   return (
     <button
       type="button"
@@ -84,9 +87,13 @@ function Token({ part, values, lg, onRemove }: { part: Part; values: string[]; l
         part.negated ? "border-danger/40 text-danger" : "border-line-strong text-ink hover:border-ink",
       )}
     >
-      <span aria-hidden className={cn("flex shrink-0", part.negated ? "text-danger" : "text-ink-3", lg ? "[&_svg]:size-4" : "[&_svg]:size-3.5")}>
-        <Icon />
-      </span>
+      {swatch ? (
+        <Swatch word={swatch} className={lg ? "size-3" : undefined} />
+      ) : (
+        <span aria-hidden className={cn("flex shrink-0", part.negated ? "text-danger" : "text-ink-3", lg ? "[&_svg]:size-4" : "[&_svg]:size-3.5")}>
+          <Icon />
+        </span>
+      )}
       <span className="min-w-0">
         {part.negated && <span className="mr-1">{strings.grid.not}</span>}
         {label}

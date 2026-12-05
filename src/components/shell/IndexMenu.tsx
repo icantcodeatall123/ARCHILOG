@@ -10,7 +10,8 @@ import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
-import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
+import { Swatch } from "@/components/ui/swatch";
+import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
 import { cn } from "@/lib/utils";
 import { useRecent } from "@/state/recent";
 import { useUiStore } from "@/state/ui";
@@ -113,7 +114,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
     let vs: Row[];
     if (active === "general") {
       vs = (counts.data ?? [])
-        .filter((x) => !HIDDEN_FACETS.has(x.key) && !["decade", "places"].includes(x.key))
+        .filter((x) => !HIDDEN_FACETS.has(x.key) && !["decade", "places", "colors"].includes(x.key))
         .flatMap((x) => x.values.map((v) => ({ ...v, facetName: x.name, facetKey: x.key })));
     } else if (active === "combinations") {
       vs = [...(combos.data ?? [])];
@@ -127,14 +128,14 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
     if (hideEmpty) vs = vs.filter((v) => v.count > 0);
     if (f) return byLetter(vs.filter((v) => v.label.toLowerCase().includes(f)));
     // The general index is a dictionary: a letter heading before each run.
-    return active === "general" ? withLetters(vs) : byLetter(vs);
+    return active === "general" ? withLetters(vs) : ORDERED_FACETS.has(active) ? vs : byLetter(vs);
   }, [active, facet, isTree, f, hideEmpty, counts.data, combos.data]);
   const selectable = useMemo(() => values.filter((v) => !v.heading), [values]);
   const viOf = useMemo(() => new Map(selectable.map((v, i) => [v, i])), [selectable]);
   // The first value under each letter, for the letter strip (A to Z lists only).
   const firstOfLetter = useMemo(() => {
     const out = new Map<string, number>();
-    if (isTree || f || active === "combinations") return out;
+    if (isTree || f || active === "combinations" || ORDERED_FACETS.has(active)) return out;
     selectable.forEach((v, i) => {
       const l = letterOf(v.label);
       if (!out.has(l)) out.set(l, i);
@@ -293,6 +294,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
           )}
           style={{ lineHeight: "var(--al-leading-index)", paddingLeft: isTree && (v.depth ?? 0) > 1 ? ((v.depth ?? 0) - 1) * 16 : undefined }}
         >
+          {SWATCH_FACETS.has(v.facetKey ?? active) && <Swatch word={v.id} className="mr-2.5 self-center" />}
           <span className="min-w-0">{top ? titleCase(label(v)) : label(v)}</span>
           {v.count > 0 && <Count size={top ? "sm" : "md"} value={v.count} />}
           {v.facetName && <span className="ml-2 self-center text-xs text-ink-4">{v.facetName}</span>}

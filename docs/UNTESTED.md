@@ -86,6 +86,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `query/ast.rs`, `query/resolve.rs` (`area:`), `store/search.rs` (area SQL), `components/map/BuildingMap.tsx` (drawing, cluster markers), `screens/MapScreen.tsx`, `grid/FilterTokens.tsx`, `mocks/engine.ts`, `styles/app.css`, `strings.ts`. Tests: `area_and_state` (core), `area_finds_works_in_a_box` (store) pass.
 - To check in the real app: drawing over the floating panel; letting go outside the window; a box across the date line in the Pacific; cluster photos after zooming and panning a lot (markers added and removed); dark mode; reduced motion.
 
+### Colors and tones (D-141)
+- Changed: `archilog-core/src/color.rs` (new), `query/ast.rs`, `query/resolve.rs`, `facets.rs` (Colors), `store/migrations/0004_asset_colors.sql` (new), `store/src/colors.rs` (new), `store/src/lib.rs` (fill on open), `assets.rs`, `search.rs` (SQL and facet), `read.rs` (color names and tones on the viewer item), `ui/swatch.tsx` (new), `viewer/InfoView.tsx` (palette), `shell/IndexMenu.tsx`, `screens/IndexScreen.tsx`, `screens/BrowseScreen.tsx`, `grid/FilterTokens.tsx`, `lib/indexShape.ts`, `lib/querySuggest.ts`, `tokens.css`, `app.css`, mocks. Tests: `color::tests` (core) and `color_and_tone` (store) pass.
+- To check in the real app: the first open of a large library (fill time); whether the names match what you would say for your own photos (night shots, sepia, snow, foliage); the palette in dark mode; a color filter combined with an element.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

@@ -12,6 +12,12 @@ export const TREE_FACETS = new Set(["elements", "materiality", "types", "spaces"
 /** Facets never listed on their own: they live inside another (Places) or are not for browsing. */
 export const HIDDEN_FACETS = new Set(["cities", "countries", "orientation", "has-boxes", "status", "locations"]);
 
+/** Facets whose values keep the order they come in (colors in the order of the spectrum). */
+export const ORDERED_FACETS = new Set(["colors"]);
+
+/** Facets whose values are colors, shown with a swatch (D-141). */
+export const SWATCH_FACETS = new Set(["colors"]);
+
 /** The rail: what the image shows, what the work is, who, where, when, how, yours, across. */
 export function indexGroups(): IndexGroup[] {
   const g = strings.index.groups;
@@ -21,7 +27,7 @@ export function indexGroups(): IndexGroup[] {
     { key: "who", label: g.who, facets: ["architects", "photographers"] },
     { key: "where", label: g.where, facets: ["places"] },
     { key: "when", label: g.when, facets: ["decade"], links: [{ key: "timeline", label: strings.timeline.title, to: "/timeline" }] },
-    { key: "how", label: g.how, facets: ["styles", "ideas", "media"] },
+    { key: "how", label: g.how, facets: ["styles", "ideas", "media", "colors"] },
     {
       key: "yours",
       label: g.yours,
