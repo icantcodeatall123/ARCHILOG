@@ -8,6 +8,7 @@ export const keys = {
   settings: ["settings"] as const,
   search: (req: SearchRequest) => ["search", req] as const,
   facetCounts: (query: string) => ["facetCounts", query] as const,
+  facetCountsAll: (query: string) => ["facetCounts", query, "all"] as const,
   indexCounts: ["indexCounts"] as const,
   libraryStats: ["libraryStats"] as const,
   indexCombinations: ["indexCombinations"] as const,

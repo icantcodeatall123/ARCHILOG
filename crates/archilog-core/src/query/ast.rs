@@ -159,6 +159,8 @@ pub enum EntityField {
     Kind,
     Photographer,
     City,
+    /// The state or region a work is in (`state:missouri`).
+    State,
     Country,
 }
 

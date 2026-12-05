@@ -1,50 +1,27 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { railItem } from "@/components/ui/rail";
 import { Count } from "@/components/ui/count";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useIndexCombinations, useIndexCounts, useSearch, useSettings } from "@/ipc/queries";
+import { useFacetCountsAll, useIndexCombinations, useIndexCounts, useSearch, useSettings } from "@/ipc/queries";
 import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
 import { cn } from "@/lib/utils";
+import { useRecent } from "@/state/recent";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Segmented } from "@/components/ui/controls";
-import { IconChevron } from "@/components/icons";
+import { IconArrow, IconChevron } from "@/components/icons";
 
-type RailEntry = { key: string; label: string; kind: "facet" } | { key: string; label: string; kind: "link"; to: string; query?: string };
+const s = strings.index;
 
-const FACET_ORDER = ["elements", "architects", "buildings", "kinds", "cities", "materiality", "types", "spaces", "media", "styles", "ideas", "collections"];
-const HIERARCHICAL = new Set(["elements", "materiality", "types", "spaces", "media"]);
-
-const collator = new Intl.Collator(undefined, { sensitivity: "base" });
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-
-/** The index letter of a label: Ø under O, Ł under L; digits and other scripts under #. */
-export function letterOf(label: string): string {
-  const ch = label.trim().charAt(0);
-  return LETTERS.find((l) => collator.compare(ch, l) === 0) ?? "#";
-}
-
-/** Letter headings for an A–Z list: # first, then A to Z, each heading exactly once. */
-export function withLetters<T extends { id: string; label: string; heading?: boolean }>(vs: T[]): (T | (T & { heading: true }))[] {
-  const keyed = vs.map((v) => ({ v, letter: letterOf(v.label) }));
-  keyed.sort((a, b) => (a.letter === b.letter ? collator.compare(a.v.label, b.v.label) : a.letter === "#" ? -1 : b.letter === "#" ? 1 : a.letter.localeCompare(b.letter)));
-  const out: (T | (T & { heading: true }))[] = [];
-  let last = "";
-  for (const { v, letter } of keyed) {
-    if (letter !== last) {
-      out.push({ ...v, id: `letter-${letter}`, label: letter, heading: true });
-      last = letter;
-    }
-    out.push(v);
-  }
-  return out;
-}
+type RailEntry = { key: string; label: string; kind: "facet"; group: string } | { key: string; label: string; kind: "link"; group: string; link: IndexLink };
+type Row = FacetValueCount & { facetName?: string; facetKey?: string; heading?: boolean; depth?: number };
 
 /** The item nearest in height in the next (or previous) column of a CSS-columns list. */
 function columnNeighbor(root: HTMLElement | null, from: number, dir: 1 | -1): number | null {
@@ -62,8 +39,8 @@ function columnNeighbor(root: HTMLElement | null, from: number, dir: 1 | -1): nu
 }
 
 export function IndexMenu() {
-  const open = useUiStore((s) => s.indexOpen);
-  const set = useUiStore((s) => s.set);
+  const open = useUiStore((st) => st.indexOpen);
+  const set = useUiStore((st) => st.set);
   const reduce = useReduceMotion();
   const m = motionTokens();
   return (
@@ -84,16 +61,28 @@ export function IndexMenu() {
   );
 }
 
+/** The search the library is filtered by, when the Index is opened over it. */
+function useCurrentQuery(): string {
+  return useRouterState({ select: (r) => (r.location.pathname === "/browse" ? ((r.location.search as { q?: string }).q ?? "") : "") }).trim();
+}
+
 export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const cityLabel = useCityLabel();
-  const counts = useIndexCounts();
+  const library = useIndexCounts();
+  const query = useCurrentQuery();
+  // Opened over a search: its values first, and the whole library one click away (D-135).
+  const [scope, setScope] = useState<"search" | "library">(query ? "search" : "library");
+  const narrowed = useFacetCountsAll(query, scope === "search");
+  const counts = scope === "search" && query ? narrowed : library;
   const settings = useSettings();
+  const recent = useRecent();
   const [active, setActive] = useState("elements");
   const combos = useIndexCombinations(active === "combinations");
   const hideEmpty = settings.data?.hideEmptyIndexValues ?? false;
   const hoverPreview = settings.data?.indexHoverPreview ?? true;
-  const [grouped, setGrouped] = useState(false);
+  // Facets with a tree open as one; places always do, since a city means little without its country.
+  const [grouped, setGrouped] = useState(true);
   const [filter, setFilter] = useState("");
   const [focusIdx, setFocusIdx] = useState(-1);
   const [zone, setZone] = useState<"rail" | "values">("rail");
@@ -102,66 +91,72 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   const filterRef = useRef<HTMLInputElement>(null);
 
   const byKey = useMemo(() => new Map((counts.data ?? []).map((f) => [f.key, f])), [counts.data]);
+  const allFacets = useMemo(() => new Map((library.data ?? []).map((f) => [f.key, f])), [library.data]);
   const rail: RailEntry[] = useMemo(() => {
-    const facets: RailEntry[] = FACET_ORDER.filter((k) => byKey.has(k)).map((k) => ({ key: k, label: byKey.get(k)!.name, kind: "facet" }));
-    // Custom facets shown in the index follow the built-ins.
-    for (const f of counts.data ?? []) {
-      if (!FACET_ORDER.includes(f.key) && !["photographers", "countries", "decade", "orientation", "has-boxes", "status", "locations"].includes(f.key) && f.values.length) {
-        facets.push({ key: f.key, label: f.name, kind: "facet" });
-      }
+    const out: RailEntry[] = [];
+    const named = (key: string) => (key === "general" ? s.general : key === "combinations" ? s.combinations : allFacets.get(key)?.name ?? key);
+    for (const g of indexGroups()) {
+      for (const key of g.facets) if (key === "general" || key === "combinations" || allFacets.has(key)) out.push({ key, label: named(key), kind: "facet", group: g.label });
+      for (const link of g.links ?? []) out.push({ key: link.key, label: link.label, kind: "link", group: g.label, link });
     }
-    return [
-      ...facets,
-      { key: "combinations", label: strings.index.combinations, kind: "facet" },
-      { key: "favorites", label: strings.index.favorites, kind: "link", to: "/browse", query: "is:favorite" },
-      { key: "inbox", label: strings.index.inbox, kind: "link", to: "/inbox" },
-      { key: "missing", label: strings.index.missing, kind: "link", to: "/missing" },
-      { key: "general", label: strings.index.general, kind: "facet" },
-    ];
-  }, [byKey, counts.data]);
+    // Facets the user made, shown in the index, come last.
+    for (const f of library.data ?? []) {
+      if (!GROUPED_FACETS.has(f.key) && !HIDDEN_FACETS.has(f.key) && f.values.length) out.push({ key: f.key, label: f.name, kind: "facet", group: s.groups.more });
+    }
+    return out;
+  }, [allFacets, library.data]);
 
   const facet: FacetCounts | undefined = active === "general" || active === "combinations" ? undefined : byKey.get(active);
-  const values: (FacetValueCount & { facetName?: string; heading?: boolean })[] = useMemo(() => {
-    let vs: (FacetValueCount & { facetName?: string; heading?: boolean })[];
+  const isTree = TREE_FACETS.has(active) && (grouped || active === "places");
+  const f = filter.trim().toLowerCase();
+  const values: Row[] = useMemo(() => {
+    let vs: Row[];
     if (active === "general") {
       vs = (counts.data ?? [])
-        .filter((f) => !["decade", "orientation", "has-boxes", "status", "locations"].includes(f.key))
-        .flatMap((f) => f.values.map((v) => ({ ...v, facetName: f.name })));
-      vs.sort((a, b) => a.label.localeCompare(b.label));
+        .filter((x) => !HIDDEN_FACETS.has(x.key) && !["decade", "places"].includes(x.key))
+        .flatMap((x) => x.values.map((v) => ({ ...v, facetName: x.name, facetKey: x.key })));
     } else if (active === "combinations") {
-      vs = [...(combos.data ?? [])].sort((a, b) => a.label.localeCompare(b.label));
-    } else if (!facet) {
+      vs = [...(combos.data ?? [])];
+    } else if (!facet || active === "decade") {
       vs = [];
-    } else if (grouped && HIERARCHICAL.has(active)) {
-      const groups = facet.values.filter((v) => !v.parentId);
-      vs = groups.flatMap((g) => [{ ...g, heading: true }, ...facet.values.filter((v) => v.parentId === g.id).sort((a, b) => a.label.localeCompare(b.label))]);
+    } else if (isTree && !f) {
+      return treeRows(facet.values, hideEmpty ? (v) => v.count > 0 : undefined);
     } else {
-      vs = [...facet.values].sort((a, b) => a.label.localeCompare(b.label));
+      vs = [...facet.values];
     }
-    if (hideEmpty) vs = vs.filter((v) => v.count > 0 || v.heading);
-    const f = filter.trim().toLowerCase();
-    if (f) vs = vs.filter((v) => !v.heading && v.label.toLowerCase().includes(f));
+    if (hideEmpty) vs = vs.filter((v) => v.count > 0);
+    if (f) return byLetter(vs.filter((v) => v.label.toLowerCase().includes(f)));
     // The general index is a dictionary: a letter heading before each run.
-    else if (active === "general") vs = withLetters(vs);
-    return vs;
-  }, [active, facet, grouped, hideEmpty, filter, counts.data, combos.data]);
+    return active === "general" ? withLetters(vs) : byLetter(vs);
+  }, [active, facet, isTree, f, hideEmpty, counts.data, combos.data]);
   const selectable = useMemo(() => values.filter((v) => !v.heading), [values]);
   const viOf = useMemo(() => new Map(selectable.map((v, i) => [v, i])), [selectable]);
+  // The first value under each letter, for the letter strip (A to Z lists only).
+  const firstOfLetter = useMemo(() => {
+    const out = new Map<string, number>();
+    if (isTree || f || active === "combinations") return out;
+    selectable.forEach((v, i) => {
+      const l = letterOf(v.label);
+      if (!out.has(l)) out.set(l, i);
+    });
+    return out;
+  }, [selectable, isTree, f, active]);
 
   const openValue = useCallback(
-    (v: FacetValueCount & { facetName?: string }) => {
+    (v: Row) => {
       onClose();
-      const key = active === "general" ? (counts.data ?? []).find((f) => f.name === v.facetName)?.key : active === "combinations" ? undefined : active;
+      const key = v.facetKey ?? (active === "combinations" ? undefined : active);
+      if (key) recent.useIndexValue({ facet: key, id: v.id, label: v.label, clause: v.clause });
       if (key === "collections") void navigate({ to: "/collection/$id", params: { id: v.id } });
-      else void navigate({ to: "/browse", search: { q: v.clause, title: v.label } });
+      else void navigate({ to: "/browse", search: { q: v.clause, title: key === "cities" ? cityLabel(v.label) : v.label } });
     },
-    [navigate, onClose, active, counts.data],
+    [navigate, onClose, active, recent, cityLabel],
   );
   const openRail = (e: RailEntry) => {
     if (e.kind === "link") {
       onClose();
-      if (e.query) void navigate({ to: "/browse", search: { q: e.query, title: e.label } });
-      else void navigate({ to: e.to });
+      if (e.link.query) void navigate({ to: e.link.to, search: { q: e.link.query, title: e.label } });
+      else void navigate({ to: e.link.to });
     } else {
       setActive(e.key);
       setFilter("");
@@ -252,38 +247,91 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (zone === "values" && focusIdx >= 0) valuesRef.current?.querySelector<HTMLElement>(`[data-vi="${focusIdx}"]`)?.scrollIntoView({ block: "nearest" });
   }, [zone, focusIdx]);
+  const jumpTo = (letter: string) => {
+    const i = firstOfLetter.get(letter);
+    if (i === undefined) return;
+    valuesRef.current?.querySelector<HTMLElement>(`[data-vi="${i}"]`)?.scrollIntoView({ block: "start", behavior: "auto" });
+    setZone("values");
+    setFocusIdx(i);
+  };
 
   const [hovered, setHovered] = useState<FacetValueCount | null>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Values of this facet opened lately, still present here.
+  const recentHere = useMemo(() => {
+    if (!facet || f) return [];
+    const ids = new Set(facet.values.map((v) => v.id));
+    return recent.index.filter((r) => r.facet === active && ids.has(r.id)).slice(0, 6);
+  }, [recent.index, facet, active, f]);
 
+  const label = (v: Row) => (v.facetKey === "cities" || active === "cities" ? cityLabel(v.label) : v.label);
+  const valueButton = (v: Row) => {
+    const vi = viOf.get(v) ?? -1;
+    const focused = zone === "values" && vi === focusIdx;
+    const top = isTree && v.depth === 0;
+    return (
+      <li key={`${v.id}-${v.facetName ?? ""}`} className={cn("break-inside-avoid", top && "break-after-avoid pt-3 first:pt-0")}>
+        <button
+          type="button"
+          role="menuitem"
+          data-vi={vi}
+          onClick={() => openValue(v)}
+          onPointerEnter={() => {
+            if (!hoverPreview) return;
+            if (hoverTimer.current) clearTimeout(hoverTimer.current);
+            hoverTimer.current = setTimeout(() => setHovered(v), motionTokens().hoverIntent);
+          }}
+          onPointerLeave={() => {
+            if (hoverTimer.current) clearTimeout(hoverTimer.current);
+            setHovered((h) => (h === v ? null : h));
+          }}
+          className={cn(
+            "group flex w-full items-start text-left transition-colors duration-[var(--al-dur-fast)] hover:text-brand",
+            top ? "text-xs font-medium text-ink-2" : "text-md text-ink",
+            focused && "text-brand",
+            v.count === 0 && "text-ink-3",
+          )}
+          style={{ lineHeight: "var(--al-leading-index)", paddingLeft: isTree && (v.depth ?? 0) > 1 ? ((v.depth ?? 0) - 1) * 16 : undefined }}
+        >
+          <span className="min-w-0">{top ? titleCase(label(v)) : label(v)}</span>
+          {v.count > 0 && <Count size={top ? "sm" : "md"} value={v.count} />}
+          {v.facetName && <span className="ml-2 self-center text-xs text-ink-4">{v.facetName}</span>}
+        </button>
+      </li>
+    );
+  };
+
+  let lastGroup = "";
   return (
-    <div className="flex h-[min(72vh,720px)]" onKeyDown={onKeyDown} onPointerMove={(e) => {
+    <div className="flex h-[min(84vh,840px)]" onKeyDown={onKeyDown} onPointerMove={(e) => {
       pointer.current = [...pointer.current.slice(-3), { x: e.clientX, y: e.clientY }];
     }}>
-      <div ref={railRef} tabIndex={0} role="menu" aria-label={strings.shell.index} className="al-scroll w-[var(--al-rail-w)] shrink-0 bg-surface p-3 outline-none" onFocus={() => setZone("rail")}>
-        {rail.map((r, i) => (
-          <div key={r.key}>
-            {r.key === "combinations" && <div className="mx-4 my-3 h-px bg-line" />}
-            {r.key === "general" && <div className="mx-4 my-3 h-px bg-line" />}
-            <button
-              type="button"
-              role="menuitem"
-              aria-haspopup={r.kind === "facet" ? "true" : undefined}
-              aria-current={r.key === active || undefined}
-              onPointerEnter={() => hoverRail(r)}
-              onClick={() => openRail(r)}
-              className={railItem(r.key === active, cn("justify-between", zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4"))}
-              style={{ height: "var(--al-index-row-h)" }}
-            >
-              {titleCase(r.label)}
-              {r.kind === "facet" && r.key !== "general" && r.key !== "combinations" && (
-                <span className={cn("text-ink-4", r.key === active && "text-ink")}>
-                  <IconChevron />
-                </span>
-              )}
-            </button>
-          </div>
-        ))}
+      <div ref={railRef} tabIndex={0} role="menu" aria-label={strings.shell.index} className="al-scroll w-[var(--al-rail-w)] shrink-0 bg-surface px-3 pt-2 pb-3 outline-none" onFocus={() => setZone("rail")}>
+        {rail.map((r, i) => {
+          const heading = r.group !== lastGroup ? r.group : null;
+          lastGroup = r.group;
+          return (
+            <div key={r.key}>
+              {heading && <div className="px-4 pt-4 pb-1 text-2xs text-ink-3 first:pt-2">{heading}</div>}
+              <button
+                type="button"
+                role="menuitem"
+                aria-haspopup={r.kind === "facet" ? "true" : undefined}
+                aria-current={r.key === active || undefined}
+                onPointerEnter={() => hoverRail(r)}
+                onClick={() => openRail(r)}
+                className={railItem(r.key === active, cn("h-8 justify-between", zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4"))}
+              >
+                {titleCase(r.label)}
+                {r.kind === "facet" && r.key !== "general" && r.key !== "combinations" && (
+                  <span className={cn("text-ink-4", r.key === active && "text-ink")}>
+                    <IconChevron />
+                  </span>
+                )}
+              </button>
+            </div>
+          );
+        })}
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col bg-canvas">
         <div className="flex h-14 shrink-0 items-center gap-6 border-b border-line px-8">
@@ -294,74 +342,115 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
               setFilter(e.target.value);
               setFocusIdx(0);
             }}
-            placeholder={strings.index.filter}
-            aria-label={strings.index.filter}
-            className="h-8 flex-1 bg-transparent text-xs text-ink placeholder:text-ink-4 focus:outline-none"
+            placeholder={s.filter}
+            aria-label={s.filter}
+            className="h-8 min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-ink-4 focus:outline-none"
           />
-          {HIERARCHICAL.has(active) && (
+          {query && active !== "combinations" && (
+            <Segmented<"search" | "library">
+              label={s.scope}
+              size="xs"
+              value={scope}
+              onChange={setScope}
+              options={[
+                { value: "search", label: s.inSearch },
+                { value: "library", label: s.wholeLibrary },
+              ]}
+            />
+          )}
+          {TREE_FACETS.has(active) && active !== "places" && (
             <Segmented<"az" | "grouped">
-              label={strings.index.order}
+              label={s.order}
               size="xs"
               value={grouped ? "grouped" : "az"}
               onChange={(v) => setGrouped(v === "grouped")}
               options={[
-                { value: "az", label: strings.index.aToZ },
-                { value: "grouped", label: strings.index.grouped },
+                { value: "grouped", label: s.grouped },
+                { value: "az", label: s.aToZ },
               ]}
             />
           )}
+          <button
+            type="button"
+            title={s.fullIndexHint}
+            onClick={() => {
+              onClose();
+              void navigate({ to: "/index" });
+            }}
+            className="flex shrink-0 items-center gap-1.5 text-xs text-ink-2 hover:text-ink [&_svg]:size-3.5"
+          >
+            {s.fullIndex}
+            <IconArrow />
+          </button>
         </div>
+        {firstOfLetter.size > 8 && (
+          <nav aria-label={s.letters} className="flex shrink-0 flex-wrap gap-x-1 border-b border-line px-7 py-1.5">
+            {ALPHABET.map((l) => (
+              <button key={l} type="button" disabled={!firstOfLetter.has(l)} onClick={() => jumpTo(l)} className="h-6 min-w-5 rounded-xs px-1 text-2xs text-ink-2 hover:bg-hover hover:text-ink disabled:text-ink-4 disabled:hover:bg-transparent">
+                {l}
+              </button>
+            ))}
+          </nav>
+        )}
         <div ref={valuesRef} className="al-scroll flex-1 px-8 py-6" onFocus={() => setZone("values")}>
-          {values.length === 0 ? (
-            <p className="text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? strings.index.noCombinations : strings.index.empty}</p>
+          {recentHere.length > 0 && (
+            <div className="mb-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-line pb-4">
+              <span className="text-2xs text-ink-3">{s.recent}</span>
+              {recentHere.map((r) => (
+                <button key={r.id} type="button" onClick={() => openValue({ id: r.id, label: r.label, clause: r.clause, count: 0, parentId: null, facetKey: r.facet })} className="text-md text-ink hover:text-brand">
+                  {r.facet === "cities" ? cityLabel(r.label) : r.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {active === "decade" ? (
+            <DecadeStrip facet={facet} onOpen={openValue} />
+          ) : values.length === 0 ? (
+            <p className="text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? s.noCombinations : s.empty}</p>
           ) : (
-            <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? (active === "combinations" ? strings.index.combinations : strings.index.general)}>
-              {values.map((v) => {
-                if (v.heading) {
-                  return (
-                    <li key={`h-${v.id}`} className="break-after-avoid pt-3 pb-1 text-2xs font-medium text-ink-3 first:pt-0">
-                      {v.label}
-                    </li>
-                  );
-                }
-                const vi = viOf.get(v) ?? -1;
-                const focused = zone === "values" && vi === focusIdx;
-                return (
-                  <li key={`${v.id}-${v.facetName ?? ""}`} className="break-inside-avoid">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      data-vi={vi}
-                      onClick={() => openValue(v)}
-                      onPointerEnter={() => {
-                        if (!hoverPreview) return;
-                        if (hoverTimer.current) clearTimeout(hoverTimer.current);
-                        hoverTimer.current = setTimeout(() => setHovered(v), motionTokens().hoverIntent);
-                      }}
-                      onPointerLeave={() => {
-                        if (hoverTimer.current) clearTimeout(hoverTimer.current);
-                        setHovered((h) => (h === v ? null : h));
-                      }}
-                      className={cn(
-                        "group w-full text-left text-md text-ink transition-colors duration-[var(--al-dur-fast)] hover:text-brand",
-                        focused && "text-brand",
-                        v.count === 0 && "text-ink-3",
-                      )}
-                      style={{ lineHeight: "var(--al-leading-index)" }}
-                    >
-                      {active === "cities" ? cityLabel(v.label) : v.label}
-                      {v.count > 0 && <Count value={v.count} />}
-                      {v.facetName && <span className="ml-2 text-xs text-ink-4">{v.facetName}</span>}
-                    </button>
+            <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? (active === "combinations" ? s.combinations : s.general)}>
+              {values.map((v) =>
+                v.heading ? (
+                  <li key={`h-${v.id}`} className="break-after-avoid pt-3 pb-1 text-2xs font-medium text-ink-3 first:pt-0">
+                    {v.label}
                   </li>
-                );
-              })}
+                ) : (
+                  valueButton(v)
+                ),
+              )}
             </ul>
           )}
         </div>
         {hovered && hovered.count > 0 && <HoverPreview value={hovered} />}
       </div>
     </div>
+  );
+}
+
+/** The decades as a strip: a bar for each, its height the share of images, gaps left empty. */
+export function DecadeStrip({ facet, onOpen }: { facet: FacetCounts | undefined; onOpen: (v: FacetValueCount) => void }) {
+  const span = decadeSpan(facet?.values ?? []);
+  if (!span.length) return <p className="text-sm text-ink-3">{s.noDecades}</p>;
+  const max = Math.max(...span.map((d) => d.value?.count ?? 0), 1);
+  return (
+    <ol role="menu" aria-label={facet?.name} className="flex h-64 items-end gap-1 overflow-x-auto pb-1">
+      {span.map(({ decade, value }) => (
+        <li key={decade} className="flex h-full min-w-11 flex-1 flex-col justify-end">
+          {value ? (
+            <button type="button" role="menuitem" aria-label={s.decadeOf(value.label, value.count)} onClick={() => onOpen(value)} className="group flex h-full flex-col justify-end text-left">
+              <span className="tabular mb-1 text-2xs text-brand">{value.count.toLocaleString()}</span>
+              <span className="block rounded-t-xs bg-ink-3 transition-colors duration-[var(--al-dur-fast)] group-hover:bg-brand" style={{ height: `${Math.max(4, (value.count / max) * 100)}%` }} />
+              <span className="tabular mt-2 text-xs text-ink-2 group-hover:text-brand">{value.label}</span>
+            </button>
+          ) : (
+            <div aria-hidden className="flex h-full flex-col justify-end">
+              <span className="block h-px bg-line" />
+              <span className="tabular mt-2 text-xs text-ink-4">{decade}s</span>
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 

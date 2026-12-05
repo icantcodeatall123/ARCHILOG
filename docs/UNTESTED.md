@@ -60,6 +60,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Run: the taxonomy tests and the seed upgrade tests (a new one covers nesting and retiring).
 - To check in the real app after the update: a backup named seed-upgrade is made; images tagged Glass facade are now Curtain wall, Brick facade is Envelope and facade plus Brick; Window lists its variants in the tag manager; `element:window` finds bay windows; a tag you had renamed is untouched.
 
+### The Index, arranged by question (D-135)
+- Changed: `shell/IndexMenu.tsx` (rewritten), `lib/indexShape.ts` (new), `screens/IndexScreen.tsx` (new), `archilog-store/src/search.rs` (Places facet, `state:`), `archilog-core` (`FixedFacet::Places`, `EntityField::State`), `state/recent.ts`, `ipc/queries.ts`, `mocks/engine.ts`, `querySuggest.ts`, `FilterTokens.tsx`, `strings.ts`, the router.
+- Run: the Index tests (one new: places and decades) and a new store test for the places tree.
+- To check in the real app: Places on the real library (US states, regions elsewhere, a city typed with its state); the rail at the smallest window; the Index page with a long Elements list; narrowing over a search with many results; dark mode.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

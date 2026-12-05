@@ -25,6 +25,7 @@ const collectionRoute = createRoute({ getParentRoute: () => rootRoute, path: "/c
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: Empty });
 const mapRoute = createRoute({ getParentRoute: () => rootRoute, path: "/map", component: Empty });
 const insightsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/insights", component: Empty });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/index", component: Empty });
 const triageRoute = createRoute({ getParentRoute: () => rootRoute, path: "/triage", component: Empty });
 const duplicatesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -48,6 +49,7 @@ const routeTree = rootRoute.addChildren([
   triageRoute,
   mapRoute,
   insightsRoute,
+  indexRoute,
   duplicatesRoute,
   tagManagerRoute,
   rulesRoute,
