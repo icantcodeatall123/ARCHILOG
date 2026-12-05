@@ -82,6 +82,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `screens/TimelineScreen.tsx` (new), `screens/SubjectFacts.tsx` (Timeline link), `lib/indexShape.ts`, the router, `strings.ts`.
 - To check in the real app: a library spanning centuries (many empty decades); two works of one name; an architect's timeline from their facts line; dark mode.
 
+### Search an area; photos on clusters (D-140)
+- Changed: `query/ast.rs`, `query/resolve.rs` (`area:`), `store/search.rs` (area SQL), `components/map/BuildingMap.tsx` (drawing, cluster markers), `screens/MapScreen.tsx`, `grid/FilterTokens.tsx`, `mocks/engine.ts`, `styles/app.css`, `strings.ts`. Tests: `area_and_state` (core), `area_finds_works_in_a_box` (store) pass.
+- To check in the real app: drawing over the floating panel; letting go outside the window; a box across the date line in the Pacific; cluster photos after zooming and panning a lot (markers added and removed); dark mode; reduced motion.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

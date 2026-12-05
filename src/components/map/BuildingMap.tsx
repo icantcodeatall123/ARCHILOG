@@ -1,6 +1,6 @@
 // Loaded only on the map screen (it is the heaviest dependency in the app).
 import { useEffect, useRef, useState } from "react";
-import { AttributionControl, Map as MlMap, NavigationControl, addProtocol, setWorkerUrl, type GeoJSONSource, type LngLatLike } from "maplibre-gl";
+import { AttributionControl, Map as MlMap, Marker, NavigationControl, Point, addProtocol, setWorkerUrl, type GeoJSONSource, type LngLatLike, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // MapLibre's worker, bundled by Vite as its own script (served from the app, CSP worker-src 'self').
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
@@ -23,6 +23,9 @@ let camera: { center: LngLatLike; zoom: number } = { center: [12, 30], zoom: 1.3
 
 export type MapHandle = { flyTo: (lon: number, lat: number, zoom?: number) => void; findPlace: (name: string) => [number, number] | null };
 
+/** A box drawn on the map, in degrees. */
+export type Area = { south: number; west: number; north: number; east: number };
+
 export function BuildingMap({
   buildings,
   selectedId,
@@ -31,6 +34,9 @@ export function BuildingMap({
   onPlace,
   onReady,
   insetLeft = 0,
+  areaMode = false,
+  onArea,
+  thumbFor,
 }: {
   buildings: ProjectInfo[];
   selectedId: string | null;
@@ -40,6 +46,11 @@ export function BuildingMap({
   onReady?: (handle: MapHandle) => void;
   /** Width covered by a floating panel: the camera centers in the rest. */
   insetLeft?: number;
+  /** Dragging draws a box instead of moving the map; letting go hands the box over. */
+  areaMode?: boolean;
+  onArea?: (area: Area) => void;
+  /** A thumbnail for a work, shown on a cluster that holds it. */
+  thumbFor?: (workId: string) => string | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
@@ -166,6 +177,132 @@ export function BuildingMap({
     if (m) m.getCanvas().style.cursor = placing ? "crosshair" : "";
   }, [placing]);
 
+  // Drawing a box: the map stops panning; the box follows the pointer; letting go searches it.
+  const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const area = useRef(onArea);
+  useEffect(() => {
+    area.current = onArea;
+  });
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !areaMode) return;
+    m.dragPan.disable();
+    m.boxZoom.disable();
+    m.getCanvas().style.cursor = "crosshair";
+    // The press starts on the map; moving and letting go are followed anywhere, held to the map's edge.
+    let start: Point | null = null;
+    const at = (e: MouseEvent): Point => {
+      const r = m.getCanvas().getBoundingClientRect();
+      return new Point(Math.min(Math.max(e.clientX - r.left, 0), r.width), Math.min(Math.max(e.clientY - r.top, 0), r.height));
+    };
+    const down = (e: MapMouseEvent) => {
+      if (e.originalEvent.button !== 0) return;
+      start = e.point;
+      setBox({ x0: e.point.x, y0: e.point.y, x1: e.point.x, y1: e.point.y });
+    };
+    const move = (e: MouseEvent) => {
+      if (!start) return;
+      const p = at(e);
+      setBox({ x0: start.x, y0: start.y, x1: p.x, y1: p.y });
+    };
+    const up = (e: MouseEvent) => {
+      const from = start;
+      start = null;
+      setBox(null);
+      const to = at(e);
+      // A click, not a drag: nothing to search.
+      if (!from || Math.abs(to.x - from.x) < 8 || Math.abs(to.y - from.y) < 8) return;
+      const a = m.unproject(from);
+      const b = m.unproject(to);
+      // Longitudes past a world copy wrap back; a box wider than the world is the whole world.
+      const wrap = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
+      const [w, east] = [Math.min(a.lng, b.lng), Math.max(a.lng, b.lng)];
+      const whole = east - w >= 360;
+      area.current?.({ south: Math.min(a.lat, b.lat), north: Math.max(a.lat, b.lat), west: whole ? -180 : wrap(w), east: whole ? 180 : wrap(east) });
+    };
+    m.on("mousedown", down);
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+    return () => {
+      m.off("mousedown", down);
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      setBox(null);
+      m.dragPan.enable();
+      m.boxZoom.enable();
+      m.getCanvas().style.cursor = "";
+    };
+  }, [areaMode, dark]);
+
+  // A photo on each cluster: the first work in it with an image. Markers follow the clusters drawn.
+  const thumbs = useRef(thumbFor);
+  useEffect(() => {
+    thumbs.current = thumbFor;
+  });
+  const markers = useRef(new Map<number, Marker>());
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    let alive = true;
+    const refresh = () => {
+      const src = m.getSource<GeoJSONSource>(BUILDINGS);
+      if (!src || !thumbs.current) return;
+      const seen = new Set<number>();
+      for (const f of m.querySourceFeatures(BUILDINGS)) {
+        const id = Number(f.properties?.cluster_id);
+        if (!f.properties?.cluster || seen.has(id)) continue;
+        seen.add(id);
+        if (markers.current.has(id)) continue;
+        const at = (f.geometry as { coordinates: [number, number] }).coordinates;
+        const count = Number(f.properties?.point_count ?? 0);
+        void src.getClusterLeaves(id, 12, 0).then((leaves) => {
+          if (!alive || markers.current.has(id)) return;
+          const url = leaves.map((l) => thumbs.current?.(String(l.properties?.id)) ?? null).find(Boolean);
+          if (!url) return;
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "al-map-thumb";
+          el.setAttribute("aria-label", strings.map.cluster(count));
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "";
+          const n = document.createElement("span");
+          n.textContent = count.toLocaleString();
+          el.append(img, n);
+          el.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            void src.getClusterExpansionZoom(id).then((zoom) => {
+              const to = { center: at as LngLatLike, zoom };
+              if (latest.current.reduce) m.jumpTo(to);
+              else m.easeTo({ ...to, duration: 500 });
+            });
+          });
+          markers.current.set(id, new Marker({ element: el }).setLngLat(at).addTo(m));
+        });
+      }
+      for (const [id, mk] of markers.current) {
+        if (!seen.has(id)) {
+          mk.remove();
+          markers.current.delete(id);
+        }
+      }
+    };
+    const onData = (e: { sourceId?: string; isSourceLoaded?: boolean }) => {
+      if (e.sourceId === BUILDINGS && e.isSourceLoaded) refresh();
+    };
+    m.on("moveend", refresh);
+    m.on("sourcedata", onData);
+    refresh();
+    const all = markers.current;
+    return () => {
+      alive = false;
+      m.off("moveend", refresh);
+      m.off("sourcedata", onData);
+      for (const mk of all.values()) mk.remove();
+      all.clear();
+    };
+  }, [thumbFor, dark, buildings]);
+
   if (failed) {
     return (
       <div className="flex h-full items-center justify-center bg-surface text-base text-ink-3" role="status">
@@ -173,5 +310,16 @@ export function BuildingMap({
       </div>
     );
   }
-  return <div ref={el} className="al-map h-full w-full" />;
+  return (
+    <div className="relative h-full w-full">
+      <div ref={el} className="al-map h-full w-full" />
+      {box && (
+        <div
+          aria-hidden
+          className="al-redline pointer-events-none absolute bg-brand-tint"
+          style={{ left: Math.min(box.x0, box.x1), top: Math.min(box.y0, box.y1), width: Math.abs(box.x1 - box.x0), height: Math.abs(box.y1 - box.y0) }}
+        />
+      )}
+    </div>
+  );
 }

@@ -112,6 +112,15 @@ fn resolve_field(
             facet: None,
             values: texts(values),
         },
+        "area" => {
+            let value = single(
+                name,
+                name_span,
+                values,
+                "Use one box for `area:`, like `area:\"46.0 8.5 47.0 9.9\"`",
+            )?;
+            area(value)?
+        }
         "year" => {
             let value = single(
                 name,
@@ -281,6 +290,40 @@ fn keyword<T: Copy>(
 }
 
 /// `YYYY`, `YYYY..YYYY`, `YYYY..` or `..YYYY`, inclusive.
+/// `area:"south west north east"` in degrees, as the map writes it.
+fn area(value: &RawValue) -> Result<Predicate, QueryError> {
+    let invalid = || {
+        error(
+            format!(
+                "Invalid area `{}`. Use four numbers, south west north east, like `area:\"46.0 8.5 47.0 9.9\"`",
+                value.text
+            ),
+            value.span,
+        )
+    };
+    let n: Vec<f64> = value
+        .text
+        .split_whitespace()
+        .map(|p| p.parse::<f64>())
+        .collect::<Result<_, _>>()
+        .map_err(|_| invalid())?;
+    let [south, west, north, east] = n.as_slice() else {
+        return Err(invalid());
+    };
+    let lat = |v: f64| (-90.0..=90.0).contains(&v);
+    let lon = |v: f64| (-180.0..=180.0).contains(&v);
+    if !(lat(*south) && lat(*north) && lon(*west) && lon(*east)) || south > north {
+        return Err(invalid());
+    }
+    let micro = |v: f64| (v * 1_000_000.0).round() as i64;
+    Ok(Predicate::Area {
+        south: micro(*south),
+        west: micro(*west),
+        north: micro(*north),
+        east: micro(*east),
+    })
+}
+
 fn year(value: &RawValue) -> Result<Predicate, QueryError> {
     let invalid = || {
         error(

@@ -15,6 +15,7 @@ const KIND: Record<string, () => React.ReactNode> = {
   region: IconPin,
   country: IconPin,
   location: IconPin,
+  area: IconPin,
   year: IconClock,
   decade: IconClock,
   collection: IconStack,
@@ -68,7 +69,8 @@ export function FilterTokens({ query, onQuery, size = "sm", className, children 
 function Token({ part, values, lg, onRemove }: { part: Part; values: string[]; lg: boolean; onRemove: () => void }) {
   const Icon = part.field ? (KIND[part.field] ?? IconTag) : IconSearch;
   const said = values.join(` ${strings.grid.or} `);
-  const label = part.field && SPOKEN.has(part.field) ? `${part.field} ${said}` : part.field ? said : (part.raw ?? said);
+  // A box from the map reads as what it is, not as four numbers.
+  const label = part.field === "area" ? strings.map.areaToken : part.field && SPOKEN.has(part.field) ? `${part.field} ${said}` : part.field ? said : (part.raw ?? said);
   const name = part.field ? `${part.negated ? `${strings.grid.not} ` : ""}${fieldName(part.field)}` : strings.shell.search;
   return (
     <button

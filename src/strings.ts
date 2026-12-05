@@ -344,6 +344,11 @@ export const strings = {
     detail: "The offline map shows countries, regions, and cities. Zoom in on the city, then click the spot.",
     attribution: "© OpenStreetMap contributors, Protomaps",
     failed: "The map could not load",
+    area: "Search an area",
+    areaHint: "Drag a box around the works to see their images",
+    areaTitle: "Area on the map",
+    areaToken: "Area on the map",
+    cluster: (n: number) => `${n.toLocaleString()} works here. Zoom in`,
   },
   grid: {
     empty: "No images match",

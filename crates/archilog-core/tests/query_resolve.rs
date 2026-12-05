@@ -137,3 +137,29 @@ fn builtin_names_win_over_custom_facets() {
     assert_eq!(json["clauses"][1]["predicate"]["type"], "year");
     assert_eq!(json["clauses"][2]["predicate"]["facet"], "custom-era");
 }
+
+/// `area:` and `state:` (D-135, D-140): a box drawn on the map, and a state or region.
+#[test]
+fn area_and_state() {
+    use archilog_core::query::Predicate;
+    let q = compile(r#"area:"46.5 8.9 46.7 9.3" state:oregon"#, &TestFacets).unwrap();
+    let preds: Vec<&Predicate> = q.clauses.iter().map(|c| &c.predicate).collect();
+    assert!(matches!(
+        preds[0],
+        Predicate::Area {
+            south: 46_500_000,
+            west: 8_900_000,
+            north: 46_700_000,
+            east: 9_300_000
+        }
+    ));
+    assert!(matches!(preds[1], Predicate::Entity { .. }));
+    for bad in [
+        r#"area:"46 8 47""#,
+        r#"area:"47 8 46 9""#,
+        r#"area:"46 200 47 9""#,
+        "area:north",
+    ] {
+        assert!(compile(bad, &TestFacets).is_err(), "{bad} should fail");
+    }
+}
