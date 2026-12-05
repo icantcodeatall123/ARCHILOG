@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { useIndexCounts } from "@/ipc/queries";
 import { Swatch } from "@/components/ui/swatch";
-import { GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, indexGroups, treeRows, type TreeRow } from "@/lib/indexShape";
+import { GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, blocksOf, byLetter, indexGroups, treeRows, type TreeRow } from "@/lib/indexShape";
 import { titleCase } from "@/lib/titleCase";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { cn } from "@/lib/utils";
@@ -58,7 +58,20 @@ export default function IndexScreen() {
       <div className="space-y-14 px-6 pt-8 pb-16">
         {groups.map((g) => (
           <section key={g.key} id={`index-${g.key}`} aria-label={g.label} className="scroll-mt-4">
-            <h2 className="display border-b border-line pb-2 text-xl font-bold">{titleCase(g.label)}</h2>
+            <div className="flex items-baseline justify-between gap-6 border-b border-line pb-2">
+              <h2 className="display text-xl font-bold">{titleCase(g.label)}</h2>
+              {g.links && g.links.length > 0 && (
+                <ul className="flex flex-wrap justify-end gap-x-5">
+                  {g.links.map((l) => (
+                    <li key={l.key}>
+                      <button type="button" onClick={() => (l.query ? void navigate({ to: l.to, search: { q: l.query, title: l.label } }) : void navigate({ to: l.to }))} className="rounded-xs text-sm text-ink-2 hover:text-brand">
+                        {l.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="mt-6 grid grid-flow-row-dense grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-10 gap-y-10">
               {g.facets.map((f) => {
                 if (f.key === "decade") {
@@ -73,50 +86,43 @@ export default function IndexScreen() {
                 }
                 const live = f.values.filter((v) => v.count > 0);
                 const rows: TreeRow[] = TREE_FACETS.has(f.key) ? treeRows(f.values, (v) => v.count > 0) : (ORDERED_FACETS.has(f.key) ? live : byLetter(live)).map((v) => ({ ...v, depth: 1 }));
+                const tree = TREE_FACETS.has(f.key);
                 const cols = Math.min(4, Math.max(1, Math.ceil(rows.length / PER_COLUMN)));
                 return (
                   <div key={f.key} style={{ gridColumn: `span ${cols}` }} className="min-w-0">
                     <FacetHead facet={f} />
                     <ul className="mt-3" style={{ columnCount: cols, columnGap: 40 }} aria-label={f.name}>
-                      {rows.map((v) => {
-                        const top = TREE_FACETS.has(f.key) && v.depth === 0;
-                        return (
-                          <li key={v.id} className={cn("break-inside-avoid", top && "break-after-avoid pt-3 first:pt-0")}>
-                            <button
-                              type="button"
-                              onClick={() => open(f.key, v)}
-                              className={cn("flex w-full items-start text-left transition-colors duration-[var(--al-dur-fast)] hover:text-brand", top ? "text-xs font-medium text-ink-2" : "text-base text-ink")}
-                              style={{ lineHeight: "var(--al-leading-index)", paddingLeft: v.depth > 1 ? (v.depth - 1) * 14 : undefined }}
-                            >
-                              {SWATCH_FACETS.has(f.key) && <Swatch word={v.id} className="mr-2.5 self-center" />}
-                              <span className="min-w-0">{top ? titleCase(v.label) : f.key === "cities" ? cityLabel(v.label) : v.label}</span>
-                              <Count size="sm" value={v.count} />
-                            </button>
+                      {blocksOf(rows, tree).map((block) => {
+                        const items = block.map((v) => {
+                          const top = tree && v.depth === 0;
+                          return (
+                            <li key={v.id} className={cn("break-inside-avoid", top && "break-after-avoid")}>
+                              <button
+                                type="button"
+                                onClick={() => open(f.key, v)}
+                                className={cn("flex w-full items-start text-left transition-colors duration-[var(--al-dur-fast)] hover:text-brand", top ? "text-xs font-medium text-ink-2" : "text-base text-ink")}
+                                style={{ lineHeight: "var(--al-leading-index)", paddingLeft: v.depth > 1 ? (v.depth - 1) * 14 : undefined }}
+                              >
+                                {SWATCH_FACETS.has(f.key) && <Swatch word={v.id} className="mr-2.5 self-center" />}
+                                <span className="min-w-0">{top ? titleCase(v.label) : f.key === "cities" ? cityLabel(v.label) : v.label}</span>
+                                <Count size="sm" value={v.count} />
+                              </button>
+                            </li>
+                          );
+                        });
+                        // A group stays whole in its column; the last one closes without a gap.
+                        return tree ? (
+                          <li key={`block-${block[0]!.id}`} className="break-inside-avoid pb-3 last:pb-0">
+                            <ul>{items}</ul>
                           </li>
+                        ) : (
+                          items
                         );
                       })}
                     </ul>
                   </div>
                 );
               })}
-              {g.links && g.links.length > 0 && (
-                <div className="min-w-0">
-                  <ul className="mt-[calc(var(--al-leading-index)+12px)]">
-                    {g.links.map((l) => (
-                      <li key={l.key}>
-                        <button
-                          type="button"
-                          onClick={() => (l.query ? void navigate({ to: l.to, search: { q: l.query, title: l.label } }) : void navigate({ to: l.to }))}
-                          className="text-base text-ink hover:text-brand"
-                          style={{ lineHeight: "var(--al-leading-index)" }}
-                        >
-                          {l.label}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
           </section>
         ))}

@@ -75,6 +75,22 @@ export function treeRows(values: FacetValueCount[], keep?: (v: FacetValueCount) 
   return out;
 }
 
+/**
+ * Rows cut into the runs that belong together, so a column never starts in the middle of one
+ * (D-143): a tree's group with everything under it, a letter with its names. A plain list is one
+ * row to a run.
+ */
+export function blocksOf<T extends { depth?: number; heading?: boolean }>(rows: T[], tree: boolean): T[][] {
+  const lettered = rows.some((r) => r.heading);
+  const out: T[][] = [];
+  for (const r of rows) {
+    const starts = lettered ? !!r.heading : tree ? (r.depth ?? 0) === 0 : true;
+    if (starts || !out.length) out.push([r]);
+    else out[out.length - 1]!.push(r);
+  }
+  return out;
+}
+
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 export const ALPHABET = ["#", ...LETTERS];

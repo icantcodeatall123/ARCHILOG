@@ -9,6 +9,7 @@ import { useCards } from "@/components/grid/useCards";
 import { workQuery } from "@/components/Links";
 import { titleOf } from "@/lib/queryText";
 import { titleCase } from "@/lib/titleCase";
+import { cn } from "@/lib/utils";
 import { usePlaceText } from "@/lib/useCityLabel";
 import { strings } from "@/strings";
 import { Count } from "@/components/ui/count";
@@ -66,13 +67,15 @@ export function TimelineScreen({ query }: { query: string }) {
         <EmptyState title={s.empty} hint={s.emptyHint} />
       ) : (
         <div className="al-scroll min-h-0 flex-1 overflow-x-auto px-6 pb-10" aria-label={s.title}>
+          {/* One line of time: every decade stands on it with a tick, the empty ones narrow and
+              quiet so a gap reads as a gap (D-143). */}
           <ol className="flex min-h-full items-stretch">
             {columns.map((c) => (
-              <li key={c.key} className={c.entries.length ? "w-56 shrink-0 border-l border-line px-4" : "w-14 shrink-0 border-l border-line px-2"}>
-                <div className="sticky top-0 z-10 bg-canvas pt-2 pb-3">
-                  <span className="tabular display text-md font-bold text-ink">{c.label}</span>
+              <li key={c.key} className={cn("shrink-0", c.entries.length ? "w-56" : "w-16")}>
+                <div className="sticky top-0 z-10 flex h-10 items-end border-b border-line-strong bg-canvas pb-2 before:absolute before:bottom-0 before:left-0 before:h-2 before:w-px before:bg-line-strong">
+                  <span className={cn("tabular display pl-2.5 font-bold", c.entries.length ? "text-md text-ink" : "text-xs text-ink-4")}>{c.label}</span>
                 </div>
-                <ul className="space-y-5">
+                <ul className="space-y-6 pt-5 pr-6 pl-2.5">
                   {c.entries.map((e) => (
                     <li key={e.work.id}>
                       <button type="button" onClick={() => void navigate({ to: "/browse", search: { q: workQuery(e.work.name), title: e.work.name } })} className="al-tile group block w-full text-left">

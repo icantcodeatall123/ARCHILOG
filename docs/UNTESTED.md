@@ -8,7 +8,10 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### Design pass (D-143)
+- Changed: `app/screens.tsx` (a subject's name as the title), `screens/BrowseScreen.tsx` (no token that repeats the title), `shell/TopBar.tsx` (narrow widths), `lib/indexShape.ts` (`blocksOf`), `shell/IndexMenu.tsx` (whole groups, the decade strip), `screens/IndexScreen.tsx` (whole groups, links on the heading line), `screens/TimelineScreen.tsx` (the axis).
+- Tests that may need a look: `BrowseScreen.test.tsx` "search header" was edited with the change and not run (a named page no longer shows its own token); `IndexMenu.test.tsx` reads the values of Places and Architects as menu items, now inside group wrappers; any test that finds the Add button by its text at a narrow width.
+- To check in the real app: the top bar at the smallest window with the window buttons, during a scan (the jobs indicator) and with an update waiting; a very long group in the Index (taller than a column); a work and a person with the same name; the timeline and the decade strip on a library that spans centuries; dark mode.
 
 ## Tests worth writing
 
