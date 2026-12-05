@@ -10,7 +10,7 @@ import { computeLayout, hitTest, neighbor, positions, type LayoutItem, type Layo
 import { revealInExplorer } from "@/lib/actions";
 import { motionTokens, useReduceMotion, type MotionTokens } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { selectedAssetIds, useUiStore } from "@/state/ui";
+import { selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 import { useBrowse, workQuery } from "@/components/Links";
 import { Count } from "@/components/ui/count";
@@ -98,6 +98,7 @@ export function Grid({
   label,
   padding: shownPadding,
   covers = false,
+  view: fixedView,
 }: {
   result: SearchResult;
   onOpen: (index: number) => void;
@@ -105,10 +106,13 @@ export function Grid({
   padding?: number;
   /** Draw the result's groups as covers that open, instead of under headers. */
   covers?: boolean;
+  /** A view this grid always uses, whatever the library's is (the atlas: every tile the same size). */
+  view?: GridView;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
-  const view = useUiStore((s) => s.gridView);
+  const storeView = useUiStore((s) => s.gridView);
+  const view = fixedView ?? storeView;
   const size = useUiStore((s) => s.gridSize);
   const captions = useUiStore((s) => s.captions);
   const storePadding = useUiStore((s) => s.snipContext);

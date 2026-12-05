@@ -1060,6 +1060,62 @@ async fn places_are_a_tree() {
     search(s, "state:oregon", ResultMode::FullImages).await;
 }
 
+/// Grouped by element (the details atlas, D-138): snips sit under the tag right under their
+/// group, so a bay window and a window are one run.
+#[tokio::test]
+async fn snips_group_by_element() {
+    use archilog_store::search::GroupBy;
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let a = insert_test_asset(&mut conn, &root, r"House\front.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    drop(conn);
+    let rect = NormRect {
+        x: 0.1,
+        y: 0.1,
+        w: 0.3,
+        h: 0.3,
+    };
+    for key in [
+        "elements.openings.bay-window",
+        "elements.openings.window",
+        "elements.structure.beam",
+    ] {
+        let t = tag(s, key).await;
+        run(
+            s,
+            Command::CreateRegion {
+                asset_id: a.clone(),
+                rect,
+                tag_ids: vec![t],
+                label: None,
+            },
+        )
+        .await;
+    }
+    let r = s
+        .search(&SearchRequest {
+            query: "element:openings,structure".into(),
+            mode: ResultMode::SnipsOnly,
+            group: GroupBy::Element,
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let groups: Vec<(String, u32)> = r
+        .groups
+        .iter()
+        .map(|g| (g.label.clone(), g.count))
+        .collect();
+    assert_eq!(
+        groups,
+        vec![("Beam".to_string(), 1), ("Window".to_string(), 2)]
+    );
+}
+
 /// Several values in one field (`+`), and the two arch tags: the structural one and the
 /// ornamental one are separate, and typing "arch" finds boxes of either.
 #[tokio::test]

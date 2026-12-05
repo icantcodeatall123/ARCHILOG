@@ -725,7 +725,12 @@ export type FolderRuleInfo_Serialize = {
 	sortOrder: number,
 };
 
-export type GroupBy = "none" | "building" | "architect" | "folder" | "decade";
+export type GroupBy = "none" | "building" | "architect" | "folder" | "decade" | 
+/**
+ *  By element: a snip under the element it shows, an image under its own first element. The
+ *  element is the tag right under its group (Window for a bay window), so variants sit together.
+ */
+"element";
 
 export type GroupRun = {
 	label: string,

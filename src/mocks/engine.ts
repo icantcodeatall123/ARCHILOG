@@ -245,15 +245,34 @@ export class MockEngine {
     // Grouped by work: a work's items stay together, and the works follow the sort (the work whose
     // first item comes first leads). Items with no work are one group, placed the same way.
     const groups: SearchResult["groups"] = [];
-    if (req.group === "building") {
+    if (req.group === "building" || req.group === "element") {
+      // An element group is the tag right under its group (Window for a bay window), as in Rust.
+      const elementOf = (tagIds: string[]) => {
+        for (const id of tagIds) {
+          let t = this.db.tags.find((x) => x.id === id);
+          if (!t || t.facetKey !== "elements") continue;
+          while (t.parentId && this.db.tags.find((x) => x.id === t!.parentId)?.parentId) t = this.db.tags.find((x) => x.id === t!.parentId)!;
+          return t.name;
+        }
+        return "";
+      };
       const runs = new Map<string, typeof items>();
       for (const it of items) {
-        const projectId = this.db.assets.find((a) => a.id === it.assetId)?.projectId;
-        const label = this.db.projects.find((p) => p.id === projectId)?.name ?? "";
+        let label: string;
+        if (req.group === "element") {
+          const tags = it.kind === "r" ? (this.db.regions.find((r) => r.id === it.id)?.tagIds ?? []) : (this.db.assets.find((a) => a.id === it.assetId)?.tagIds ?? []);
+          label = elementOf(tags);
+        } else {
+          const projectId = this.db.assets.find((a) => a.id === it.assetId)?.projectId;
+          label = this.db.projects.find((p) => p.id === projectId)?.name ?? "";
+        }
         runs.set(label, [...(runs.get(label) ?? []), it]);
       }
       items.length = 0;
-      for (const [label, run] of runs) {
+      const order = [...runs.keys()];
+      if (req.group === "element") order.sort((x, y) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y)));
+      for (const label of order) {
+        const run = runs.get(label)!;
         groups.push({ label, start: items.length, count: run.length });
         items.push(...run);
       }

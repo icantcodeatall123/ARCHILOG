@@ -812,3 +812,8 @@ One entry per decision: context, decision, reason. Newest last.
 - **No Wikidata or website link:** opening a web page is going online, which hard rule 8 allows only for Look up. The strip keeps to what is in the library.
 - **More from:** the work in the viewer's details ends with "More by" its authors and "More in" its city, each with how many images there are in all, shown only when there is something beyond this work.
 - **Firm members:** Edit person on a firm has Members (add with the person picker, remove as chips, saved with the rest, `setFirmMembers`); a person shows the firms they belong to. The backend already kept them (`firms`, `members` on a person); nothing showed them.
+
+## D-138 The details atlas
+- Asked for: a grid of snips only, grouped by element (every door, every column), each the same size, to compare how architects solve the same detail.
+- `/atlas` ("Details atlas", under Parts in the Index): every snip, grouped by element, in the uniform grid (every tile the same square, `Grid` takes a fixed `view`). A row of element groups (Structure, Roof, …) narrows it. A tile opens the snip in the viewer.
+- The search groups by element (`GroupBy::Element`, Rust): a snip goes under the tag right under its element group (a bay window under Window), so variants sit together; an image under its own first element. Groups run A to Z. The library's Group menu offers it too.
