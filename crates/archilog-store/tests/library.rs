@@ -870,6 +870,130 @@ tags = ["Beam", "Column", "Truss"]
     );
 }
 
+/// Version 4 rules: a tag nested under another in its group keeps its key and moves; a retired
+/// tag folds what is tagged with it into its replacements and is gone for good; a retired tag the
+/// user changed stays.
+#[tokio::test]
+async fn seed_upgrade_nests_and_retires() {
+    use archilog_core::taxonomy::{flatten, parse_taxonomy};
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open_with(
+        &dir.path().join("lib.db"),
+        archilog_store::OpenOptions { skip_seed: true },
+    )
+    .await
+    .unwrap();
+    let v1 = r#"version = 1
+[[facet]]
+key = "elements"
+name = "Elements"
+hierarchical = true
+applies_to = "any"
+show_in_index = true
+sort_order = 10
+[[facet.group]]
+name = "Structure"
+tags = ["Beam", "Girder", "Cantilever", "Overhang", "Pier"]
+"#;
+    let rows = flatten(&parse_taxonomy(v1).unwrap()).unwrap();
+    archilog_store::seed::apply_taxonomy(&store, &rows)
+        .await
+        .unwrap()
+        .unwrap();
+    let overhang = tag(&store, "elements.structure.overhang").await;
+    let pier = tag(&store, "elements.structure.pier").await;
+    let (created, _) = run(
+        &store,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Kimbell".into(),
+                ..Default::default()
+            },
+            credits: vec![],
+        },
+    )
+    .await;
+    let work = created[0].clone();
+    run(
+        &store,
+        Command::AddTags {
+            targets: vec![Target::Project(work.clone())],
+            tag_ids: vec![overhang.clone()],
+        },
+    )
+    .await;
+    // The user renames Pier: it is theirs now.
+    run(
+        &store,
+        Command::UpdateTag {
+            tag_id: pier.clone(),
+            patch: TagPatch {
+                name: Some("Piers".into()),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+
+    let v2 = v1.replace("version = 1", "version = 2").replace(
+        "[\"Beam\", \"Girder\", \"Cantilever\", \"Overhang\", \"Pier\"]",
+        "[{ name = \"Beam\", tags = [\"Girder\"] }, { name = \"Cantilever\", aliases = [\"Overhang\"] }]",
+    ) + "\n[[retire]]\nseed_key = \"elements.structure.overhang\"\ninto = [\"elements.structure.cantilever\"]\n[[retire]]\nseed_key = \"elements.structure.pier\"\ninto = [\"elements.structure.beam\"]\n";
+    let rows = flatten(&parse_taxonomy(&v2).unwrap()).unwrap();
+    let report = archilog_store::seed::apply_taxonomy(&store, &rows)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(report.tags_retired, 1, "{report:?}");
+
+    let girder_parent: Option<String> = sqlx::query_scalar(
+        "SELECT p.seed_key FROM tags t JOIN tags p ON p.id = t.parent_id WHERE t.seed_key = 'elements.structure.girder'",
+    )
+    .fetch_one(&store.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        girder_parent.as_deref(),
+        Some("elements.structure.beam"),
+        "nested in place, same key"
+    );
+
+    let cantilever = tag(&store, "elements.structure.cantilever").await;
+    let on_work: Vec<String> =
+        sqlx::query_scalar("SELECT tag_id FROM project_tags WHERE project_id = ?")
+            .bind(&work)
+            .fetch_all(&store.pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        on_work,
+        vec![cantilever],
+        "the work is tagged with the replacement"
+    );
+    let gone: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE id = ?")
+        .bind(&overhang)
+        .fetch_one(&store.pool)
+        .await
+        .unwrap();
+    assert_eq!(gone, 0);
+    let tombstoned: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM seed_tombstones WHERE seed_key = 'elements.structure.overhang'",
+    )
+    .fetch_one(&store.pool)
+    .await
+    .unwrap();
+    assert_eq!(tombstoned, 1);
+    let kept: String = sqlx::query_scalar("SELECT name FROM tags WHERE id = ?")
+        .bind(&pier)
+        .fetch_one(&store.pool)
+        .await
+        .unwrap();
+    assert_eq!(kept, "Piers", "a tag the user changed is not retired");
+    // Overhang is still found, by the alias.
+    let hits = search(&store, "element:overhang", ResultMode::FullImages).await;
+    assert!(hits.is_empty(), "no images, but the query resolves");
+}
+
 /// Several values in one field (`+`), and the two arch tags: the structural one and the
 /// ornamental one are separate, and typing "arch" finds boxes of either.
 #[tokio::test]

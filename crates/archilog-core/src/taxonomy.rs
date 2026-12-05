@@ -22,6 +22,19 @@ pub struct TaxonomySeed {
     pub version: u32,
     #[serde(rename = "facet")]
     pub facets: Vec<SeedFacet>,
+    /// Seed tags taken out: on upgrade, what is tagged with one is tagged with its replacements
+    /// instead, and the tag goes (unless the user changed it). See docs/TAXONOMY.md.
+    #[serde(default)]
+    pub retire: Vec<SeedRetire>,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct SeedRetire {
+    pub seed_key: String,
+    /// The tags that take its place, in order: the first also takes its keyword mappings and
+    /// folder rules. Empty only for a tag nothing should replace.
+    #[serde(default)]
+    pub into: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -46,13 +59,17 @@ pub struct SeedGroup {
     #[serde(default)]
     pub color: Option<String>,
     #[serde(default)]
+    pub aliases: Vec<String>,
+    #[serde(default)]
     pub tags: Vec<SeedTagSpec>,
 }
 
-/// A tag in the seed: either a plain name or `{ name, key, seed_key, aliases }`.
+/// A tag in the seed: either a plain name or `{ name, key, seed_key, aliases, tags }`.
 ///
-/// `seed_key` is for a tag moved from another group: it keeps the whole key it had there, so an
-/// upgrade moves the tag (and everything tagged with it) instead of adding a second one.
+/// A tag's seed key is `<group key>.<slug>` however deep it sits in its group, so nesting a tag
+/// under another in the same group keeps its key. `key` replaces the slug (a renamed tag keeps
+/// its old one); `seed_key` keeps the whole key of a tag moved from another group. `tags` are
+/// its children: a filter on the tag matches them too.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum SeedTagSpec {
@@ -65,6 +82,8 @@ pub enum SeedTagSpec {
         seed_key: Option<String>,
         #[serde(default)]
         aliases: Vec<String>,
+        #[serde(default)]
+        tags: Vec<SeedTagSpec>,
     },
 }
 
@@ -94,6 +113,12 @@ impl SeedTagSpec {
         match self {
             Self::Name(_) => vec![],
             Self::Full { aliases, .. } => aliases.clone(),
+        }
+    }
+    fn children(&self) -> &[SeedTagSpec] {
+        match self {
+            Self::Name(_) => &[],
+            Self::Full { tags, .. } => tags,
         }
     }
 }
@@ -130,6 +155,8 @@ pub struct SeedRows {
     pub facets: Vec<FacetRow>,
     /// Parents always come before their children.
     pub tags: Vec<TagRow>,
+    /// Every `into` key is a tag above; no retired key is.
+    pub retire: Vec<SeedRetire>,
 }
 
 pub fn parse_taxonomy(toml_src: &str) -> Result<TaxonomySeed, SeedError> {
@@ -234,50 +261,68 @@ pub fn flatten(seed: &TaxonomySeed) -> Result<SeedRows, SeedError> {
             );
             let gorder = (gi as i64 + 1) * 1000;
             push(TagRow {
-                seed_hash: tag_hash(&g.name, None, &[], g.color.as_deref(), gorder),
+                seed_hash: tag_hash(&g.name, None, &g.aliases, g.color.as_deref(), gorder),
                 seed_key: gkey.clone(),
                 facet_key: f.key.clone(),
                 parent_seed_key: None,
                 name: g.name.clone(),
-                aliases: vec![],
+                aliases: g.aliases.clone(),
                 color: g.color.clone(),
                 sort_order: gorder,
             })?;
-            for (ti, t) in g.tags.iter().enumerate() {
-                let order = ti as i64 + 1;
-                let aliases = t.aliases();
-                push(TagRow {
-                    seed_hash: tag_hash(t.name(), Some(&gkey), &aliases, None, order),
-                    seed_key: t.seed_key(&gkey),
-                    facet_key: f.key.clone(),
-                    parent_seed_key: Some(gkey.clone()),
-                    name: t.name().to_string(),
-                    aliases,
-                    color: None,
-                    sort_order: order,
-                })?;
-            }
+            nest(&g.tags, &gkey, Some(&gkey), &f.key, &mut push)?;
         }
-        for (ti, t) in f.tags.iter().enumerate() {
-            let order = ti as i64 + 1;
-            let aliases = t.aliases();
-            push(TagRow {
-                seed_hash: tag_hash(t.name(), None, &aliases, None, order),
-                seed_key: t.seed_key(&f.key),
-                facet_key: f.key.clone(),
-                parent_seed_key: None,
-                name: t.name().to_string(),
-                aliases,
-                color: None,
-                sort_order: order,
-            })?;
+        nest(&f.tags, &f.key, None, &f.key, &mut push)?;
+    }
+    let keys: std::collections::HashSet<&str> = tags.iter().map(|t| t.seed_key.as_str()).collect();
+    for r in &seed.retire {
+        if keys.contains(r.seed_key.as_str()) {
+            return Err(SeedError::Invalid(format!(
+                "retired {} is still in the seed",
+                r.seed_key
+            )));
+        }
+        if let Some(k) = r.into.iter().find(|k| !keys.contains(k.as_str())) {
+            return Err(SeedError::Invalid(format!(
+                "{} retires into {k}, which is not in the seed",
+                r.seed_key
+            )));
         }
     }
     Ok(SeedRows {
         version: seed.version,
         facets,
         tags,
+        retire: seed.retire.clone(),
     })
+}
+
+/// Rows for `specs` and their children, depth first so a parent always comes first. `base` is the
+/// group key (or the facet key in a flat facet) that every key below it starts with.
+fn nest(
+    specs: &[SeedTagSpec],
+    base: &str,
+    parent: Option<&str>,
+    facet_key: &str,
+    push: &mut dyn FnMut(TagRow) -> Result<(), SeedError>,
+) -> Result<(), SeedError> {
+    for (i, t) in specs.iter().enumerate() {
+        let order = i as i64 + 1;
+        let aliases = t.aliases();
+        let key = t.seed_key(base);
+        push(TagRow {
+            seed_hash: tag_hash(t.name(), parent, &aliases, None, order),
+            seed_key: key.clone(),
+            facet_key: facet_key.to_string(),
+            parent_seed_key: parent.map(str::to_string),
+            name: t.name().to_string(),
+            aliases,
+            color: None,
+            sort_order: order,
+        })?;
+        nest(t.children(), base, Some(&key), facet_key, push)?;
+    }
+    Ok(())
 }
 
 /// Index menu facet keys of the tag facets, mapped from the query field aliases.
@@ -302,7 +347,7 @@ mod tests {
     #[test]
     fn default_seed_flattens() {
         let rows = default_seed();
-        assert_eq!(rows.version, 2);
+        assert_eq!(rows.version, 4);
         assert_eq!(rows.facets.len(), 8);
         let beam = rows
             .tags
@@ -330,7 +375,74 @@ mod tests {
         // Parents precede children.
         let pos = |k: &str| rows.tags.iter().position(|t| t.seed_key == k).unwrap();
         assert!(pos("elements.structure") < pos("elements.structure.beam"));
-        assert!(rows.tags.len() > 400, "got {}", rows.tags.len());
+        assert!(rows.tags.len() > 350, "got {}", rows.tags.len());
+        // A nested tag keeps its group's key and names its parent.
+        let bay = rows
+            .tags
+            .iter()
+            .find(|t| t.seed_key == "elements.openings.bay-window")
+            .expect("bay window");
+        assert_eq!(
+            bay.parent_seed_key.as_deref(),
+            Some("elements.openings.window")
+        );
+        assert!(pos("elements.openings.window") < pos("elements.openings.bay-window"));
+        assert!(!rows.retire.is_empty());
+    }
+
+    #[test]
+    fn retire_must_point_at_the_seed() {
+        let base = r#"version = 1
+[[facet]]
+key = "x"
+name = "X"
+hierarchical = true
+applies_to = "any"
+show_in_index = true
+sort_order = 1
+[[facet.group]]
+name = "G"
+tags = [{ name = "A", tags = ["B"] }]
+"#;
+        let ok = parse_taxonomy(&format!(
+            "{base}
+[[retire]]
+seed_key = \"x.g.c\"
+into = [\"x.g.b\"]
+"
+        ))
+        .unwrap();
+        let rows = flatten(&ok).unwrap();
+        assert_eq!(
+            rows.tags
+                .iter()
+                .find(|t| t.seed_key == "x.g.b")
+                .unwrap()
+                .parent_seed_key
+                .as_deref(),
+            Some("x.g.a")
+        );
+        let missing = parse_taxonomy(&format!(
+            "{base}
+[[retire]]
+seed_key = \"x.g.c\"
+into = [\"x.g.z\"]
+"
+        ))
+        .unwrap();
+        assert!(flatten(&missing).is_err(), "into must exist");
+        let alive = parse_taxonomy(&format!(
+            "{base}
+[[retire]]
+seed_key = \"x.g.b\"
+into = [\"x.g.a\"]
+"
+        ))
+        .unwrap();
+        assert!(
+            flatten(&alive).is_err(),
+            "a retired key can't still be seeded"
+        );
     }
 
     #[test]

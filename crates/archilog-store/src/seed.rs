@@ -1,6 +1,7 @@
 //! Taxonomy seed and upgrade (docs/TAXONOMY.md):
 //! new seed tags are added; seed tags the user did not change are updated; tags the user changed
-//! are left alone; tags the user deleted (tombstoned) are never re-added.
+//! are left alone; tags the user deleted (tombstoned) are never re-added; retired seed tags the
+//! user did not change are folded into their replacements.
 
 use std::collections::HashMap;
 
@@ -11,7 +12,7 @@ use archilog_core::text::{fold, slug};
 use sqlx::SqliteConnection;
 
 use crate::util::{aliases_fold, json_list, parse_json_list};
-use crate::{Store, StoreResult, closure};
+use crate::{Store, StoreResult, closure, fts};
 
 const SEED_VERSION_KEY: &str = "taxonomy_seed_version";
 
@@ -23,6 +24,7 @@ pub struct SeedReport {
     pub tags_updated: usize,
     pub tags_kept: usize,
     pub skipped_tombstoned: usize,
+    pub tags_retired: usize,
 }
 
 /// Apply the embedded taxonomy if it is newer than the applied version.
@@ -52,6 +54,10 @@ pub async fn apply_taxonomy(store: &Store, rows: &SeedRows) -> StoreResult<Optio
         .execute(&mut *tx)
         .await?;
     closure::rebuild(&mut tx).await?;
+    // Names, aliases and tags of existing images changed: the free-text index follows.
+    if applied.is_some() && (report.tags_updated + report.tags_retired + report.tags_added) > 0 {
+        fts::reindex_all(&mut tx).await?;
+    }
     tx.commit().await?;
     tracing::info!(?report, version = rows.version, "taxonomy seed applied");
     Ok(Some(report))
@@ -230,5 +236,114 @@ pub async fn apply_rows(conn: &mut SqliteConnection, rows: &SeedRows) -> StoreRe
             }
         }
     }
+
+    for r in &rows.retire {
+        if retire(conn, &r.seed_key, &r.into, &tag_ids).await? {
+            report.tags_retired += 1;
+        }
+    }
     Ok(report)
+}
+
+/// Fold a retired seed tag into the tags that replace it: everything tagged with it (images,
+/// snips, works) is tagged with each of them, its keyword mappings and folder rules point at the
+/// first, and it goes, tombstoned so it never returns. A tag the user changed, or one with tags
+/// under it, is left as it is. True when the tag was retired.
+async fn retire(
+    conn: &mut SqliteConnection,
+    seed_key: &str,
+    into: &[String],
+    tag_ids: &HashMap<String, String>,
+) -> StoreResult<bool> {
+    let row: Option<(
+        String,
+        String,
+        Option<String>,
+        String,
+        Option<String>,
+        i64,
+        Option<String>,
+    )> = sqlx::query_as(
+        "SELECT t.id, t.name, p.seed_key, t.aliases, t.color, t.sort_order, t.seed_hash
+         FROM tags t LEFT JOIN tags p ON p.id = t.parent_id WHERE t.seed_key = ?",
+    )
+    .bind(seed_key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((id, name, parent_key, aliases, color, order, stored_hash)) = row else {
+        return Ok(false);
+    };
+    let current = tag_hash(
+        &name,
+        parent_key.as_deref(),
+        &parse_json_list(&aliases),
+        color.as_deref(),
+        order,
+    );
+    if stored_hash.as_deref() != Some(current.as_str()) {
+        return Ok(false);
+    }
+    let children: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tags WHERE parent_id = ?")
+        .bind(&id)
+        .fetch_one(&mut *conn)
+        .await?;
+    if children > 0 {
+        return Ok(false);
+    }
+    // Replacements the user deleted are skipped; with none left, the tag stays.
+    let targets: Vec<&String> = into
+        .iter()
+        .filter_map(|k| tag_ids.get(k))
+        .filter(|t| **t != id)
+        .collect();
+    if !into.is_empty() && targets.is_empty() {
+        return Ok(false);
+    }
+    let now = now_iso();
+    for target in &targets {
+        for (table, owner) in [
+            ("asset_tags", "asset_id"),
+            ("project_tags", "project_id"),
+            ("region_tags", "region_id"),
+        ] {
+            let extra = if table == "asset_tags" {
+                ", source"
+            } else {
+                ""
+            };
+            sqlx::query(sqlf!(
+                "INSERT OR IGNORE INTO {table} ({owner}, tag_id, created_at{extra}) SELECT {owner}, ?, ?{extra} FROM {table} WHERE tag_id = ?"
+            ))
+            .bind(target.as_str())
+            .bind(&now)
+            .bind(&id)
+            .execute(&mut *conn)
+            .await?;
+        }
+    }
+    if let Some(first) = targets.first() {
+        // A mapping for a keyword the replacement already has would clash on the keyword: drop it.
+        sqlx::query("UPDATE OR IGNORE keyword_mappings SET tag_id = ? WHERE tag_id = ?")
+            .bind(first.as_str())
+            .bind(&id)
+            .execute(&mut *conn)
+            .await?;
+        sqlx::query("UPDATE folder_rules SET actions = replace(actions, ?, ?), updated_at = ? WHERE instr(actions, ?) > 0")
+            .bind(format!("\"{id}\""))
+            .bind(format!("\"{first}\""))
+            .bind(&now)
+            .bind(format!("\"{id}\""))
+            .execute(&mut *conn)
+            .await?;
+    }
+    sqlx::query("DELETE FROM tags WHERE id = ?")
+        .bind(&id)
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query("INSERT OR REPLACE INTO seed_tombstones (seed_key, deleted_at) VALUES (?, ?)")
+        .bind(seed_key)
+        .bind(&now)
+        .execute(&mut *conn)
+        .await?;
+    Ok(true)
 }
