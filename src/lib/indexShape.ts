@@ -16,7 +16,7 @@ export const HIDDEN_FACETS = new Set(["cities", "countries", "orientation", "has
 export function indexGroups(): IndexGroup[] {
   const g = strings.index.groups;
   return [
-    { key: "parts", label: g.parts, facets: ["elements", "spaces", "materiality"] },
+    { key: "parts", label: g.parts, facets: ["elements", "spaces", "materiality"], links: [{ key: "atlas", label: strings.atlas.title, to: "/atlas" }] },
     { key: "what", label: g.what, facets: ["types", "buildings", "kinds"] },
     { key: "who", label: g.who, facets: ["architects", "photographers"] },
     { key: "where", label: g.where, facets: ["places"] },

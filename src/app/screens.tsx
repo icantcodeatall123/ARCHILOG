@@ -1,6 +1,7 @@
 import { BrowseScreen } from "@/screens/BrowseScreen";
 import { FilterActions } from "@/screens/FilterActions";
 import { SubjectFacts } from "@/screens/SubjectFacts";
+import { AtlasScreen } from "@/screens/AtlasScreen";
 import { titleOf } from "@/lib/queryText";
 import { LibraryScreen } from "@/screens/LibraryScreen";
 import { MissingScreen } from "@/screens/MissingScreen";
@@ -59,6 +60,7 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
         <IndexScreen />
       </Suspense>
     );
+  if (pathname === "/atlas") return <AtlasScreen />;
   if (pathname === "/tags") return <TagManagerScreen />;
   if (pathname === "/rules") return <RulesScreen />;
   if (pathname === "/dev/ui") return <DevUiScreen />;

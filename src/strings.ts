@@ -378,7 +378,7 @@ export const strings = {
       folder: "Folder",
       random: "Random",
     },
-    groups: { none: "No groups", building: "Work", architect: "By", folder: "Folder", decade: "Decade" },
+    groups: { none: "No groups", building: "Work", architect: "By", element: "Element", folder: "Folder", decade: "Decade" },
     modes: { snipsAndImages: "Snips and images", snipsOnly: "Snips only", fullImages: "Full images" },
     count: (images: number, snips: number) =>
       snips > 0 ? `${plural(images, "image", "images")}, ${plural(snips, "snip", "snips")}` : plural(images, "image", "images"),
@@ -734,6 +734,15 @@ export const strings = {
       removeMember: (name: string) => `Remove ${name}`,
       memberOf: "Member of",
     },
+  },
+  atlas: {
+    title: "Details atlas",
+    intro: "Every snip, by the element it shows, each the same size: one detail next to how others solved it",
+    all: "All elements",
+    groups: "Element groups",
+    empty: "No snips yet",
+    emptyHint: "Draw snips on your images and tag what they show. They gather here by element.",
+    noElement: "No element",
   },
   subject: {
     by: "By",

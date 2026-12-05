@@ -73,6 +73,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `screens/SubjectFacts.tsx` (new), `screens/FilterActions.tsx`, `screens/MapScreen.tsx` (`work` search param), `components/viewer/InfoView.tsx` (MoreFrom), `screens/settings/Manage.tsx` (members), `mocks/engine.ts`, `mocks/fixtures.ts`, the router, `strings.ts`.
 - To check in the real app: the strip on a work with several authors and no place; On the map flies to the work on a cold start; Safdie Architects with Moshe Safdie as a member, and the strip on each; More by on a work by two people.
 
+### The details atlas (D-138)
+- Changed: `screens/AtlasScreen.tsx` (new), `archilog-store/src/search.rs` (`GroupBy::Element`), `components/grid/Grid.tsx` (`view`), `mocks/engine.ts`, `lib/indexShape.ts`, the router, `strings.ts`.
+- Run: a new store test for grouping by element.
+- To check in the real app: the atlas on a library with hundreds of snips (speed of the grouped search); a snip tagged two elements; the Group menu's Element on the library.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

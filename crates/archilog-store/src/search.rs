@@ -54,6 +54,9 @@ pub enum GroupBy {
     Architect,
     Folder,
     Decade,
+    /// By element: a snip under the element it shows, an image under its own first element. The
+    /// element is the tag right under its group (Window for a bay window), so variants sit together.
+    Element,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Default)]
@@ -855,8 +858,33 @@ fn natural_desc(key: SortKey) -> bool {
     matches!(key, SortKey::Added | SortKey::Taken)
 }
 
+/// The element a set of tag rows (`{table}` of `{owner}` = `{id}`) is grouped under: the tag right
+/// under its group, or the group itself when that is what was tagged.
+fn element_group(table: &str, owner: &str, id: &str) -> String {
+    format!(
+        "(SELECT coalesce(lvl.name, g.name) FROM {table} x
+           JOIN tag_closure tc ON tc.descendant_id = x.tag_id
+           JOIN tags g ON g.id = tc.ancestor_id AND g.parent_id IS NULL
+           JOIN facets f ON f.id = g.facet_id AND f.key = 'elements'
+           LEFT JOIN tag_closure tl ON tl.descendant_id = x.tag_id
+           LEFT JOIN tags lvl ON lvl.id = tl.ancestor_id AND lvl.parent_id = g.id
+         WHERE x.{owner} = {id}
+         ORDER BY g.sort_order, lvl.sort_order IS NULL, lvl.sort_order, lvl.name
+         LIMIT 1)"
+    )
+}
+
+/// The group of a snip row, where it differs from its image's.
+fn region_group_expr(g: GroupBy) -> String {
+    match g {
+        GroupBy::Element => element_group("region_tags", "region_id", "r.id"),
+        other => group_expr(other),
+    }
+}
+
 fn group_expr(g: GroupBy) -> String {
     match g {
+        GroupBy::Element => element_group("asset_tags", "asset_id", "a.id"),
         GroupBy::None => "NULL".into(),
         GroupBy::Building => "(SELECT p.name FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)".into(),
         GroupBy::Architect => format!(
@@ -964,6 +992,7 @@ pub async fn run_search(
 
     let sort = sort_expr(req.sort, req.seed);
     let grp = group_expr(req.group);
+    let region_grp = region_group_expr(req.group);
 
     let mut sql = Sql::raw("SELECT kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp FROM (");
     let want_images = !(snips_active && req.mode == ResultMode::SnipsOnly);
@@ -981,7 +1010,7 @@ pub async fn run_search(
             sql.push(" UNION ALL ");
         }
         sql.push(&format!(
-            "SELECT 'r' AS kind, r.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, r.x AS rx, r.y AS ry, r.w AS rw, r.h AS rh, r.z_index AS z, {grp} AS grp, {sort} AS s FROM regions r JOIN assets a ON a.id = r.asset_id WHERE "
+            "SELECT 'r' AS kind, r.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, r.x AS rx, r.y AS ry, r.w AS rw, r.h AS rh, r.z_index AS z, {region_grp} AS grp, {sort} AS s FROM regions r JOIN assets a ON a.id = r.asset_id WHERE "
         ));
         sql.append(drive);
         sql.push(" AND ");
