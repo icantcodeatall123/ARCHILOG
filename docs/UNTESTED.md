@@ -2,16 +2,13 @@
 
 Changes are committed and installed right after each edit without a test run (D-084). This file lists everything that has gone in since the last `pnpm check` that passed, so that when the suite does run, it is clear what each failure belongs to and what to check by hand.
 
-- **Last full pass:** 2026-12-05, in the same commit as this note (the Index by question, the taxonomy three levels deep, the atlas, the timeline, area search, colors, measure). 88 frontend tests and every Rust test passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-122 to D-142. Three test files were brought up to date on the way: `query_resolve.rs` (its example of an unknown field was `colour`, now a field), `IndexMenu.test.tsx` (the rail has the atlas and timeline links), `EditPanel.test.tsx` (the work is a card; its kind, year and place change in Edit work, D-132).
+- **Last full pass:** 2026-12-05, a second run the same day, in the same commit as this note (the design pass, D-143). 88 frontend tests and every Rust test passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-122 to D-143; nothing needed fixing.
 - **When to ask for a run:** after about five entries here, or straight away for a change to data safety (roots, `read_only.rs`), the database schema or migrations, the scan, or the updater.
 - **After a passing run:** empty the list below and update the last full pass.
 
 ## Since the last full pass
 
-### Design pass (D-143)
-- Changed: `app/screens.tsx` (a subject's name as the title), `screens/BrowseScreen.tsx` (no token that repeats the title), `shell/TopBar.tsx` (narrow widths), `lib/indexShape.ts` (`blocksOf`), `shell/IndexMenu.tsx` (whole groups, the decade strip), `screens/IndexScreen.tsx` (whole groups, links on the heading line), `screens/TimelineScreen.tsx` (the axis).
-- Tests that may need a look: `BrowseScreen.test.tsx` "search header" was edited with the change and not run (a named page no longer shows its own token); `IndexMenu.test.tsx` reads the values of Places and Architects as menu items, now inside group wrappers; any test that finds the Add button by its text at a narrow width.
-- To check in the real app: the top bar at the smallest window with the window buttons, during a scan (the jobs indicator) and with an update waiting; a very long group in the Index (taller than a column); a work and a person with the same name; the timeline and the decade strip on a library that spans centuries; dark mode.
+Nothing yet.
 
 ## Tests worth writing
 
@@ -74,3 +71,4 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - Search an area; photos on clusters (D-140): drawing over the floating panel; letting go outside the window; a box across the date line in the Pacific; cluster photos after zooming and panning a lot (markers added and removed); dark mode; reduced motion.
 - Colors and tones (D-141): the first open of a large library (fill time); whether the names match what you would say for your own photos (night shots, sepia, snow, foliage); the palette in dark mode; a color filter combined with an element.
 - Measure on drawings (D-142): a large scan zoomed past the preview (the original loads; lengths must not change); a rotated phone photo (EXIF orientation); undo of Set scale from the menu; the export and import of a library with a scale; Space to pan while measuring.
+- Design pass (D-143): the top bar at the smallest window with the window buttons, during a scan (the jobs indicator) and with an update waiting; a very long group in the Index (taller than a column); a work and a person with the same name; the timeline and the decade strip on a library that spans centuries; dark mode.
