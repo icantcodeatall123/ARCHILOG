@@ -36,11 +36,18 @@ function useFacts() {
 }
 const onMap = (p: ProjectInfo) => p.lat != null && p.lon != null;
 
-export default function MapScreen() {
+/** `workId`: open on that work, selected (the On the map link of a filtered library, D-137). */
+export default function MapScreen({ workId }: { workId?: string }) {
   const projects = useProjects();
   const facts = useFacts();
   const execute = useExecute();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(workId ?? null);
+  // Asked again for another work (the screen stays mounted): that one is selected (derived state).
+  const [askedFor, setAskedFor] = useState(workId);
+  if (workId !== askedFor) {
+    setAskedFor(workId);
+    if (workId) setSelectedId(workId);
+  }
   const [placing, setPlacing] = useState<ProjectInfo | null>(null);
   const [tab, setTab] = useState<"on" | "off" | null>(null);
   const [q, setQ] = useState("");
@@ -66,6 +73,18 @@ export default function MapScreen() {
     setSelectedId(p?.id ?? null);
     if (p && onMap(p)) handle.current?.flyTo(p.lon!, p.lat!, 9);
   };
+
+  // Asked to open on a work: go there once the works are loaded and the map has drawn.
+  const flown = useRef<string | null>(null);
+  useEffect(() => {
+    const p = workId ? all.find((x) => x.id === workId) : undefined;
+    if (!p || flown.current === p.id || !onMap(p)) return;
+    const t = setTimeout(() => {
+      flown.current = p.id;
+      handle.current?.flyTo(p.lon!, p.lat!, 9);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [workId, all]);
 
   const startPlacing = (p: ProjectInfo) => {
     setPlacing(p);

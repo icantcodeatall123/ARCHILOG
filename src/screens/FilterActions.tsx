@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { usePeople, useProjects } from "@/ipc/queries";
-import { partsOf } from "@/lib/queryText";
+import { useProjects } from "@/ipc/queries";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { WorkEditor } from "@/components/edit/WorkEditor";
 import { PersonEditor } from "@/screens/settings/Manage";
+import { useSubject } from "./SubjectFacts";
 
 /**
  * When the library is filtered to exactly one work or one person, that thing can be edited from
@@ -12,13 +12,8 @@ import { PersonEditor } from "@/screens/settings/Manage";
  */
 export function FilterActions({ query }: { query: string }) {
   const projects = useProjects();
-  const people = usePeople();
   const [editing, setEditing] = useState(false);
-  const parts = partsOf(query);
-  const only = parts.length === 1 && !parts[0]!.negated && parts[0]!.groups.length === 1 && parts[0]!.groups[0]!.length === 1 ? parts[0]! : null;
-  const value = only?.groups[0]![0]!.toLowerCase();
-  const work = only?.field === "building" ? projects.data?.find((p) => p.name.toLowerCase() === value) : undefined;
-  const person = only?.field === "architect" || only?.field === "photographer" ? people.data?.find((p) => p.name.toLowerCase() === value) : undefined;
+  const { work, person } = useSubject(query);
   if (!work && !person) return null;
   return (
     <>

@@ -4,7 +4,9 @@ import { titleCase } from "@/lib/titleCase";
 import type { CreditView, RegionView, TagRef, ViewerItem } from "@/ipc/types";
 import { copyImage, exportSnip } from "@/lib/actions";
 import { placeLine } from "@/lib/places";
-import { LocationLinks, PersonLink, QueryLink, WorkLink, tagQuery, useBrowse, useOpenCollection } from "@/components/Links";
+import { LocationLinks, PersonLink, PlaceLink, QueryLink, WorkLink, tagQuery, useBrowse, useOpenCollection } from "@/components/Links";
+import { useIndexCounts } from "@/ipc/queries";
+import { Count } from "@/components/ui/count";
 import { cn } from "@/lib/utils";
 import { authors, kindLabel, yearLabel } from "@/lib/works";
 import { useUiStore } from "@/state/ui";
@@ -124,7 +126,47 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
           ))}
         </dl>
       )}
+      <MoreFrom work={work} />
     </Part>
+  );
+}
+
+/**
+ * Where to go next from a work (D-137): more by its authors and more in its city, each with how
+ * many images there are in all. Left out where there is nothing beyond this work.
+ */
+function MoreFrom({ work }: { work: ViewerItem["buildings"][number] }) {
+  const counts = useIndexCounts();
+  const of = (key: string) => counts.data?.find((f) => f.key === key)?.values ?? [];
+  const people = authors(work.credits)
+    .map((c) => ({ c, n: of("architects").find((v) => v.id === c.personId)?.count ?? 0 }))
+    .filter((x) => x.n > work.assetCount);
+  const city = work.city ? of("cities").find((v) => v.label.toLowerCase() === work.city!.toLowerCase()) : undefined;
+  const inCity = city && city.count > work.assetCount ? city.count : 0;
+  if (!people.length && !inCity) return null;
+  return (
+    <p className="mt-4 flex flex-wrap items-start gap-x-4 gap-y-1 text-sm text-ink-3">
+      {people.length > 0 && (
+        <span className="flex flex-wrap items-start gap-x-1.5">
+          {strings.viewer.moreBy}
+          {people.map(({ c, n }) => (
+            <span key={c.personId} className="flex items-start text-ink">
+              <PersonLink name={c.name} />
+              <Count size="sm" value={n} />
+            </span>
+          ))}
+        </span>
+      )}
+      {inCity > 0 && (
+        <span className="flex items-start gap-x-1.5">
+          {strings.viewer.moreIn}
+          <span className="flex items-start text-ink">
+            <PlaceLink city={work.city} region={work.region} country={work.country} />
+            <Count size="sm" value={inCity} />
+          </span>
+        </span>
+      )}
+    </p>
   );
 }
 

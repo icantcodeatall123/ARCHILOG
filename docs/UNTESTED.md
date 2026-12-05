@@ -69,6 +69,10 @@ Changes are committed and installed right after each edit without a test run (D-
 - Changed: `edit/WorkEditor.tsx`, `edit/WorkSection.tsx` (new-work form), `edit/WorkLookup.tsx` (`suggestTypes`), `strings.ts`.
 - To check in the real app: Look up against live Wikidata on a station, a museum, a church and a bridge; the suggested types are right and are added on Save; tags added in the dialog show on the work's images.
 
+### Facts on a filtered work or person; more from; firm members (D-137)
+- Changed: `screens/SubjectFacts.tsx` (new), `screens/FilterActions.tsx`, `screens/MapScreen.tsx` (`work` search param), `components/viewer/InfoView.tsx` (MoreFrom), `screens/settings/Manage.tsx` (members), `mocks/engine.ts`, `mocks/fixtures.ts`, the router, `strings.ts`.
+- To check in the real app: the strip on a work with several authors and no place; On the map flies to the work on a cold start; Safdie Architects with Moshe Safdie as a member, and the strip on each; More by on a work by two people.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
