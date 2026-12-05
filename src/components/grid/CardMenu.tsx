@@ -1,5 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { CardView } from "@/ipc/types";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import type { CardView, ProjectInfo } from "@/ipc/types";
+import { keys } from "@/ipc/keys";
+import { useExecute } from "@/ipc/queries";
 import { copyFilePath, copyImage, exportSnip, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
 import { selectedAssetIds, useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
@@ -8,11 +12,15 @@ import { openEditor } from "@/components/edit/BulkEdit";
 import { compareItems } from "@/components/shell/GlobalKeys";
 
 /**
- * The right-click menu for a card: open, show, copy. Nothing here changes an image; editing is
- * done in the panel beside the open image, or for a whole selection in bulk edit.
+ * The right-click menu for a card: open, show, copy. Tags, the work and credits are not changed
+ * here; that is done in the panel beside the open image, or for a whole selection in bulk edit.
+ * The one choice made here is which image stands for its work (asked for, D-144): it is made
+ * while looking at the images, and it changes the work, not the image.
  */
 export function CardMenu({ card, assetId, id, children }: { card: CardView | undefined; assetId: string; id: string; children: React.ReactNode }) {
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const execute = useExecute();
   const items = (): MenuItem[] => {
     const s = strings.menu;
     const ui = useUiStore.getState;
@@ -33,11 +41,27 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
     const st = ui();
     const targets = st.selection.has(id) && st.selection.size > 1 ? selectedAssetIds() : [assetId];
     const compare = compareItems();
+    // The image that stands for its work on its cover: this one, or back to the first.
+    const work = card?.building ?? null;
+    const isTitle = !!work && (client.getQueryData<ProjectInfo[]>(keys.projects) ?? []).find((p) => p.id === work.id)?.heroAssetId === assetId;
+    const title: MenuItem[] = work
+      ? [
+          {
+            label: isTitle ? s.unsetCover : s.setCover,
+            onSelect: () =>
+              execute.mutate(
+                { type: "setHeroAsset", projectId: work.id, assetId: isTitle ? null : assetId },
+                { onSuccess: () => toast(isTitle ? s.coverUnset(work.name) : s.coverSet(work.name), { duration: 2500 }) },
+              ),
+          },
+        ]
+      : [];
     return [
       { label: s.open, shortcut: "Enter", onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" } }) },
       { label: targets.length > 1 ? s.editMany(targets.length) : s.edit, shortcut: "T", onSelect: () => openEditor(targets) },
       { label: s.annotate, shortcut: "A", onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" }, annotate: true }) },
       ...(compare ? [{ label: strings.compare.action, shortcut: "C", onSelect: () => ui().set({ compare }) }] : []),
+      ...title,
       { type: "separator" },
       { label: s.showInExplorer, shortcut: "E", onSelect: () => void revealInExplorer(assetId) },
       { label: s.openDefault, shortcut: "Ctrl+Enter", onSelect: () => void openWithDefaultApp(assetId) },

@@ -2,6 +2,10 @@
 //! (`red`, `gray`), and the image as a whole given a tone (`dark`, `warm`). They are what
 //! `color:` and `tone:` search, and what the viewer shows beside the palette.
 
+/// The way dominant colors are picked (`archilog_media`). An image whose palette was made by an
+/// earlier way is given a new one from its cached thumbnail (D-144).
+pub const PALETTE_VERSION: i64 = 2;
+
 /// The colors one can search by, in the order they are offered.
 pub const COLORS: &[&str] = &[
     "red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "gray", "white",
