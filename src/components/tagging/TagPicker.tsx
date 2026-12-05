@@ -207,21 +207,25 @@ export function TagPicker({
           }}
         />
       </div>
-      <ul id="tag-results" role="listbox" aria-multiselectable className="al-scroll max-h-[340px] px-inset-list pb-inset-list">
+      <ul id="tag-results" role="listbox" aria-multiselectable className="al-scroll max-h-[380px] px-inset-list pb-inset-list">
         {!q && rows.length === 0 && <li className="px-3 py-4 text-sm text-ink-3">{s.empty}</li>}
         {rows.map((r, i) => (
           <li
             key={r.tag.id}
             role="option"
             aria-selected={r.state === "all"}
-            className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-2.5", i === active && "bg-hover")}
+            className={cn("flex cursor-default items-start gap-3 rounded-sm px-2.5 py-1.5", i === active && "bg-hover")}
             onPointerEnter={() => setActive(i)}
             onClick={() => toggle(r)}
           >
-            <Checkbox checked={r.state === "all"} indeterminate={r.state === "some"} onChange={() => toggle(r)} label={r.tag.name} />
-            {/* The name keeps its width; where there is little room (the side panel), the path gives way first. */}
-            <span className="min-w-0 truncate text-base">{r.tag.name}</span>
-            <span className="ml-auto min-w-0 shrink-[100] truncate pl-3 text-2xs text-ink-3">{r.path}</span>
+            <span className="flex h-[1lh] shrink-0 items-center text-base">
+              <Checkbox checked={r.state === "all"} indeterminate={r.state === "some"} onChange={() => toggle(r)} label={r.tag.name} />
+            </span>
+            {/* Where it sits goes under the name, so neither is cut short in the narrow side panel. */}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-base">{r.tag.name}</span>
+              {r.path && <span className="block truncate text-2xs text-ink-3">{r.path}</span>}
+            </span>
           </li>
         ))}
         {canCreate && (
