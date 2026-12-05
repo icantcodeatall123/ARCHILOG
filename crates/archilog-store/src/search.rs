@@ -1034,6 +1034,13 @@ pub async fn run_search(
     let sort = sort_expr(req.sort, req.seed);
     let grp = group_expr(req.group);
     let region_grp = region_group_expr(req.group);
+    // Grouped by work, the image chosen as a work's title image leads its group, so it is the
+    // cover and the first in the tray (D-144). Snips are never a title image.
+    let hero = if req.group == GroupBy::Building {
+        "coalesce((SELECT p.hero_asset_id = a.id FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1), 0)"
+    } else {
+        "0"
+    };
 
     let mut sql = Sql::raw("SELECT kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp FROM (");
     let want_images = !(snips_active && req.mode == ResultMode::SnipsOnly);
@@ -1042,7 +1049,7 @@ pub async fn run_search(
             via_boxes: !snips_active,
         };
         sql.push(&format!(
-            "SELECT 'a' AS kind, a.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, 0.0 AS rx, 0.0 AS ry, 1.0 AS rw, 1.0 AS rh, 0 AS z, {grp} AS grp, {sort} AS s FROM assets a WHERE "
+            "SELECT 'a' AS kind, a.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, 0.0 AS rx, 0.0 AS ry, 1.0 AS rw, 1.0 AS rh, 0 AS z, {grp} AS grp, {sort} AS s, {hero} AS hero FROM assets a WHERE "
         ));
         sql.append(where_sql(&clauses, scope));
     }
@@ -1051,7 +1058,7 @@ pub async fn run_search(
             sql.push(" UNION ALL ");
         }
         sql.push(&format!(
-            "SELECT 'r' AS kind, r.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, r.x AS rx, r.y AS ry, r.w AS rw, r.h AS rh, r.z_index AS z, {region_grp} AS grp, {sort} AS s FROM regions r JOIN assets a ON a.id = r.asset_id WHERE "
+            "SELECT 'r' AS kind, r.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, r.x AS rx, r.y AS ry, r.w AS rw, r.h AS rh, r.z_index AS z, {region_grp} AS grp, {sort} AS s, 0 AS hero FROM regions r JOIN assets a ON a.id = r.asset_id WHERE "
         ));
         sql.append(drive);
         sql.push(" AND ");
@@ -1071,7 +1078,7 @@ pub async fn run_search(
         String::new()
     };
     sql.push(&format!(
-        ") ORDER BY {lead}grp IS NULL, grp, s IS NULL, s {dir}, asset_id, kind, z"
+        ") ORDER BY {lead}grp IS NULL, grp, hero DESC, s IS NULL, s {dir}, asset_id, kind, z"
     ));
 
     let rows: Vec<Row> = bind_all(

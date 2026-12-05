@@ -281,6 +281,9 @@ export class MockEngine {
       if (req.group === "element") order.sort((x, y) => (x === "" ? 1 : y === "" ? -1 : x.localeCompare(y)));
       for (const label of order) {
         const run = runs.get(label)!;
+        // A work's title image leads its group, as in Rust (D-144).
+        const hero = req.group === "building" ? this.db.projects.find((p) => p.name === label)?.heroAssetId : null;
+        if (hero) run.sort((x, y) => Number(y.kind === "a" && y.assetId === hero) - Number(x.kind === "a" && x.assetId === hero));
         groups.push({ label, start: items.length, count: run.length });
         items.push(...run);
       }
@@ -501,7 +504,7 @@ export class MockEngine {
     const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "work", id });
     return {
       id: p.id, name: p.name, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: p.region ?? null,
-      country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: null, isStarter: false,
+      country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: p.heroAssetId ?? null, isStarter: false,
       credits: (p.credits ?? p.architectIds.map((pid) => ({ personId: pid, role: "architect" }))).map((c) => ({ personId: c.personId, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "", role: c.role })),
       tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
       assetCount: this.db.assets.filter((a) => a.projectId === p.id).length,
@@ -812,6 +815,13 @@ export class MockEngine {
         const i = cmd.input;
         if (i.kind != null) p.kind = workKind(i.kind);
         Object.assign(p, { name: i.name, yearEnd: i.yearEnd ?? null, city: i.city ?? null, region: i.region ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
+        touch("project", p.id);
+        break;
+      }
+      case "setHeroAsset": {
+        label = "Set hero image";
+        const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "work", id: cmd.projectId });
+        p.heroAssetId = cmd.assetId ?? null;
         touch("project", p.id);
         break;
       }

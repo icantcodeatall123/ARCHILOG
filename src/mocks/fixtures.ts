@@ -70,6 +70,8 @@ export type MockProject = {
   region?: string | null;
   country: string | null;
   status: string | null;
+  /** The image chosen to stand for the work (D-144). */
+  heroAssetId?: string | null;
   lat?: number | null;
   lon?: number | null;
   architectIds: string[];

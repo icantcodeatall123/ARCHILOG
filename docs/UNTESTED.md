@@ -8,7 +8,11 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### Title image; palettes that include what the eye sees (D-144)
+- Changed: `archilog-media/src/colors.rs` (rewritten), `pipeline.rs` and `lib.rs` (`palette`), `archilog-core/src/color.rs` (`PALETTE_VERSION`), `store/migrations/0006_palette_version.sql` (new), `store/src/colors.rs` (versions, `palette_stale`, `palette_refresh`), `store/src/search.rs` (the title image leads its work), `src-tauri/src/indexing.rs` (`refresh_palettes`), `grid/CardMenu.tsx`, `strings.ts`, mocks.
+- Tests written or changed and not run: `colors.rs` (`a_mottled_brown_wall_is_in_the_palette`, `a_red_door_in_a_gray_photo`, and the three older ones against the new picker), `library.rs` (`title_image_leads_its_work`, `color_and_tone` now covers versions and refresh). `formats.rs` in archilog-media compares a first dominant color and may need a look. Everything compiles under clippy. The new SQL was run by hand on an in-memory SQLite (migrations 0004 and 0006, the palette rows, the ordering).
+- **A schema change and a change to the main search: ask for a run.**
+- To check in the real app: the first start after the update (palettes refresh in the background; open the photo of the stone wall again); a photo at night, in snow, of foliage; `color:brown` after the refresh; the title image on a work with many images, on the timeline and the map; undo of a title image from the Edit menu; a work whose title image is later removed from the library.
 
 ## Tests worth writing
 

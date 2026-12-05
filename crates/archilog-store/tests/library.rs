@@ -1534,6 +1534,12 @@ async fn color_and_tone() {
             .await
             .unwrap();
     }
+    // An image indexed before there were color words has no row: it is filled, once, from the
+    // palette it has, and marked as picked the first way.
+    sqlx::query("DELETE FROM asset_colors")
+        .execute(&mut *conn)
+        .await
+        .unwrap();
     assert_eq!(
         archilog_store::colors::fill_missing(&mut conn)
             .await
@@ -1548,6 +1554,14 @@ async fn color_and_tone() {
         "filled once"
     );
     drop(conn);
+    // Both are due a palette picked the current way (D-144); one refreshed leaves one.
+    assert_eq!(s.palette_stale("", 10).await.unwrap().len(), 2);
+    let fresh: Vec<String> = ["#9c4a2f", "#a0703f", "#f1c40f"].map(String::from).to_vec();
+    s.palette_refresh(&brick, &fresh).await.unwrap();
+    let stale = s.palette_stale("", 10).await.unwrap();
+    assert_eq!(stale.len(), 1);
+    assert_eq!(stale[0].0, concrete);
+    assert_eq!(s.viewer_item(&brick).await.unwrap().dominant_colors, fresh);
     let ids = |r: Vec<(char, String)>| r.into_iter().map(|(_, id)| id).collect::<Vec<_>>();
     assert_eq!(
         ids(search(s, "color:red", ResultMode::FullImages).await),
@@ -1631,4 +1645,81 @@ async fn drawing_scale() {
     }
     s.undo(&rows).await.unwrap();
     assert_eq!(s.viewer_item(&plan).await.unwrap().drawing_scale, None);
+}
+
+/// A work's title image (D-144): grouped by work, the image chosen leads its group, so it is
+/// the cover and the first in the tray; clearing it gives the lead back to the sort.
+#[tokio::test]
+async fn title_image_leads_its_work() {
+    use archilog_store::search::GroupBy;
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let mut photos = vec![];
+    for name in ["a.jpg", "b.jpg", "c.jpg"] {
+        photos.push(
+            insert_test_asset(&mut conn, &root, name, 3000, 2000)
+                .await
+                .unwrap(),
+        );
+    }
+    drop(conn);
+    let (ids, _) = run(
+        s,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "The Compton".into(),
+                ..Default::default()
+            },
+            credits: vec![],
+        },
+    )
+    .await;
+    let work = ids[0].clone();
+    run(
+        s,
+        Command::SetBuilding {
+            asset_ids: photos.clone(),
+            project_id: Some(work.clone()),
+        },
+    )
+    .await;
+    let grouped = |s: &Store| {
+        let s = s.clone();
+        async move {
+            s.search(&SearchRequest {
+                query: String::new(),
+                mode: ResultMode::FullImages,
+                group: GroupBy::Building,
+                ..Default::default()
+            })
+            .await
+            .unwrap()
+            .ids
+        }
+    };
+    let before = grouped(s).await;
+    assert_eq!(before.len(), 3);
+    let chosen = before[2].clone();
+    run(
+        s,
+        Command::SetHeroAsset {
+            project_id: work.clone(),
+            asset_id: Some(chosen.clone()),
+        },
+    )
+    .await;
+    let after = grouped(s).await;
+    assert_eq!(after[0], chosen, "the title image leads");
+    assert_eq!(after[1..], before[..2], "the rest keep their order");
+    run(
+        s,
+        Command::SetHeroAsset {
+            project_id: work,
+            asset_id: None,
+        },
+    )
+    .await;
+    assert_eq!(grouped(s).await, before);
 }
