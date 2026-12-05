@@ -1,5 +1,6 @@
 // Browser-mode fixture library. Images live in public/fixtures (scripts/make-fixtures.mjs).
 import manifest from "../../public/fixtures/manifest.json";
+import type { DrawingScale } from "@/ipc/types";
 
 export type MockTag = {
   id: string;
@@ -41,6 +42,8 @@ export type MockAsset = {
   status: string;
   /** Dominant colors, their names and the tones (as archilog_core::color would give them). */
   colors?: { hex: string[]; names: string[]; tones: string[] };
+  /** The scale it is measured with (D-142). */
+  scale?: DrawingScale | null;
 };
 
 export type MockPerson = {

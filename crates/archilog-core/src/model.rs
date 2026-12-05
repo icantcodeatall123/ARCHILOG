@@ -190,6 +190,34 @@ text_enum!(
     }
 );
 
+text_enum!(
+    /// The unit a drawing's lengths are shown in (D-142).
+    LengthUnit {
+        Mm => "mm",
+        Cm => "cm",
+        M => "m",
+        In => "in",
+        Ft => "ft",
+    }
+);
+
+/// A drawing's scale (D-142), set once from a length the user knows: a line `px` image pixels
+/// long (in the oriented image) is `meters` long. Lengths are shown in `unit`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DrawingScale {
+    pub px: f64,
+    pub meters: f64,
+    pub unit: LengthUnit,
+}
+
+impl DrawingScale {
+    /// Both numbers finite and above zero.
+    pub fn is_valid(&self) -> bool {
+        self.px.is_finite() && self.px > 0.0 && self.meters.is_finite() && self.meters > 0.0
+    }
+}
+
 /// Orientation class of an image, from its oriented width and height.
 pub fn orientation_class(width: u32, height: u32) -> crate::query::Orientation {
     use crate::query::Orientation;

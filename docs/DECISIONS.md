@@ -839,3 +839,10 @@ One entry per decision: context, decision, reason. Newest last.
 - A Color facet (colors, then tones, in the order of the spectrum, not A to Z) sits under How in the Index, on the Index page and in the library's sidebar, each value with its swatch. A color or tone filter shows its swatch instead of an icon.
 - The viewer's details show the palette as a strip, most common first and widest; each color opens the library filtered by its name; the tones follow as links.
 - Swatches are tokens (`--al-swatch-*`); an image's own colors are data, drawn as they are.
+
+## D-142 Measure on drawings
+- Asked for: set a drawing's scale once from a known dimension, then measure on it.
+- "Measure" (M) in the viewer's bar, beside Draw snips, in the same place and shape: a bar under the image, a crosshair, Space to pan, Esc to leave. Turning one on turns the other off; snips are hidden while measuring so a press never lands on one.
+- The first line drawn asks "How long is this line?" beside it. It takes what people type: `6 m`, `600 cm`, `1200 mm`, `20 ft`, `20' 6"`, `246"`, `6,5 m`; a bare number is in the unit of the scale, or meters. That line becomes the reference and every line after it reads its length in that unit (`13.4 m`, `13 ft 11 in`). Shift keeps a line at 0, 45 or 90 degrees.
+- The scale is kept with the image (`assets.drawing_scale`: image pixels, meters, unit) through a command, so it is undoable and carried by the library export. "Set scale" (S) draws a new reference; "Remove scale" clears it. Lines themselves last only while the image is open: they are a reading, not data.
+- Measured in the image's own pixels (the oriented image), so zoom, pan and the preview's size never change a length. Labels and line ends keep their size at any zoom.
