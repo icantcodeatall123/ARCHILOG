@@ -1,7 +1,6 @@
 //! Archilog domain layer. Pure Rust: no IO, no Tauri, no SQL.
 
 pub mod catalog;
-pub mod color;
 pub mod command;
 pub mod facets;
 pub mod geometry;

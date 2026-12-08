@@ -15,12 +15,11 @@ pub mod xmp;
 #[cfg(windows)]
 pub mod wic;
 
-mod colors;
 mod resize;
 
 pub use pipeline::{
-    Analysis, AnalyzeOptions, Encoded, ImageInfo, analyze, palette, probe, render_crop,
-    render_crop_png, render_resized,
+    Analysis, AnalyzeOptions, Encoded, ImageInfo, analyze, probe, render_crop, render_crop_png,
+    render_resized,
 };
 
 /// Errors while reading an image. The scanner stores the message on the file row.

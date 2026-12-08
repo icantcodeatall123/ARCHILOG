@@ -7,7 +7,7 @@ import { errorMessage } from "@/ipc";
 import { keys } from "@/ipc/keys";
 import { saveSettings, useSettings } from "@/ipc/queries";
 import { Count } from "@/components/ui/count";
-import { Swatch } from "@/components/ui/swatch";
+import { Swatch, swatchWord } from "@/components/ui/swatch";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { EditToggle } from "@/components/ui/editToggle";
@@ -94,7 +94,7 @@ export function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; qu
                           state === "off" && "text-danger line-through",
                         )}
                       >
-                        {f.key === "colors" && <Swatch word={v.id} className="mt-[0.45em] mr-2" />}
+                        {f.key === "colors" && <Swatch word={swatchWord(v.label)} className="mt-[0.45em] mr-2" />}
                         <span className="truncate">{f.key === "cities" ? cityLabel(v.label) : v.label}</span>
                         <Count size="sm" value={v.count} />
                       </button>
@@ -155,6 +155,6 @@ function Arrange({ sections, onChange }: { sections: SidebarSection[]; onChange:
 function dropTarget(facetKey: string, id: string): string | undefined {
   if (facetKey === "buildings") return `building:${id}`;
   if (facetKey === "collections") return `collection:${id}`;
-  if (["architects", "photographers", "cities", "countries", "decade", "colors", "orientation", "has-boxes", "status"].includes(facetKey)) return undefined;
+  if (["architects", "photographers", "cities", "countries", "decade", "orientation", "has-boxes", "status"].includes(facetKey)) return undefined;
   return `tag:${id}`;
 }

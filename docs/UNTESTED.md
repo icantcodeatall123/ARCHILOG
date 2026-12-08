@@ -19,7 +19,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Checked in the browser preview: turning Elements off, moving Cities up and turning Works on change the sidebar; Esc and the check end arranging; "Back to the default" restores the old order and is then disabled; the viewer's pencil still has T and sits in its corner. Typecheck, lint and clippy pass. No test written: `sidebarLayout.ts` is pure and worth one. Locations was then taken off the list (it is in Cities and Countries).
 - To check in the real app: the arrangement is still there after a restart; the BrowseScreen and EditPanel tests, which read the sidebar and the viewer's pencil.
 
-## Tests worth writing
+### Colors set by hand; thumbnails that always show (D-146)
+- Changed: `archilog-core` (`color.rs` removed, `facets.rs`, `query/ast.rs`, `query/resolve.rs`, `taxonomy.rs`), `seed/taxonomy.toml` (version 5, the Color facet), `archilog-media` (`colors.rs` removed, `decode.rs`, `pipeline.rs`, `lib.rs`), `archilog-index/src/scanner.rs`, `archilog-store` (`colors.rs` removed, `assets.rs`, `read.rs` (no palette; colors never name anything), `search.rs`, `lib.rs`, migration 0007), `src-tauri/src/indexing.rs`, `edit/EditPanel.tsx` (Colors section), `viewer/InfoView.tsx`, `grid/Thumb.tsx`, `grid/FacetSidebar.tsx`, `grid/FilterTokens.tsx`, `shell/IndexMenu.tsx`, `lib/querySuggest.ts`, strings, mocks, bindings.
+- Tests changed and not run: `library.rs` (`colors_are_set_by_hand` replaces `color_and_tone`), `formats.rs` (the palette checks taken out), `taxonomy.rs` (seed version 5). Everything compiles under clippy with every target. Migration 0007 was run on a copy of the installed library: all 30 palettes cleared, no change marks or undo rows written, `asset_colors` gone. Checked in the browser preview: no Color section until a color is set; the swatches set and take off colors; the sidebar then shows Color; `color:red` finds the image; its name does not change; no palette in the viewer.
+- **A migration, a seed upgrade and the main search: ask for a run.**
+- To check in the real app: the first start (migration 0007, seed version 5 adding Color); setting colors on a selection in bulk edit; a color on a snip; the blank cards under a search (open and close the viewer a few times).
 
 The suite passes, but these behaviours have no test of their own yet:
 

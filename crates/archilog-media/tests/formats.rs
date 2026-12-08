@@ -37,11 +37,6 @@ fn alpha_png_thumb_is_png_with_alpha() {
     assert!(clear[3] < 5.0, "{clear:?}");
     let half = avg(&px, 28, 2, 36, 46);
     assert!((100.0..160.0).contains(&half[3]), "{half:?}");
-    // Transparent pixels are ignored by the colors: blue first, red second, nothing else.
-    assert_eq!(
-        a.dominant_colors.first().map(String::as_str),
-        Some("#0000ff")
-    );
     // A crop of the opaque part only is a JPEG.
     let opaque_part = NormRect {
         x: 0.0,
@@ -302,12 +297,6 @@ fn large_image_gets_preview_and_thumb() {
     assert_eq!((p.width, p.height), (2560, 1707));
     assert_eq!((a.thumb.width, a.thumb.height), (512, 341));
     assert_eq!(a.thumb.mime, "image/jpeg");
-    assert!(!a.dominant_colors.is_empty() && a.dominant_colors.len() <= 5);
-    assert!(
-        a.dominant_colors
-            .iter()
-            .all(|c| c.len() == 7 && c.starts_with('#'))
-    );
     // Exactly the preview size: no preview.
     let small = jpeg_bytes(&structured(2560, 1000), 85);
     assert!(analyze(&small, "jpg", &opts()).unwrap().preview.is_none());

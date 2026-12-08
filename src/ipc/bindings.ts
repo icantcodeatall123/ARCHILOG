@@ -1603,13 +1603,8 @@ export type ViewerItem_Deserialize = {
 	inheritedTags: TagRef_Deserialize[],
 	regions: RegionView_Deserialize[],
 	collections: NameRef[],
-	dominantColors: string[],
 	/**  The scale lengths are measured with, once set (D-142). */
 	drawingScale?: DrawingScale | null,
-	/**  The plain name of each dominant color, in the same order (D-141). */
-	colorNames: string[],
-	/**  The image's tones: light or dark, warm or cool, mono. */
-	tones: string[],
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
 };
@@ -1642,13 +1637,8 @@ export type ViewerItem_Serialize = {
 	inheritedTags: TagRef_Serialize[],
 	regions: RegionView_Serialize[],
 	collections: NameRef[],
-	dominantColors: string[],
 	/**  The scale lengths are measured with, once set (D-142). */
 	drawingScale: DrawingScale | null,
-	/**  The plain name of each dominant color, in the same order (D-141). */
-	colorNames: string[],
-	/**  The image's tones: light or dark, warm or cool, mono. */
-	tones: string[],
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
 };

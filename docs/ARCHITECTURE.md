@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | `archilog-core` | Domain types, ids, taxonomy + seed parsing, starter catalog parsing, query language (lexer, parser, AST, errors with spans), facet definitions, hierarchy and inheritance rules, region geometry (normalized boxes, orientation transforms, crop rects), `Command` enum and inverses, storage traits, `Suggester` and `AssetSource` traits (seams). No IO, no SQL, no Tauri. | serde, uuid, chrono, toml |
 | `archilog-store` | Schema + embedded migrations, repositories, closure table, FTS5 index maintenance, query execution (AST → SQL), facet counts, inheritance in SQL, command execution in one transaction, backups. | core, sqlx |
-| `archilog-media` | Decode (image crate; WIC for HEIC/HEIF/AVIF), EXIF (kamadak-exif), XMP (quick-xml), orientation, thumbnails/previews/crops (fast_image_resize), BLAKE3, perceptual hash, dominant colors, the disk cache. | core, image, … |
+| `archilog-media` | Decode (image crate; WIC for HEIC/HEIF/AVIF), EXIF (kamadak-exif), XMP (quick-xml), orientation, thumbnails/previews/crops (fast_image_resize), BLAKE3, perceptual hash, the disk cache. (No colors are picked from pixels: colors are tags set by hand, D-146.) | core, image, … |
 | `archilog-index` | Roots, scanner, watcher (notify + debouncer, polling fallback), file identity (Windows file IDs, volume serials, attributes), relink, cloud placeholder detection, the job queue, `source` (read-only file access). | core, store, media, notify, windows |
 | `src-tauri` (`archilog-app`) | Tauri setup, commands, typed events, app state, undo/redo stack, settings, the `archilog://` URI scheme, dialogs, exports, dev tools (synthetic library, latency switch). | everything |
 

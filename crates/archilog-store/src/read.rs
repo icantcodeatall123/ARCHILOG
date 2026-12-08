@@ -231,13 +231,8 @@ pub struct ViewerItem {
     pub inherited_tags: Vec<TagRef>,
     pub regions: Vec<RegionView>,
     pub collections: Vec<NameRef>,
-    pub dominant_colors: Vec<String>,
     /// The scale lengths are measured with, once set (D-142).
     pub drawing_scale: Option<archilog_core::model::DrawingScale>,
-    /// The plain name of each dominant color, in the same order (D-141).
-    pub color_names: Vec<String>,
-    /// The image's tones: light or dark, warm or cool, mono.
-    pub tones: Vec<String>,
     /// What the image shows, for its name when it has no title (see [`CardView::subjects`]).
     pub subjects: Vec<String>,
 }
@@ -615,7 +610,7 @@ const SUBJECTS: usize = 2;
 
 /// What each image shows, for its name: up to two of its own tags, taken from the first facet
 /// that has any (elements first). A tag is left out when one of its children is on the image
-/// too ("Structure" beside "Arch" adds nothing).
+/// too ("Structure" beside "Arch" adds nothing). Colors never name anything (D-146).
 async fn asset_subjects(
     conn: &mut SqliteConnection,
     asset_ids: &[String],
@@ -625,7 +620,7 @@ async fn asset_subjects(
         let sql = format!(
             "SELECT x.asset_id, t.id, t.parent_id, t.name, f.id
              FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id
-             WHERE x.asset_id IN ({})
+             WHERE x.asset_id IN ({}) AND f.key <> 'colors'
              ORDER BY x.asset_id, f.key <> 'elements', f.sort_order, t.name_fold",
             placeholders(chunk.len())
         );
@@ -671,7 +666,7 @@ async fn region_subjects(
     for chunk in region_ids.chunks(400) {
         let sql = format!(
             "SELECT rt.region_id, t.name FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id
-             WHERE rt.region_id IN ({})
+             WHERE rt.region_id IN ({}) AND f.key <> 'colors'
              ORDER BY rt.region_id, f.key <> 'elements', f.sort_order, t.name_fold",
             placeholders(chunk.len())
         );
@@ -707,8 +702,8 @@ pub async fn load_cards(
     for chunk in region_ids.chunks(500) {
         let sql = format!(
             "SELECT r.id, r.asset_id, r.x, r.y, r.w, r.h, r.version, r.label,
-               (SELECT t.name FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id WHERE rt.region_id = r.id ORDER BY f.key <> 'elements', f.sort_order, t.name_fold LIMIT 1),
-               (SELECT t.id FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id WHERE rt.region_id = r.id ORDER BY f.key <> 'elements', f.sort_order, t.name_fold LIMIT 1)
+               (SELECT t.name FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id WHERE rt.region_id = r.id AND f.key <> 'colors' ORDER BY f.key <> 'elements', f.sort_order, t.name_fold LIMIT 1),
+               (SELECT t.id FROM region_tags rt JOIN tags t ON t.id = rt.tag_id JOIN facets f ON f.id = t.facet_id WHERE rt.region_id = r.id AND f.key <> 'colors' ORDER BY f.key <> 'elements', f.sort_order, t.name_fold LIMIT 1)
              FROM regions r WHERE r.id IN ({})",
             placeholders(chunk.len())
         );
@@ -896,11 +891,10 @@ pub async fn load_viewer_item(
         needs_review: i64,
         added_at: String,
         sort_file_name: String,
-        dominant_colors: String,
         drawing_scale: Option<String>,
     }
     let r: Row = sqlx::query_as(
-        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, source_url, source_note, license_note, needs_review, added_at, sort_file_name, dominant_colors, drawing_scale FROM assets WHERE id = ?",
+        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, source_url, source_note, license_note, needs_review, added_at, sort_file_name, drawing_scale FROM assets WHERE id = ?",
     )
     .bind(asset_id)
     .fetch_optional(&mut *conn)
@@ -1077,19 +1071,6 @@ pub async fn load_viewer_item(
             .drawing_scale
             .as_deref()
             .and_then(|j| serde_json::from_str(j).ok()),
-        color_names: parse_json_list(&r.dominant_colors)
-            .iter()
-            .map(|h| {
-                archilog_core::color::name(h)
-                    .unwrap_or_default()
-                    .to_string()
-            })
-            .collect(),
-        tones: archilog_core::color::tones(&parse_json_list(&r.dominant_colors))
-            .into_iter()
-            .map(str::to_string)
-            .collect(),
-        dominant_colors: parse_json_list(&r.dominant_colors),
         locations,
         buildings,
         credits: credits

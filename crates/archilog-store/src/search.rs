@@ -214,7 +214,6 @@ enum RKind {
     Year(Option<i32>, Option<i32>),
     Decades(Vec<i32>),
     Orient(Vec<Orientation>),
-    Color(Vec<String>),
     Folder(Vec<String>),
     Collections(Vec<String>),
     Status(Vec<String>),
@@ -457,7 +456,6 @@ async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<
         Predicate::Year { from, to } => RKind::Year(*from, *to),
         Predicate::Decade { decades } => RKind::Decades(decades.clone()),
         Predicate::Orientation { values } => RKind::Orient(values.clone()),
-        Predicate::Color { words } => RKind::Color(words.clone()),
         Predicate::Folder { paths } => RKind::Folder(
             paths
                 .iter()
@@ -731,23 +729,6 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
             Sql::raw(exists_project(&format!(
                 "{BUILDING_YEAR} IS NOT NULL AND ({BUILDING_YEAR} / 10) * 10 IN ({list})"
             )))
-        }
-        RKind::Color(words) => {
-            // Whole words in the image's color words (D-141); a snip has its image's colors.
-            let mut s =
-                Sql::raw("EXISTS (SELECT 1 FROM asset_colors ac WHERE ac.asset_id = a.id AND (");
-            for (i, w) in words.iter().enumerate() {
-                if i > 0 {
-                    s.push(" OR ");
-                }
-                s.push("ac.words LIKE ");
-                s.text(format!("% {w} %"));
-            }
-            if words.is_empty() {
-                s.push("0");
-            }
-            s.push("))");
-            s
         }
         RKind::Orient(os) => {
             let parts: Vec<&str> = os
@@ -1201,6 +1182,7 @@ pub fn field_for_facet_key(key: &str) -> &str {
         "styles" => "style",
         "ideas" => "idea",
         "locations" => "location",
+        "colors" => "color",
         other => other,
     }
 }
@@ -1444,47 +1426,6 @@ pub(crate) async fn counts_over_res(
     out.push(finish(
         FixedFacet::Orientation.key(),
         FixedFacet::Orientation.name(),
-        values,
-        limit,
-        false,
-    ));
-
-    // Colors, then tones, each counted where it is one of an image's words (D-141).
-    let words: Vec<&str> = archilog_core::color::COLORS
-        .iter()
-        .chain(archilog_core::color::TONES)
-        .copied()
-        .collect();
-    let sums = words
-        .iter()
-        .map(|w| format!("coalesce(sum(ac.words LIKE '% {w} %'), 0)"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let row = sqlx::query(::sqlx::AssertSqlSafe(format!(
-        "SELECT {sums} FROM asset_colors ac JOIN temp.res ON temp.res.id = ac.asset_id"
-    )))
-    .fetch_one(&mut *conn)
-    .await?;
-    let mut values = Vec::new();
-    for (i, w) in words.iter().enumerate() {
-        let count: i64 = sqlx::Row::try_get(&row, i)?;
-        if count == 0 {
-            continue;
-        }
-        let tone = archilog_core::color::TONES.contains(w);
-        let mut label = w.to_string();
-        label[..1].make_ascii_uppercase();
-        values.push(FacetValueCount {
-            id: w.to_string(),
-            label,
-            clause: format!("{}:{w}", if tone { "tone" } else { "color" }),
-            count: count as u32,
-            parent_id: None,
-        });
-    }
-    out.push(finish(
-        FixedFacet::Colors.key(),
-        FixedFacet::Colors.name(),
         values,
         limit,
         false,

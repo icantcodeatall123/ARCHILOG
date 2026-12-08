@@ -336,6 +336,7 @@ pub fn builtin_tag_facet(field: &str) -> Option<&'static str> {
         "style" | "styles" => "styles",
         "idea" | "ideas" => "ideas",
         "location" | "locations" => "locations",
+        "color" | "colors" | "colour" | "colours" => "colors",
         _ => return None,
     })
 }
@@ -347,7 +348,7 @@ mod tests {
     #[test]
     fn default_seed_flattens() {
         let rows = default_seed();
-        assert_eq!(rows.version, 4);
+        assert_eq!(rows.version, 5);
         assert_eq!(rows.facets.len(), 8);
         let beam = rows
             .tags

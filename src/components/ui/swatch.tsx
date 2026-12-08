@@ -1,5 +1,5 @@
-// A color or tone as a dot (D-141): a color word (`red`, `warm`) drawn from its token, or a
-// color the image itself has (`#9c4a2f`).
+// A color as a dot (D-141): a color word (`red`) drawn from its token, or any `#rrggbb`. The
+// colors an image has are set by hand (D-146).
 import { cn } from "@/lib/utils";
 
 export function Swatch({ word, hex, className }: { word?: string; hex?: string; className?: string }) {

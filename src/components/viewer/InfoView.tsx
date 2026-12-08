@@ -7,7 +7,6 @@ import { placeLine } from "@/lib/places";
 import { LocationLinks, PersonLink, PlaceLink, QueryLink, WorkLink, tagQuery, useBrowse, useOpenCollection } from "@/components/Links";
 import { useIndexCounts } from "@/ipc/queries";
 import { Count } from "@/components/ui/count";
-import { Swatch } from "@/components/ui/swatch";
 import { cn } from "@/lib/utils";
 import { authors, kindLabel, yearLabel } from "@/lib/works";
 import { useUiStore } from "@/state/ui";
@@ -193,43 +192,6 @@ function SnipActions({ item, snip }: { item: ViewerItem; snip: RegionView }) {
   );
 }
 
-/**
- * The image's colors as a strip, most common first and widest (D-141); each opens the library
- * filtered by its name. Its tones follow as words.
- */
-function Palette({ item }: { item: ViewerItem }) {
-  const browse = useBrowse();
-  const colors = item.dominantColors.map((hex, i) => ({ hex, name: item.colorNames[i] ?? "" }));
-  return (
-    <Part title={v.colors}>
-      <div className="flex h-8 gap-0.5 overflow-hidden rounded-sm">
-        {colors.map((c, i) => (
-          <button
-            key={`${c.hex}-${i}`}
-            type="button"
-            disabled={!c.name}
-            title={c.name ? v.colorOf(c.name, c.hex) : c.hex}
-            aria-label={c.name ? v.colorOf(c.name, c.hex) : c.hex}
-            onClick={() => browse(`color:${c.name}`, titleCase(c.name))}
-            className="al-swatch h-full min-w-3 transition-[flex-grow] duration-[var(--al-dur-fast)] hover:flex-[2_1_0%] focus-visible:flex-[2_1_0%]"
-            style={{ background: c.hex, flex: `${colors.length - i + 1} 1 0%` }}
-          />
-        ))}
-      </div>
-      {item.tones.length > 0 && (
-        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
-          <span className="text-ink-3">{v.tones}</span>
-          {item.tones.map((t) => (
-            <QueryLink key={t} query={`tone:${t}`} title={titleCase(t)} className="inline-flex items-center gap-1.5">
-              <Swatch word={t} />
-              {titleCase(t)}
-            </QueryLink>
-          ))}
-        </p>
-      )}
-    </Part>
-  );
-}
 
 /**
  * The details of an open image, to read. Every name is a way to everything else with it.
@@ -327,7 +289,6 @@ export function InfoView({
           {selected && <SnipActions key={selected.id} item={item} snip={selected} />}
         </Part>
       )}
-      {item.dominantColors.length > 0 && <Palette item={item} />}
       <div className="mt-auto pt-10">
         <FileSection item={item} />
       </div>

@@ -6,7 +6,7 @@ A facet is a dimension you browse by. Three kinds:
 
 | Kind | Facets | Source |
 | --- | --- | --- |
-| Tag facets | ELEMENTS, MATERIALITY, TYPES, SPACES, DRAWINGS AND MEDIA, STYLES, IDEAS, LOCATIONS, and your own | `tags` rows (seeded from `seed/taxonomy.toml`) |
+| Tag facets | ELEMENTS, MATERIALITY, TYPES, SPACES, DRAWINGS AND MEDIA, STYLES, IDEAS, COLOR (set by hand, D-146), LOCATIONS, and your own | `tags` rows (seeded from `seed/taxonomy.toml`) |
 | Entity facets | ARCHITECTS, PHOTOGRAPHERS, BUILDINGS, CITIES, COUNTRIES, COLLECTIONS | `people`, `projects`, `collections` |
 | Derived facets | DECADE, ORIENTATION, HAS BOXES, STATUS | calculated at query time, read only |
 

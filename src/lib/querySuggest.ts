@@ -22,6 +22,8 @@ const FIELD_FACET: Record<string, string> = {
   media: "media",
   style: "styles",
   idea: "ideas",
+  color: "colors",
+  colour: "colors",
   architect: "architects",
   building: "buildings",
   photographer: "photographers",
@@ -37,8 +39,6 @@ const FIXED: Record<string, string[]> = {
   is: ["favorite", "untagged", "missing", "cloud", "duplicate", "offline"],
   has: ["snips", "building", "tags", "note", "gps"],
   needs: ["review"],
-  color: ["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "gray", "white"],
-  tone: ["light", "dark", "warm", "cool", "mono"],
 };
 
 /** Fields in the order they are offered, with an example for the help list. */
@@ -61,7 +61,6 @@ export const FIELDS: { name: string; example: string }[] = [
   { name: "photographer", example: 'photographer:"hélène binet"' },
   { name: "folder", example: 'folder:"refs/stairs"' },
   { name: "color", example: "color:red" },
-  { name: "tone", example: "tone:warm" },
   { name: "orientation", example: "orientation:portrait" },
   { name: "is", example: "is:favorite" },
   { name: "has", example: "has:snips" },

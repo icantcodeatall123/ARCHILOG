@@ -133,18 +133,6 @@ fn resolve_field(
         "decade" => Predicate::Decade {
             decades: values.iter().map(decade).collect::<Result<_, _>>()?,
         },
-        "color" | "colour" => Predicate::Color {
-            words: values
-                .iter()
-                .map(|v| color_word(name, v, crate::color::COLORS))
-                .collect::<Result<_, _>>()?,
-        },
-        "tone" => Predicate::Color {
-            words: values
-                .iter()
-                .map(|v| color_word(name, v, crate::color::TONES))
-                .collect::<Result<_, _>>()?,
-        },
         "orientation" => Predicate::Orientation {
             values: values
                 .iter()
@@ -226,6 +214,8 @@ fn builtin_facet(name: &str) -> Option<&'static str> {
         "style" | "styles" => "styles",
         "idea" | "ideas" => "ideas",
         "location" | "locations" => "locations",
+        // Colors are set by hand, as tags (D-146).
+        "color" | "colors" | "colour" | "colours" => "colors",
         _ => return None,
     })
 }
@@ -295,23 +285,6 @@ fn keyword<T: Copy>(
                 format!(
                     "Unknown value `{}` for `{field}:`. Use {allowed}",
                     value.text
-                ),
-                value.span,
-            )
-        })
-}
-
-/// A color for `color:`, or a tone for `tone:`, as stored.
-fn color_word(field: &str, value: &RawValue, allowed: &[&str]) -> Result<String, QueryError> {
-    crate::color::word(&value.text)
-        .filter(|w| allowed.contains(w))
-        .map(str::to_string)
-        .ok_or_else(|| {
-            error(
-                format!(
-                    "Unknown value `{}` for `{field}:`. Use {}",
-                    value.text,
-                    allowed.join(", ")
                 ),
                 value.span,
             )

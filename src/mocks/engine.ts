@@ -47,6 +47,7 @@ const FIELD_FACETS: Record<string, string> = {
   element: "elements", elements: "elements", material: "materiality", materials: "materiality", materiality: "materiality",
   type: "types", types: "types", space: "spaces", spaces: "spaces", media: "media", drawing: "media", style: "styles",
   styles: "styles", idea: "ideas", ideas: "ideas", location: "locations",
+  color: "colors", colors: "colors", colour: "colors", colours: "colors",
 };
 
 type Clause = { negated: boolean; field: string | null; values: string[]; start: number; end: number };
@@ -78,7 +79,7 @@ export function parseQuery(text: string): Clause[] {
       return [...out, cur].filter(Boolean);
     };
     const groups = field ? pieces(raw, "+").map((g) => pieces(g, ",").map((v) => v.replace(/^"|"$/g, ""))) : [[raw.replace(/^"|"$/g, "")]];
-    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "state", "region", "country", "area", "color", "colour", "tone", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
+    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "state", "region", "country", "area", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
       const start = m.index + (m[1] ? 1 : 0);
       appError({ kind: "query", message: `Unknown field \`${field}\``, start, end: start + field.length });
     }
@@ -203,9 +204,6 @@ export class MockEngine {
     } else if (field === "has") {
       const v = c.values[0];
       ok = v === "boxes" || v === "snips" ? this.db.regions.some((r) => r.assetId === a.id) : v === "building" ? !!a.projectId : v === "tags" ? a.tagIds.length > 0 : false;
-    } else if (field === "color" || field === "colour" || field === "tone") {
-      const words = [...(a.colors?.names ?? []), ...(a.colors?.tones ?? [])];
-      ok = c.values.some((v) => words.includes(v.toLowerCase() === "grey" ? "gray" : v.toLowerCase()));
     } else if (field === "orientation") {
       const ar = a.width / a.height;
       const cls = ar >= 2 ? "panorama" : Math.abs(ar - 1) <= 0.05 ? "square" : ar > 1 ? "landscape" : "portrait";
@@ -365,18 +363,6 @@ export class MockEngine {
       decades.set(d, (decades.get(d) ?? 0) + assets.filter((a) => a.projectId === p.id).length);
     }
     out.push(finish("decade", "Decade", [...decades].sort((a, b) => a[0] - b[0]).map(([d, count]) => ({ id: String(d), label: `${d}s`, clause: `decade:${d}s`, count, parentId: null })), true));
-    const colorWords = ["red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "black", "gray", "white", "light", "dark", "warm", "cool", "mono"];
-    const tonesSet = new Set(["light", "dark", "warm", "cool", "mono"]);
-    out.push(
-      finish(
-        "colors",
-        "Color",
-        colorWords
-          .map((w) => ({ id: w, label: w[0]!.toUpperCase() + w.slice(1), clause: `${tonesSet.has(w) ? "tone" : "color"}:${w}`, count: assets.filter((a) => [...(a.colors?.names ?? []), ...(a.colors?.tones ?? [])].includes(w)).length, parentId: null }))
-          .filter((v) => v.count > 0),
-        true,
-      ),
-    );
     ent("collections", "Collections", "collection", this.db.collections.map((c) => ({ id: c.id, label: c.name, count: c.items.length })));
     return out;
   }
@@ -534,7 +520,7 @@ export class MockEngine {
 
   /** Up to two tags that name a picture: from the first facet that has any (elements first), parents left out when a child is there. */
   private subjectsOf(tagIds: string[], label?: string | null): string[] {
-    const tags = tagIds.map((id) => this.db.tags.find((t) => t.id === id)).filter((t): t is NonNullable<typeof t> => !!t);
+    const tags = tagIds.map((id) => this.db.tags.find((t) => t.id === id)).filter((t): t is NonNullable<typeof t> => !!t && t.facetKey !== "colors");
     const leaves = tags.filter((t) => !tags.some((c) => c.parentId === t.id)).sort((a, b) => Number(a.facetKey !== "elements") - Number(b.facetKey !== "elements") || a.name.localeCompare(b.name));
     const first = leaves[0];
     if (!first) return label ? [label] : [];
@@ -562,10 +548,7 @@ export class MockEngine {
       inheritedTags: (p?.tagIds ?? []).filter((t) => !a.tagIds.includes(t)).map((t) => this.tagRef(t, { kind: "building", id: p?.id ?? "", name: p?.name ?? "" })).filter((t): t is TagRef => !!t),
       regions,
       collections: this.db.collections.filter((c) => c.items.some((i) => i.assetId === a.id)).map((c) => ({ id: c.id, name: c.name })),
-      dominantColors: a.colors?.hex ?? [],
       drawingScale: a.scale ?? null,
-      colorNames: a.colors?.names ?? [],
-      tones: a.colors?.tones ?? [],
     };
   }
 
@@ -956,7 +939,7 @@ function allChanges(): ChangeSet {
 }
 
 function fieldFor(key: string) {
-  return ({ elements: "element", materiality: "material", types: "type", spaces: "space", media: "media", styles: "style", ideas: "idea", locations: "location" } as Record<string, string>)[key] ?? key;
+  return ({ elements: "element", materiality: "material", types: "type", spaces: "space", media: "media", styles: "style", ideas: "idea", locations: "location", colors: "color" } as Record<string, string>)[key] ?? key;
 }
 
 /** Mirrors archilog_core::text::plural_en. */

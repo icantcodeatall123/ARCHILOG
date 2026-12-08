@@ -14,7 +14,7 @@ use image_hasher::{HashAlg, HasherConfig};
 
 use crate::pipeline::{Analysis, AnalyzeOptions, Encoded, ImageInfo};
 use crate::resize::{LANCZOS, fit_long_edge, oriented_resize, resize};
-use crate::{MediaError, MediaResult, colors, encode, exif, hash, xmp};
+use crate::{MediaError, MediaResult, encode, exif, hash, xmp};
 
 /// Largest decode buffer accepted (bytes). A 16-bit RGB TIFF of ~170 MP still fits.
 const MAX_ALLOC: u64 = 1 << 30;
@@ -263,7 +263,7 @@ fn normalize(img: DynamicImage) -> DynamicImage {
     }
 }
 
-/// One decode → hash, metadata, thumbnail, preview, perceptual hash, dominant colors.
+/// One decode → hash, metadata, thumbnail, preview, perceptual hash.
 pub fn analyze(bytes: &[u8], ext: &str, opts: &AnalyzeOptions) -> MediaResult<Analysis> {
     guard(|| {
         let format = detect(bytes, ext)?;
@@ -295,7 +295,6 @@ pub fn analyze(bytes: &[u8], ext: &str, opts: &AnalyzeOptions) -> MediaResult<An
         drop(decoded);
 
         let phash = perceptual_hash(&thumb);
-        let dominant_colors = colors::dominant(&thumb, 5);
         let thumb = encode::encode(&thumb, opts.jpeg_quality)?;
         let preview = preview
             .map(|p| encode::encode(&p, opts.jpeg_quality))
@@ -311,7 +310,6 @@ pub fn analyze(bytes: &[u8], ext: &str, opts: &AnalyzeOptions) -> MediaResult<An
             gps_lon: exif.gps_lon,
             xmp: xmp::read(bytes).unwrap_or_default(),
             phash,
-            dominant_colors,
             thumb,
             preview,
         })
