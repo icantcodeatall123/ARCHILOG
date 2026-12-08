@@ -95,7 +95,8 @@ async fn dump(store: &Store) -> String {
 async fn seeds_taxonomy_with_hierarchy() {
     let lib = open().await;
     let facets = lib.store.facets().await.unwrap();
-    assert_eq!(facets.len(), 8);
+    // Eight, and Color since D-146.
+    assert_eq!(facets.len(), 9);
     let tags = lib.store.tags(None).await.unwrap();
     assert!(tags.len() > 400);
     let beam = tags
