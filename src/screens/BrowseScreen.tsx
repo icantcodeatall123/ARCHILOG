@@ -1,15 +1,12 @@
 import { openEditor } from "@/components/edit/BulkEdit";
 import { Count } from "@/components/ui/count";
-import { Swatch } from "@/components/ui/swatch";
-import { useCityLabel } from "@/lib/useCityLabel";
-import { titleCase } from "@/lib/titleCase";
 import { CONTEXTS } from "@/lib/snipFrame";
 import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
 import { useFacetCounts, useSearch } from "@/ipc/queries";
-import type { FacetCounts, GroupBy, ResultMode, SortKey } from "@/ipc/types";
+import type { GroupBy, ResultMode, SortKey } from "@/ipc/types";
 import { errorMessage, IpcError } from "@/ipc";
 import { Grid } from "@/components/grid/Grid";
 import { Skeleton, useSkeleton } from "@/components/ui/skeleton";
@@ -17,9 +14,9 @@ import { Segmented, Slider } from "@/components/ui/controls";
 import { DropdownMenu } from "@/components/ui/menu";
 import { Button } from "@/components/ui/button";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
-import { clauseState, partsOf, toggleClause } from "@/lib/queryText";
+import { partsOf } from "@/lib/queryText";
 import { FilterTokens } from "@/components/grid/FilterTokens";
-import { cn } from "@/lib/utils";
+import { FacetSidebar } from "@/components/grid/FacetSidebar";
 import { DEFAULT_GRID_SIZE, selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
@@ -195,63 +192,6 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
       </div>
     </div>
   );
-}
-
-function FacetSidebar({ data, query, onQuery }: { data: FacetCounts[]; query: string; onQuery: (q: string) => void }) {
-  const cityLabel = useCityLabel();
-  const order = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "colors", "orientation", "has-boxes", "status", "collections"];
-  const facets = order.map((k) => data.find((f) => f.key === k)).filter((f): f is FacetCounts => !!f);
-  // A pick adds the value to its field (element:arch+ceiling); picking it again takes it out.
-  const pick = (clause: string, exclude: boolean) => {
-    const next = toggleClause(query, clause, exclude);
-    if (next !== query.trim()) onQuery(next);
-  };
-  return (
-    <aside className="al-scroll w-[264px] shrink-0 border-r border-line bg-surface px-4 pt-[24px] pb-6" aria-label="Facets">
-      {facets.map((f) => {
-        // What the search is filtered on comes first and is never cut off by the limit.
-        const marked = f.values.map((v) => ({ v, state: clauseState(query, v.clause) }));
-        const picked = marked.filter((x) => x.state);
-        const shown = [...picked, ...marked.filter((x) => !x.state && x.v.count > 0)].slice(0, Math.max(8, picked.length));
-        if (shown.length === 0) return null;
-        return (
-          <section key={f.key} className="mb-6">
-            <h2 className="mb-2 px-2 font-display text-md font-bold text-ink">{titleCase(f.name)}</h2>
-            <ul>
-              {shown.map(({ v, state }) => (
-                <li key={v.id}>
-                  <button
-                    type="button"
-                    data-drop={dropTarget(f.key, v.id)}
-                    aria-pressed={state === "on"}
-                    title={`${v.clause} (${state ? strings.grid.pickedHint : strings.grid.pickHint})`}
-                    onClick={(e) => pick(v.clause, e.altKey)}
-                    className={cn(
-                      "relative flex w-full items-start rounded-sm px-2 py-1.5 text-left text-base text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-surface-2 hover:text-brand",
-                      state === "on" && "bg-canvas font-medium text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-(--al-accent-line) before:rounded-full before:bg-brand hover:bg-canvas",
-                      state === "off" && "text-danger line-through",
-                    )}
-                  >
-                    {f.key === "colors" && <Swatch word={v.id} className="mt-[0.45em] mr-2" />}
-                    <span className="truncate">{f.key === "cities" ? cityLabel(v.label) : v.label}</span>
-                    <Count size="sm" value={v.count} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </aside>
-  );
-}
-
-/** Sidebar values that accept dropped cards. */
-function dropTarget(facetKey: string, id: string): string | undefined {
-  if (facetKey === "buildings") return `building:${id}`;
-  if (facetKey === "collections") return `collection:${id}`;
-  if (["architects", "photographers", "cities", "countries", "decade", "colors", "orientation", "has-boxes", "status"].includes(facetKey)) return undefined;
-  return `tag:${id}`;
 }
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {

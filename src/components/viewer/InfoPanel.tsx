@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { quoteValue } from "@/lib/queryText";
 import { tagQuery, useBrowse } from "@/components/Links";
 import { useMemo, useState } from "react";
@@ -9,9 +8,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { CollectionPicker, EditPanel } from "@/components/edit/EditPanel";
-import { Tooltip } from "@/components/ui/tooltip";
-import { IconCheck, IconEdit } from "@/components/icons";
-import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { EditToggle } from "@/components/ui/editToggle";
 import { InfoView } from "./InfoView";
 import { AddButton, Chip, Inline, Section } from "@/components/edit/shared";
 import { TagPicker } from "@/components/tagging/TagPicker";
@@ -98,8 +95,6 @@ function SnipSection({ item, snip }: { item: ViewerItem; snip: RegionView }) {
 export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectBox }: { item: ViewerItem; hoveredBox: string | null; selectedBox: string | null; onHoverBox: (id: string | null) => void; onSelectBox: (r: RegionView) => void }) {
   const set = useUiStore((s) => s.set);
   const editing = useUiStore((s) => s.infoEditing);
-  const reduce = useReduceMotion();
-  const m = motionTokens();
   const v = strings.viewer;
   const ids = useMemo(() => [item.id], [item.id]);
   const selected = item.regions.find((r) => r.id === selectedBox) ?? null;
@@ -142,21 +137,7 @@ export function InfoPanel({ item, hoveredBox, selectedBox, onHoverBox, onSelectB
           <InfoView item={item} selected={selected} hoveredBox={hoveredBox} onHoverBox={onHoverBox} onSelectBox={onSelectBox} />
         </div>
       )}
-      <Tooltip label={editing ? strings.info.done : strings.info.edit} shortcut={editing ? "Esc" : "T"} side="left">
-        <motion.button
-          key={editing ? "done" : "edit"}
-          type="button"
-          aria-label={editing ? strings.info.done : strings.info.edit}
-          aria-pressed={editing}
-          aria-keyshortcuts={editing ? "Escape" : "T"}
-          onClick={toggle}
-          initial={reduce ? false : { scale: 0.85, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1, transition: { duration: m.durFast, ease: m.easeOut } }}
-          className="absolute right-4 bottom-4 z-10 flex size-10 items-center justify-center rounded-full bg-brand text-on-brand shadow-popover transition-colors duration-[var(--al-dur-fast)] hover:bg-brand-hover focus-visible:outline-(length:--al-accent-line) focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)] [&_svg]:size-4"
-        >
-          {editing ? <IconCheck /> : <IconEdit />}
-        </motion.button>
-      </Tooltip>
+      <EditToggle editing={editing} onToggle={toggle} editLabel={strings.info.edit} doneLabel={strings.info.done} shortcut="T" side="left" className="absolute right-4 bottom-4 z-10" />
     </div>
   );
 }

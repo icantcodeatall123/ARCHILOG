@@ -353,6 +353,16 @@ export const strings = {
     areaToken: "Area on the map",
     cluster: (n: number) => `${n.toLocaleString()} works here. Zoom in`,
   },
+  sidebar: {
+    edit: "Arrange the sidebar",
+    done: "Done arranging",
+    title: "Sidebar",
+    hint: "Turn sections on or off, and move them up or down.",
+    show: (name: string) => `Show ${name}`,
+    up: (name: string) => `Move ${name} up`,
+    down: (name: string) => `Move ${name} down`,
+    reset: "Back to the default",
+  },
   grid: {
     empty: "No images match",
     removeFilter: (what: string) => `Remove filter ${what}`,

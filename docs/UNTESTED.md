@@ -14,6 +14,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - **A schema change and a change to the main search: ask for a run.**
 - To check in the real app: the first start after the update (palettes refresh in the background; open the photo of the stone wall again); a photo at night, in snow, of foliage; `color:brown` after the refresh; the title image on a work with many images, on the timeline and the map; undo of a title image from the Edit menu; a work whose title image is later removed from the library.
 
+### Arranging the library sidebar (D-145)
+- Changed: `src-tauri/src/settings.rs` (`sidebar_order`, `sidebar_hidden`), `src/ipc/bindings.ts` (regenerated), `components/grid/FacetSidebar.tsx` (new, moved out of `BrowseScreen.tsx`, with the arranging rows), `components/ui/editToggle.tsx` (new, now also the pencil in `viewer/InfoPanel.tsx`), `lib/sidebarLayout.ts` (new), `strings.ts`, mock settings.
+- Checked in the browser preview: turning Elements off, moving Cities up and turning Works on change the sidebar; Esc and the check end arranging; "Back to the default" restores the old order and is then disabled; the viewer's pencil still has T and sits in its corner. Typecheck, lint and clippy pass. No test written: `sidebarLayout.ts` is pure and worth one.
+- To check in the real app: the arrangement is still there after a restart; the BrowseScreen and EditPanel tests, which read the sidebar and the viewer's pencil.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
