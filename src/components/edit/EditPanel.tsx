@@ -12,6 +12,7 @@ import { useUiStore, type EditSection } from "@/state/ui";
 import { strings } from "@/strings";
 import { Input, Segmented } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Swatch, swatchWord } from "@/components/ui/swatch";
 import { IconEdit, IconFolder } from "@/components/icons";
 import { TagPicker } from "@/components/tagging/TagPicker";
 import { PersonField } from "./PersonField";
@@ -19,6 +20,8 @@ import { AddButton, Chip, Inline, Section } from "./shared";
 import { WorkSection } from "./WorkSection";
 
 const e = strings.edit;
+/** The tag facet of the colors an image is seen to have (D-146). */
+const COLOR_FACET = "colors";
 
 /**
  * The image's name, with a way to give it a title. Without one it is named after what it shows
@@ -101,10 +104,55 @@ function TagChips({ tags, total, onRemove, onAddToAll, onOpen }: { tags: { tag: 
   );
 }
 
+/**
+ * The colors the images are seen to have, set by hand (D-146): a swatch for each color of the
+ * Color facet, on when every image has it. Nothing is picked from the pixels.
+ */
+function ColorsSection({ assetIds, state }: { assetIds: string[]; state: EditState | undefined }) {
+  const execute = useExecute();
+  const colors = useIndexCounts().data?.find((f) => f.key === COLOR_FACET)?.values ?? [];
+  const total = state?.total ?? assetIds.length;
+  const have = new Map((state?.tags ?? []).filter((t) => t.tag.facetKey === COLOR_FACET).map((t) => [t.tag.id, t.count]));
+  const targets = assetIds.map((id) => ({ kind: "asset" as const, id }));
+  if (colors.length === 0) return null;
+  return (
+    <Section title={e.colors}>
+      <div role="group" aria-label={e.colors} className="-ml-1 flex flex-wrap gap-1">
+        {colors.map((c) => {
+          const n = have.get(c.id) ?? 0;
+          const on = n > 0 && n >= total;
+          const some = n > 0 && !on;
+          const label = on ? e.colorOn(c.label) : some ? e.colorOnSome(c.label, n, total) : e.colorOff(c.label);
+          return (
+            <Tooltip key={c.id} label={label} hint={false}>
+              <button
+                type="button"
+                aria-label={c.label}
+                aria-pressed={some ? "mixed" : on}
+                disabled={execute.isPending}
+                onClick={() => execute.mutate({ type: on ? "removeTags" : "addTags", targets, tagIds: [c.id] })}
+                className={cn(
+                  "flex size-8 items-center justify-center rounded-full transition-[scale] duration-[var(--al-dur-press)] ease-out hover:bg-hover active:scale-[var(--al-press-scale)]",
+                  on && "al-redring",
+                  some && "al-redring outline-dashed",
+                )}
+              >
+                <Swatch word={swatchWord(c.label)} className="size-5" />
+              </button>
+            </Tooltip>
+          );
+        })}
+      </div>
+      <p className="mt-2 mb-1 text-xs text-ink-3">{e.colorsHint}</p>
+    </Section>
+  );
+}
+
 function TagsSection({ assetIds, state, inherited, open, onOpen, navigable }: { assetIds: string[]; state: EditState | undefined; inherited: TagRef[]; open: boolean; onOpen: (open: boolean) => void; navigable: boolean }) {
   const execute = useExecute();
   const browse = useBrowse();
-  const tags = useMemo(() => state?.tags ?? [], [state?.tags]);
+  // Colors have their own swatches below; they are not said twice (D-146).
+  const tags = useMemo(() => (state?.tags ?? []).filter((t) => t.tag.facetKey !== COLOR_FACET), [state?.tags]);
   const total = state?.total ?? assetIds.length;
   const counts = useMemo(() => new Map(tags.map((t) => [t.tag.id, t.count])), [tags]);
   const targets = useMemo(() => assetIds.map((id) => ({ kind: "asset" as const, id })), [assetIds]);
@@ -381,6 +429,7 @@ export function EditPanel({ assetIds, item, lead, children, onRemoved }: { asset
       {lead}
       <WorkSection assetIds={assetIds} state={state} open={open === "work"} onOpen={toggle("work")} />
       <TagsSection assetIds={assetIds} state={state} inherited={item?.inheritedTags ?? []} open={open === "tags"} onOpen={toggle("tags")} navigable={!many} />
+      <ColorsSection assetIds={assetIds} state={state} />
       <CreditsSection assetIds={assetIds} state={state} open={open === "credit"} onOpen={toggle("credit")} />
       <CollectionsSection assetIds={assetIds} state={state} open={open === "collection"} onOpen={toggle("collection")} />
       {item && (

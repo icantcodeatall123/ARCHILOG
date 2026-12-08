@@ -129,56 +129,6 @@ impl IndexService {
         tauri::async_runtime::spawn(async move { s.watch_loop(rx).await });
         let s = self.clone();
         tauri::async_runtime::spawn(async move { s.poll_loop().await });
-        let s = self.clone();
-        tauri::async_runtime::spawn(async move { s.refresh_palettes().await });
-    }
-
-    /// Give every image whose palette was picked an older way a new one (D-144), from its cached
-    /// thumbnail: nothing is read from a library folder. Quiet and slow on purpose; an image
-    /// with no cached thumbnail waits for the next start.
-    async fn refresh_palettes(self: Arc<Self>) {
-        // After the window is up and the start-up check has begun.
-        tokio::time::sleep(Duration::from_secs(4)).await;
-        let mut after = String::new();
-        let mut refreshed = 0u32;
-        loop {
-            let batch = match self.store.palette_stale(&after, 100).await {
-                Ok(b) if !b.is_empty() => b,
-                Ok(_) => break,
-                Err(e) => {
-                    tracing::warn!("palette refresh: {e}");
-                    break;
-                }
-            };
-            for (id, hash) in &batch {
-                after.clone_from(id);
-                let Ok(Some((_, rel))) =
-                    self.store.cache_lookup("thumb", id, 512, 0, 0, hash).await
-                else {
-                    continue;
-                };
-                let Some(bytes) = self.cache.read(std::path::Path::new(&rel)) else {
-                    continue;
-                };
-                let Ok(Some(colors)) =
-                    tokio::task::spawn_blocking(move || archilog_media::palette(&bytes)).await
-                else {
-                    continue;
-                };
-                match self.store.palette_refresh(id, &colors).await {
-                    Ok(()) => refreshed += 1,
-                    Err(e) => tracing::warn!("palette refresh {id}: {e}"),
-                }
-            }
-            // Leave room for scans and searches between batches.
-            tokio::time::sleep(Duration::from_millis(40)).await;
-        }
-        if refreshed > 0 {
-            tracing::info!(refreshed, "palettes refreshed");
-            let mut changes = ChangeSet::default();
-            changes.kind(EntityKind::Asset);
-            emit_changed(&self.app, changes);
-        }
     }
 
     fn start_watcher(&self, root: &RootInfo) {

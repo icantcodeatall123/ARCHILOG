@@ -596,7 +596,6 @@ impl Indexer {
                         gps_lat: a.gps_lat,
                         gps_lon: a.gps_lon,
                         phash: a.phash.clone(),
-                        dominant_colors: a.dominant_colors.clone(),
                         xmp_keywords: a
                             .xmp
                             .subjects

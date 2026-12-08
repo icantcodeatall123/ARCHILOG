@@ -15,7 +15,7 @@ export const HIDDEN_FACETS = new Set(["cities", "countries", "orientation", "has
 /** Facets whose values keep the order they come in (colors in the order of the spectrum). */
 export const ORDERED_FACETS = new Set(["colors"]);
 
-/** Facets whose values are colors, shown with a swatch (D-141). */
+/** Facets whose values are colors, shown with a swatch (D-141; set by hand, D-146). */
 export const SWATCH_FACETS = new Set(["colors"]);
 
 /** The rail: what the image shows, what the work is, who, where, when, how, yours, across. */

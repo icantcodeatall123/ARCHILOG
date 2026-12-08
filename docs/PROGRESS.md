@@ -240,7 +240,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Look up suggests type tags; a work's tags are edited in Edit work (D-136). The library filtered to one work or person shows its facts in a line; the viewer offers more by the same hand and in the same city; firms list their members (D-137).
 - The details atlas: every snip, grouped by element (D-138). The timeline: works by decade, each by its first image, for the library or one architect (D-139).
 - The map searches an area drawn on it (`area:`) and shows a photo on each cluster (D-140).
-- Every image has a palette; `color:` and `tone:` search it, with a Color facet (D-141).
+- Every image has a palette; `color:` and `tone:` search it, with a Color facet (D-141). Replaced by colors set by hand, as tags of a Color facet (D-146).
 - Measure on drawings: set the scale once from a known length, then read any length (D-142).
 - Full check passed on 2026-12-05 (88 frontend tests, every Rust test).
 

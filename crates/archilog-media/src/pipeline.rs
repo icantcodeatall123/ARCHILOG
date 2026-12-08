@@ -72,19 +72,10 @@ pub struct Analysis {
     pub xmp: XmpData,
     /// Perceptual hash (image_hasher, 64-bit gradient hash), hex. None if it could not be made.
     pub phash: Option<String>,
-    /// Up to 5 dominant colors as `#rrggbb`, most common first.
-    pub dominant_colors: Vec<String>,
     pub thumb: Encoded,
     /// None when the oriented image is not larger than the preview size (serve the thumb or
     /// the original instead).
     pub preview: Option<Encoded>,
-}
-
-/// The palette of an already encoded picture (a cached thumbnail): up to five `#rrggbb`
-/// colors, the largest area first. `None` when it can't be read.
-pub fn palette(bytes: &[u8]) -> Option<Vec<String>> {
-    let img = image::load_from_memory(bytes).ok()?;
-    Some(crate::colors::dominant(&img, 5))
 }
 
 pub fn probe(bytes: &[u8], ext: &str) -> MediaResult<ImageInfo> {

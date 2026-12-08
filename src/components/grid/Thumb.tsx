@@ -1,6 +1,5 @@
-import { motion } from "motion/react";
 import { useState } from "react";
-import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { useReduceMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -30,7 +29,6 @@ export function Thumb({ src, alt, fit = "cover", className, onError, skeleton = 
   const loaded = loadedUrl === url;
   const failed = failedUrl === url;
   const reduce = useReduceMotion();
-  const m = motionTokens();
   const style: React.CSSProperties = rect
     ? { position: "absolute", width: `${100 / rect.w}%`, height: `${100 / rect.h}%`, left: `${(-rect.x / rect.w) * 100}%`, top: `${(-rect.y / rect.h) * 100}%`, maxWidth: "none" }
     : { width: "100%", height: "100%", objectFit: fit };
@@ -38,17 +36,18 @@ export function Thumb({ src, alt, fit = "cover", className, onError, skeleton = 
     <div className={cn("relative overflow-hidden", skeleton && "bg-skeleton", className)}>
       {skeleton && !loaded && !failed && <Skeleton className="absolute inset-0" />}
       {src && !failed && (
-        <motion.img
+        // The fade is a CSS transition on the opacity set here, not a Motion animation: a cached
+        // picture can finish loading while Motion is still setting up, and the animation to 1
+        // was then lost, leaving a loaded image invisible (D-146). The style is the end state,
+        // so the picture always shows.
+        <img
           key={url}
           src={url}
           alt={alt}
           draggable={false}
           decoding="async"
           loading="lazy"
-          style={style}
-          initial={(cached && loaded) || !fade ? false : { opacity: 0 }}
-          animate={{ opacity: loaded || !fade ? 1 : 0 }}
-          transition={{ duration: reduce ? 0 : m.durBase, ease: m.easeOut }}
+          style={{ ...style, opacity: loaded || !fade ? 1 : 0, transition: fade && !reduce ? "opacity var(--al-dur-base) var(--al-ease-out)" : undefined }}
           onLoad={() => {
             decoded.add(url);
             setLoadedUrl(url);

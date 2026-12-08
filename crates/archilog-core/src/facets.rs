@@ -19,8 +19,6 @@ pub enum FixedFacet {
     Collections,
     Decade,
     Orientation,
-    /// The colors and tones of the images (D-141).
-    Colors,
     HasBoxes,
     Status,
 }
@@ -38,7 +36,6 @@ impl FixedFacet {
             Self::Collections => "collections",
             Self::Decade => "decade",
             Self::Orientation => "orientation",
-            Self::Colors => "colors",
             Self::HasBoxes => "has-boxes",
             Self::Status => "status",
         }
@@ -56,7 +53,6 @@ impl FixedFacet {
             Self::Collections => "Collections",
             Self::Decade => "Decade",
             Self::Orientation => "Orientation",
-            Self::Colors => "Color",
             Self::HasBoxes => "Snips",
             Self::Status => "Status",
         }
@@ -75,7 +71,6 @@ impl FixedFacet {
             Self::Collections => "collection",
             Self::Decade => "decade",
             Self::Orientation => "orientation",
-            Self::Colors => "color",
             Self::HasBoxes => "has",
             Self::Status => "status",
         }

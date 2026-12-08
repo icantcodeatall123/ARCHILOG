@@ -10,7 +10,7 @@ import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
-import { Swatch } from "@/components/ui/swatch";
+import { Swatch, swatchWord } from "@/components/ui/swatch";
 import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, blocksOf, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
 import { cn } from "@/lib/utils";
 import { useRecent } from "@/state/recent";
@@ -294,7 +294,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
           )}
           style={{ lineHeight: "var(--al-leading-index)", paddingLeft: isTree && (v.depth ?? 0) > 1 ? ((v.depth ?? 0) - 1) * 16 : undefined }}
         >
-          {SWATCH_FACETS.has(v.facetKey ?? active) && <Swatch word={v.id} className="mr-2.5 self-center" />}
+          {SWATCH_FACETS.has(v.facetKey ?? active) && <Swatch word={swatchWord(v.label)} className="mr-2.5 self-center" />}
           <span className="min-w-0">{top ? titleCase(label(v)) : label(v)}</span>
           {v.count > 0 && <Count size={top ? "sm" : "md"} value={v.count} />}
           {v.facetName && <span className="ml-2 self-center text-xs text-ink-4">{v.facetName}</span>}

@@ -73,8 +73,8 @@ function Token({ part, values, lg, onRemove }: { part: Part; values: string[]; l
   // A box from the map reads as what it is, not as four numbers.
   const label = part.field === "area" ? strings.map.areaToken : part.field && SPOKEN.has(part.field) ? `${part.field} ${said}` : part.field ? said : (part.raw ?? said);
   const name = part.field ? `${part.negated ? `${strings.grid.not} ` : ""}${fieldName(part.field)}` : strings.shell.search;
-  // A color or tone shows its own dot instead of an icon (D-141).
-  const swatch = part.field && ["color", "colour", "tone"].includes(part.field) && values.length === 1 ? swatchWord(values[0]!) : null;
+  // A color shows its own dot instead of an icon (D-141, D-146).
+  const swatch = part.field && ["color", "colour", "colors", "colours"].includes(part.field) && values.length === 1 ? swatchWord(values[0]!) : null;
   return (
     <button
       type="button"

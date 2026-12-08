@@ -22,7 +22,6 @@ pub struct AssetFacts {
     pub gps_lat: Option<f64>,
     pub gps_lon: Option<f64>,
     pub phash: Option<String>,
-    pub dominant_colors: Vec<String>,
     pub xmp_keywords: Vec<String>,
     pub title: Option<String>,
 }
@@ -45,8 +44,8 @@ pub async fn upsert_asset(
     let now = now_iso();
     let (file_name, folder) = file_and_folder(rel_path);
     sqlx::query(
-        "INSERT INTO assets (id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, phash, dominant_colors, xmp_keywords, title, sort_file_name, sort_folder, added_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO assets (id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, phash, xmp_keywords, title, sort_file_name, sort_folder, added_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(&facts.content_hash)
@@ -60,7 +59,6 @@ pub async fn upsert_asset(
     .bind(facts.gps_lat)
     .bind(facts.gps_lon)
     .bind(&facts.phash)
-    .bind(serde_json::to_string(&facts.dominant_colors)?)
     .bind(serde_json::to_string(&facts.xmp_keywords)?)
     .bind(&facts.title)
     .bind(file_name.to_lowercase())
@@ -70,7 +68,6 @@ pub async fn upsert_asset(
     .bind(&now)
     .execute(&mut *conn)
     .await?;
-    crate::colors::set(&mut *conn, &id, &facts.dominant_colors).await?;
     Ok((id, true))
 }
 
@@ -88,7 +85,7 @@ pub async fn update_asset_facts(
     sqlx::query(
         "UPDATE assets SET content_hash = ?, width = ?, height = ?, orientation = ?, format = ?, taken_at = coalesce(?, taken_at),
          camera = coalesce(?, camera), lens = coalesce(?, lens), gps_lat = coalesce(?, gps_lat), gps_lon = coalesce(?, gps_lon),
-         phash = ?, dominant_colors = ?, xmp_keywords = ?, updated_at = ? WHERE id = ?",
+         phash = ?, xmp_keywords = ?, updated_at = ? WHERE id = ?",
     )
     .bind(&facts.content_hash)
     .bind(i64::from(facts.width))
@@ -101,13 +98,11 @@ pub async fn update_asset_facts(
     .bind(facts.gps_lat)
     .bind(facts.gps_lon)
     .bind(&facts.phash)
-    .bind(serde_json::to_string(&facts.dominant_colors)?)
     .bind(serde_json::to_string(&facts.xmp_keywords)?)
     .bind(now_iso())
     .bind(asset_id)
     .execute(&mut *conn)
     .await?;
-    crate::colors::set(&mut *conn, asset_id, &facts.dominant_colors).await?;
     let changed = match old {
         Some((w, h)) if w > 0 && h > 0 => {
             let (nw, nh) = (i64::from(facts.width), i64::from(facts.height));

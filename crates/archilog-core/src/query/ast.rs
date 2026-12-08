@@ -136,11 +136,6 @@ pub enum Predicate {
     Orientation {
         values: Vec<Orientation>,
     },
-    /// Color words (`color:red`) or tones (`tone:warm`), as stored (see [`crate::color`]).
-    /// OR across values.
-    Color {
-        words: Vec<String>,
-    },
     /// Folder path prefix (case-insensitive). Matches files under that folder.
     Folder {
         paths: Vec<String>,
