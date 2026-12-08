@@ -2,28 +2,15 @@
 
 Changes are committed and installed right after each edit without a test run (D-084). This file lists everything that has gone in since the last `pnpm check` that passed, so that when the suite does run, it is clear what each failure belongs to and what to check by hand.
 
-- **Last full pass:** 2026-12-05, a second run the same day, in the same commit as this note (the design pass, D-143). 88 frontend tests and every Rust test passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-122 to D-143; nothing needed fixing.
+- **Last full pass:** 2026-12-08, in the same commit as this note (colors set by hand, D-146). 88 frontend tests and all 214 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-144 to D-146; two tests still counted eight seeded facets and now count nine (Color). An earlier run stopped on a corrupt build file (`miniz_oxide`, linker error LNK1103), cleared by rebuilding it.
 - **When to ask for a run:** after about five entries here, or straight away for a change to data safety (roots, `read_only.rs`), the database schema or migrations, the scan, or the updater.
 - **After a passing run:** empty the list below and update the last full pass.
 
 ## Since the last full pass
 
-### Title image; palettes that include what the eye sees (D-144)
-- Changed: `archilog-media/src/colors.rs` (rewritten), `pipeline.rs` and `lib.rs` (`palette`), `archilog-core/src/color.rs` (`PALETTE_VERSION`), `store/migrations/0006_palette_version.sql` (new), `store/src/colors.rs` (versions, `palette_stale`, `palette_refresh`), `store/src/search.rs` (the title image leads its work), `src-tauri/src/indexing.rs` (`refresh_palettes`), `grid/CardMenu.tsx`, `strings.ts`, mocks.
-- Tests written or changed and not run: `colors.rs` (`a_mottled_brown_wall_is_in_the_palette`, `a_red_door_in_a_gray_photo`, and the three older ones against the new picker), `library.rs` (`title_image_leads_its_work`, `color_and_tone` now covers versions and refresh). `formats.rs` in archilog-media compares a first dominant color and may need a look. Everything compiles under clippy. The new SQL was run by hand on an in-memory SQLite (migrations 0004 and 0006, the palette rows, the ordering).
-- **A schema change and a change to the main search: ask for a run.**
-- To check in the real app: the first start after the update (palettes refresh in the background; open the photo of the stone wall again); a photo at night, in snow, of foliage; `color:brown` after the refresh; the title image on a work with many images, on the timeline and the map; undo of a title image from the Edit menu; a work whose title image is later removed from the library.
+Nothing yet.
 
-### Arranging the library sidebar (D-145)
-- Changed: `src-tauri/src/settings.rs` (`sidebar_order`, `sidebar_hidden`), `src/ipc/bindings.ts` (regenerated), `components/grid/FacetSidebar.tsx` (new, moved out of `BrowseScreen.tsx`, with the arranging rows), `components/ui/editToggle.tsx` (new, now also the pencil in `viewer/InfoPanel.tsx`), `lib/sidebarLayout.ts` (new), `strings.ts`, mock settings.
-- Checked in the browser preview: turning Elements off, moving Cities up and turning Works on change the sidebar; Esc and the check end arranging; "Back to the default" restores the old order and is then disabled; the viewer's pencil still has T and sits in its corner. Typecheck, lint and clippy pass. No test written: `sidebarLayout.ts` is pure and worth one. Locations was then taken off the list (it is in Cities and Countries).
-- To check in the real app: the arrangement is still there after a restart; the BrowseScreen and EditPanel tests, which read the sidebar and the viewer's pencil.
-
-### Colors set by hand; thumbnails that always show (D-146)
-- Changed: `archilog-core` (`color.rs` removed, `facets.rs`, `query/ast.rs`, `query/resolve.rs`, `taxonomy.rs`), `seed/taxonomy.toml` (version 5, the Color facet), `archilog-media` (`colors.rs` removed, `decode.rs`, `pipeline.rs`, `lib.rs`), `archilog-index/src/scanner.rs`, `archilog-store` (`colors.rs` removed, `assets.rs`, `read.rs` (no palette; colors never name anything), `search.rs`, `lib.rs`, migration 0007), `src-tauri/src/indexing.rs`, `edit/EditPanel.tsx` (Colors section), `viewer/InfoView.tsx`, `grid/Thumb.tsx`, `grid/FacetSidebar.tsx`, `grid/FilterTokens.tsx`, `shell/IndexMenu.tsx`, `lib/querySuggest.ts`, strings, mocks, bindings.
-- Tests changed and not run: `library.rs` (`colors_are_set_by_hand` replaces `color_and_tone`), `formats.rs` (the palette checks taken out), `taxonomy.rs` (seed version 5). Everything compiles under clippy with every target. Migration 0007 was run on a copy of the installed library: all 30 palettes cleared, no change marks or undo rows written, `asset_colors` gone. Checked in the browser preview: no Color section until a color is set; the swatches set and take off colors; the sidebar then shows Color; `color:red` finds the image; its name does not change; no palette in the viewer.
-- **A migration, a seed upgrade and the main search: ask for a run.**
-- To check in the real app: the first start (migration 0007, seed version 5 adding Color); setting colors on a selection in bulk edit; a color on a snip; the blank cards under a search (open and close the viewer a few times).
+## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
 
@@ -82,6 +69,8 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - The details atlas (D-138): the atlas on a library with hundreds of snips (speed of the grouped search); a snip tagged two elements; the Group menu's Element on the library.
 - The timeline (D-139): a library spanning centuries (many empty decades); two works of one name; an architect's timeline from their facts line; dark mode.
 - Search an area; photos on clusters (D-140): drawing over the floating panel; letting go outside the window; a box across the date line in the Pacific; cluster photos after zooming and panning a lot (markers added and removed); dark mode; reduced motion.
-- Colors and tones (D-141): the first open of a large library (fill time); whether the names match what you would say for your own photos (night shots, sepia, snow, foliage); the palette in dark mode; a color filter combined with an element.
 - Measure on drawings (D-142): a large scan zoomed past the preview (the original loads; lengths must not change); a rotated phone photo (EXIF orientation); undo of Set scale from the menu; the export and import of a library with a scale; Space to pan while measuring.
 - Design pass (D-143): the top bar at the smallest window with the window buttons, during a scan (the jobs indicator) and with an update waiting; a very long group in the Index (taller than a column); a work and a person with the same name; the timeline and the decade strip on a library that spans centuries; dark mode.
+- Title image (D-144): on a work with many images, on the timeline and the map; undo of a title image from the Edit menu; a work whose title image is later removed from the library.
+- Arranging the sidebar (D-145): the arrangement after a restart; a facet you make later (it starts off, at the end).
+- Colors set by hand (D-146): the first start (migration 0007 clears the old palettes; seed version 5 adds Color); colors on a selection in bulk edit, partly set (the dashed ring); a color on a snip; a card dropped on a color in the sidebar; the Color section absent until a color is set. The blank cards under a search: open and close the viewer a few times and watch for cards that stay empty.
