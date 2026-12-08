@@ -4,8 +4,11 @@
 /** The sections on by default, in their default order. Any other section starts off. */
 export const DEFAULT_SIDEBAR = ["elements", "architects", "kinds", "materiality", "types", "spaces", "media", "styles", "ideas", "cities", "countries", "photographers", "decade", "colors", "orientation", "has-boxes", "status", "collections"];
 
-/** Never offered: places are the cities and countries again, as a tree, which a flat list mixes up. */
-const NOT_OFFERED = new Set(["places"]);
+/**
+ * Never offered, being the cities and countries again: places as a tree (which a flat list mixes
+ * up), and locations, the place tags of images with no work, already counted in both.
+ */
+const NOT_OFFERED = new Set(["places", "locations"]);
 
 export type SidebarSection = { key: string; name: string; shown: boolean };
 
