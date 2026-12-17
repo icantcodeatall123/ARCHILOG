@@ -13,6 +13,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Tests: `IndexMenu.test.tsx` rewritten for picking (keyboard pick and Ctrl+Enter; picks across lists and taking one out; ✕; places and decades; general index and combinations); the sidebar tests in `BrowseScreen.test.tsx` removed; `App.test.tsx` adjusted. New `queryText.test.ts` cases for picks were run once (7 passed); the rest was not run. Typecheck and lint pass. Checked in the browser preview: counts on the baseline in titles, covers, the top bar and Insights; picking Beam, Column and leaving out Door; ✓ gives `element:Beam,Column` (14 snips); no console errors.
 - To check in the real app: counts in every place at the smallest window; Elements with a long list of picks (the chips row wraps); a search typed by hand, then Elements (its filters start picked); Ctrl+Enter.
 
+### Elements: all values or only those in use (D-148)
+- Changed: `shell/IndexMenu.tsx` (the toggle; picked values always listed), `strings.ts`.
+- Not run: no test written. Checked in the browser preview: Elements went from 34 values to 15 with In use, none without a count; no console errors.
+- To check in the real app: the choice after closing and reopening Elements, and after a restart; In use over a search (only that search's values); a picked value with no images in this search stays listed.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

@@ -5,7 +5,10 @@ import { useCityLabel } from "@/lib/useCityLabel";
 import { titleCase } from "@/lib/titleCase";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFacetCountsAll, useIndexCombinations, useIndexCounts, useSearch, useSettings } from "@/ipc/queries";
+import { saveSettings, useFacetCountsAll, useIndexCombinations, useIndexCounts, useSearch, useSettings } from "@/ipc/queries";
+import { useQueryClient } from "@tanstack/react-query";
+import { keys } from "@/ipc/keys";
+import type { AppSettings } from "@/ipc/types";
 import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
@@ -87,6 +90,14 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState("elements");
   const combos = useIndexCombinations(active === "combinations");
   const hideEmpty = settings.data?.hideEmptyIndexValues ?? false;
+  // All values, or only those with images (D-148). The same setting as in Settings, so it holds
+  // from one opening to the next; shown at once, then saved.
+  const client = useQueryClient();
+  const setHideEmpty = (on: boolean) => {
+    const current = client.getQueryData<AppSettings>(keys.settings);
+    if (current) client.setQueryData<AppSettings>(keys.settings, { ...current, hideEmptyIndexValues: on });
+    void saveSettings(client, { hideEmptyIndexValues: on }).catch(() => client.invalidateQueries({ queryKey: keys.settings }));
+  };
   const hoverPreview = settings.data?.indexHoverPreview ?? true;
   // Facets with a tree open as one; places always do, since a city means little without its country.
   const [grouped, setGrouped] = useState(true);
@@ -116,6 +127,8 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   const facet: FacetCounts | undefined = active === "general" || active === "combinations" ? undefined : byKey.get(active);
   const isTree = TREE_FACETS.has(active) && (grouped || active === "places");
   const f = filter.trim().toLowerCase();
+  // In use: it has images here, or it is picked (so it can be taken out again).
+  const inUse = useCallback((v: FacetValueCount) => v.count > 0 || pickState(draft, v.clause) !== null, [draft]);
   const values: Row[] = useMemo(() => {
     let vs: Row[];
     if (active === "general") {
@@ -127,15 +140,15 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
     } else if (!facet || active === "decade") {
       vs = [];
     } else if (isTree && !f) {
-      return treeRows(facet.values, hideEmpty ? (v) => v.count > 0 : undefined);
+      return treeRows(facet.values, hideEmpty ? inUse : undefined);
     } else {
       vs = [...facet.values];
     }
-    if (hideEmpty) vs = vs.filter((v) => v.count > 0);
+    if (hideEmpty) vs = vs.filter(inUse);
     if (f) return byLetter(vs.filter((v) => v.label.toLowerCase().includes(f)));
     // The general index is a dictionary: a letter heading before each run.
     return active === "general" ? withLetters(vs) : ORDERED_FACETS.has(active) ? vs : byLetter(vs);
-  }, [active, facet, isTree, f, hideEmpty, counts.data, combos.data]);
+  }, [active, facet, isTree, f, hideEmpty, inUse, counts.data, combos.data]);
   const selectable = useMemo(() => values.filter((v) => !v.heading), [values]);
   const viOf = useMemo(() => new Map(selectable.map((v, i) => [v, i])), [selectable]);
   // The first value under each letter, for the letter strip (A to Z lists only).
@@ -383,6 +396,18 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
               options={[
                 { value: "search", label: s.inSearch },
                 { value: "library", label: s.wholeLibrary },
+              ]}
+            />
+          )}
+          {active !== "decade" && (
+            <Segmented<"all" | "used">
+              label={s.which}
+              size="xs"
+              value={hideEmpty ? "used" : "all"}
+              onChange={(v) => setHideEmpty(v === "used")}
+              options={[
+                { value: "all", label: s.allValues },
+                { value: "used", label: s.inUse },
               ]}
             />
           )}
