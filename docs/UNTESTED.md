@@ -23,6 +23,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Not run: no test written. Checked in the browser preview: the gear beside the light and dark button, red on Settings; the two icons side by side at large size; Inbox with its count (the sample library always has images waiting, so its hiding was not seen).
 - To check in the real app: triage the inbox to empty and see Inbox leave the bar; Ctrl+3 then shows the empty inbox; the gear in dark mode.
 
+### Remove from library by right-click in the Inbox (D-150)
+- Changed: `grid/CardMenu.tsx`.
+- Not run: no test written. Checked in the browser preview: two Inbox images selected, right-click, "Remove 2 images from library", the Inbox went from 3 to 1 with an Undo toast; the item is not in the menu in the library.
+- To check in the real app: Undo from the toast and from the Edit menu; a right-click on a card outside the selection removes only that card.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
