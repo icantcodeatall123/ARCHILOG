@@ -900,4 +900,4 @@ One entry per decision: context, decision, reason. Newest last.
 ## D-150 Remove a selection from the library by right-click, in the Inbox
 - Asked for: "should be able to right click a selection in inbox to remove from library".
 - In the Inbox, a card's right-click menu ends with "Remove from library" (or "Remove N images from library" for a selection the card is part of), in red, after a line. It is the same command as in the details panel and triage: the index entries go and exclusions are added (rule 4); the files stay where they are, and the toast offers Undo. The selection is cleared after.
-- Kept to the Inbox, where new images are sorted: elsewhere the card menu still changes nothing about an image (D-075), apart from the title image (D-144).
+- First kept to the Inbox; then asked for everywhere ("add it anywhere actually"): every image card's menu has it, in the library, a search, a collection, the Inbox. Snips keep their own menu without it. Apart from this and the title image (D-144), the card menu still changes nothing about an image (D-075).

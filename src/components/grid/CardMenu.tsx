@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { CardView, ProjectInfo } from "@/ipc/types";
@@ -15,13 +15,12 @@ import { compareItems } from "@/components/shell/GlobalKeys";
  * The right-click menu for a card: open, show, copy. Tags, the work and credits are not changed
  * here; that is done in the panel beside the open image, or for a whole selection in bulk edit.
  * The one choice made here is which image stands for its work (asked for, D-144): it is made
- * while looking at the images, and it changes the work, not the image. In the Inbox, where new
- * images are sorted, a selection can also be removed from the library (asked for, D-150); like
- * every removal it can be undone, and the files stay where they are.
+ * while looking at the images, and it changes the work, not the image. The card or its selection
+ * can also be removed from the library (asked for, D-150): like every removal it can be undone,
+ * and the files stay where they are.
  */
 export function CardMenu({ card, assetId, id, children }: { card: CardView | undefined; assetId: string; id: string; children: React.ReactNode }) {
   const navigate = useNavigate();
-  const router = useRouter();
   const client = useQueryClient();
   const execute = useExecute();
   const items = (): MenuItem[] => {
@@ -71,16 +70,12 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
       { label: s.copyImage, shortcut: "Ctrl+C", onSelect: () => void copyImage(assetId, null) },
       { label: s.copyPath, shortcut: "Ctrl+Shift+C", onSelect: () => void copyFilePath(assetId) },
       { label: s.duplicates, onSelect: () => void navigate({ to: "/duplicates", search: { q: assetId } }) },
-      ...(router.state.location.pathname === "/inbox"
-        ? ([
-            { type: "separator" },
-            {
-              label: targets.length > 1 ? strings.edit.removeMany(targets.length) : s.remove,
-              danger: true,
-              onSelect: () => execute.mutate({ type: "removeFromLibrary", assetIds: targets }, { onSuccess: () => ui().clearSelection() }),
-            },
-          ] satisfies MenuItem[])
-        : []),
+      { type: "separator" },
+      {
+        label: targets.length > 1 ? strings.edit.removeMany(targets.length) : s.remove,
+        danger: true,
+        onSelect: () => execute.mutate({ type: "removeFromLibrary", assetIds: targets }, { onSuccess: () => ui().clearSelection() }),
+      },
     ];
   };
   return <ContextMenu items={items}>{children}</ContextMenu>;
