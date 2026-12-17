@@ -76,6 +76,14 @@ export const IconBox = () => (
     <path d="M12 12l2 2" />
   </svg>
 );
+/** Prominent architecture (D-151): a medal on its ribbon. */
+export const IconMedal = () => (
+  <svg {...base}>
+    <path d="M4.6 1.8h6.8M4.6 1.8l2.6 5.2M11.4 1.8l-2.6 5.2" />
+    <circle cx="8" cy="10.4" r="3.7" />
+    <circle cx="8" cy="10.4" r="1.4" fill="currentColor" stroke="none" />
+  </svg>
+);
 /** Settings (D-149). */
 export const IconGear = () => (
   <svg {...base}>

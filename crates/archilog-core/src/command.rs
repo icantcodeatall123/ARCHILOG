@@ -268,6 +268,11 @@ pub enum Command {
         project_id: String,
         asset_id: Option<String>,
     },
+    /// Mark works as prominent architecture, or not (D-151).
+    SetProminent {
+        project_ids: Vec<String>,
+        prominent: bool,
+    },
     DeleteProject {
         project_id: String,
     },
@@ -411,6 +416,12 @@ impl Command {
             Self::UpdateProject { .. } => "Edit work",
             Self::SetProjectCredits { .. } => "Edit credits",
             Self::SetHeroAsset { .. } => "Set hero image",
+            Self::SetProminent {
+                prominent: true, ..
+            } => "Mark as prominent",
+            Self::SetProminent {
+                prominent: false, ..
+            } => "Unmark as prominent",
             Self::DeleteProject { .. } => "Delete work",
             Self::SetBuilding { .. } => "Set work",
             Self::AddAssetCredit { .. } => "Add credit",

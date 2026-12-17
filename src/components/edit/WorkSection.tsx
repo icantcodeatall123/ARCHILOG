@@ -12,7 +12,7 @@ import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconClose } from "@/components/icons";
+import { IconClose, IconMedal } from "@/components/icons";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { WorkEditor } from "./WorkEditor";
@@ -317,7 +317,14 @@ function WorkCard({ work }: { work: ProjectInfo }) {
   const facts = [work.yearEnd ?? work.yearStart, placeText(work.city, work.region, work.country)].filter(Boolean).join(" / ");
   return (
     <div>
-      <WorkLink name={work.name} title={e.openWork(work.name)} className="block max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
+      <div className="flex items-start gap-2">
+        <WorkLink name={work.name} title={e.openWork(work.name)} className="block min-w-0 max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
+        {work.prominent && (
+          <span title={strings.grid.prominent} aria-label={strings.grid.prominent} role="img" className="mt-1 shrink-0 text-[var(--al-accent)]">
+            <IconMedal />
+          </span>
+        )}
+      </div>
       {facts && <p className="mt-0.5 text-2xs text-ink-3 [overflow-wrap:anywhere]">{facts}</p>}
       <div className="mt-3 text-2xs text-ink-3">{e.by}</div>
       {work.credits.length === 0 ? (

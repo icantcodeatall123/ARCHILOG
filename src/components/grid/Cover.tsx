@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { PersonLink, PlaceLink } from "@/components/Links";
 import { IconClose, IconFilter } from "@/components/icons";
+import { Medal } from "@/components/ui/medal";
 import { Count } from "@/components/ui/count";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cardImage } from "./Card";
@@ -15,7 +16,8 @@ const onImage = "flex size-7 items-center justify-center rounded-sm bg-on-image 
  * One work in the library: its first image, its name with its count, who it is by and where.
  * A click on the image or the name opens its images in a tray under the row and rings the cover.
  * Its buttons sit on the image, as a card's do: show only this work (the library filtered to it),
- * and, while it is open, close.
+ * and, while it is open, close. A prominent work's image wears a medal there too (D-151), first
+ * among them.
  */
 export const Cover = memo(function Cover({
   card,
@@ -47,11 +49,12 @@ export const Cover = memo(function Cover({
   onShowOnly?: () => void;
 }) {
   const title = name || strings.grid.noBuilding;
+  const prominent = !!name && !!card?.prominent;
   const line = "truncate text-sm leading-[var(--al-leading-snug)] text-ink-3";
   return (
     <div className="group/cover" style={{ width, height: imageHeight + captionHeight }}>
       <div className="al-tile relative">
-        <button type="button" aria-expanded={open} aria-label={strings.grid.coverLabel(title, countLabel)} onClick={onToggle} className="group/toggle block w-full text-left outline-none">
+        <button type="button" aria-expanded={open} aria-label={strings.grid.coverLabel(title, prominent ? `${countLabel}, ${strings.grid.prominentSpoken}` : countLabel)} onClick={onToggle} className="group/toggle block w-full text-left outline-none">
           <div
             className={cn("al-tile-frame relative overflow-hidden rounded-md bg-skeleton", open ? "al-redring outline-offset-2" : "group-focus-visible/toggle:al-redring")}
             style={{ height: imageHeight }}
@@ -68,6 +71,7 @@ export const Cover = memo(function Cover({
           )}
         </button>
         <div className="absolute top-1.5 right-1.5 flex gap-1">
+          {prominent && <Medal />}
           {onShowOnly && (
             <Tooltip label={strings.grid.showOnly(title)} hint={false}>
               <button type="button" aria-label={strings.grid.showOnly(title)} onClick={onShowOnly} className={cn(onImage, "opacity-0 group-hover/cover:opacity-100")}>

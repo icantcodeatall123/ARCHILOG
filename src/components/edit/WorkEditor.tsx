@@ -5,7 +5,8 @@ import { useExecute, usePeople, useProjects, useTags } from "@/ipc/queries";
 import { authors, workInput } from "@/lib/works";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/controls";
+import { Input, Switch } from "@/components/ui/controls";
+import { IconMedal } from "@/components/icons";
 import { Dialog } from "@/components/ui/dialog";
 import { TeamEditor } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
@@ -39,6 +40,7 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
   const [place, setPlace] = useState<Place>(() => placeOf(work));
   const [website, setWebsite] = useState(work.website ?? "");
   const [note, setNote] = useState(work.note ?? "");
+  const [prominent, setProminent] = useState(work.prominent);
   const [team, setTeam] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { lookup, run: runLookup, close: closeLookup } = useWorkLookup();
@@ -85,6 +87,7 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
           note: note.trim() || null,
         }),
       });
+      if (prominent !== work.prominent) await execute.mutateAsync({ type: "setProminent", projectIds: [work.id], prominent });
       if (types.length) await execute.mutateAsync({ type: "addTags", targets: [{ kind: "project", id: work.id }], tagIds: types.map((t) => t.id) });
       if (found?.names.length) {
         const credits = await creditsFor(found.names, found.role, people.data ?? [], execute);
@@ -153,7 +156,16 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
             <span className="block text-2xs text-ink-3">{s.kind}</span>
             <KindSelect className="mt-1" size="md" label={s.kind} value={kind} onChange={setKind} />
           </label>
-          <div />
+          {/* Prominent architecture (D-151): set by hand, beside what the work is. */}
+          <div className="flex min-w-0 items-end">
+            <label className="flex h-9 w-full items-center gap-2.5 rounded-md border border-line-strong px-3" title={s.prominentHint}>
+              <span aria-hidden className={prominent ? "text-[var(--al-accent)]" : "text-ink-3"}>
+                <IconMedal />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-base text-ink">{s.prominent}</span>
+              <Switch checked={prominent} onChange={setProminent} label={s.prominent} />
+            </label>
+          </div>
           <label className="block min-w-0">
             <span className="block text-2xs text-ink-3">{s.end}</span>
             <Input className="mt-1" aria-label={s.end} inputMode="numeric" placeholder="2011" value={end} onChange={(ev) => setEnd(ev.target.value)} />

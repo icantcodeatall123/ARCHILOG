@@ -366,11 +366,14 @@ export function Grid({
   }
   const glide = reduce ? null : m.glideMove;
   const countOf = (n: number) => (result.snipCount > 0 ? strings.grid.results(n) : strings.grid.count(n, 0));
+  const titleStarts = new Set(covers ? result.groups.map((g) => g.start) : []);
 
   const card = (it: LayoutItem, captionsOn: boolean) => {
     const id = result.ids[it.index]!;
     const c = cards.get(id);
     const assetId = result.assetIds[it.index]!;
+    // Grouped by work, the first image of a group is the work's title image (D-144).
+    const medal = !!c?.prominent && titleStarts.has(it.index);
     return (
       <div key={id} className="pointer-events-auto absolute" style={{ transform: `translate(${it.x}px, ${it.y}px)` }}>
         <CardMenu card={c} assetId={assetId} id={id}>
@@ -388,6 +391,7 @@ export function Grid({
             index={it.index}
             assetId={assetId}
             actions={actions}
+            medal={medal}
           />
         </CardMenu>
       </div>

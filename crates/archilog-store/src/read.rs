@@ -124,6 +124,8 @@ pub struct ProjectInfo {
     pub website: Option<String>,
     pub note: Option<String>,
     pub hero_asset_id: Option<String>,
+    /// Prominent architecture, marked by hand (D-151).
+    pub prominent: bool,
     pub is_starter: bool,
     pub credits: Vec<CreditView>,
     pub tags: Vec<TagRef>,
@@ -148,6 +150,8 @@ pub struct CardView {
     /// ok, missing, cloud_only, offline, error, unsupported, pending
     pub status: String,
     pub building: Option<NameRef>,
+    /// The work is prominent architecture (D-151): its title image wears a medal.
+    pub prominent: bool,
     pub architect: Option<NameRef>,
     pub city: Option<String>,
     /// The work's state (in the US) or region, and its country: the caption's second line.
@@ -507,10 +511,11 @@ async fn load_projects(
         website: Option<String>,
         note: Option<String>,
         hero_asset_id: Option<String>,
+        prominent: i64,
         is_starter: i64,
         asset_count: i64,
     }
-    let base = "SELECT p.id, p.name, p.kind, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.is_starter,
+    let base = "SELECT p.id, p.name, p.kind, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.prominent, p.is_starter,
                 (SELECT COUNT(*) FROM asset_projects ap WHERE ap.project_id = p.id) AS asset_count FROM projects p";
     let rows: Vec<Row> = match ids {
         Some(ids) if !ids.is_empty() => {
@@ -589,6 +594,7 @@ async fn load_projects(
             website: r.website,
             note: r.note,
             hero_asset_id: r.hero_asset_id,
+            prominent: r.prominent != 0,
             is_starter: r.is_starter != 0,
             asset_count: r.asset_count as u32,
         })
@@ -786,7 +792,7 @@ pub async fn load_cards(
                (SELECT p.city FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1),
                (SELECT pe.id FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1),
                (SELECT pe.name FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1),
-               (SELECT coalesce(p.region, '') || char(31) || coalesce(p.country, '') FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)
+               (SELECT coalesce(p.region, '') || char(31) || coalesce(p.country, '') || char(31) || p.prominent FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)
              FROM assets a WHERE a.id IN ({})",
             placeholders(chunk.len())
         );
@@ -841,9 +847,11 @@ pub async fn load_cards(
                 .zip(a.14.clone())
                 .map(|(id, name)| NameRef { id, name }),
             city: a.12.clone(),
-            // State and country come as one value (a row holds at most 16 columns).
+            // State, country and whether the work is prominent come as one value (a row holds
+            // at most 16 columns).
             region: place_part(&a.15, 0),
             country: place_part(&a.15, 1),
+            prominent: place_part(&a.15, 2).as_deref() == Some("1"),
             subjects: match region {
                 // A snip: its own tags, else its label (already folded into the element name).
                 Some(r) => snip_subjects

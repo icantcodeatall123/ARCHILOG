@@ -377,6 +377,8 @@ export const strings = {
     filters: "Filters",
     clearAll: "Clear all",
     pickHint: "Alt+click to exclude",
+    prominent: "Prominent architecture",
+    prominentSpoken: "prominent architecture",
     pickedHint: "click to remove",
     sorts: {
       added: "Date added",
@@ -675,6 +677,7 @@ export const strings = {
     combinations: "Combinations",
     noCombinations: "Tag drawings (plan, section, …) and building types to see entries like Plans of museums",
     favorites: "Favorites",
+    prominent: "Prominent works",
     inbox: "Inbox",
     missing: "Missing",
     curated: "Collections",
@@ -799,6 +802,8 @@ export const strings = {
     memberOf: "Member of",
   },
   workEditor: {
+    prominent: "Prominent architecture",
+    prominentHint: "A famous work, like Fallingwater or the Flatiron Building. Its title image wears a medal, and Prominent works in Elements lists them all.",
     open: "Edit work",
     title: "Edit work",
     name: "Name",

@@ -246,6 +246,8 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - The left sidebar is gone; Elements (the Index renamed) picks any number of values and shows them with ✓ or clears them with ✕; counts stand on the baseline, as tall as their names (D-147).
 
+- Prominent architecture: a work marked by hand wears a medal on its title image, and `is:prominent` or Elements → Prominent works shows them (D-151).
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.

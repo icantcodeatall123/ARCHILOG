@@ -30,7 +30,7 @@ describe("map style", () => {
   });
 
   it("puts only buildings with coordinates on the map, as lon, lat", () => {
-    const base = { kind: "building", aliases: [], isStarter: false, credits: [], tags: [], assetCount: 0, yearStart: null, yearEnd: null, status: null, city: null, region: null, country: null, address: null, website: null, note: null, heroAssetId: null };
+    const base = { kind: "building", aliases: [], isStarter: false, credits: [], tags: [], assetCount: 0, yearStart: null, yearEnd: null, status: null, city: null, region: null, country: null, address: null, website: null, note: null, heroAssetId: null, prominent: false };
     const fc = buildingFeatures([
       { ...base, id: "a", name: "A", lat: 10, lon: 20 },
       { ...base, id: "b", name: "B", lat: null, lon: null },

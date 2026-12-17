@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { usePlaceText } from "@/lib/useCityLabel";
 import { strings } from "@/strings";
 import { Count } from "@/components/ui/count";
+import { Medal } from "@/components/ui/medal";
 import { EmptyState } from "./BrowseScreen";
 
 const s = strings.timeline;
@@ -79,8 +80,13 @@ export function TimelineScreen({ query }: { query: string }) {
                   {c.entries.map((e) => (
                     <li key={e.work.id}>
                       <button type="button" onClick={() => void navigate({ to: "/browse", search: { q: workQuery(e.work.name), title: e.work.name } })} className="al-tile group block w-full text-left">
-                        <span className="al-tile-frame block aspect-[4/3] overflow-hidden rounded-md bg-skeleton">
+                        <span className="al-tile-frame relative block aspect-[4/3] overflow-hidden rounded-md bg-skeleton">
                           {e.card && e.card.width > 0 && <img src={imageUrls.thumb(e.card.assetId, e.card.contentHash)} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                          {e.work.prominent && (
+                            <span className="absolute top-1.5 right-1.5">
+                              <Medal />
+                            </span>
+                          )}
                         </span>
                         <span className="mt-2 block font-display text-sm font-bold text-ink group-hover:text-brand">{e.work.name}</span>
                         <span className="block text-2xs text-ink-3">{[e.year, place(e.work.city, e.work.region, e.work.country)].filter(Boolean).join(" / ")}</span>

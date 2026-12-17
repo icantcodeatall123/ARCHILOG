@@ -64,6 +64,9 @@ pub struct BuildingJ {
     pub lon: Option<f64>,
     pub website: Option<String>,
     pub note: Option<String>,
+    /// Marked prominent architecture (D-151); missing in older exports.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub prominent: bool,
     pub credits: Vec<CreditJ>,
     pub tags: Vec<TagPath>,
 }
@@ -235,11 +238,11 @@ impl Store {
                 .await?;
         let mut project_names = HashMap::new();
         let mut buildings = Vec::new();
-        for (id, name, kind, aliases, ys, ye, status, city, region, country, address, lat, lon, website, note) in sqlx::query_as::<
+        for (id, name, kind, aliases, ys, ye, status, city, region, country, address, lat, lon, website, note, prominent) in sqlx::query_as::<
             _,
-            (String, String, String, String, Option<i64>, Option<i64>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<f64>, Option<f64>, Option<String>, Option<String>),
+            (String, String, String, String, Option<i64>, Option<i64>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<f64>, Option<f64>, Option<String>, Option<String>, i64),
         >(
-            "SELECT id, name, kind, aliases, year_start, year_end, status, city, region, country, address, lat, lon, website, note FROM projects ORDER BY name_fold",
+            "SELECT id, name, kind, aliases, year_start, year_end, status, city, region, country, address, lat, lon, website, note, prominent FROM projects ORDER BY name_fold",
         )
         .fetch_all(&self.pool)
         .await?
@@ -260,6 +263,7 @@ impl Store {
                 lon,
                 website,
                 note,
+                prominent: prominent != 0,
                 credits: credits
                     .iter()
                     .filter(|c| c.0 == id)
@@ -619,11 +623,20 @@ impl Store {
                         website: b.website.clone(),
                         note: b.note.clone(),
                     };
-                    self.run(Command::CreateProject { input, credits })
+                    let id = self
+                        .run(Command::CreateProject { input, credits })
                         .await?
                         .into_iter()
                         .next()
-                        .ok_or_else(|| StoreError::Invalid("building not created".into()))?
+                        .ok_or_else(|| StoreError::Invalid("building not created".into()))?;
+                    if b.prominent {
+                        self.run(Command::SetProminent {
+                            project_ids: vec![id.clone()],
+                            prominent: true,
+                        })
+                        .await?;
+                    }
+                    id
                 }
             };
             let mut ids = Vec::new();

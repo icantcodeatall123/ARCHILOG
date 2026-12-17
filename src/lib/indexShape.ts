@@ -23,7 +23,7 @@ export function indexGroups(): IndexGroup[] {
   const g = strings.index.groups;
   return [
     { key: "parts", label: g.parts, facets: ["elements", "spaces", "materiality"], links: [{ key: "atlas", label: strings.atlas.title, to: "/atlas" }] },
-    { key: "what", label: g.what, facets: ["types", "buildings", "kinds"] },
+    { key: "what", label: g.what, facets: ["types", "buildings", "kinds"], links: [{ key: "prominent", label: strings.index.prominent, to: "/browse", query: "is:prominent" }] },
     { key: "who", label: g.who, facets: ["architects", "photographers"] },
     { key: "where", label: g.where, facets: ["places"] },
     { key: "when", label: g.when, facets: ["decade"], links: [{ key: "timeline", label: strings.timeline.title, to: "/timeline" }] },

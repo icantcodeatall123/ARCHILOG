@@ -808,6 +808,9 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
             IsWhat::Offline => {
                 "EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND ro.status = 'offline')"
             }
+            IsWhat::Prominent => {
+                "EXISTS (SELECT 1 FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id AND p.prominent = 1)"
+            }
         }),
         RKind::NeedsReview => Sql::raw(
             "(a.needs_review = 1 OR EXISTS (SELECT 1 FROM regions r5 WHERE r5.asset_id = a.id AND r5.needs_review = 1))",

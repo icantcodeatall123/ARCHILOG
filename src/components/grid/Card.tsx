@@ -10,6 +10,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/controls";
 import { IconBox, IconCloud, IconFolder, IconStar, IconWarning } from "@/components/icons";
 import { Thumb } from "./Thumb";
+import { Medal } from "@/components/ui/medal";
 
 export type CardProps = {
   card: CardView | undefined;
@@ -26,6 +27,8 @@ export type CardProps = {
   index: number;
   assetId: string;
   actions: CardActions;
+  /** The title image of a prominent work (D-151): it wears the medal. */
+  medal?: boolean;
 };
 
 /** What a card can do, given once for the whole grid: each takes the card it is for. */
@@ -101,6 +104,7 @@ export const Card = memo(function Card(p: CardProps) {
               <Checkbox checked={p.selected} onChange={() => p.actions.toggle(p.id)} label={strings.grid.select} />
             </div>
             <div className="absolute top-1.5 right-1.5 flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
+              {p.medal && <Medal />}
               <Tooltip label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" hint={false}>
                 <button
                   type="button"

@@ -826,6 +826,21 @@ async fn run(
                 .execute(&mut *conn)
                 .await?;
         }
+        Command::SetProminent {
+            project_ids,
+            prominent,
+        } => {
+            for id in project_ids {
+                require(conn, "projects", "work", id).await?;
+                sqlx::query("UPDATE projects SET prominent = ?, updated_at = ? WHERE id = ? AND prominent <> ?")
+                    .bind(i64::from(*prominent))
+                    .bind(&now)
+                    .bind(id)
+                    .bind(i64::from(*prominent))
+                    .execute(&mut *conn)
+                    .await?;
+            }
+        }
         Command::DeleteProject { project_id } => {
             require(conn, "projects", "work", project_id).await?;
             sqlx::query("DELETE FROM projects WHERE id = ?")

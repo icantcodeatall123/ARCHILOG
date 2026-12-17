@@ -1715,3 +1715,91 @@ async fn title_image_leads_its_work() {
     .await;
     assert_eq!(grouped(s).await, before);
 }
+
+/// Prominent architecture (D-151): marked by hand on a work, found with `is:prominent`, on the
+/// work and on its images' cards, and undone like any edit.
+#[tokio::test]
+async fn prominent_works() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let falling = insert_test_asset(&mut conn, &root, "fallingwater.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    let shed = insert_test_asset(&mut conn, &root, "shed.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    drop(conn);
+    let mut works = vec![];
+    for (name, photo) in [("Fallingwater", &falling), ("A shed", &shed)] {
+        let (ids, _) = run(
+            s,
+            Command::CreateProject {
+                input: ProjectInput {
+                    name: name.into(),
+                    ..Default::default()
+                },
+                credits: vec![],
+            },
+        )
+        .await;
+        run(
+            s,
+            Command::SetBuilding {
+                asset_ids: vec![photo.clone()],
+                project_id: Some(ids[0].clone()),
+            },
+        )
+        .await;
+        works.push(ids[0].clone());
+    }
+    let ids = |r: Vec<(char, String)>| r.into_iter().map(|(_, id)| id).collect::<Vec<_>>();
+    assert!(
+        search(s, "is:prominent", ResultMode::FullImages)
+            .await
+            .is_empty()
+    );
+    let (_, rows) = run(
+        s,
+        Command::SetProminent {
+            project_ids: vec![works[0].clone()],
+            prominent: true,
+        },
+    )
+    .await;
+    assert_eq!(
+        ids(search(s, "is:prominent", ResultMode::FullImages).await),
+        vec![falling.clone()]
+    );
+    assert_eq!(
+        ids(search(s, "-is:prominent", ResultMode::FullImages).await),
+        vec![shed.clone()]
+    );
+    let projects = s.projects().await.unwrap();
+    assert!(
+        projects
+            .iter()
+            .find(|p| p.id == works[0])
+            .unwrap()
+            .prominent
+    );
+    assert!(
+        !projects
+            .iter()
+            .find(|p| p.id == works[1])
+            .unwrap()
+            .prominent
+    );
+    let cards = s
+        .cards("aa", &[falling.clone(), shed.clone()])
+        .await
+        .unwrap();
+    assert!(cards[0].prominent && !cards[1].prominent);
+    s.undo(&rows).await.unwrap();
+    assert!(
+        search(s, "is:prominent", ResultMode::FullImages)
+            .await
+            .is_empty()
+    );
+}

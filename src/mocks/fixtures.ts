@@ -70,6 +70,8 @@ export type MockProject = {
   status: string | null;
   /** The image chosen to stand for the work (D-144). */
   heroAssetId?: string | null;
+  /** Prominent architecture (D-151). */
+  prominent?: boolean;
   lat?: number | null;
   lon?: number | null;
   architectIds: string[];

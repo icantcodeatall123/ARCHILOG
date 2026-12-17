@@ -28,6 +28,12 @@ Changes are committed and installed right after each edit without a test run (D-
 - Not run: no test written. Checked in the browser preview: two Inbox images selected, right-click, "Remove 2 images from library", the Inbox went from 3 to 1 with an Undo toast. Then shown in every image card's menu (asked for), seen in the library too.
 - To check in the real app: Undo from the toast and from the Edit menu; a right-click on a card outside the selection removes only that card.
 
+### Prominent architecture (D-151)
+- Changed: `store/migrations/0008_prominent.sql` (new), `archilog-core` (`SetProminent`, `IsWhat::Prominent`, `is:prominent` and `is:famous`), `store` (`commands.rs`, `read.rs`: `ProjectInfo.prominent`, `CardView.prominent`; `search.rs`; `interchange.rs`), bindings; `icons.tsx` (`IconMedal`), `ui/medal.tsx` (new), `grid/Cover.tsx`, `grid/Card.tsx`, `grid/Grid.tsx`, `edit/WorkEditor.tsx`, `edit/WorkSection.tsx`, `TimelineScreen.tsx`, `lib/indexShape.ts`, `lib/querySuggest.ts`, strings, mocks.
+- Tests written or changed and not run: `library.rs` (`prominent_works`: set, `is:prominent` and its negation, on the work and its cards, undo); two `query_resolve` snapshots (the `is:` message names prominent). Everything compiles under clippy with every target; typecheck and lint pass. Checked in the browser preview: the switch in Edit work; the medal on the cover, on the title image's card and on the timeline; Elements → Prominent works gives `is:prominent` and its images; no console errors.
+- **A migration: ask for a run.**
+- To check in the real app: the first start (migration 0008); a work marked prominent, then undone from the Edit menu; export and import of a prominent work.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
