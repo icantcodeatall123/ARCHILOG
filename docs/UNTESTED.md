@@ -18,6 +18,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Not run: no test written. Checked in the browser preview: Elements went from 34 values to 15 with In use, none without a count; no console errors.
 - To check in the real app: the choice after closing and reopening Elements, and after a restart; In use over a search (only that search's values); a picked value with no images in this search stays listed.
 
+### Inbox only when it has images; Settings as a gear; a new light and dark icon (D-149)
+- Changed: `shell/TopBar.tsx`, `icons.tsx` (`IconGear`, `IconContrast`; `IconSun` and `IconMoon` removed).
+- Not run: no test written. Checked in the browser preview: the gear beside the light and dark button, red on Settings; the two icons side by side at large size; Inbox with its count (the sample library always has images waiting, so its hiding was not seen).
+- To check in the real app: triage the inbox to empty and see Inbox leave the bar; Ctrl+3 then shows the empty inbox; the gear in dark mode.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

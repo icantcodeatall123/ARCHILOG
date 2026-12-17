@@ -76,15 +76,21 @@ export const IconBox = () => (
     <path d="M12 12l2 2" />
   </svg>
 );
-export const IconSun = () => (
+/** Settings (D-149). */
+export const IconGear = () => (
   <svg {...base}>
-    <circle cx="8" cy="8" r="2.8" />
-    <path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1" />
+    <path d="M6.68 3.39L6.89 1.70L9.11 1.70L9.32 3.39L10.33 3.80L11.67 2.76L13.24 4.33L12.20 5.67L12.61 6.68L14.30 6.89L14.30 9.11L12.61 9.32L12.20 10.33L13.24 11.67L11.67 13.24L10.33 12.20L9.32 12.61L9.11 14.30L6.89 14.30L6.68 12.61L5.67 12.20L4.33 13.24L2.76 11.67L3.80 10.33L3.39 9.32L1.70 9.11L1.70 6.89L3.39 6.68L3.80 5.67L2.76 4.33L4.33 2.76L5.67 3.80z" />
+    <circle cx="8" cy="8" r="2" />
   </svg>
 );
-export const IconMoon = () => (
-  <svg {...base}>
-    <path d="M13.4 9.6A5.6 5.6 0 1 1 6.4 2.6a4.4 4.4 0 0 0 7 7z" />
+/**
+ * Light or dark (D-149): a circle half filled, not a sun, whose rays read as the settings gear.
+ * The filled half turns over with the theme.
+ */
+export const IconContrast = ({ className }: { className?: string }) => (
+  <svg {...base} className={className}>
+    <circle cx="8" cy="8" r="5.8" />
+    <path d="M8 2.2a5.8 5.8 0 0 1 0 11.6z" fill="currentColor" />
   </svg>
 );
 export const IconClose = () => (

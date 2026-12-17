@@ -890,3 +890,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: "toggle in elements to show only active elements not everything".
 - Read as: values with images. The header of Elements has "All | In use" beside "Grouped | A to Z". In use is a value with images in what is listed (the whole library, or this search), or one that is picked, so a pick can always be taken out again. A group stays while anything under it is in use.
 - It is the setting that was only in Settings ("Hide empty values in Elements", `hideEmptyIndexValues`), so the choice holds from one opening to the next and the two stay the same. Not offered for decades, whose strip already leaves empty decades as gaps.
+
+## D-149 Inbox only when it has images; Settings is a gear; light and dark get their own icon
+- Asked for: "inbox should only appear if there is someting in the inbox and settings should be a gear by the dark/light mode button and the dark and light mode button should get a new icon so it doesnt get confused with the settings icon".
+- **Inbox** is in the top bar only while images wait in it, with their count. Ctrl+3 and the command palette still open it, empty or not.
+- **Settings** leaves the row of places and is a gear icon beside the light and dark button, red while Settings is open; its tooltip and Ctrl+, are unchanged.
+- **Light and dark** is a circle half filled (the sun's rays read as a gear beside it); the filled half turns over with the theme, on the slow ease-out, and does not turn with reduced motion.

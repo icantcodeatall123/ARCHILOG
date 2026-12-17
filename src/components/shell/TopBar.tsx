@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconClose, IconMoon, IconPlus, IconSearch, IconSun } from "@/components/icons";
+import { IconClose, IconContrast, IconGear, IconPlus, IconSearch } from "@/components/icons";
 import { themeSwitchAttr, toggleTheme, useIsDark } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { isTauri } from "@/lib/platform";
@@ -241,20 +241,18 @@ export function TopBar() {
             {strings.shell.insights}
           </Link>
         </Tooltip>
-        <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
-          <Link to="/inbox" className={routeItem} onClick={() => set({ indexOpen: false })}>
-            {/* The count stands on the word's baseline, at its size. */}
-            <span className="flex items-baseline">
-              {strings.shell.inbox}
-              {inbox.data && inbox.data.imageCount > 0 && <Count value={inbox.data.imageCount} />}
-            </span>
-          </Link>
-        </Tooltip>
-        <Tooltip label={strings.shell.settingsHint} shortcut="Ctrl+,">
-          <Link to="/settings" className={routeItem} onClick={() => set({ indexOpen: false })}>
-            {strings.shell.settings}
-          </Link>
-        </Tooltip>
+        {/* Only while something waits in it (D-149); Ctrl+3 still opens it. */}
+        {inbox.data && inbox.data.imageCount > 0 && (
+          <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
+            <Link to="/inbox" className={routeItem} onClick={() => set({ indexOpen: false })}>
+              {/* The count stands on the word's baseline, at its size. */}
+              <span className="flex items-baseline">
+                {strings.shell.inbox}
+                <Count value={inbox.data.imageCount} />
+              </span>
+            </Link>
+          </Tooltip>
+        )}
       </nav>
       <div className={cn("ml-auto flex shrink-0 items-stretch pl-3 min-[1100px]:pl-4 xl:pl-6", !native && "pr-6")}>
         <div className="no-drag flex items-center gap-3 self-center pr-3 min-[1100px]:gap-4 min-[1100px]:pr-4" data-tauri-drag-region="false">
@@ -262,8 +260,19 @@ export function TopBar() {
           <JobsButton jobs={jobs.data ?? []} />
           <Tooltip label={isDark ? strings.shell.toLight : strings.shell.toDark} shortcut="Ctrl+Shift+L">
             <Button variant="ghost" size="iconSm" aria-label={isDark ? strings.shell.toLight : strings.shell.toDark} onClick={toggleTheme} className="text-ink-2 hover:text-ink" {...{ [themeSwitchAttr]: "" }}>
-              {isDark ? <IconSun /> : <IconMoon />}
+              <IconContrast className={cn("transition-transform duration-[var(--al-dur-slow)] ease-out motion-reduce:transition-none", isDark && "rotate-180")} />
             </Button>
+          </Tooltip>
+          {/* Settings: a gear beside light and dark, out of the row of places (D-149). */}
+          <Tooltip label={strings.shell.settingsHint} shortcut="Ctrl+,">
+            <Link
+              to="/settings"
+              aria-label={strings.shell.settings}
+              onClick={() => set({ indexOpen: false })}
+              className="flex size-7 items-center justify-center rounded-md text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:bg-hover hover:text-ink focus-visible:outline-(length:--al-accent-line) focus-visible:outline-offset-1 focus-visible:outline-[var(--al-focus)] [&.active]:text-brand"
+            >
+              <IconGear />
+            </Link>
           </Tooltip>
           <UpdateButton />
           <Tooltip label={strings.add.openHint} shortcut="Ctrl+O">
