@@ -205,14 +205,6 @@ export type AppSettings_Deserialize = {
 	devLatencyMs?: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone?: boolean,
-	/**
-	 *  The library sidebar's sections in the order the user put them (facet keys), saved whole
-	 *  once they arrange it. Empty: the default order. A section not named here (a facet made
-	 *  later) takes its default place and default visibility (D-145).
-	 */
-	sidebarOrder?: string[],
-	/**  Sections of `sidebar_order` the user turned off. */
-	sidebarHidden?: string[],
 };
 
 export type AppSettings_Serialize = {
@@ -250,14 +242,6 @@ export type AppSettings_Serialize = {
 	devLatencyMs: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone: boolean,
-	/**
-	 *  The library sidebar's sections in the order the user put them (facet keys), saved whole
-	 *  once they arrange it. Empty: the default order. A section not named here (a facet made
-	 *  later) takes its default place and default visibility (D-145).
-	 */
-	sidebarOrder: string[],
-	/**  Sections of `sidebar_order` the user turned off. */
-	sidebarHidden: string[],
 };
 
 /**  What a facet's tags can be applied to. */

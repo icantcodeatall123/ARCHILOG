@@ -41,12 +41,6 @@ pub struct AppSettings {
     pub dev_latency_ms: u32,
     /// The getting-started walkthrough was finished or skipped (it opens once on first run).
     pub tour_done: bool,
-    /// The library sidebar's sections in the order the user put them (facet keys), saved whole
-    /// once they arrange it. Empty: the default order. A section not named here (a facet made
-    /// later) takes its default place and default visibility (D-145).
-    pub sidebar_order: Vec<String>,
-    /// Sections of `sidebar_order` the user turned off.
-    pub sidebar_hidden: Vec<String>,
 }
 
 impl Default for AppSettings {
@@ -72,8 +66,6 @@ impl Default for AppSettings {
             file_types: default_file_types(),
             dev_latency_ms: 0,
             tour_done: false,
-            sidebar_order: vec![],
-            sidebar_hidden: vec![],
         }
     }
 }

@@ -191,9 +191,9 @@ export function TopBar() {
                 onPointerEnter={() => setActive(i)}
                 className={cn("flex h-9 cursor-default items-center gap-3 rounded-sm px-3", i === active && "bg-hover")}
               >
-                <span className="flex min-w-0 items-start">
-                  <span className="min-w-0 truncate text-base text-ink">{sg.label}</span>
-                  {sg.count !== undefined && <Count size="sm" value={sg.count} />}
+                <span className="flex min-w-0 items-baseline text-base">
+                  <span className="min-w-0 truncate text-ink">{sg.label}</span>
+                  {sg.count !== undefined && <Count value={sg.count} />}
                 </span>
                 <span className="min-w-12 flex-1 shrink-[100] truncate text-2xs text-ink-3">{sg.detail}</span>
               </li>
@@ -243,10 +243,10 @@ export function TopBar() {
         </Tooltip>
         <Tooltip label={strings.shell.inbox} shortcut="Ctrl+3">
           <Link to="/inbox" className={routeItem} onClick={() => set({ indexOpen: false })}>
-            {/* The count is raised against the word, not the whole bar. */}
-            <span className="flex items-start">
+            {/* The count stands on the word's baseline, at its size. */}
+            <span className="flex items-baseline">
               {strings.shell.inbox}
-              {inbox.data && inbox.data.imageCount > 0 && <Count size="sm" value={inbox.data.imageCount} />}
+              {inbox.data && inbox.data.imageCount > 0 && <Count value={inbox.data.imageCount} />}
             </span>
           </Link>
         </Tooltip>

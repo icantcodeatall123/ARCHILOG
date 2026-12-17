@@ -25,8 +25,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   devLatencyMs: 0,
   // Browser mode and tests start past the walkthrough; it opens from Help or the palette.
   tourDone: true,
-  sidebarOrder: [],
-  sidebarHidden: [],
 };
 
 export type MockContext = {

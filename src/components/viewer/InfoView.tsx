@@ -147,22 +147,22 @@ function MoreFrom({ work }: { work: ViewerItem["buildings"][number] }) {
   return (
     <p className="mt-4 flex flex-wrap items-start gap-x-4 gap-y-1 text-sm text-ink-3">
       {people.length > 0 && (
-        <span className="flex flex-wrap items-start gap-x-1.5">
+        <span className="flex flex-wrap items-baseline gap-x-1.5">
           {strings.viewer.moreBy}
           {people.map(({ c, n }) => (
-            <span key={c.personId} className="flex items-start text-ink">
+            <span key={c.personId} className="flex items-baseline text-ink">
               <PersonLink name={c.name} />
-              <Count size="sm" value={n} />
+              <Count value={n} />
             </span>
           ))}
         </span>
       )}
       {inCity > 0 && (
-        <span className="flex items-start gap-x-1.5">
+        <span className="flex items-baseline gap-x-1.5">
           {strings.viewer.moreIn}
-          <span className="flex items-start text-ink">
+          <span className="flex items-baseline text-ink">
             <PlaceLink city={work.city} region={work.region} country={work.country} />
-            <Count size="sm" value={inCity} />
+            <Count value={inCity} />
           </span>
         </span>
       )}

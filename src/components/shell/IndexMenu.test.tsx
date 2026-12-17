@@ -5,36 +5,85 @@ import { App } from "@/app/App";
 import { installBrowserMocks } from "@/mocks/browser";
 import { useUiStore } from "@/state/ui";
 
-describe("index menu", () => {
+const q = () => new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("q") ?? "";
+const hash = () => decodeURIComponent(window.location.hash.replace(/\+/g, " "));
+
+describe("elements menu", () => {
   // The store outlives a render: every test starts with the menu closed.
   beforeEach(() => {
     useUiStore.getState().set({ indexOpen: false });
     window.location.hash = "";
   });
 
-  it("works from the keyboard: rail, values, open", async () => {
+  it("works from the keyboard: rail, values, pick, show", async () => {
     installBrowserMocks();
     render(<App />);
     await screen.findByRole("grid");
     const user = userEvent.setup();
     await user.keyboard("{Control>}2{/Control}");
-    const rail = await screen.findByRole("menu", { name: "Index" });
+    const rail = await screen.findByRole("menu", { name: "Lists" });
     await waitFor(() => expect(rail).toHaveFocus());
     expect(within(rail).getByRole("menuitem", { name: /elements/i })).toHaveAttribute("aria-current", "true");
 
     // The rail is grouped (D-135): Parts (Elements, Spaces, Materiality, then the Details atlas link),
     // What (Types, Works, Kind), then Who. Down to Architects, right into its values, down one,
-    // Enter filters the library.
+    // Enter picks it; nothing is shown until Ctrl+Enter (D-147).
     await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
     expect(within(rail).getByRole("menuitem", { name: /architects/i })).toHaveAttribute("aria-current", "true");
     const values = await screen.findByRole("menu", { name: "Architects and artists" });
-    const names = within(values).getAllByRole("menuitem").map((b) => b.textContent ?? "");
+    const items = within(values).getAllByRole("menuitemcheckbox");
+    const second = (items[1]!.textContent ?? "").replace(/\d[\d,]*$/, "").trim();
     await user.keyboard("{ArrowRight}{ArrowDown}{Enter}");
+    await waitFor(() => expect(within(values).getAllByRole("menuitemcheckbox")[1]).toHaveAttribute("aria-checked", "true"));
+    expect(useUiStore.getState().indexOpen).toBe(true);
+    expect(window.location.hash).not.toMatch(/q=/);
+
+    await user.keyboard("{Control>}{Enter}{/Control}");
     await waitFor(() => expect(useUiStore.getState().indexOpen).toBe(false));
-    expect(decodeURIComponent(window.location.hash)).toMatch(/#\/browse\?q=architect:/);
-    // The second value (A to Z) is the one that opened.
-    const second = names[1]!.replace(/\d[\d,]*$/, "").trim();
+    expect(hash()).toMatch(/#\/browse\?q=architect:/);
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(new RegExp(second, "i"));
+  });
+
+  it("picks several values, shows them with ✓, and takes one out again", async () => {
+    installBrowserMocks();
+    window.location.hash = `#/browse?q=${encodeURIComponent('architect:"Peter Zumthor"')}`;
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Elements" }));
+    const rail = await screen.findByRole("menu", { name: "Lists" });
+
+    // What the library is filtered on is picked already.
+    await user.click(within(rail).getByRole("menuitem", { name: /architects/i }));
+    const architects = await screen.findByRole("menu", { name: "Architects and artists" });
+    expect(within(architects).getByRole("menuitemcheckbox", { name: /^Peter Zumthor/ })).toHaveAttribute("aria-checked", "true");
+
+    await user.click(within(rail).getByRole("menuitem", { name: /^elements/i }));
+    const elements = await screen.findByRole("menu", { name: "Elements" });
+    await user.click(await within(elements).findByRole("menuitemcheckbox", { name: /^Beam/ }));
+    await user.click(screen.getByRole("button", { name: "Show these" }));
+    await waitFor(() => expect(q()).toBe(`architect:"Peter Zumthor" element:Beam`));
+
+    // Taking the architect out leaves every beam, not only Zumthor's.
+    await user.click(await screen.findByRole("button", { name: "Elements" }));
+    await user.click(within(await screen.findByRole("menu", { name: "Lists" })).getByRole("menuitem", { name: /architects/i }));
+    await user.click(within(await screen.findByRole("menu", { name: "Architects and artists" })).getByRole("menuitemcheckbox", { name: /^Peter Zumthor/ }));
+    await user.click(screen.getByRole("button", { name: "Show these" }));
+    await waitFor(() => expect(q()).toBe("element:Beam"));
+  });
+
+  it("clears what is picked with ✕ and shows the whole library", async () => {
+    installBrowserMocks();
+    window.location.hash = `#/browse?q=${encodeURIComponent("element:Beam")}`;
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Elements" }));
+    const elements = await screen.findByRole("menu", { name: "Elements" });
+    expect(await within(elements).findByRole("menuitemcheckbox", { name: /^Beam/ })).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("button", { name: "Clear the picks and show everything" }));
+    await waitFor(() => expect(useUiStore.getState().indexOpen).toBe(false));
+    await waitFor(() => expect(window.location.hash).toBe("#/"));
   });
 
   it("lists places as a tree and decades as a strip", async () => {
@@ -43,21 +92,22 @@ describe("index menu", () => {
     await screen.findByRole("grid");
     const user = userEvent.setup();
     await user.keyboard("{Control>}2{/Control}");
-    const rail = await screen.findByRole("menu", { name: "Index" });
+    const rail = await screen.findByRole("menu", { name: "Lists" });
     await user.click(within(rail).getByRole("menuitem", { name: /^places/i }));
     const places = await screen.findByRole("menu", { name: "Places" });
-    const order = within(places).getAllByRole("menuitem").map((b) => (b.textContent ?? "").replace(/\d[\d,]*$/, "").trim());
+    const order = within(places).getAllByRole("menuitemcheckbox").map((b) => (b.textContent ?? "").replace(/\d[\d,]*$/, "").trim());
     // A state sits between its country and its city.
     expect(order.indexOf("United States")).toBeLessThan(order.indexOf("California"));
     expect(order.indexOf("California")).toBeLessThan(order.indexOf("La Jolla"));
-    await user.click(within(places).getByRole("menuitem", { name: /^la jolla/i }));
-    await waitFor(() => expect(decodeURIComponent(window.location.hash.replace(/\+/g, " "))).toMatch(/city:"La Jolla" state:California/));
+    await user.click(within(places).getByRole("menuitemcheckbox", { name: /^la jolla/i }));
+    await user.click(screen.getByRole("button", { name: "Show these" }));
+    await waitFor(() => expect(hash()).toMatch(/city:"La Jolla" state:California/));
 
     await user.keyboard("{Control>}2{/Control}");
-    const again = await screen.findByRole("menu", { name: "Index" });
+    const again = await screen.findByRole("menu", { name: "Lists" });
     await user.click(within(again).getByRole("menuitem", { name: /^decade/i }));
     const decades = await screen.findByRole("menu", { name: "Decade" });
-    expect(within(decades).getByRole("menuitem", { name: /1960s/ })).toBeInTheDocument();
+    expect(within(decades).getByRole("menuitemcheckbox", { name: /1960s/ })).toBeInTheDocument();
     // The store outlives the render: leave the menu closed for the next test.
     useUiStore.getState().set({ indexOpen: false });
     window.location.hash = "";
@@ -69,16 +119,17 @@ describe("index menu", () => {
     await screen.findByRole("grid");
     const user = userEvent.setup();
     await user.keyboard("{Control>}2{/Control}");
-    const rail = await screen.findByRole("menu", { name: "Index" });
+    const rail = await screen.findByRole("menu", { name: "Lists" });
     await user.click(within(rail).getByRole("menuitem", { name: /general index/i }));
     const general = await screen.findByRole("menu", { name: "General index" });
     expect(within(general).getByText("B")).toBeInTheDocument();
-    expect(within(general).getByRole("menuitem", { name: /^beam/i })).toBeInTheDocument();
+    expect(within(general).getByRole("menuitemcheckbox", { name: /^beam/i })).toBeInTheDocument();
 
     await user.click(within(rail).getByRole("menuitem", { name: /combinations/i }));
     const combos = await screen.findByRole("menu", { name: "Combinations" });
-    expect(await within(combos).findByRole("menuitem", { name: /plans of churches/i })).toBeInTheDocument();
-    await user.click(within(combos).getByRole("menuitem", { name: /plans of churches/i }));
-    await waitFor(() => expect(decodeURIComponent(window.location.hash.replace(/\+/g, " "))).toMatch(/media:Plan type:Church/));
+    expect(await within(combos).findByRole("menuitemcheckbox", { name: /plans of churches/i })).toBeInTheDocument();
+    await user.click(within(combos).getByRole("menuitemcheckbox", { name: /plans of churches/i }));
+    await user.click(screen.getByRole("button", { name: "Show these" }));
+    await waitFor(() => expect(hash()).toMatch(/media:Plan type:Church/));
   });
 });

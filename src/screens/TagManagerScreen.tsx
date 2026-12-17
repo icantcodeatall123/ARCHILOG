@@ -80,9 +80,9 @@ export function TagManagerScreen() {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   {t.color && <span aria-hidden className="block size-2.5 shrink-0" style={{ backgroundColor: `var(--al-group-${t.color})` }} />}
-                  <span className="flex min-w-0 items-start">
+                  <span className="flex min-w-0 items-baseline">
                     <span className="truncate">{t.name}</span>
-                    {(countOf.get(t.id) ?? 0) > 0 && <Count size="sm" value={countOf.get(t.id)!} />}
+                    {(countOf.get(t.id) ?? 0) > 0 && <Count value={countOf.get(t.id)!} />}
                   </span>
                   {t.aliases.length > 0 && <span className="truncate text-xs text-ink-3">{t.aliases.join(", ")}</span>}
                 </span>

@@ -59,8 +59,8 @@ export const Cover = memo(function Cover({
             {card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" fit="cover" className="h-full w-full" />}
           </div>
           {captionHeight > 0 && (
-            <div className="flex items-start pt-2">
-              <span className={cn("min-w-0 truncate font-display text-md leading-[var(--al-leading-snug)] group-hover/cover:text-brand", name ? "font-bold text-ink" : "text-ink-3", open && "text-brand")} title={title}>
+            <div className="flex items-baseline pt-2 text-md">
+              <span className={cn("min-w-0 truncate font-display leading-[var(--al-leading-snug)] group-hover/cover:text-brand", name ? "font-bold text-ink" : "text-ink-3", open && "text-brand")} title={title}>
                 {title}
               </span>
               <Count value={count} />

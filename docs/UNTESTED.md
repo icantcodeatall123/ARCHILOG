@@ -8,7 +8,10 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### Counts on the baseline; no left sidebar; Elements picks (D-147)
+- Changed: `ui/count.tsx` and every row with a count (`EditPanel`, `Cover`, `Grid`, `TopBar`, `InfoView`, `FilterTokens`, the Atlas, Browse, Collections, Duplicates, Index, Insights, Settings, Tag manager, Timeline and Manage screens); `grid/FacetSidebar.tsx` and `lib/sidebarLayout.ts` removed; `BrowseScreen.tsx`, `CollectionsScreen.tsx`; `src-tauri/src/settings.rs` (the sidebar fields out), bindings; `shell/IndexMenu.tsx` (picks, ✓ and ✕), `lib/queryText.ts` (`pickState`, `togglePick`); strings; mocks.
+- Tests: `IndexMenu.test.tsx` rewritten for picking (keyboard pick and Ctrl+Enter; picks across lists and taking one out; ✕; places and decades; general index and combinations); the sidebar tests in `BrowseScreen.test.tsx` removed; `App.test.tsx` adjusted. New `queryText.test.ts` cases for picks were run once (7 passed); the rest was not run. Typecheck and lint pass. Checked in the browser preview: counts on the baseline in titles, covers, the top bar and Insights; picking Beam, Column and leaving out Door; ✓ gives `element:Beam,Column` (14 snips); no console errors.
+- To check in the real app: counts in every place at the smallest window; Elements with a long list of picks (the chips row wraps); a search typed by hand, then Elements (its filters start picked); Ctrl+Enter.
 
 ## Tests worth writing
 

@@ -23,7 +23,7 @@ describe("App shell (browser mode)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: strings.shell.index }));
     const menu = await screen.findByRole("menu", { name: "Elements" });
-    expect(await within(menu).findByRole("menuitem", { name: /^Beam/ })).toBeInTheDocument();
+    expect(await within(menu).findByRole("menuitemcheckbox", { name: /^Beam/ })).toBeInTheDocument();
   });
 
   it("calls Show in Explorer for a card", async () => {

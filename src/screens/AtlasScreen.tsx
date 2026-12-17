@@ -29,9 +29,9 @@ export function AtlasScreen() {
   return (
     <div className="flex h-full flex-col">
       <header className="shrink-0 px-6 pt-7 pb-4">
-        <div className="flex items-start gap-1">
-          <h1 className="display text-3xl font-bold">{titleCase(s.title)}</h1>
-          {result && <Count size="lg" value={snips} />}
+        <div className="flex items-baseline text-3xl">
+          <h1 className="display font-bold">{titleCase(s.title)}</h1>
+          {result && <Count value={snips} />}
         </div>
         <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
         {groups.length > 0 && (

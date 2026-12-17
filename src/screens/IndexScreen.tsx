@@ -100,12 +100,12 @@ export default function IndexScreen() {
                               <button
                                 type="button"
                                 onClick={() => open(f.key, v)}
-                                className={cn("flex w-full items-start text-left transition-colors duration-[var(--al-dur-fast)] hover:text-brand", top ? "text-xs font-medium text-ink-2" : "text-base text-ink")}
+                                className={cn("flex w-full items-baseline text-left transition-colors duration-[var(--al-dur-fast)] hover:text-brand", top ? "text-xs font-medium text-ink-2" : "text-base text-ink")}
                                 style={{ lineHeight: "var(--al-leading-index)", paddingLeft: v.depth > 1 ? (v.depth - 1) * 14 : undefined }}
                               >
                                 {SWATCH_FACETS.has(f.key) && <Swatch word={v.id} className="mr-2.5 self-center" />}
                                 <span className="min-w-0">{top ? titleCase(v.label) : f.key === "cities" ? cityLabel(v.label) : v.label}</span>
-                                <Count size="sm" value={v.count} />
+                                <Count value={v.count} />
                               </button>
                             </li>
                           );

@@ -498,9 +498,9 @@ function TagsSection() {
           .map((f) => (
             <li key={f.id}>
               <button type="button" aria-label={s.openFacet(f.name)} onClick={() => open(f.id)} className="group flex w-full items-baseline justify-between gap-6 py-2.5 text-left">
-                <span className="flex min-w-0 items-start">
-                  <span className="text-base text-ink group-hover:text-brand">{f.name}</span>
-                  {(count.get(f.id) ?? 0) > 0 && <Count size="sm" value={count.get(f.id)!} label={s.tagCount(count.get(f.id)!)} />}
+                <span className="flex min-w-0 items-baseline text-base">
+                  <span className="text-ink group-hover:text-brand">{f.name}</span>
+                  {(count.get(f.id) ?? 0) > 0 && <Count value={count.get(f.id)!} label={s.tagCount(count.get(f.id)!)} />}
                 </span>
                 {!f.showInIndex && <span className="text-sm text-ink-3">{s.facetHidden}</span>}
               </button>

@@ -407,8 +407,8 @@ export function Grid({
           if (row.kind === "header") {
             return (
               <div key={row.key} role="row" className="absolute inset-x-0 flex items-end border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
-                <span className="flex min-w-0 items-start">
-                  <h3 className={cn("min-w-0 truncate font-display text-md font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label || strings.grid.noGroup}</h3>
+                <span className="flex min-w-0 items-baseline text-md">
+                  <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label || strings.grid.noGroup}</h3>
                   <Count value={row.count} />
                 </span>
               </div>

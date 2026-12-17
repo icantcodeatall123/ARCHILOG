@@ -53,11 +53,11 @@ export function DuplicatesScreen({ assetId }: { assetId?: string }) {
   return (
     <div ref={scrollRef} className="al-scroll h-full">
       <header className="px-6 pt-7 pb-4">
-        <div className="flex items-start gap-1">
-          <h1 className="display text-3xl font-bold">
+        <div className="flex items-baseline text-3xl">
+          <h1 className="display font-bold">
             {titleCase(s.title)}
           </h1>
-          {q.data && <Count size="lg" value={groups.length} />}
+          {q.data && <Count value={groups.length} />}
         </div>
         <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
         {assetId && (

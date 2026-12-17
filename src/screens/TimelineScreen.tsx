@@ -57,9 +57,9 @@ export function TimelineScreen({ query }: { query: string }) {
   return (
     <div className="flex h-full flex-col">
       <header className="shrink-0 px-6 pt-7 pb-4">
-        <div className="flex items-start gap-1">
-          <h1 className="display line-clamp-2 text-3xl font-bold">{q ? title : titleCase(title)}</h1>
-          {search.data && <Count size="lg" value={total} />}
+        <div className="flex items-baseline text-3xl">
+          <h1 className="display line-clamp-2 font-bold">{q ? title : titleCase(title)}</h1>
+          {search.data && <Count value={total} />}
         </div>
         <p className="mt-2 text-md text-ink-2">{q ? s.introFor : s.intro}</p>
       </header>

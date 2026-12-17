@@ -156,3 +156,54 @@ export function toggleClause(query: string, clause: string, exclude = false): st
   if (state === "on" && exclude) return addClause(rest, negate(clause));
   return textOf(partsOf(rest));
 }
+
+// Picks in the Elements menu (D-147). Within one field the picks are alternatives (any of them,
+// `element:beam,column`); across fields, all must match. A value left out (Alt) goes into the
+// field's excluded part, also as an alternative (`-element:door,window`: neither). `has:`, `is:`
+// and `needs:` take one value each, so their picks are joined with `+` (all of them).
+const ONE_VALUE = new Set(["has", "is", "needs"]);
+
+type Pick = { field: string; negated: boolean; value: string };
+
+/** The field values a menu value stands for: one, or several (a place is its city and its state). */
+function picksOf(clause: string): Pick[] {
+  return clausesOf(clause)
+    .map(parseClause)
+    .filter((p) => p.field && p.groups[0]?.[0])
+    .map((p) => ({ field: p.field!, negated: p.negated, value: p.groups[0]![0]! }));
+}
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+function holds(parts: Part[], k: Pick, negated: boolean): boolean {
+  return parts.some((p) => p.field === k.field && p.negated === negated && p.groups.some((g) => g.some((v) => same(v, k.value))));
+}
+
+/** "on" when every value it stands for is picked, "off" when every one is left out. */
+export function pickState(query: string, clause: string): "on" | "off" | null {
+  const parts = partsOf(query);
+  const ks = picksOf(clause);
+  if (!ks.length) return null;
+  if (ks.every((k) => holds(parts, k, k.negated))) return "on";
+  if (ks.every((k) => holds(parts, k, !k.negated))) return "off";
+  return null;
+}
+
+/** A pick: in (or left out, with `exclude`) when it is not already, out again when it is. */
+export function togglePick(query: string, clause: string, exclude = false): string {
+  const ks = picksOf(clause);
+  if (!ks.length) return query;
+  const already = pickState(query, clause) === (exclude ? "off" : "on");
+  let parts = partsOf(query);
+  for (const k of ks) {
+    // Out of every part of its field, either sign.
+    parts = parts.map((p) => (p.field === k.field ? { ...p, groups: p.groups.map((g) => g.filter((v) => !same(v, k.value))).filter((g) => g.length > 0) } : p)).filter((p) => !p.field || p.groups.length > 0);
+    if (already) continue;
+    const negated = k.negated !== exclude;
+    const part = parts.find((p) => p.field === k.field && p.negated === negated);
+    if (!part) parts.push({ field: k.field, negated, groups: [[k.value]] });
+    else if (ONE_VALUE.has(k.field)) part.groups.push([k.value]);
+    else part.groups[0]!.push(k.value);
+  }
+  return textOf(parts);
+}
