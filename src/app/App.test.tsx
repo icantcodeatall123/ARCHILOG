@@ -23,7 +23,9 @@ describe("App shell (browser mode)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: strings.shell.index }));
     const menu = await screen.findByRole("menu", { name: "Elements" });
-    expect(await within(menu).findByRole("menuitemcheckbox", { name: /^Beam/ })).toBeInTheDocument();
+    // A grouped list: the group's line opens its values in the column beside (D-155).
+    await user.click(await within(menu).findByRole("menuitem", { name: /^structure/i }));
+    expect(await within(await screen.findByRole("menu", { name: "Structure" })).findByRole("menuitemcheckbox", { name: /^Beam/ })).toBeInTheDocument();
   });
 
   it("calls Show in Explorer for a card", async () => {

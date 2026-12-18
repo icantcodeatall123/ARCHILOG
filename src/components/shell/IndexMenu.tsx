@@ -14,7 +14,7 @@ import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { Swatch, swatchWord } from "@/components/ui/swatch";
-import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, blocksOf, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
+import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
 import { cn } from "@/lib/utils";
 import { useRecent } from "@/state/recent";
 import { useUiStore } from "@/state/ui";
@@ -30,21 +30,6 @@ const s = strings.index;
 type RailEntry = { key: string; label: string; kind: "facet"; group: string } | { key: string; label: string; kind: "link"; group: string; link: IndexLink };
 type Row = FacetValueCount & { facetName?: string; facetKey?: string; heading?: boolean; depth?: number };
 
-/** The item nearest in height in the next (or previous) column of a CSS-columns list. */
-function columnNeighbor(root: HTMLElement | null, from: number, dir: 1 | -1): number | null {
-  if (!root) return null;
-  const items = [...root.querySelectorAll<HTMLElement>("[data-vi]")];
-  const cur = items.find((el) => Number(el.dataset.vi) === from);
-  if (!cur) return null;
-  const x = cur.offsetLeft;
-  const others = items.filter((el) => (dir > 0 ? el.offsetLeft > x + 4 : el.offsetLeft < x - 4));
-  if (!others.length) return null;
-  const colX = dir > 0 ? Math.min(...others.map((el) => el.offsetLeft)) : Math.max(...others.map((el) => el.offsetLeft));
-  const col = others.filter((el) => Math.abs(el.offsetLeft - colX) < 4);
-  const best = col.reduce((a, b) => (Math.abs(b.offsetTop - cur.offsetTop) < Math.abs(a.offsetTop - cur.offsetTop) ? b : a));
-  return Number(best.dataset.vi);
-}
-
 export function IndexMenu() {
   const open = useUiStore((st) => st.indexOpen);
   const set = useUiStore((st) => st.set);
@@ -55,7 +40,8 @@ export function IndexMenu() {
       {open && (
         <motion.div
           id="index-menu"
-          className="absolute inset-x-3 top-2 z-20 origin-top overflow-hidden rounded-xl border border-line bg-canvas shadow-popover"
+          // As wide as its columns, never the window (D-155).
+          className="absolute top-2 left-3 z-20 max-w-[calc(100%-1.5rem)]"
           // Opened by Ctrl+2 many times a day: a quick fade, no movement.
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.1, ease: m.easeOut } }}
@@ -103,9 +89,12 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   const [grouped, setGrouped] = useState(true);
   const [filter, setFilter] = useState("");
   const [focusIdx, setFocusIdx] = useState(-1);
-  const [zone, setZone] = useState<"rail" | "values">("rail");
+  const [zone, setZone] = useState<"rail" | "values" | "deep">("rail");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [deepIdx, setDeepIdx] = useState(-1);
   const railRef = useRef<HTMLDivElement>(null);
   const valuesRef = useRef<HTMLDivElement>(null);
+  const deepRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLInputElement>(null);
 
   const byKey = useMemo(() => new Map((counts.data ?? []).map((f) => [f.key, f])), [counts.data]);
@@ -149,7 +138,27 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
     // The general index is a dictionary: a letter heading before each run.
     return active === "general" ? withLetters(vs) : ORDERED_FACETS.has(active) ? vs : byLetter(vs);
   }, [active, facet, isTree, f, hideEmpty, inUse, counts.data, combos.data]);
-  const selectable = useMemo(() => values.filter((v) => !v.heading), [values]);
+  // A tree is two columns (D-155): its top values, and beside them the open one with all under it.
+  const cascade = isTree && !f && !!facet && active !== "decade";
+  const under = useMemo(() => {
+    const out = new Map<string, Row[]>();
+    if (!cascade) return out;
+    let cur: Row[] = [];
+    for (const v of values) {
+      if ((v.depth ?? 0) === 0) out.set(v.id, (cur = []));
+      else cur.push(v);
+    }
+    return out;
+  }, [cascade, values]);
+  const hasUnder = useCallback((v: Row) => (under.get(v.id)?.length ?? 0) > 0, [under]);
+  const selectable = useMemo(() => values.filter((v) => !v.heading && (!cascade || (v.depth ?? 0) === 0)), [values, cascade]);
+  // Open: the one chosen; else the first with a pick in it, so what is picked is in view; else the first.
+  const open = useMemo(() => {
+    if (!cascade) return undefined;
+    const groups = selectable.filter(hasUnder);
+    return groups.find((v) => v.id === openId) ?? groups.find((v) => [v, ...under.get(v.id)!].some((x) => pickState(draft, x.clause))) ?? groups[0];
+  }, [cascade, selectable, hasUnder, under, openId, draft]);
+  const deepRows = useMemo(() => (open ? [open, ...under.get(open.id)!] : []), [open, under]);
   const viOf = useMemo(() => new Map(selectable.map((v, i) => [v, i])), [selectable]);
   // The first value under each letter, for the letter strip (A to Z lists only).
   const firstOfLetter = useMemo(() => {
@@ -254,21 +263,38 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
         const r = rail[railIdx];
         if (r) openRail(r);
       }
+    } else if (zone === "values") {
+      const at = selectable[focusIdx];
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const i = Math.max(0, Math.min(selectable.length - 1, focusIdx + (e.key === "ArrowDown" ? 1 : -1)));
+        setFocusIdx(i);
+        // The column beside follows the line the keyboard is on.
+        if (cascade && selectable[i] && hasUnder(selectable[i])) setOpenId(selectable[i].id);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setZone("rail");
+      } else if ((e.key === "ArrowRight" || e.key === "Enter") && cascade && at && hasUnder(at)) {
+        e.preventDefault();
+        setOpenId(at.id);
+        setZone("deep");
+        setDeepIdx(0);
+      } else if (e.key === "Enter" && at) {
+        e.preventDefault();
+        pick(at, e.altKey);
+      }
     } else {
-      if (e.key === "ArrowDown") {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        setFocusIdx((i) => Math.min(selectable.length - 1, i + 1));
-      } else if (e.key === "ArrowUp") {
+        setDeepIdx((i) => Math.max(0, Math.min(deepRows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))));
+      } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        setFocusIdx((i) => Math.max(0, i - 1));
-      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        setZone("values");
+        setFocusIdx(open ? selectable.indexOf(open) : 0);
+        setDeepIdx(-1);
+      } else if (e.key === "Enter" && deepRows[deepIdx]) {
         e.preventDefault();
-        const next = columnNeighbor(valuesRef.current, focusIdx, e.key === "ArrowRight" ? 1 : -1);
-        if (next !== null) setFocusIdx(next);
-        else if (e.key === "ArrowLeft") setZone("rail");
-      } else if (e.key === "Enter" && selectable[focusIdx]) {
-        e.preventDefault();
-        pick(selectable[focusIdx]!, e.altKey);
+        pick(deepRows[deepIdx], e.altKey);
       }
     }
     // Typing filters the values.
@@ -281,7 +307,8 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   useEffect(() => railRef.current?.focus(), []);
   useEffect(() => {
     if (zone === "values" && focusIdx >= 0) valuesRef.current?.querySelector<HTMLElement>(`[data-vi="${focusIdx}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [zone, focusIdx]);
+    if (zone === "deep" && deepIdx >= 0) deepRef.current?.querySelector<HTMLElement>(`[data-di="${deepIdx}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [zone, focusIdx, deepIdx]);
   const jumpTo = (letter: string) => {
     const i = firstOfLetter.get(letter);
     if (i === undefined) return;
@@ -300,19 +327,19 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   }, [recent.index, facet, active, f]);
 
   const label = (v: Row) => (v.facetKey === "cities" || active === "cities" ? cityLabel(v.label) : v.label);
-  const valueButton = (v: Row) => {
-    const vi = viOf.get(v) ?? -1;
-    const focused = zone === "values" && vi === focusIdx;
-    const top = isTree && v.depth === 0;
+  const valueButton = (v: Row, di = -1) => {
+    const vi = di < 0 ? (viOf.get(v) ?? -1) : -1;
+    const focused = di < 0 ? zone === "values" && vi === focusIdx : zone === "deep" && di === deepIdx;
     const state = pickState(draft, v.clause);
     return (
-      <li key={`${v.id}-${v.facetName ?? ""}`} className={cn("break-inside-avoid", top && "break-after-avoid")}>
+      <li key={`${v.id}-${v.facetName ?? ""}`}>
         <button
           type="button"
           role="menuitemcheckbox"
           aria-checked={state === "on"}
           title={state ? strings.grid.pickedHint : strings.grid.pickHint}
-          data-vi={vi}
+          data-vi={di < 0 ? vi : undefined}
+          data-di={di < 0 ? undefined : di}
           onClick={(e) => pick(v, e.altKey)}
           onPointerEnter={() => {
             if (!hoverPreview) return;
@@ -325,185 +352,248 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
           }}
           className={cn(
             "group flex w-full items-baseline text-left transition-colors duration-[var(--al-dur-fast)] hover:text-brand",
-            top ? "text-xs font-medium text-ink-2" : "text-md text-ink",
+            "text-md text-ink",
             focused && "text-brand",
             v.count === 0 && "text-ink-3",
             state === "off" && "text-danger line-through",
           )}
-          style={{ lineHeight: "var(--al-leading-index)", paddingLeft: isTree && (v.depth ?? 0) > 1 ? ((v.depth ?? 0) - 1) * 16 : undefined }}
+          style={{ lineHeight: "var(--al-leading-index)", paddingLeft: di > 0 && (v.depth ?? 0) > 1 ? ((v.depth ?? 0) - 1) * 16 : undefined }}
         >
           <PickBox state={state} />
           {SWATCH_FACETS.has(v.facetKey ?? active) && <Swatch word={swatchWord(v.label)} className="mr-2.5 self-center" />}
-          <span className="min-w-0">{top ? titleCase(label(v)) : label(v)}</span>
-          {v.count > 0 && <Count value={v.count} />}
-          {v.facetName && <span className="ml-2 self-center text-xs text-ink-4">{v.facetName}</span>}
+          <span className="min-w-0">
+            {label(v)}
+            {v.count > 0 && <Count value={v.count} />}
+          </span>
+          {v.facetName && <span className="ml-auto shrink-0 self-center pl-3 text-xs text-ink-4">{v.facetName}</span>}
+        </button>
+      </li>
+    );
+  };
+  // A top value with others under it: the line opens them in the column beside; it is picked there.
+  const groupButton = (v: Row) => {
+    const vi = viOf.get(v) ?? -1;
+    const picked = [v, ...under.get(v.id)!].filter((x) => pickState(draft, x.clause)).length;
+    return (
+      <li key={v.id}>
+        <button
+          type="button"
+          role="menuitem"
+          aria-haspopup="menu"
+          aria-expanded={open?.id === v.id}
+          data-vi={vi}
+          onClick={() => {
+            setOpenId(v.id);
+            setFocusIdx(vi);
+          }}
+          className={cn(
+            "-mx-2 flex w-[calc(100%+1rem)] items-baseline gap-2 rounded-sm px-2 text-left text-md transition-colors duration-[var(--al-dur-fast)] hover:text-brand",
+            open?.id === v.id && "bg-hover",
+            zone === "values" && vi === focusIdx ? "text-brand" : "text-ink",
+          )}
+          style={{ lineHeight: "var(--al-leading-index)" }}
+        >
+          <span className="min-w-0 flex-1">
+            {label(v)}
+            {v.count > 0 && <Count value={v.count} />}
+          </span>
+          {picked > 0 && (
+            <span className="tabular flex h-4 min-w-4 shrink-0 items-center justify-center self-center rounded-full bg-brand px-1 text-2xs leading-none font-semibold text-on-brand" aria-label={s.pickedIn(picked)}>
+              {picked}
+            </span>
+          )}
+          <span aria-hidden className="shrink-0 self-center text-ink-4">
+            <IconChevron />
+          </span>
         </button>
       </li>
     );
   };
 
+  const menuName = facet?.name ?? (active === "combinations" ? s.combinations : s.general);
+  const column = "flex min-h-0 shrink flex-col border-l border-line";
+  const columnHead = "flex h-12 shrink-0 items-center gap-3 border-b border-line px-5";
   let lastGroup = "";
   return (
-    <div className="flex h-[min(84vh,840px)]" onKeyDown={onKeyDown} onPointerMove={(e) => {
+    <div className="relative flex h-[min(84vh,840px)] flex-col rounded-xl border border-line bg-canvas shadow-popover" onKeyDown={onKeyDown} onPointerMove={(e) => {
       pointer.current = [...pointer.current.slice(-3), { x: e.clientX, y: e.clientY }];
     }}>
-      <div ref={railRef} tabIndex={0} role="menu" aria-label={s.rail} className="al-scroll w-[var(--al-rail-w)] shrink-0 bg-surface px-3 pt-2 pb-3 outline-none" onFocus={() => setZone("rail")}>
-        {rail.map((r, i) => {
-          const heading = r.group !== lastGroup ? r.group : null;
-          lastGroup = r.group;
-          return (
-            <div key={r.key}>
-              {heading && <div className="px-4 pt-4 pb-1 text-2xs text-ink-3 first:pt-2">{heading}</div>}
-              <button
-                type="button"
-                role="menuitem"
-                aria-haspopup={r.kind === "facet" ? "true" : undefined}
-                aria-current={r.key === active || undefined}
-                onPointerEnter={() => hoverRail(r)}
-                onClick={() => openRail(r)}
-                className={railItem(r.key === active, cn("h-8 justify-between", zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4"))}
-              >
-                {titleCase(r.label)}
-                {r.kind === "facet" && r.key !== "general" && r.key !== "combinations" && (
-                  <span className={cn("text-ink-4", r.key === active && "text-ink")}>
-                    <IconChevron />
-                  </span>
-                )}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <div className="relative flex min-w-0 flex-1 flex-col bg-canvas">
-        <div className="flex h-14 shrink-0 items-center gap-6 border-b border-line px-8">
-          <input
-            ref={filterRef}
-            value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setFocusIdx(0);
-            }}
-            placeholder={s.filter}
-            aria-label={s.filter}
-            className="h-8 min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-ink-4 focus:outline-none"
-          />
-          {query && active !== "combinations" && (
-            <Segmented<"search" | "library">
-              label={s.scope}
-              size="xs"
-              value={scope}
-              onChange={setScope}
-              options={[
-                { value: "search", label: s.inSearch },
-                { value: "library", label: s.wholeLibrary },
-              ]}
-            />
-          )}
-          {active !== "decade" && (
-            <Segmented<"all" | "used">
-              label={s.which}
-              size="xs"
-              value={hideEmpty ? "used" : "all"}
-              onChange={(v) => setHideEmpty(v === "used")}
-              options={[
-                { value: "all", label: s.allValues },
-                { value: "used", label: s.inUse },
-              ]}
-            />
-          )}
-          {TREE_FACETS.has(active) && active !== "places" && (
-            <Segmented<"az" | "grouped">
-              label={s.order}
-              size="xs"
-              value={grouped ? "grouped" : "az"}
-              onChange={(v) => setGrouped(v === "grouped")}
-              options={[
-                { value: "grouped", label: s.grouped },
-                { value: "az", label: s.aToZ },
-              ]}
-            />
-          )}
-          <button
-            type="button"
-            title={s.fullIndexHint}
-            onClick={() => {
-              onClose();
-              void navigate({ to: "/index" });
-            }}
-            className="flex shrink-0 items-center gap-1.5 text-xs text-ink-2 hover:text-ink [&_svg]:size-3.5"
-          >
-            {s.fullIndex}
-            <IconArrow />
-          </button>
-          <div className="flex shrink-0 items-center gap-2">
-            <Tooltip label={s.clear}>
-              <button type="button" aria-label={s.clear} onClick={clear} className="flex size-8 items-center justify-center rounded-full border border-line-strong text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:border-ink hover:text-ink [&_svg]:size-3.5">
-                <IconClose />
-              </button>
-            </Tooltip>
-            <Tooltip label={s.show} shortcut="Ctrl+Enter">
-              <button type="button" aria-label={s.show} aria-keyshortcuts="Control+Enter" onClick={show} className="flex size-8 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised transition-colors duration-[var(--al-dur-fast)] hover:bg-brand-hover [&_svg]:size-4">
-                <IconCheck />
-              </button>
-            </Tooltip>
-          </div>
-        </div>
-        <div className="flex min-h-11 shrink-0 items-center border-b border-line px-8 py-2">
-          {draft.trim() ? <FilterTokens query={draft} onQuery={setDraft} /> : <p className="text-xs text-ink-3">{s.pickHint}</p>}
-        </div>
-        {firstOfLetter.size > 8 && (
-          <nav aria-label={s.letters} className="flex shrink-0 flex-wrap gap-x-1 border-b border-line px-7 py-1.5">
-            {ALPHABET.map((l) => (
-              <button key={l} type="button" disabled={!firstOfLetter.has(l)} onClick={() => jumpTo(l)} className="h-6 min-w-5 rounded-xs px-1 text-2xs text-ink-2 hover:bg-hover hover:text-ink disabled:text-ink-4 disabled:hover:bg-transparent">
-                {l}
-              </button>
-            ))}
-          </nav>
-        )}
-        <div ref={valuesRef} className="al-scroll flex-1 px-8 py-6" onFocus={() => setZone("values")}>
-          {recentHere.length > 0 && (
-            <div className="mb-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-line pb-4">
-              <span className="text-2xs text-ink-3">{s.recent}</span>
-              {recentHere.map((r) => (
-                <button key={r.id} type="button" aria-pressed={pickState(draft, r.clause) === "on"} onClick={(e) => pick({ id: r.id, label: r.label, clause: r.clause, count: 0, parentId: null, facetKey: r.facet }, e.altKey)} className={cn("text-md hover:text-brand", pickState(draft, r.clause) === "on" ? "text-brand" : "text-ink")}>
-                  {r.facet === "cities" ? cityLabel(r.label) : r.label}
+      {/* Columns of a fixed width, side by side; each scrolls on its own (D-155). */}
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-t-xl">
+        <div ref={railRef} tabIndex={0} role="menu" aria-label={s.rail} className="al-scroll w-56 shrink-0 bg-surface px-2 pt-2 pb-3 outline-none" onFocus={() => setZone("rail")}>
+          {rail.map((r, i) => {
+            const heading = r.group !== lastGroup ? r.group : null;
+            lastGroup = r.group;
+            return (
+              <div key={r.key}>
+                {heading && <div className="px-4 pt-4 pb-1 text-2xs text-ink-3 first:pt-2">{heading}</div>}
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-haspopup={r.kind === "facet" ? "true" : undefined}
+                  aria-current={r.key === active || undefined}
+                  onPointerEnter={() => hoverRail(r)}
+                  onClick={() => openRail(r)}
+                  className={railItem(r.key === active, cn("h-8 justify-between", zone === "rail" && i === railIdx && "underline decoration-brand decoration-2 underline-offset-4"))}
+                >
+                  {titleCase(r.label)}
+                  {r.kind === "facet" && r.key !== "general" && r.key !== "combinations" && (
+                    <span className={cn("text-ink-4", r.key === active && "text-ink")}>
+                      <IconChevron />
+                    </span>
+                  )}
                 </button>
-              ))}
-            </div>
-          )}
-          {active === "decade" ? (
-            <DecadeStrip facet={facet} onOpen={(v) => pick(v)} stateOf={(v) => pickState(draft, v.clause)} />
-          ) : values.length === 0 ? (
-            <p className="text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? s.noCombinations : s.empty}</p>
-          ) : (
-            <ul className="columns-2 gap-10 [column-fill:balance] lg:columns-3 min-[1800px]:columns-4" role="menu" aria-label={facet?.name ?? (active === "combinations" ? s.combinations : s.general)}>
-              {/* A group and what is under it (or a letter and its names) stay in one column, and
-                  every column starts level with the first (D-143). */}
-              {blocksOf(values, isTree && !f).map((block) => {
-                const first = block[0]!;
-                const rows = block.map((v) =>
-                  v.heading ? (
-                    <li key={`h-${v.id}`} className="break-after-avoid pb-1 text-2xs font-medium text-ink-3">
-                      {v.label}
-                    </li>
-                  ) : (
-                    valueButton(v)
-                  ),
-                );
-                if (!first.heading && !(isTree && !f)) return rows;
-                return (
-                  <li key={`block-${first.id}`} role="none" className="break-inside-avoid pb-3">
-                    <ul role="group" aria-label={first.label}>
-                      {rows}
-                    </ul>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+              </div>
+            );
+          })}
         </div>
-        {hovered && hovered.count > 0 && <HoverPreview value={hovered} />}
+        <div className={cn(column, "border-l-0", active === "decade" ? "w-[34rem]" : "w-72")}>
+          <div className={columnHead}>
+            <input
+              ref={filterRef}
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setFocusIdx(0);
+              }}
+              placeholder={s.filter}
+              aria-label={s.filter}
+              className="h-8 min-w-0 flex-1 bg-transparent text-xs text-ink placeholder:text-ink-4 focus:outline-none"
+            />
+            {active !== "decade" && values.length > 0 && <span className="tabular shrink-0 text-2xs text-ink-3">{(cascade ? values : selectable).length.toLocaleString()}</span>}
+          </div>
+          <div className="flex min-h-0 flex-1">
+            <div ref={valuesRef} className="al-scroll min-w-0 flex-1 px-5 py-4" onFocus={() => setZone("values")}>
+              {recentHere.length > 0 && (
+                <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line pb-3">
+                  <span className="w-full text-2xs text-ink-3">{s.recent}</span>
+                  {recentHere.map((r) => (
+                    <button key={r.id} type="button" aria-pressed={pickState(draft, r.clause) === "on"} onClick={(e) => pick({ id: r.id, label: r.label, clause: r.clause, count: 0, parentId: null, facetKey: r.facet }, e.altKey)} className={cn("text-md hover:text-brand", pickState(draft, r.clause) === "on" ? "text-brand" : "text-ink")}>
+                      {r.facet === "cities" ? cityLabel(r.label) : r.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {active === "decade" ? (
+                <DecadeStrip facet={facet} onOpen={(v) => pick(v)} stateOf={(v) => pickState(draft, v.clause)} />
+              ) : values.length === 0 ? (
+                <p className="text-sm text-ink-3">{counts.isPending || (active === "combinations" && combos.isPending) ? " " : active === "combinations" ? s.noCombinations : s.empty}</p>
+              ) : (
+                <ul role="menu" aria-label={menuName}>
+                  {cascade
+                    ? selectable.map((v) => (hasUnder(v) ? groupButton(v) : valueButton(v)))
+                    : values.map((v) =>
+                        v.heading ? (
+                          <li key={`h-${v.id}`} role="none" className="pt-3 pb-1 text-2xs font-medium text-ink-3 first:pt-0">
+                            {v.label}
+                          </li>
+                        ) : (
+                          valueButton(v)
+                        ),
+                      )}
+                </ul>
+              )}
+            </div>
+            {/* Long lists: the letters stand down the column's edge and jump to their first name. */}
+            {firstOfLetter.size > 8 && (
+              <nav aria-label={s.letters} className="flex w-6 shrink-0 flex-col border-l border-line py-1">
+                {ALPHABET.map((l) => (
+                  <button key={l} type="button" disabled={!firstOfLetter.has(l)} onClick={() => jumpTo(l)} className="max-h-6 min-h-0 flex-1 text-2xs leading-none text-ink-2 hover:bg-hover hover:text-ink disabled:text-ink-4 disabled:hover:bg-transparent">
+                    {l}
+                  </button>
+                ))}
+              </nav>
+            )}
+          </div>
+          <p className="shrink-0 border-t border-line px-5 py-2 text-2xs text-ink-3">{s.pickHint}</p>
+        </div>
+        {open && (
+          <div className={cn(column, "w-64")}>
+            <div className={columnHead}>
+              <span className="display min-w-0 truncate text-sm font-bold text-ink">{titleCase(label(open))}</span>
+            </div>
+            <div ref={deepRef} className="al-scroll min-h-0 flex-1 px-5 py-4" onFocus={() => setZone("deep")}>
+              <ul role="menu" aria-label={label(open)}>
+                {deepRows.map((v, i) => valueButton(v, i))}
+              </ul>
+            </div>
+          </div>
+        )}
+        {draft.trim() && (
+          <div className={cn(column, "w-60 bg-surface")}>
+            <div className={columnHead}>
+              <span className="display text-sm font-bold text-ink">{s.picked}</span>
+            </div>
+            <div className="al-scroll min-h-0 flex-1 px-5 py-4">
+              <FilterTokens query={draft} onQuery={setDraft} className="flex-col items-start" />
+              <p className="mt-4 text-2xs text-ink-3">{s.pickRule}</p>
+            </div>
+          </div>
+        )}
       </div>
+      <div className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-b-xl border-t border-line py-2 pr-3 pl-5">
+        {query && active !== "combinations" && (
+          <Segmented<"search" | "library">
+            label={s.scope}
+            size="xs"
+            value={scope}
+            onChange={setScope}
+            options={[
+              { value: "search", label: s.inSearch },
+              { value: "library", label: s.wholeLibrary },
+            ]}
+          />
+        )}
+        {active !== "decade" && (
+          <Segmented<"all" | "used">
+            label={s.which}
+            size="xs"
+            value={hideEmpty ? "used" : "all"}
+            onChange={(v) => setHideEmpty(v === "used")}
+            options={[
+              { value: "all", label: s.allValues },
+              { value: "used", label: s.inUse },
+            ]}
+          />
+        )}
+        {TREE_FACETS.has(active) && active !== "places" && (
+          <Segmented<"az" | "grouped">
+            label={s.order}
+            size="xs"
+            value={grouped ? "grouped" : "az"}
+            onChange={(v) => setGrouped(v === "grouped")}
+            options={[
+              { value: "grouped", label: s.grouped },
+              { value: "az", label: s.aToZ },
+            ]}
+          />
+        )}
+        <button
+          type="button"
+          title={s.fullIndexHint}
+          onClick={() => {
+            onClose();
+            void navigate({ to: "/index" });
+          }}
+          className="flex shrink-0 items-center gap-1.5 text-xs text-ink-2 hover:text-ink [&_svg]:size-3.5"
+        >
+          {s.fullIndex}
+          <IconArrow />
+        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <Tooltip label={s.clear}>
+            <button type="button" aria-label={s.clear} onClick={clear} className="flex size-8 items-center justify-center rounded-full border border-line-strong text-ink-2 transition-colors duration-[var(--al-dur-fast)] hover:border-ink hover:text-ink [&_svg]:size-3.5">
+              <IconClose />
+            </button>
+          </Tooltip>
+          <Tooltip label={s.show} shortcut="Ctrl+Enter">
+            <button type="button" aria-label={s.show} aria-keyshortcuts="Control+Enter" onClick={show} className="flex size-8 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised transition-colors duration-[var(--al-dur-fast)] hover:bg-brand-hover [&_svg]:size-4">
+              <IconCheck />
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+      {hovered && hovered.count > 0 && <HoverPreview value={hovered} />}
     </div>
   );
 }
@@ -573,10 +663,12 @@ function HoverPreview({ value }: { value: FacetValueCount }) {
   if (!cards.length) return null;
   return (
     <motion.div
-      className="pointer-events-none absolute right-6 bottom-6 flex gap-1.5 rounded-lg border border-line bg-raised p-1.5 shadow-popover"
+      // Beside the panel, over the library, so it never covers a list; a panel as wide as the
+      // window has no room there, and the preview is then cut off by the page rather than moved.
+      className="pointer-events-none absolute top-0 left-full ml-2 grid w-max grid-cols-2 gap-1.5 rounded-lg border border-line bg-raised p-1.5 shadow-popover"
       initial={reduce ? { opacity: 0 } : { opacity: 0, scale: m.popoverScaleFrom }}
       animate={{ opacity: 1, scale: 1, transition: { duration: m.durFast, ease: m.easeOut } }}
-      style={{ transformOrigin: "bottom right" }}
+      style={{ transformOrigin: "top left" }}
       aria-hidden
     >
       {cards.map((c) => (
