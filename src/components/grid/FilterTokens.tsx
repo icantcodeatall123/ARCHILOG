@@ -42,7 +42,7 @@ export function FilterTokens({ query, onQuery, size = "sm", className, children 
   if (parts.length === 0) return null;
   const lg = size === "lg";
   return (
-    <div className={cn("flex flex-wrap items-center", lg ? "gap-x-3 gap-y-2" : "gap-x-2.5 gap-y-1.5", className)} aria-label={strings.grid.filters}>
+    <div className={cn("flex flex-wrap items-center", lg ? "gap-x-3 gap-y-2 text-md" : "gap-x-2.5 gap-y-1.5 text-sm", className)} aria-label={strings.grid.filters}>
       {parts.map((p, pi) => (
         <div key={`${p.field ?? p.raw}-${pi}`} className="flex flex-wrap items-center gap-1.5">
           {p.groups.map((g, gi) => (

@@ -269,9 +269,9 @@ export function CollectionPicker({ items, onDone }: { items: ({ kind: "asset"; i
       <ul className="al-scroll mt-2 max-h-[240px]">
         {collections.map((c) => (
           <li key={c.id}>
-            <button type="button" className="flex min-h-8 w-full items-center rounded-sm px-2.5 py-1 text-left text-sm hover:bg-hover" onClick={() => add(c.id)}>
+            <button type="button" className="flex min-h-8 w-full items-baseline rounded-sm px-2.5 py-1.5 text-left text-sm hover:bg-hover" onClick={() => add(c.id)}>
               <span className="min-w-0 [overflow-wrap:anywhere]">{c.label}</span>
-              <Count size="sm" value={c.count} />
+              <Count value={c.count} />
             </button>
           </li>
         ))}

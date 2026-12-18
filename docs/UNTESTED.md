@@ -2,7 +2,7 @@
 
 Changes are committed and installed right after each edit without a test run (D-084). This file lists everything that has gone in since the last `pnpm check` that passed, so that when the suite does run, it is clear what each failure belongs to and what to check by hand.
 
-- **Last full pass:** 2026-12-08, in the same commit as this note (colors set by hand, D-146). 88 frontend tests and all 214 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-144 to D-146; two tests still counted eight seeded facets and now count nine (Color). An earlier run stopped on a corrupt build file (`miniz_oxide`, linker error LNK1103), cleared by rebuilding it.
+- **Last full pass:** 2026-12-18 (a second run that day), in the same commit as this note. 92 frontend tests and all 217 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-151 (the gold seal) to D-154, with migration 0009. One frontend test needed bringing up to date: the Elements keyboard test counted rail rows, and the Anonymous link added one; it now walks down until Architects, so new links do not move its goal.
 - **When to ask for a run:** after about five entries here, or straight away for a change to data safety (roots, `read_only.rs`), the database schema or migrations, the scan, or the updater.
 - **After a passing run:** empty the list below and update the last full pass.
 
@@ -74,3 +74,11 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - Title image (D-144): on a work with many images, on the timeline and the map; undo of a title image from the Edit menu; a work whose title image is later removed from the library.
 - Arranging the sidebar (D-145): the arrangement after a restart; a facet you make later (it starts off, at the end).
 - Colors set by hand (D-146): the first start (migration 0007 clears the old palettes; seed version 5 adds Color); colors on a selection in bulk edit, partly set (the dashed ring); a color on a snip; a card dropped on a color in the sidebar; the Color section absent until a color is set. The blank cards under a search: open and close the viewer a few times and watch for cards that stay empty.
+- Counts on the baseline; no left sidebar; Elements picks (D-147): counts in every place at the smallest window; Elements with a long list of picks (the chips row wraps); a search typed by hand, then Elements (its filters start picked); Ctrl+Enter.
+- Elements: all values or only those in use (D-148): the choice after closing and reopening Elements, and after a restart; In use over a search (only that search's values); a picked value with no images in this search stays listed.
+- Inbox only when it has images; Settings as a gear; a new light and dark icon (D-149): triage the inbox to empty and see Inbox leave the bar; Ctrl+3 then shows the empty inbox; the gear in dark mode.
+- Remove from library by right-click (D-150): Undo from the toast and from the Edit menu; a right-click on a card outside the selection removes only that card.
+- Prominent architecture (D-151): the first start (migration 0008); a work marked prominent, then undone from the Edit menu; export and import of a prominent work.
+- The prominent medal: the guide's gold seal, top left (D-151): the seal over a dark photo and a bright one; hovering a title image's card (the checkbox beside the seal); dark mode.
+- Quick tags on the keys 1 to 9 (D-152): 1 again on images that all have the tag (it comes off); a mixed selection (the dashed ring); Settings → Tags → Quick tags (order, remove); keys while typing in search (ignored); in the real app the change event also refreshes results, so check that the images stay after 1, 2, 3.
+- Nicknames for works; images of no named work (D-153, D-154): the first start (migration 0009); a nicknamed work found by its full name in search; a work's place moved on the map keeps its nickname; undo of No named work; export and import of both.

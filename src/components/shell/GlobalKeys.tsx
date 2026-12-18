@@ -10,6 +10,7 @@ import { toggleTheme } from "@/lib/theme";
 import { EDITABLE, effectiveKeys, toTinykeys, typing } from "@/lib/shortcuts";
 import { useUiStore, selectedAssetIds } from "@/state/ui";
 import { openEditor } from "@/components/edit/BulkEdit";
+import { applyQuickTag } from "@/lib/quickTags";
 import { searchFieldId } from "./TopBar";
 
 /** True when the key comes from inside an open dialog or menu: grid keys don't reach through it. */
@@ -50,7 +51,7 @@ function selectedAssets(): string[] {
 export function GlobalKeys() {
   const navigate = useNavigate();
   const client = useQueryClient();
-  const { mutate } = useExecute();
+  const { mutate, mutateAsync } = useExecute();
   const overrides = useSettings().data?.shortcuts;
   useEffect(() => {
     const st = useUiStore.getState;
@@ -178,6 +179,15 @@ export function GlobalKeys() {
         }
       }),
     };
+    // Quick tags (D-152): 1 to 9 put a tag on the selected images, or take it off.
+    for (let n = 1; n <= 9; n++) {
+      byId[String(n)] = grid((e) => {
+        const ids = selectedAssets();
+        if (!ids.length) return;
+        e.preventDefault();
+        void applyQuickTag(client, mutateAsync, n, ids).catch(() => {});
+      });
+    }
     const bindings: Record<string, (e: KeyboardEvent) => void> = {};
     for (const [id, f] of Object.entries(byId)) bindings[EDITABLE.has(id) ? toTinykeys(effectiveKeys(id, overrides)) : id] = f;
     const off = tinykeys(window, bindings);
@@ -210,6 +220,6 @@ export function GlobalKeys() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [navigate, client, mutate, overrides]);
+  }, [navigate, client, mutate, mutateAsync, overrides]);
   return null;
 }

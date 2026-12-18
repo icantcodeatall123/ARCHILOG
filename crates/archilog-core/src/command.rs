@@ -68,6 +68,10 @@ pub struct ProjectInput {
     pub lon: Option<f64>,
     pub website: Option<String>,
     pub note: Option<String>,
+    /// A short name shown everywhere instead of `name` (D-153), which stays the official name and
+    /// is still found by search. Missing or empty: no nickname.
+    #[serde(default)]
+    pub nickname: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -268,6 +272,11 @@ pub enum Command {
         project_id: String,
         asset_id: Option<String>,
     },
+    /// Mark works as prominent architecture, or not (D-151).
+    SetProminent {
+        project_ids: Vec<String>,
+        prominent: bool,
+    },
     DeleteProject {
         project_id: String,
     },
@@ -290,6 +299,12 @@ pub enum Command {
     SetFavorite {
         asset_ids: Vec<String>,
         favorite: bool,
+    },
+    /// Images of no named work (D-154): a building with no name or maker worth logging. Setting
+    /// it takes the images off their work; setting a work clears it.
+    SetAnonymous {
+        asset_ids: Vec<String>,
+        anonymous: bool,
     },
     UpdateAsset {
         asset_id: String,
@@ -411,6 +426,12 @@ impl Command {
             Self::UpdateProject { .. } => "Edit work",
             Self::SetProjectCredits { .. } => "Edit credits",
             Self::SetHeroAsset { .. } => "Set hero image",
+            Self::SetProminent {
+                prominent: true, ..
+            } => "Mark as prominent",
+            Self::SetProminent {
+                prominent: false, ..
+            } => "Unmark as prominent",
             Self::DeleteProject { .. } => "Delete work",
             Self::SetBuilding { .. } => "Set work",
             Self::AddAssetCredit { .. } => "Add credit",
@@ -419,6 +440,12 @@ impl Command {
             Self::SetFavorite {
                 favorite: false, ..
             } => "Unfavorite",
+            Self::SetAnonymous {
+                anonymous: true, ..
+            } => "Set as anonymous",
+            Self::SetAnonymous {
+                anonymous: false, ..
+            } => "Unset anonymous",
             Self::UpdateAsset { .. } => "Edit image",
             Self::RemoveFromLibrary { .. } => "Remove from library",
             Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",

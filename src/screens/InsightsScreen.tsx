@@ -182,15 +182,15 @@ function Ranked({ id, title, rows }: { id: string; title: string; rows: Row[] })
         <ol className="mt-2">
           {rows.map((r, i) => (
             <li key={r.id} className="py-1.5">
-              <div className="flex items-start">
+              <div className="flex items-baseline text-base">
                 {r.clause ? (
-                  <QueryLink query={r.clause} title={r.label} className="min-w-0 truncate text-base text-ink-2">
+                  <QueryLink query={r.clause} title={r.label} className="min-w-0 truncate text-ink-2">
                     {r.label}
                   </QueryLink>
                 ) : (
-                  <span className="min-w-0 truncate text-base text-ink-2">{r.label}</span>
+                  <span className="min-w-0 truncate text-ink-2">{r.label}</span>
                 )}
-                <Count size="sm" value={r.count} label={s.imagesN(r.count)} />
+                <Count value={r.count} label={s.imagesN(r.count)} />
               </div>
               <div aria-hidden className={cn("mt-1.5 h-0.5 rounded-full", i === 0 ? "bg-ink" : "bg-line-strong")} style={{ width: `${max > 0 ? (r.count / max) * 100 : 0}%` }} />
             </li>

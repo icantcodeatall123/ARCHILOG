@@ -6,8 +6,8 @@ import { Tooltip } from "./tooltip";
 
 /**
  * The round red pencil in the bottom right corner of a panel that can be changed: the details
- * beside an open image, the library sidebar (D-145). Pressed, it turns into a check that ends
- * editing. The panel places it (`absolute right-4 bottom-4`) and leaves room under its last line.
+ * beside an open image. Pressed, it turns into a check that ends editing. The panel places it
+ * (`absolute right-4 bottom-4`) and leaves room under its last line.
  */
 export function EditToggle({
   editing,

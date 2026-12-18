@@ -53,11 +53,11 @@ export function CollectionsScreen() {
   return (
     <div className="al-scroll h-full">
       <header className="flex items-end justify-between gap-6 px-6 pt-7 pb-6">
-        <div className="flex items-start gap-1">
-          <h1 className="display text-3xl font-bold">
+        <div className="flex items-baseline text-3xl">
+          <h1 className="display font-bold">
             {s.title}
           </h1>
-          {list.data && <Count size="lg" value={data.length} />}
+          {list.data && <Count value={data.length} />}
         </div>
         <Button variant="primary" onClick={() => setCreating(true)}>
           {s.new}
@@ -75,8 +75,8 @@ export function CollectionsScreen() {
                 <div className="al-tile-frame aspect-[4/3] w-full overflow-hidden rounded-lg bg-skeleton">
                   <Cover c={c} padding={padding} />
                 </div>
-                <div className="mt-2 flex items-start">
-                  <span className="min-w-0 truncate font-display text-md font-bold text-ink group-hover:text-brand" title={c.name}>
+                <div className="mt-2 flex items-baseline text-md">
+                  <span className="min-w-0 truncate font-display font-bold text-ink group-hover:text-brand" title={c.name}>
                     {c.name}
                   </span>
                   {c.kind === "manual" && <Count value={c.itemCount} />}
@@ -256,7 +256,6 @@ function SmartCollection({ view }: { view: CollectionView }) {
       <BrowseScreen
         query={query}
         title={info.name}
-        sidebar={false}
         onQueryChange={() => setEditing(true)}
         facts={
           <span>
@@ -293,11 +292,11 @@ function ManualCollection({ view }: { view: CollectionView }) {
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 px-6 pt-7 pb-4">
         <div className="flex items-end justify-between gap-6">
-          <div className="flex min-w-0 items-start gap-1">
-            <h1 className="display line-clamp-2 min-w-0 pb-[0.12em] text-3xl font-bold" title={info.name}>
+          <div className="flex min-w-0 items-baseline text-3xl">
+            <h1 className="display line-clamp-2 min-w-0 pb-[0.12em] font-bold" title={info.name}>
               {info.name}
             </h1>
-            <Count size="lg" value={r.ids.length} />
+            <Count value={r.ids.length} />
           </div>
           <CollectionActions
             info={info}

@@ -124,6 +124,10 @@ pub struct ProjectInfo {
     pub website: Option<String>,
     pub note: Option<String>,
     pub hero_asset_id: Option<String>,
+    /// The full name, when `name` is a nickname (D-153).
+    pub official_name: Option<String>,
+    /// Prominent architecture, marked by hand (D-151).
+    pub prominent: bool,
     pub is_starter: bool,
     pub credits: Vec<CreditView>,
     pub tags: Vec<TagRef>,
@@ -148,6 +152,10 @@ pub struct CardView {
     /// ok, missing, cloud_only, offline, error, unsupported, pending
     pub status: String,
     pub building: Option<NameRef>,
+    /// The work is prominent architecture (D-151): its title image wears a medal.
+    pub prominent: bool,
+    /// The image is of no named work (D-154).
+    pub anonymous: bool,
     pub architect: Option<NameRef>,
     pub city: Option<String>,
     /// The work's state (in the US) or region, and its country: the caption's second line.
@@ -218,6 +226,8 @@ pub struct ViewerItem {
     pub title: Option<String>,
     pub note: Option<String>,
     pub favorite: bool,
+    /// Of no named work (D-154).
+    pub anonymous: bool,
     pub source_url: Option<String>,
     pub source_note: Option<String>,
     pub license_note: Option<String>,
@@ -507,10 +517,12 @@ async fn load_projects(
         website: Option<String>,
         note: Option<String>,
         hero_asset_id: Option<String>,
+        official_name: Option<String>,
+        prominent: i64,
         is_starter: i64,
         asset_count: i64,
     }
-    let base = "SELECT p.id, p.name, p.kind, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.is_starter,
+    let base = "SELECT p.id, p.name, p.kind, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.official_name, p.prominent, p.is_starter,
                 (SELECT COUNT(*) FROM asset_projects ap WHERE ap.project_id = p.id) AS asset_count FROM projects p";
     let rows: Vec<Row> = match ids {
         Some(ids) if !ids.is_empty() => {
@@ -589,6 +601,8 @@ async fn load_projects(
             website: r.website,
             note: r.note,
             hero_asset_id: r.hero_asset_id,
+            official_name: r.official_name,
+            prominent: r.prominent != 0,
             is_starter: r.is_starter != 0,
             asset_count: r.asset_count as u32,
         })
@@ -775,7 +789,7 @@ pub async fn load_cards(
     let mut assets: HashMap<String, A> = HashMap::new();
     for chunk in asset_ids.chunks(400) {
         let sql = format!(
-            "SELECT a.id, a.content_hash, a.width, a.height, a.favorite, a.sort_file_name, a.sort_folder,
+            "SELECT a.id, a.content_hash, a.width, a.height, a.favorite + 2 * a.anonymous, a.sort_file_name, a.sort_folder,
                (SELECT COUNT(*) FROM regions r WHERE r.asset_id = a.id),
                (SELECT CASE WHEN EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND f.status = 'ok' AND ro.status = 'online') THEN 'ok'
                             WHEN EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND ro.status = 'offline') THEN 'offline'
@@ -786,7 +800,7 @@ pub async fn load_cards(
                (SELECT p.city FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1),
                (SELECT pe.id FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1),
                (SELECT pe.name FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1),
-               (SELECT coalesce(p.region, '') || char(31) || coalesce(p.country, '') FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)
+               (SELECT coalesce(p.region, '') || char(31) || coalesce(p.country, '') || char(31) || p.prominent FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)
              FROM assets a WHERE a.id IN ({})",
             placeholders(chunk.len())
         );
@@ -827,7 +841,9 @@ pub async fn load_cards(
             title: a.9.clone(),
             width: a.2.max(0) as u32,
             height: a.3.max(0) as u32,
-            favorite: a.4 != 0,
+            // Favorite and anonymous come as one value, bit by bit (a row holds at most 16 columns).
+            favorite: a.4 & 1 != 0,
+            anonymous: a.4 & 2 != 0,
             box_count: a.7 as u32,
             status: a.8.clone().unwrap_or_else(|| "pending".into()),
             building: a
@@ -841,9 +857,11 @@ pub async fn load_cards(
                 .zip(a.14.clone())
                 .map(|(id, name)| NameRef { id, name }),
             city: a.12.clone(),
-            // State and country come as one value (a row holds at most 16 columns).
+            // State, country and whether the work is prominent come as one value (a row holds
+            // at most 16 columns).
             region: place_part(&a.15, 0),
             country: place_part(&a.15, 1),
+            prominent: place_part(&a.15, 2).as_deref() == Some("1"),
             subjects: match region {
                 // A snip: its own tags, else its label (already folded into the element name).
                 Some(r) => snip_subjects
@@ -885,6 +903,7 @@ pub async fn load_viewer_item(
         title: Option<String>,
         note: Option<String>,
         favorite: i64,
+        anonymous: i64,
         source_url: Option<String>,
         source_note: Option<String>,
         license_note: Option<String>,
@@ -894,7 +913,7 @@ pub async fn load_viewer_item(
         drawing_scale: Option<String>,
     }
     let r: Row = sqlx::query_as(
-        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, source_url, source_note, license_note, needs_review, added_at, sort_file_name, drawing_scale FROM assets WHERE id = ?",
+        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, anonymous, source_url, source_note, license_note, needs_review, added_at, sort_file_name, drawing_scale FROM assets WHERE id = ?",
     )
     .bind(asset_id)
     .fetch_optional(&mut *conn)
@@ -1061,6 +1080,7 @@ pub async fn load_viewer_item(
         title: r.title,
         note: r.note,
         favorite: r.favorite != 0,
+        anonymous: r.anonymous != 0,
         source_url: r.source_url,
         source_note: r.source_note,
         license_note: r.license_note,
@@ -1116,6 +1136,8 @@ pub fn file_and_folder(rel: &str) -> (String, String) {
 pub struct EditState {
     /// How many of the given images are in the library.
     pub total: u32,
+    /// How many of them are of no named work (D-154).
+    pub anonymous: u32,
     pub works: Vec<EditWork>,
     /// Tags the images carry themselves (not the ones they get from their work).
     pub tags: Vec<EditTag>,
@@ -1166,6 +1188,7 @@ impl Store {
             .collect();
         let mut conn = self.pool.acquire().await?;
         let mut total = 0u32;
+        let mut anonymous = 0u32;
         let mut work_counts: HashMap<String, u32> = HashMap::new();
         let mut tags: Vec<EditTag> = Vec::new();
         let mut tag_at: HashMap<String, usize> = HashMap::new();
@@ -1181,6 +1204,13 @@ impl Store {
                 q = q.bind(id);
             }
             total += q.fetch_one(&mut *conn).await? as u32;
+
+            let sql = format!("SELECT COUNT(*) FROM assets WHERE anonymous = 1 AND id IN ({ph})");
+            let mut q = sqlx::query_scalar::<_, i64>(::sqlx::AssertSqlSafe(sql));
+            for id in chunk {
+                q = q.bind(id);
+            }
+            anonymous += q.fetch_one(&mut *conn).await? as u32;
 
             let sql = format!(
                 "SELECT project_id, COUNT(DISTINCT asset_id) FROM asset_projects WHERE asset_id IN ({ph}) GROUP BY project_id"
@@ -1271,6 +1301,7 @@ impl Store {
         works.sort_by_key(|w| std::cmp::Reverse(w.count));
         Ok(EditState {
             total,
+            anonymous,
             works,
             tags,
             credits,

@@ -56,34 +56,6 @@ describe("card context menu", () => {
   });
 });
 
-describe("facet sidebar", () => {
-  it("marks what the search is filtered on, and a second click takes it out", async () => {
-    installBrowserMocks();
-    window.location.hash = "#/browse";
-    render(<App />);
-    await screen.findByRole("grid");
-    const user = userEvent.setup();
-    const rail = () => screen.getByRole("complementary", { name: "Facets" });
-    const value = (name: RegExp) => within(rail()).findByRole("button", { name });
-    const q = () => new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("q") ?? "";
-
-    await user.click(await value(/^Peter Zumthor/));
-    await waitFor(() => expect(q()).toBe(`architect:"Peter Zumthor"`));
-    await user.click(await value(/^Beam/));
-    await waitFor(() => expect(q()).toBe(`architect:"Peter Zumthor" element:Beam`));
-    // Both are marked.
-    await waitFor(async () => expect(await value(/^Peter Zumthor/)).toHaveAttribute("aria-pressed", "true"));
-    expect(await value(/^Beam/)).toHaveAttribute("aria-pressed", "true");
-
-    // Taking the architect out leaves every beam, not only Zumthor's.
-    await user.click(await value(/^Peter Zumthor/));
-    await waitFor(() => expect(q()).toBe("element:Beam"));
-    await waitFor(async () => expect(await value(/^Beam/)).toHaveAttribute("aria-pressed", "true"));
-    expect(await value(/^Peter Zumthor/)).toHaveAttribute("aria-pressed", "false");
-    window.location.hash = "";
-  });
-});
-
 describe("search header", () => {
   it("shows a search as removable tokens instead of a long title, and keeps a named page's title", async () => {
     installBrowserMocks();
@@ -154,21 +126,13 @@ describe("snips in their photo", () => {
 });
 
 describe("the library, filtered", () => {
-  it("filters by a kind of work from the facet list, and shows one work alone from its cover", async () => {
+  it("shows one work alone from its cover", async () => {
     installBrowserMocks();
     act(() => useUiStore.getState().set({ group: "building", openGroup: null }));
     window.location.hash = "#/";
     render(<App />);
     await screen.findByRole("grid");
     const user = userEvent.setup();
-    const rail = screen.getByRole("complementary", { name: "Facets" });
-    await within(rail).findByRole("heading", { name: "Kind of Work" });
-    expect(within(rail).queryByRole("heading", { name: "Works" })).toBeNull();
-
-    // A kind is a filter like any other value: the library stays, narrowed.
-    await user.click(await within(rail).findByRole("button", { name: /^Building/ }));
-    await waitFor(() => expect(decodeURIComponent(window.location.hash)).toMatch(/#\/browse\?q=kind:/i));
-
     // A cover can show its work alone: the library filtered to it, where the work can be edited.
     await user.click(await screen.findByRole("button", { name: "Show only Therme Vals" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Therme Vals" })).toBeInTheDocument();

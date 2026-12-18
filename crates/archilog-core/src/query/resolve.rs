@@ -45,6 +45,9 @@ const IS: &[(&str, IsWhat)] = &[
     ("duplicate", IsWhat::Duplicate),
     ("dupe", IsWhat::Duplicate),
     ("offline", IsWhat::Offline),
+    ("prominent", IsWhat::Prominent),
+    ("famous", IsWhat::Prominent),
+    ("anonymous", IsWhat::Anonymous),
 ];
 
 const NEEDS: &[(&str, ())] = &[("review", ())];
@@ -178,7 +181,7 @@ fn resolve_field(
                     name,
                     value,
                     IS,
-                    "favorite, untagged, missing, cloud, duplicate or offline",
+                    "favorite, untagged, missing, cloud, duplicate, offline, prominent or anonymous",
                 )?,
             }
         }

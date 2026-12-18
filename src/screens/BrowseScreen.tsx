@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
-import { useFacetCounts, useSearch } from "@/ipc/queries";
+import { useSearch } from "@/ipc/queries";
 import type { GroupBy, ResultMode, SortKey } from "@/ipc/types";
 import { errorMessage, IpcError } from "@/ipc";
 import { Grid } from "@/components/grid/Grid";
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { partsOf } from "@/lib/queryText";
 import { FilterTokens } from "@/components/grid/FilterTokens";
-import { FacetSidebar } from "@/components/grid/FacetSidebar";
+import { QuickTagBar } from "@/components/grid/QuickTagBar";
 import { DEFAULT_GRID_SIZE, selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
@@ -29,7 +29,6 @@ export function BrowseScreen({
   layoutId,
   children,
   below,
-  sidebar = true,
   onQueryChange,
 }: {
   query: string;
@@ -41,7 +40,6 @@ export function BrowseScreen({
   /** Actions at the right of the title. */
   children?: React.ReactNode;
   below?: React.ReactNode;
-  sidebar?: boolean;
   /** The query is kept elsewhere (a smart collection), which changes it. */
   onQueryChange?: (q: string) => void;
 }) {
@@ -55,7 +53,6 @@ export function BrowseScreen({
   // The padding behind the results on screen (the previous one while new results load).
   const [shownPadding, setShownPadding] = useState(req.padding);
   if (search.data && !search.isPlaceholderData && shownPadding !== req.padding) setShownPadding(req.padding);
-  const facets = useFacetCounts(query, sidebar);
   const showSkeleton = useSkeleton(search.isPending);
   const reduce = useReduceMotion();
   const compact = titleFromQuery && !onQueryChange && query.trim().length > 0;
@@ -66,11 +63,10 @@ export function BrowseScreen({
   const repeats = lone !== null && lone.localeCompare(title, undefined, { sensitivity: "base" }) === 0;
   const setQuery = (q: string) => (onQueryChange ? onQueryChange(q.trim()) : void navigate({ to: "/browse", search: { q: q.trim(), title: undefined } }));
   const queryError = search.error instanceof IpcError && search.error.appError.kind === "query" ? search.error.appError : null;
-  const count = search.data && <Count size="lg" value={search.data.imageCount + search.data.snipCount} />;
+  const count = search.data && <Count value={search.data.imageCount + search.data.snipCount} />;
 
   return (
     <div className="flex h-full min-h-0">
-      {sidebar && <FacetSidebar data={facets.data ?? []} query={query} onQuery={setQuery} />}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="shrink-0 px-6 pt-7 pb-4">
           <div className="flex items-end justify-between gap-6">
@@ -83,8 +79,8 @@ export function BrowseScreen({
                   </FilterTokens>
                 </>
               ) : (
-                <div className="flex items-start gap-1">
-                  <motion.h1 layoutId={reduce ? undefined : layoutId} transition={motionTokens().glideMove} className="display line-clamp-2 min-w-0 pb-[0.12em] text-3xl font-bold" title={title}>
+                <div className="flex items-baseline text-3xl">
+                  <motion.h1 layoutId={reduce ? undefined : layoutId} transition={motionTokens().glideMove} className="display line-clamp-2 min-w-0 pb-[0.12em] font-bold" title={title}>
                     {title}
                   </motion.h1>
                   {count}
@@ -99,6 +95,7 @@ export function BrowseScreen({
           <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
         <div className="relative min-h-0 flex-1">
+          <QuickTagBar />
           {queryError ? (
             <EmptyState title={queryError.message} hint={query.slice(queryError.start, queryError.end) ? `“${query.slice(queryError.start, queryError.end)}”` : ""} action={<Button onClick={() => setQuery("")}>{strings.grid.clear}</Button>} />
           ) : search.isError ? (
@@ -130,15 +127,18 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
   const ui = useUiStore();
   const [saving, setSaving] = useState(false);
   const sorts = strings.grid.sorts;
+  // What is selected and still shown: a selection outlives a change of results (tagged images
+  // leave the Inbox), and only what is in view is counted or edited.
+  const shown = ui.result?.ids.filter((id) => ui.selection.has(id)).length ?? 0;
   const groups = strings.grid.groups;
   return (
     <div className="mt-5 flex items-start gap-x-6 border-b border-line pb-2">
       <span className="tabular shrink-0 text-sm leading-6 text-ink-3" aria-live="polite">
         {result ? strings.grid.count(result.imageCount, result.snipCount) : " "}
-        {ui.selection.size > 0 && <span className="ml-3 text-ink">{strings.grid.selected(ui.selection.size)}</span>}
+        {shown > 0 && <span className="ml-3 text-ink">{strings.grid.selected(shown)}</span>}
       </span>
       {/* Changing what is selected happens in one place: the panel of an open image, or bulk edit. */}
-      {ui.selection.size > 0 && (
+      {shown > 0 && (
         <Button variant="primary" size="sm" className="-my-0.5 shrink-0" title={strings.edit.bulkHint} onClick={() => openEditor(selectedAssetIds())}>
           {strings.edit.bulkAction(selectedAssetIds().length)}
         </Button>

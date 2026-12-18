@@ -51,9 +51,9 @@ export function WorksManager() {
         <ul className="border-t border-line">
           {list.slice(0, LIMIT).map((p) => (
             <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_auto] items-center gap-4 border-b border-line py-2">
-              <span className="flex min-w-0 items-start">
-                <WorkLink name={p.name} title={strings.edit.openWork(p.name)} className="min-w-0 truncate text-base text-ink" />
-                {p.assetCount > 0 && <Count size="sm" value={p.assetCount} label={s.images(p.assetCount)} />}
+              <span className="flex min-w-0 items-baseline text-base">
+                <WorkLink name={p.name} title={strings.edit.openWork(p.name)} className="min-w-0 truncate text-ink" />
+                {p.assetCount > 0 && <Count value={p.assetCount} label={s.images(p.assetCount)} />}
               </span>
               <span className="min-w-0 truncate text-sm text-ink-2">
                 {authors(p.credits).map((c, i) => (
@@ -252,9 +252,9 @@ export function PeopleManager() {
         <ul className="border-t border-line">
           {list.slice(0, LIMIT).map((p) => (
             <li key={p.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-4 border-b border-line py-2">
-              <span className="flex min-w-0 items-start">
-                <PersonLink name={p.name} className="min-w-0 truncate text-base text-ink" />
-                {(works.get(p.id) ?? 0) > 0 && <Count size="sm" value={works.get(p.id)!} label={s.worksCount(works.get(p.id)!)} />}
+              <span className="flex min-w-0 items-baseline text-base">
+                <PersonLink name={p.name} className="min-w-0 truncate text-ink" />
+                {(works.get(p.id) ?? 0) > 0 && <Count value={works.get(p.id)!} label={s.worksCount(works.get(p.id)!)} />}
               </span>
               <span className="min-w-0 truncate text-sm text-ink-2">{[p.kind === "firm" ? s.person.kinds.firm : s.person.kinds.person, p.country].filter(Boolean).join(" / ")}</span>
               <Button variant="secondary" size="sm" aria-label={s.editNamed(p.name)} onClick={() => setEditing(p)}>

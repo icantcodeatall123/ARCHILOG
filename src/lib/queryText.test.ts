@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addClause, clauseState, partsOf, removeGroup, titleOf, toggleClause } from "./queryText";
+import { addClause, clauseState, partsOf, pickState, removeGroup, titleOf, toggleClause, togglePick } from "./queryText";
 
 const words = { or: "or", not: "not" };
 
@@ -56,5 +56,35 @@ describe("query text", () => {
     // A value whose own clause is negative ("Without snips") toggles the same way.
     expect(toggleClause("", "-has:snips")).toBe("-has:snips");
     expect(toggleClause("-has:snips", "-has:snips")).toBe("");
+  });
+});
+
+describe("picks in the Elements menu (D-147)", () => {
+  it("joins picks of one field as alternatives, and of different fields as all", () => {
+    let q = togglePick("", "element:Beam");
+    q = togglePick(q, "element:Column");
+    expect(q).toBe("element:Beam,Column");
+    q = togglePick(q, 'architect:"Peter Zumthor"');
+    expect(q).toBe('element:Beam,Column architect:"Peter Zumthor"');
+    expect(pickState(q, "element:Column")).toBe("on");
+    // A second pick takes it out again.
+    expect(togglePick(q, "element:Beam")).toBe('element:Column architect:"Peter Zumthor"');
+  });
+
+  it("leaves values out with exclude, and moves a value from one side to the other", () => {
+    let q = togglePick("", "element:Door", true);
+    q = togglePick(q, "element:Window", true);
+    expect(q).toBe("-element:Door,Window");
+    expect(pickState(q, "element:Door")).toBe("off");
+    q = togglePick(q, "element:Door");
+    expect(q).toBe("-element:Window element:Door");
+  });
+
+  it("joins one-value fields with + and picks a place as its city and state", () => {
+    expect(togglePick("has:snips", "has:note")).toBe("has:snips+note");
+    const q = togglePick("", 'city:"La Jolla" state:California');
+    expect(q).toBe('city:"La Jolla" state:California');
+    expect(pickState(q, 'city:"La Jolla" state:California')).toBe("on");
+    expect(togglePick(q, 'city:"La Jolla" state:California')).toBe("");
   });
 });

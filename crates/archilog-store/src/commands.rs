@@ -283,15 +283,15 @@ async fn insert_person(conn: &mut SqliteConnection, input: &PersonInput) -> Stor
 async fn insert_project(conn: &mut SqliteConnection, input: &ProjectInput) -> StoreResult<String> {
     let id = new_id();
     let now = now_iso();
-    let name = clean_name(&input.name)?;
+    let (name, official) = work_names(input)?;
     let aliases = input.aliases.clone().unwrap_or_default();
-    sqlx::query("INSERT INTO projects (id, name, name_fold, kind, aliases, aliases_fold, year_start, year_end, status, city, city_fold, region, country, country_fold, address, lat, lon, website, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    sqlx::query("INSERT INTO projects (id, name, name_fold, kind, aliases, aliases_fold, year_start, year_end, status, city, city_fold, region, country, country_fold, address, lat, lon, website, note, official_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&id)
         .bind(&name)
         .bind(fold(&name))
         .bind(archilog_core::model::work_kind(input.kind.as_deref()))
         .bind(json_list(&aliases))
-        .bind(aliases_fold(&aliases))
+        .bind(names_fold(&aliases, official.as_deref()))
         .bind(input.year_start)
         .bind(input.year_end)
         .bind(input.status.map(|s| s.as_str()))
@@ -305,11 +305,34 @@ async fn insert_project(conn: &mut SqliteConnection, input: &ProjectInput) -> St
         .bind(input.lon)
         .bind(&input.website)
         .bind(&input.note)
+        .bind(&official)
         .bind(&now)
         .bind(&now)
         .execute(&mut *conn)
         .await?;
     Ok(id)
+}
+
+/// A work's shown name and its official name (D-153): with a nickname, the nickname is shown and
+/// the name given is kept as the official one; without, the name given is shown.
+fn work_names(input: &ProjectInput) -> StoreResult<(String, Option<String>)> {
+    let official = clean_name(&input.name)?;
+    match input
+        .nickname
+        .as_deref()
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+    {
+        Some(nick) if nick != official => Ok((clean_name(nick)?, Some(official))),
+        _ => Ok((official, None)),
+    }
+}
+
+/// What search matches besides the shown name: the aliases and the official name.
+fn names_fold(aliases: &[String], official: Option<&str>) -> String {
+    let mut all = aliases.to_vec();
+    all.extend(official.map(str::to_string));
+    aliases_fold(&all)
 }
 
 async fn set_credits(
@@ -781,14 +804,14 @@ async fn run(
         }
         Command::UpdateProject { project_id, input } => {
             require(conn, "projects", "work", project_id).await?;
-            let name = clean_name(&input.name)?;
+            let (name, official) = work_names(input)?;
             let aliases = input.aliases.clone().unwrap_or_default();
-            sqlx::query("UPDATE projects SET name = ?, name_fold = ?, kind = coalesce(?, kind), aliases = ?, aliases_fold = ?, year_start = ?, year_end = ?, status = ?, city = ?, city_fold = ?, region = ?, country = ?, country_fold = ?, address = ?, lat = ?, lon = ?, website = ?, note = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE projects SET name = ?, name_fold = ?, kind = coalesce(?, kind), aliases = ?, aliases_fold = ?, year_start = ?, year_end = ?, status = ?, city = ?, city_fold = ?, region = ?, country = ?, country_fold = ?, address = ?, lat = ?, lon = ?, website = ?, note = ?, official_name = ?, updated_at = ? WHERE id = ?")
                 .bind(&name)
                 .bind(fold(&name))
                 .bind(input.kind.as_deref().map(|k| archilog_core::model::work_kind(Some(k))))
                 .bind(json_list(&aliases))
-                .bind(aliases_fold(&aliases))
+                .bind(names_fold(&aliases, official.as_deref()))
                 .bind(input.year_start)
                 .bind(input.year_end)
                 .bind(input.status.map(|s| s.as_str()))
@@ -802,6 +825,7 @@ async fn run(
                 .bind(input.lon)
                 .bind(&input.website)
                 .bind(&input.note)
+                .bind(&official)
                 .bind(&now)
                 .bind(project_id)
                 .execute(&mut *conn)
@@ -825,6 +849,21 @@ async fn run(
                 .bind(project_id)
                 .execute(&mut *conn)
                 .await?;
+        }
+        Command::SetProminent {
+            project_ids,
+            prominent,
+        } => {
+            for id in project_ids {
+                require(conn, "projects", "work", id).await?;
+                sqlx::query("UPDATE projects SET prominent = ?, updated_at = ? WHERE id = ? AND prominent <> ?")
+                    .bind(i64::from(*prominent))
+                    .bind(&now)
+                    .bind(id)
+                    .bind(i64::from(*prominent))
+                    .execute(&mut *conn)
+                    .await?;
+            }
         }
         Command::DeleteProject { project_id } => {
             require(conn, "projects", "work", project_id).await?;
@@ -856,7 +895,33 @@ async fn run(
                         .bind(&now)
                         .execute(&mut *conn)
                         .await?;
+                    // A named work replaces "no named work" (D-154).
+                    sqlx::query("UPDATE assets SET anonymous = 0, updated_at = ? WHERE id = ? AND anonymous <> 0")
+                        .bind(&now)
+                        .bind(a)
+                        .execute(&mut *conn)
+                        .await?;
                 }
+            }
+        }
+        Command::SetAnonymous {
+            asset_ids,
+            anonymous,
+        } => {
+            for a in asset_ids {
+                if *anonymous {
+                    sqlx::query("DELETE FROM asset_projects WHERE asset_id = ?")
+                        .bind(a)
+                        .execute(&mut *conn)
+                        .await?;
+                }
+                sqlx::query("UPDATE assets SET anonymous = ?, updated_at = ? WHERE id = ? AND anonymous <> ?")
+                    .bind(i64::from(*anonymous))
+                    .bind(&now)
+                    .bind(a)
+                    .bind(i64::from(*anonymous))
+                    .execute(&mut *conn)
+                    .await?;
             }
         }
         Command::AddAssetCredit {

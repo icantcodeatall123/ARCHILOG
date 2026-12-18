@@ -10,6 +10,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/controls";
 import { IconBox, IconCloud, IconFolder, IconStar, IconWarning } from "@/components/icons";
 import { Thumb } from "./Thumb";
+import { Medal } from "@/components/ui/medal";
 
 export type CardProps = {
   card: CardView | undefined;
@@ -26,6 +27,8 @@ export type CardProps = {
   index: number;
   assetId: string;
   actions: CardActions;
+  /** The title image of a prominent work (D-151): it wears the medal. */
+  medal?: boolean;
 };
 
 /** What a card can do, given once for the whole grid: each takes the card it is for. */
@@ -49,7 +52,7 @@ export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 51
 export function captionLines(card: CardView): [title: string, by: string, place: string] {
   const place = [card.city, card.region || card.country].filter(Boolean).join(", ");
   const third = card.kind === "r" ? [card.element, place].filter(Boolean).join(" / ") : place;
-  return [card.building?.name ?? "", card.architect?.name ?? "", third];
+  return [card.building?.name ?? (card.anonymous ? strings.grid.anonymous : ""), card.architect?.name ?? "", third];
 }
 
 export const Card = memo(function Card(p: CardProps) {
@@ -97,7 +100,9 @@ export const Card = memo(function Card(p: CardProps) {
         )}
         {card && p.width >= 80 && (
           <>
-            <div className={cn("absolute top-2 left-2 transition-opacity duration-[var(--al-dur-fast)]", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
+            {/* The seal holds the top left corner; the checkbox stands beside it (D-151). */}
+            {p.medal && <Medal />}
+            <div className={cn("absolute top-2 transition-opacity duration-[var(--al-dur-fast)]", p.medal ? "left-10" : "left-2", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
               <Checkbox checked={p.selected} onChange={() => p.actions.toggle(p.id)} label={strings.grid.select} />
             </div>
             <div className="absolute top-1.5 right-1.5 flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
@@ -140,7 +145,7 @@ function Caption({ card, height }: { card: CardView; height: number }) {
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
       <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>
-        {card.building ? <WorkLink name={card.building.name} /> : card.kind === "a" ? strings.grid.noBuilding : ""}
+        {card.building ? <WorkLink name={card.building.name} /> : card.anonymous ? strings.grid.anonymous : card.kind === "a" ? strings.grid.noBuilding : ""}
       </div>
       {card.architect && (
         <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">

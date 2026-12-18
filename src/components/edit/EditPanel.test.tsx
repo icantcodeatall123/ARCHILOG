@@ -144,7 +144,9 @@ describe("bulk edit", () => {
 });
 
 describe("the right-click menu", () => {
-  it("opens and copies, and changes nothing", async () => {
+  // Tags, the work and credits are changed in the panel, not here. The two exceptions asked for:
+  // the title image (D-144) and removing from the library (D-150).
+  it("opens and copies, and does not tag or set the work", async () => {
     installBrowserMocks();
     render(<App />);
     const cells = await within(await screen.findByRole("grid")).findAllByRole("gridcell");
@@ -152,8 +154,9 @@ describe("the right-click menu", () => {
     const menu = within(await screen.findByRole("menu"));
     const labels = menu.getAllByRole("menuitem").map((m) => m.textContent ?? "");
     expect(labels.some((l) => l.startsWith("Edit details"))).toBe(true);
-    for (const gone of ["Tag", "Set building", "Set work", "Add credit", "Add to collection", "Remove from library"]) {
+    for (const gone of ["Tag", "Set building", "Set work", "Add credit", "Add to collection"]) {
       expect(labels.some((l) => l.startsWith(gone))).toBe(false);
     }
+    expect(labels.at(-1)).toBe("Remove from library");
   });
 });

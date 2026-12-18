@@ -11,6 +11,7 @@ import { revealInExplorer } from "@/lib/actions";
 import { motionTokens, useReduceMotion, type MotionTokens } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
+import { ANONYMOUS_GROUP, groupName } from "@/lib/works";
 import { strings } from "@/strings";
 import { useBrowse, workQuery } from "@/components/Links";
 import { Count } from "@/components/ui/count";
@@ -366,11 +367,14 @@ export function Grid({
   }
   const glide = reduce ? null : m.glideMove;
   const countOf = (n: number) => (result.snipCount > 0 ? strings.grid.results(n) : strings.grid.count(n, 0));
+  const titleStarts = new Set(covers ? result.groups.map((g) => g.start) : []);
 
   const card = (it: LayoutItem, captionsOn: boolean) => {
     const id = result.ids[it.index]!;
     const c = cards.get(id);
     const assetId = result.assetIds[it.index]!;
+    // Grouped by work, the first image of a group is the work's title image (D-144).
+    const medal = !!c?.prominent && titleStarts.has(it.index);
     return (
       <div key={id} className="pointer-events-auto absolute" style={{ transform: `translate(${it.x}px, ${it.y}px)` }}>
         <CardMenu card={c} assetId={assetId} id={id}>
@@ -388,6 +392,7 @@ export function Grid({
             index={it.index}
             assetId={assetId}
             actions={actions}
+            medal={medal}
           />
         </CardMenu>
       </div>
@@ -407,8 +412,8 @@ export function Grid({
           if (row.kind === "header") {
             return (
               <div key={row.key} role="row" className="absolute inset-x-0 flex items-end border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
-                <span className="flex min-w-0 items-start">
-                  <h3 className={cn("min-w-0 truncate font-display text-md font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label || strings.grid.noGroup}</h3>
+                <span className="flex min-w-0 items-baseline text-md">
+                  <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label === ANONYMOUS_GROUP ? strings.grid.anonymous : row.label || strings.grid.noGroup}</h3>
                   <Count value={row.count} />
                 </span>
               </div>
@@ -426,7 +431,7 @@ export function Grid({
                       <div key={c.group} className="pointer-events-auto absolute" style={{ transform: `translateX(${c.x}px)` }}>
                         <Cover
                           card={coverCards.get(id) ?? cards.get(id)}
-                          name={g.label}
+                          name={g.label === ANONYMOUS_GROUP ? strings.grid.anonymous : g.label}
                           count={c.count}
                           countLabel={countOf(c.count)}
                           width={c.w}
@@ -435,7 +440,7 @@ export function Grid({
                           open={c.group === open}
                           padding={padding}
                           onToggle={() => startMove(openGroup === g.label ? null : g.label, row)}
-                          onShowOnly={g.label ? () => browse(workQuery(g.label), g.label) : undefined}
+                          onShowOnly={g.label === ANONYMOUS_GROUP ? () => browse("is:anonymous", strings.grid.anonymous) : g.label ? () => browse(workQuery(g.label), g.label) : undefined}
                         />
                       </div>
                     );
@@ -448,7 +453,7 @@ export function Grid({
                       tray={tray}
                       top={tray.y - row.top}
                       width={layout?.width ?? 0}
-                      label={trayGroup.label || strings.grid.noBuilding}
+                      label={groupName(trayGroup.label)}
                       rows={visible.filter((r): r is ItemsRow => inTray(r))}
                       renderItem={(it) => card(it, trayCaptions)}
                       fresh={!!anchor}

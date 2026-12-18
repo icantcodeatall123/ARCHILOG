@@ -200,6 +200,10 @@ pub enum IsWhat {
     Cloud,
     Duplicate,
     Offline,
+    /// The image's work is marked prominent architecture (D-151).
+    Prominent,
+    /// The image is of no named work (D-154).
+    Anonymous,
 }
 
 /// What the resolver needs to know about the library's facets.

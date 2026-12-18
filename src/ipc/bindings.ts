@@ -205,14 +205,6 @@ export type AppSettings_Deserialize = {
 	devLatencyMs?: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone?: boolean,
-	/**
-	 *  The library sidebar's sections in the order the user put them (facet keys), saved whole
-	 *  once they arrange it. Empty: the default order. A section not named here (a facet made
-	 *  later) takes its default place and default visibility (D-145).
-	 */
-	sidebarOrder?: string[],
-	/**  Sections of `sidebar_order` the user turned off. */
-	sidebarHidden?: string[],
 };
 
 export type AppSettings_Serialize = {
@@ -250,14 +242,6 @@ export type AppSettings_Serialize = {
 	devLatencyMs: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone: boolean,
-	/**
-	 *  The library sidebar's sections in the order the user put them (facet keys), saved whole
-	 *  once they arrange it. Empty: the default order. A section not named here (a facet made
-	 *  later) takes its default place and default visibility (D-145).
-	 */
-	sidebarOrder: string[],
-	/**  Sections of `sidebar_order` the user turned off. */
-	sidebarHidden: string[],
 };
 
 /**  What a facet's tags can be applied to. */
@@ -329,6 +313,10 @@ export type CardView_Deserialize = {
 	/**  ok, missing, cloud_only, offline, error, unsupported, pending */
 	status: string,
 	building?: NameRef | null,
+	/**  The work is prominent architecture (D-151): its title image wears a medal. */
+	prominent: boolean,
+	/**  The image is of no named work (D-154). */
+	anonymous: boolean,
 	architect?: NameRef | null,
 	city?: string | null,
 	/**  The work's state (in the US) or region, and its country: the caption's second line. */
@@ -363,6 +351,10 @@ export type CardView_Serialize = {
 	/**  ok, missing, cloud_only, offline, error, unsupported, pending */
 	status: string,
 	building: NameRef | null,
+	/**  The work is prominent architecture (D-151): its title image wears a medal. */
+	prominent: boolean,
+	/**  The image is of no named work (D-154). */
+	anonymous: boolean,
 	architect: NameRef | null,
 	city: string | null,
 	/**  The work's state (in the US) or region, and its country: the caption's second line. */
@@ -482,13 +474,27 @@ export type CommandResult_Serialize = {
 	undo: UndoState_Serialize,
 };
 
-export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId?: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Deserialize } | { type: "moveTag"; tagId: string; parentId?: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Deserialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Deserialize } | { type: "updatePerson"; personId: string; input: PersonInput_Deserialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Deserialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Deserialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId?: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId?: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
+export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId?: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Deserialize } | { type: "moveTag"; tagId: string; parentId?: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Deserialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Deserialize } | { type: "updatePerson"; personId: string; input: PersonInput_Deserialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Deserialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Deserialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId?: string | null } | 
+/**  Mark works as prominent architecture, or not (D-151). */
+{ type: "setProminent"; projectIds: string[]; prominent: boolean } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId?: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | 
+/**
+ *  Images of no named work (D-154): a building with no name or maker worth logging. Setting
+ *  it takes the images off their work; setting a work clears it.
+ */
+{ type: "setAnonymous"; assetIds: string[]; anonymous: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale?: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label?: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Deserialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query?: string | null } | { type: "updateCollection"; collectionId: string; name?: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId?: string | null } | { type: "setCollectionItemNote"; itemId: string; note?: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Deserialize } | { type: "updateFolderRule"; ruleId: string; pathGlob?: string | null; actions?: RuleActions_Deserialize | null; enabled?: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
 { type: "applyFolderRule"; ruleId: string } | { type: "setKeywordMapping"; keyword: string; tagId?: string | null } | { type: "removeStarterData" };
 
-export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Serialize } | { type: "moveTag"; tagId: string; parentId: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Serialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Serialize } | { type: "updatePerson"; personId: string; input: PersonInput_Serialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Serialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Serialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId: string | null } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
+export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: string[] } | { type: "removeTags"; targets: Target[]; tagIds: string[] } | { type: "createTag"; facetId: string; parentId: string | null; name: string } | { type: "updateTag"; tagId: string; patch: TagPatch_Serialize } | { type: "moveTag"; tagId: string; parentId: string | null } | { type: "mergeTags"; fromIds: string[]; intoId: string } | { type: "deleteTag"; tagId: string; mode: DeleteTagMode } | { type: "createFacet"; name: string; hierarchical: boolean; appliesTo: AppliesTo } | { type: "updateFacet"; facetId: string; patch: FacetPatch_Serialize } | { type: "reorderFacets"; facetIds: string[] } | { type: "deleteFacet"; facetId: string } | { type: "createPerson"; input: PersonInput_Serialize } | { type: "updatePerson"; personId: string; input: PersonInput_Serialize } | { type: "deletePerson"; personId: string } | { type: "setFirmMembers"; firmId: string; personIds: string[] } | { type: "createProject"; input: ProjectInput_Serialize; credits: CreditInput[] } | { type: "updateProject"; projectId: string; input: ProjectInput_Serialize } | { type: "setProjectCredits"; projectId: string; credits: CreditInput[] } | { type: "setHeroAsset"; projectId: string; assetId: string | null } | 
+/**  Mark works as prominent architecture, or not (D-151). */
+{ type: "setProminent"; projectIds: string[]; prominent: boolean } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | 
+/**
+ *  Images of no named work (D-154): a building with no name or maker worth logging. Setting
+ *  it takes the images off their work; setting a work clears it.
+ */
+{ type: "setAnonymous"; assetIds: string[]; anonymous: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Serialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query: string | null } | { type: "updateCollection"; collectionId: string; name: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId: string | null } | { type: "setCollectionItemNote"; itemId: string; note: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Serialize } | { type: "updateFolderRule"; ruleId: string; pathGlob: string | null; actions: RuleActions_Serialize | null; enabled: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
@@ -578,6 +584,8 @@ export type EditState = EditState_Serialize | EditState_Deserialize;
 export type EditState_Deserialize = {
 	/**  How many of the given images are in the library. */
 	total: number,
+	/**  How many of them are of no named work (D-154). */
+	anonymous: number,
 	works: EditWork_Deserialize[],
 	/**  Tags the images carry themselves (not the ones they get from their work). */
 	tags: EditTag_Deserialize[],
@@ -592,6 +600,8 @@ export type EditState_Deserialize = {
 export type EditState_Serialize = {
 	/**  How many of the given images are in the library. */
 	total: number,
+	/**  How many of them are of no named work (D-154). */
+	anonymous: number,
 	works: EditWork_Serialize[],
 	/**  Tags the images carry themselves (not the ones they get from their work). */
 	tags: EditTag_Serialize[],
@@ -766,6 +776,8 @@ export type GroupRun = {
 	label: string,
 	start: number,
 	count: number,
+	/**  Grouped by work: the images of no named work (D-154). Its label is a key, not a name. */
+	anonymous: boolean,
 };
 
 export type ImportReport = {
@@ -1084,6 +1096,10 @@ export type ProjectInfo_Deserialize = {
 	website?: string | null,
 	note?: string | null,
 	heroAssetId?: string | null,
+	/**  The full name, when `name` is a nickname (D-153). */
+	officialName?: string | null,
+	/**  Prominent architecture, marked by hand (D-151). */
+	prominent: boolean,
 	isStarter: boolean,
 	credits: CreditView[],
 	tags: TagRef_Deserialize[],
@@ -1108,6 +1124,10 @@ export type ProjectInfo_Serialize = {
 	website: string | null,
 	note: string | null,
 	heroAssetId: string | null,
+	/**  The full name, when `name` is a nickname (D-153). */
+	officialName: string | null,
+	/**  Prominent architecture, marked by hand (D-151). */
+	prominent: boolean,
 	isStarter: boolean,
 	credits: CreditView[],
 	tags: TagRef_Serialize[],
@@ -1135,6 +1155,11 @@ export type ProjectInput_Deserialize = {
 	lon?: number | null,
 	website?: string | null,
 	note?: string | null,
+	/**
+	 *  A short name shown everywhere instead of `name` (D-153), which stays the official name and
+	 *  is still found by search. Missing or empty: no nickname.
+	 */
+	nickname?: string | null,
 };
 
 export type ProjectInput_Serialize = {
@@ -1156,6 +1181,11 @@ export type ProjectInput_Serialize = {
 	lon: number | null,
 	website: string | null,
 	note: string | null,
+	/**
+	 *  A short name shown everywhere instead of `name` (D-153), which stays the official name and
+	 *  is still found by search. Missing or empty: no nickname.
+	 */
+	nickname: string | null,
 };
 
 /**  A work's status. */
@@ -1590,6 +1620,8 @@ export type ViewerItem_Deserialize = {
 	title?: string | null,
 	note?: string | null,
 	favorite: boolean,
+	/**  Of no named work (D-154). */
+	anonymous: boolean,
 	sourceUrl?: string | null,
 	sourceNote?: string | null,
 	licenseNote?: string | null,
@@ -1624,6 +1656,8 @@ export type ViewerItem_Serialize = {
 	title: string | null,
 	note: string | null,
 	favorite: boolean,
+	/**  Of no named work (D-154). */
+	anonymous: boolean,
 	sourceUrl: string | null,
 	sourceNote: string | null,
 	licenseNote: string | null,
