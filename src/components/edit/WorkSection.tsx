@@ -12,7 +12,8 @@ import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconClose, IconMedal } from "@/components/icons";
+import { IconClose } from "@/components/icons";
+import { GoldSeal } from "@/components/ui/medal";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { WorkEditor } from "./WorkEditor";
@@ -320,8 +321,8 @@ function WorkCard({ work }: { work: ProjectInfo }) {
       <div className="flex items-start gap-2">
         <WorkLink name={work.name} title={e.openWork(work.name)} className="block min-w-0 max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
         {work.prominent && (
-          <span title={strings.grid.prominent} aria-label={strings.grid.prominent} role="img" className="mt-1 shrink-0 text-[var(--al-accent)]">
-            <IconMedal />
+          <span title={strings.grid.prominent} aria-label={strings.grid.prominent} role="img" className="mt-1 shrink-0">
+            <GoldSeal className="size-4" />
           </span>
         )}
       </div>

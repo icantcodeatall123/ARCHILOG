@@ -100,11 +100,12 @@ export const Card = memo(function Card(p: CardProps) {
         )}
         {card && p.width >= 80 && (
           <>
-            <div className={cn("absolute top-2 left-2 transition-opacity duration-[var(--al-dur-fast)]", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
+            {/* The seal holds the top left corner; the checkbox stands beside it (D-151). */}
+            {p.medal && <Medal />}
+            <div className={cn("absolute top-2 transition-opacity duration-[var(--al-dur-fast)]", p.medal ? "left-10" : "left-2", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
               <Checkbox checked={p.selected} onChange={() => p.actions.toggle(p.id)} label={strings.grid.select} />
             </div>
             <div className="absolute top-1.5 right-1.5 flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
-              {p.medal && <Medal />}
               <Tooltip label={card.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" hint={false}>
                 <button
                   type="button"

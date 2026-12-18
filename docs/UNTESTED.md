@@ -8,7 +8,10 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+### The prominent medal: the guide's gold seal, top left (D-151)
+- Changed: `ui/medal.tsx` (`GoldSeal`, `Medal`), `icons.tsx` (`IconMedal` removed), `tokens.css` (`--al-medal-*`), `grid/Cover.tsx`, `grid/Card.tsx` (the checkbox beside the seal), `TimelineScreen.tsx`, `edit/WorkSection.tsx`, `edit/WorkEditor.tsx`.
+- Not run. Typecheck and lint pass. Checked in the browser preview: the seal on the cover and the title image's card, 8 px in from the top left; the gray seal in Edit work turning gold; no console errors.
+- To check in the real app: the seal over a dark photo and a bright one; hovering a title image's card (the checkbox beside the seal); dark mode.
 
 ## Tests worth writing
 

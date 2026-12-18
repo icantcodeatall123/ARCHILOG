@@ -16,8 +16,8 @@ const onImage = "flex size-7 items-center justify-center rounded-sm bg-on-image 
  * One work in the library: its first image, its name with its count, who it is by and where.
  * A click on the image or the name opens its images in a tray under the row and rings the cover.
  * Its buttons sit on the image, as a card's do: show only this work (the library filtered to it),
- * and, while it is open, close. A prominent work's image wears a medal there too (D-151), first
- * among them.
+ * and, while it is open, close. A prominent work's image wears a gold seal in its top left corner
+ * (D-151).
  */
 export const Cover = memo(function Cover({
   card,
@@ -60,6 +60,7 @@ export const Cover = memo(function Cover({
             style={{ height: imageHeight }}
           >
             {card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" fit="cover" className="h-full w-full" />}
+            {prominent && <Medal />}
           </div>
           {captionHeight > 0 && (
             <div className="flex items-baseline pt-2 text-md">
@@ -71,7 +72,6 @@ export const Cover = memo(function Cover({
           )}
         </button>
         <div className="absolute top-1.5 right-1.5 flex gap-1">
-          {prominent && <Medal />}
           {onShowOnly && (
             <Tooltip label={strings.grid.showOnly(title)} hint={false}>
               <button type="button" aria-label={strings.grid.showOnly(title)} onClick={onShowOnly} className={cn(onImage, "opacity-0 group-hover/cover:opacity-100")}>

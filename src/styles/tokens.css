@@ -147,6 +147,12 @@
   --al-swatch-cool: linear-gradient(135deg, #8ec5e8 0 50%, #2f5f9e 50% 100%);
   --al-swatch-mono: linear-gradient(135deg, #f4f4f4 0 50%, #1a1a1a 50% 100%);
 
+  /* Prominent architecture (D-151): the gold seal of the restaurant guide's City Pick, its
+     engraving and highlight in the guide's paper white, and a shadow that lifts it off a photo. */
+  --al-medal-gold: #b08a3a;
+  --al-medal-engraving: #f9f6ee;
+  --al-medal-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+
   /* Text on a group color (labels): dark reads on every group except interior. */
   --al-on-group: #0d0d0d;
   --al-on-group-interior: #ffffff;
