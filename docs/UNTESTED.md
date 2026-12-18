@@ -2,37 +2,13 @@
 
 Changes are committed and installed right after each edit without a test run (D-084). This file lists everything that has gone in since the last `pnpm check` that passed, so that when the suite does run, it is clear what each failure belongs to and what to check by hand.
 
-- **Last full pass:** 2026-12-08, in the same commit as this note (colors set by hand, D-146). 88 frontend tests and all 214 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-144 to D-146; two tests still counted eight seeded facets and now count nine (Color). An earlier run stopped on a corrupt build file (`miniz_oxide`, linker error LNK1103), cleared by rebuilding it.
+- **Last full pass:** 2026-12-18, in the same commit as this note. 92 frontend tests and all 216 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-147 to D-151. Two frontend tests needed bringing up to date: the right-click menu test still expected no Remove from library (added on purpose, D-150), and the Elements keyboard test did not count the Prominent works link (D-151).
 - **When to ask for a run:** after about five entries here, or straight away for a change to data safety (roots, `read_only.rs`), the database schema or migrations, the scan, or the updater.
 - **After a passing run:** empty the list below and update the last full pass.
 
 ## Since the last full pass
 
-### Counts on the baseline; no left sidebar; Elements picks (D-147)
-- Changed: `ui/count.tsx` and every row with a count (`EditPanel`, `Cover`, `Grid`, `TopBar`, `InfoView`, `FilterTokens`, the Atlas, Browse, Collections, Duplicates, Index, Insights, Settings, Tag manager, Timeline and Manage screens); `grid/FacetSidebar.tsx` and `lib/sidebarLayout.ts` removed; `BrowseScreen.tsx`, `CollectionsScreen.tsx`; `src-tauri/src/settings.rs` (the sidebar fields out), bindings; `shell/IndexMenu.tsx` (picks, ✓ and ✕), `lib/queryText.ts` (`pickState`, `togglePick`); strings; mocks.
-- Tests: `IndexMenu.test.tsx` rewritten for picking (keyboard pick and Ctrl+Enter; picks across lists and taking one out; ✕; places and decades; general index and combinations); the sidebar tests in `BrowseScreen.test.tsx` removed; `App.test.tsx` adjusted. New `queryText.test.ts` cases for picks were run once (7 passed); the rest was not run. Typecheck and lint pass. Checked in the browser preview: counts on the baseline in titles, covers, the top bar and Insights; picking Beam, Column and leaving out Door; ✓ gives `element:Beam,Column` (14 snips); no console errors.
-- To check in the real app: counts in every place at the smallest window; Elements with a long list of picks (the chips row wraps); a search typed by hand, then Elements (its filters start picked); Ctrl+Enter.
-
-### Elements: all values or only those in use (D-148)
-- Changed: `shell/IndexMenu.tsx` (the toggle; picked values always listed), `strings.ts`.
-- Not run: no test written. Checked in the browser preview: Elements went from 34 values to 15 with In use, none without a count; no console errors.
-- To check in the real app: the choice after closing and reopening Elements, and after a restart; In use over a search (only that search's values); a picked value with no images in this search stays listed.
-
-### Inbox only when it has images; Settings as a gear; a new light and dark icon (D-149)
-- Changed: `shell/TopBar.tsx`, `icons.tsx` (`IconGear`, `IconContrast`; `IconSun` and `IconMoon` removed).
-- Not run: no test written. Checked in the browser preview: the gear beside the light and dark button, red on Settings; the two icons side by side at large size; Inbox with its count (the sample library always has images waiting, so its hiding was not seen).
-- To check in the real app: triage the inbox to empty and see Inbox leave the bar; Ctrl+3 then shows the empty inbox; the gear in dark mode.
-
-### Remove from library by right-click (D-150)
-- Changed: `grid/CardMenu.tsx`.
-- Not run: no test written. Checked in the browser preview: two Inbox images selected, right-click, "Remove 2 images from library", the Inbox went from 3 to 1 with an Undo toast. Then shown in every image card's menu (asked for), seen in the library too.
-- To check in the real app: Undo from the toast and from the Edit menu; a right-click on a card outside the selection removes only that card.
-
-### Prominent architecture (D-151)
-- Changed: `store/migrations/0008_prominent.sql` (new), `archilog-core` (`SetProminent`, `IsWhat::Prominent`, `is:prominent` and `is:famous`), `store` (`commands.rs`, `read.rs`: `ProjectInfo.prominent`, `CardView.prominent`; `search.rs`; `interchange.rs`), bindings; `icons.tsx` (`IconMedal`), `ui/medal.tsx` (new), `grid/Cover.tsx`, `grid/Card.tsx`, `grid/Grid.tsx`, `edit/WorkEditor.tsx`, `edit/WorkSection.tsx`, `TimelineScreen.tsx`, `lib/indexShape.ts`, `lib/querySuggest.ts`, strings, mocks.
-- Tests written or changed and not run: `library.rs` (`prominent_works`: set, `is:prominent` and its negation, on the work and its cards, undo); two `query_resolve` snapshots (the `is:` message names prominent). Everything compiles under clippy with every target; typecheck and lint pass. Checked in the browser preview: the switch in Edit work; the medal on the cover, on the title image's card and on the timeline; Elements → Prominent works gives `is:prominent` and its images; no console errors.
-- **A migration: ask for a run.**
-- To check in the real app: the first start (migration 0008); a work marked prominent, then undone from the Edit menu; export and import of a prominent work.
+Nothing yet.
 
 ## Tests worth writing
 
@@ -98,3 +74,8 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - Title image (D-144): on a work with many images, on the timeline and the map; undo of a title image from the Edit menu; a work whose title image is later removed from the library.
 - Arranging the sidebar (D-145): the arrangement after a restart; a facet you make later (it starts off, at the end).
 - Colors set by hand (D-146): the first start (migration 0007 clears the old palettes; seed version 5 adds Color); colors on a selection in bulk edit, partly set (the dashed ring); a color on a snip; a card dropped on a color in the sidebar; the Color section absent until a color is set. The blank cards under a search: open and close the viewer a few times and watch for cards that stay empty.
+- Counts on the baseline; no left sidebar; Elements picks (D-147): counts in every place at the smallest window; Elements with a long list of picks (the chips row wraps); a search typed by hand, then Elements (its filters start picked); Ctrl+Enter.
+- Elements: all values or only those in use (D-148): the choice after closing and reopening Elements, and after a restart; In use over a search (only that search's values); a picked value with no images in this search stays listed.
+- Inbox only when it has images; Settings as a gear; a new light and dark icon (D-149): triage the inbox to empty and see Inbox leave the bar; Ctrl+3 then shows the empty inbox; the gear in dark mode.
+- Remove from library by right-click (D-150): Undo from the toast and from the Edit menu; a right-click on a card outside the selection removes only that card.
+- Prominent architecture (D-151): the first start (migration 0008); a work marked prominent, then undone from the Edit menu; export and import of a prominent work.
