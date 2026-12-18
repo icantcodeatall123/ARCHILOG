@@ -16,7 +16,8 @@ Changes are committed and installed right after each edit without a test run (D-
 ### Quick tags on the keys 1 to 9 (D-152)
 - Changed: `lib/quickTags.ts` (new), `tagging/TagChooser.tsx` (new), `grid/QuickTagBar.tsx` (new), `screens/settings/QuickTags.tsx` (new), `shell/GlobalKeys.tsx`, `BrowseScreen.tsx` (the bar; the selection counts what is shown), `SettingsScreen.tsx`, `lib/shortcuts.ts` (1-9; the Elements label), strings.
 - Not run; no test written. Checked in the browser preview: two Inbox images selected, the bar rose; Concrete and Stair added as quick tags from it; 1 added Concrete to both (toast) and they left the Inbox. Typecheck and lint pass.
-- To check in the real app: 1 again on images that all have the tag (it comes off); a mixed selection (the dashed ring); Settings → Tags → Quick tags (order, remove); keys while typing in search (ignored).
+- Then: the results hold still while quick tagging (`holdResults`). Checked in the preview: 1 then 2 on two Inbox images; both stayed selected with both chips ringed; Esc let the Inbox drop them.
+- To check in the real app: 1 again on images that all have the tag (it comes off); a mixed selection (the dashed ring); Settings → Tags → Quick tags (order, remove); keys while typing in search (ignored); in the real app the change event also refreshes results, so check that the images stay after 1, 2, 3.
 
 ## Tests worth writing
 

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/controls";
 
 /**
  * Find a tag and choose it, without applying it to anything (a quick tag, D-152). Type to narrow;
- * Enter or a click chooses. Tags in \`exclude\` are not offered.
+ * Enter or a click chooses. Tags in `exclude` are not offered.
  */
 export function TagChooser({ onChoose, exclude = [] }: { onChoose: (tag: TagInfo) => void; exclude?: string[] }) {
   const tags = useTags();

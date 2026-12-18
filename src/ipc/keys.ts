@@ -51,6 +51,21 @@ const AFFECTS: Record<EntityKind, readonly QueryKey[]> = {
 };
 
 /** Invalidate only the query keys a change touches. */
+// While a selection is being quick tagged (D-152), the results hold still: images that a tag
+// takes out of the search (out of the Inbox) stay in view, still selected, for the next key.
+// The results catch up when the hold ends (the selection is cleared, or the page left).
+let held = false;
+let missed = false;
+
+/** Hold the results still, or let them catch up. */
+export function holdResults(client: QueryClient, on: boolean) {
+  held = on;
+  if (!on && missed) {
+    missed = false;
+    void client.invalidateQueries({ queryKey: ["search"] });
+  }
+}
+
 export function invalidateFor(client: QueryClient, changes: ChangeSet) {
   const seen = new Set<string>();
   for (const e of changes.entities) {
@@ -58,6 +73,10 @@ export function invalidateFor(client: QueryClient, changes: ChangeSet) {
       const k = JSON.stringify(key);
       if (seen.has(k)) continue;
       seen.add(k);
+      if (held && key[0] === "search") {
+        missed = true;
+        continue;
+      }
       void client.invalidateQueries({ queryKey: key });
     }
   }

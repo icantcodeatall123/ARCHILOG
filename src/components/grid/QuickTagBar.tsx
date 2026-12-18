@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { holdResults } from "@/ipc/keys";
 import { useEditState, useExecute, useSettings, useTags } from "@/ipc/queries";
 import { applyQuickTag, QUICK_TAGS, quickTagIds, setQuickTags } from "@/lib/quickTags";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
@@ -22,6 +23,13 @@ export function QuickTagBar() {
   const reduce = useReduceMotion();
   const m = motionTokens();
   const ids = selection.size > 0 ? selectedAssetIds() : [];
+  const client = useQueryClient();
+  // Quick tagging holds the results still; clearing the selection (or leaving) lets them catch up.
+  const active = ids.length > 0;
+  useEffect(() => {
+    if (!active) holdResults(client, false);
+  }, [active, client]);
+  useEffect(() => () => holdResults(client, false), [client]);
   return (
     <AnimatePresence>
       {ids.length > 0 && (
