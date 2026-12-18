@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { partsOf } from "@/lib/queryText";
 import { FilterTokens } from "@/components/grid/FilterTokens";
+import { QuickTagBar } from "@/components/grid/QuickTagBar";
 import { DEFAULT_GRID_SIZE, selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
@@ -94,6 +95,7 @@ export function BrowseScreen({
           <Toolbar result={search.data ?? null} query={onQueryChange ? "" : query} title={title} />
         </header>
         <div className="relative min-h-0 flex-1">
+          <QuickTagBar />
           {queryError ? (
             <EmptyState title={queryError.message} hint={query.slice(queryError.start, queryError.end) ? `“${query.slice(queryError.start, queryError.end)}”` : ""} action={<Button onClick={() => setQuery("")}>{strings.grid.clear}</Button>} />
           ) : search.isError ? (
@@ -125,15 +127,18 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
   const ui = useUiStore();
   const [saving, setSaving] = useState(false);
   const sorts = strings.grid.sorts;
+  // What is selected and still shown: a selection outlives a change of results (tagged images
+  // leave the Inbox), and only what is in view is counted or edited.
+  const shown = ui.result?.ids.filter((id) => ui.selection.has(id)).length ?? 0;
   const groups = strings.grid.groups;
   return (
     <div className="mt-5 flex items-start gap-x-6 border-b border-line pb-2">
       <span className="tabular shrink-0 text-sm leading-6 text-ink-3" aria-live="polite">
         {result ? strings.grid.count(result.imageCount, result.snipCount) : " "}
-        {ui.selection.size > 0 && <span className="ml-3 text-ink">{strings.grid.selected(ui.selection.size)}</span>}
+        {shown > 0 && <span className="ml-3 text-ink">{strings.grid.selected(shown)}</span>}
       </span>
       {/* Changing what is selected happens in one place: the panel of an open image, or bulk edit. */}
-      {ui.selection.size > 0 && (
+      {shown > 0 && (
         <Button variant="primary" size="sm" className="-my-0.5 shrink-0" title={strings.edit.bulkHint} onClick={() => openEditor(selectedAssetIds())}>
           {strings.edit.bulkAction(selectedAssetIds().length)}
         </Button>

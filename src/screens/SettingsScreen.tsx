@@ -25,6 +25,7 @@ import { addFolders } from "./WelcomeScreen";
 import { openAdd } from "@/components/intake/AddDialog";
 import { restartToUpdate } from "@/components/shell/UpdateButton";
 import { PeopleManager, WorksManager } from "./settings/Manage";
+import { QuickTagsSettings } from "./settings/QuickTags";
 
 const s = strings.settings;
 
@@ -512,6 +513,7 @@ function TagsSection() {
           {s.manageTags}
         </Button>
       </div>
+      <QuickTagsSettings />
     </Section>
   );
 }

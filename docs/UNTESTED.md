@@ -13,6 +13,11 @@ Changes are committed and installed right after each edit without a test run (D-
 - Not run. Typecheck and lint pass. Checked in the browser preview: the seal on the cover and the title image's card, 8 px in from the top left; the gray seal in Edit work turning gold; no console errors.
 - To check in the real app: the seal over a dark photo and a bright one; hovering a title image's card (the checkbox beside the seal); dark mode.
 
+### Quick tags on the keys 1 to 9 (D-152)
+- Changed: `lib/quickTags.ts` (new), `tagging/TagChooser.tsx` (new), `grid/QuickTagBar.tsx` (new), `screens/settings/QuickTags.tsx` (new), `shell/GlobalKeys.tsx`, `BrowseScreen.tsx` (the bar; the selection counts what is shown), `SettingsScreen.tsx`, `lib/shortcuts.ts` (1-9; the Elements label), strings.
+- Not run; no test written. Checked in the browser preview: two Inbox images selected, the bar rose; Concrete and Stair added as quick tags from it; 1 added Concrete to both (toast) and they left the Inbox. Typecheck and lint pass.
+- To check in the real app: 1 again on images that all have the tag (it comes off); a mixed selection (the dashed ring); Settings → Tags → Quick tags (order, remove); keys while typing in search (ignored).
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:
