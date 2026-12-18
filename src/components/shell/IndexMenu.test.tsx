@@ -46,6 +46,27 @@ describe("elements menu", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(new RegExp(second, "i"));
   });
 
+  it("walks a grouped list's columns from the keyboard", async () => {
+    installBrowserMocks();
+    render(<App />);
+    await screen.findByRole("grid");
+    const user = userEvent.setup();
+    await user.keyboard("{Control>}2{/Control}");
+    const elements = await screen.findByRole("menu", { name: "Elements" });
+    const structure = await within(elements).findByRole("menuitem", { name: /^structure/i });
+    // Right into the groups; down until Structure is the open one (the column beside follows).
+    await user.keyboard("{ArrowRight}");
+    for (let i = 0; i < 30 && structure.getAttribute("aria-expanded") !== "true"; i++) await user.keyboard("{ArrowDown}");
+    expect(structure).toHaveAttribute("aria-expanded", "true");
+    const beside = await screen.findByRole("menu", { name: "Structure" });
+    // Right into its column: the group itself is the first line, Beam the next.
+    await user.keyboard("{ArrowRight}{ArrowDown}{Enter}");
+    await waitFor(() => expect(within(beside).getByRole("menuitemcheckbox", { name: /^Beam/ })).toHaveAttribute("aria-checked", "true"));
+    expect(within(structure).getByLabelText("1 picked")).toBeInTheDocument();
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(q()).toBe("element:Beam"));
+  });
+
   it("picks several values, shows them with ✓, and takes one out again", async () => {
     installBrowserMocks();
     window.location.hash = `#/browse?q=${encodeURIComponent('architect:"Peter Zumthor"')}`;
@@ -62,7 +83,9 @@ describe("elements menu", () => {
 
     await user.click(within(rail).getByRole("menuitem", { name: /^elements/i }));
     const elements = await screen.findByRole("menu", { name: "Elements" });
-    await user.click(await within(elements).findByRole("menuitemcheckbox", { name: /^Beam/ }));
+    // A grouped list is two columns (D-155): the group's line opens what is under it beside it.
+    await user.click(await within(elements).findByRole("menuitem", { name: /^structure/i }));
+    await user.click(await within(await screen.findByRole("menu", { name: "Structure" })).findByRole("menuitemcheckbox", { name: /^Beam/ }));
     await user.click(screen.getByRole("button", { name: "Show these" }));
     await waitFor(() => expect(q()).toBe(`architect:"Peter Zumthor" element:Beam`));
 
@@ -81,8 +104,9 @@ describe("elements menu", () => {
     await screen.findByRole("grid");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Elements" }));
-    const elements = await screen.findByRole("menu", { name: "Elements" });
-    expect(await within(elements).findByRole("menuitemcheckbox", { name: /^Beam/ })).toHaveAttribute("aria-checked", "true");
+    // The group that holds a pick is the one open.
+    const structure = await screen.findByRole("menu", { name: "Structure" });
+    expect(await within(structure).findByRole("menuitemcheckbox", { name: /^Beam/ })).toHaveAttribute("aria-checked", "true");
     await user.click(screen.getByRole("button", { name: "Clear the picks and show everything" }));
     await waitFor(() => expect(useUiStore.getState().indexOpen).toBe(false));
     await waitFor(() => expect(window.location.hash).toBe("#/"));
@@ -96,7 +120,8 @@ describe("elements menu", () => {
     await user.keyboard("{Control>}2{/Control}");
     const rail = await screen.findByRole("menu", { name: "Lists" });
     await user.click(within(rail).getByRole("menuitem", { name: /^places/i }));
-    const places = await screen.findByRole("menu", { name: "Places" });
+    await user.click(await within(await screen.findByRole("menu", { name: "Places" })).findByRole("menuitem", { name: /^united states/i }));
+    const places = await screen.findByRole("menu", { name: "United States" });
     const order = within(places).getAllByRole("menuitemcheckbox").map((b) => (b.textContent ?? "").replace(/\d[\d,]*$/, "").trim());
     // A state sits between its country and its city.
     expect(order.indexOf("United States")).toBeLessThan(order.indexOf("California"));

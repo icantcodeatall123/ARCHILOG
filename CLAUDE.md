@@ -39,6 +39,12 @@ A local Windows desktop app: a visual database of architecture images, elements,
 - There are no pages for one work, person, place or tag: the library, filtered, is where each is seen (D-119). Collections keep their own page.
 - All UI copy lives in `src/strings.ts`, in sentence case. Headers (page, section, panel, facet and dialog titles) are shown in title case through `titleCase()` in `src/lib/titleCase.ts` (D-094); names the user typed are not changed.
 
+## Code comments
+
+- Code shows what it does. A comment says why: intent and constraints.
+- No comment when the code, the names, or the types already make the purpose clear.
+- Inline comments only for what is not obvious: a kernel or library bug workaround (cite the issue), a concurrency invariant, how a threshold or constant was derived, an alternative that was rejected.
+
 ## Docs
 
 `docs/PLAN.md` phases and acceptance, `docs/ARCHITECTURE.md`, `docs/DATA_SAFETY.md`, `docs/TAXONOMY.md`, `docs/DECISIONS.md` (add an entry for every decision), `docs/PROGRESS.md` (update at the end of each phase), `docs/UNTESTED.md` (what is committed but not yet tested).
