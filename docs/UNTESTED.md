@@ -2,28 +2,13 @@
 
 Changes are committed and installed right after each edit without a test run (D-084). This file lists everything that has gone in since the last `pnpm check` that passed, so that when the suite does run, it is clear what each failure belongs to and what to check by hand.
 
-- **Last full pass:** 2026-12-18, in the same commit as this note. 92 frontend tests and all 216 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-147 to D-151. Two frontend tests needed bringing up to date: the right-click menu test still expected no Remove from library (added on purpose, D-150), and the Elements keyboard test did not count the Prominent works link (D-151).
+- **Last full pass:** 2026-12-18 (a second run that day), in the same commit as this note. 92 frontend tests and all 217 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-151 (the gold seal) to D-154, with migration 0009. One frontend test needed bringing up to date: the Elements keyboard test counted rail rows, and the Anonymous link added one; it now walks down until Architects, so new links do not move its goal.
 - **When to ask for a run:** after about five entries here, or straight away for a change to data safety (roots, `read_only.rs`), the database schema or migrations, the scan, or the updater.
 - **After a passing run:** empty the list below and update the last full pass.
 
 ## Since the last full pass
 
-### The prominent medal: the guide's gold seal, top left (D-151)
-- Changed: `ui/medal.tsx` (`GoldSeal`, `Medal`), `icons.tsx` (`IconMedal` removed), `tokens.css` (`--al-medal-*`), `grid/Cover.tsx`, `grid/Card.tsx` (the checkbox beside the seal), `TimelineScreen.tsx`, `edit/WorkSection.tsx`, `edit/WorkEditor.tsx`.
-- Not run. Typecheck and lint pass. Checked in the browser preview: the seal on the cover and the title image's card, 8 px in from the top left; the gray seal in Edit work turning gold; no console errors.
-- To check in the real app: the seal over a dark photo and a bright one; hovering a title image's card (the checkbox beside the seal); dark mode.
-
-### Quick tags on the keys 1 to 9 (D-152)
-- Changed: `lib/quickTags.ts` (new), `tagging/TagChooser.tsx` (new), `grid/QuickTagBar.tsx` (new), `screens/settings/QuickTags.tsx` (new), `shell/GlobalKeys.tsx`, `BrowseScreen.tsx` (the bar; the selection counts what is shown), `SettingsScreen.tsx`, `lib/shortcuts.ts` (1-9; the Elements label), strings.
-- Not run; no test written. Checked in the browser preview: two Inbox images selected, the bar rose; Concrete and Stair added as quick tags from it; 1 added Concrete to both (toast) and they left the Inbox. Typecheck and lint pass.
-- Then: the results hold still while quick tagging (`holdResults`). Checked in the preview: 1 then 2 on two Inbox images; both stayed selected with both chips ringed; Esc let the Inbox drop them.
-- To check in the real app: 1 again on images that all have the tag (it comes off); a mixed selection (the dashed ring); Settings → Tags → Quick tags (order, remove); keys while typing in search (ignored); in the real app the change event also refreshes results, so check that the images stay after 1, 2, 3.
-
-### Nicknames for works; images of no named work (D-153, D-154)
-- Changed: `store/migrations/0009_nicknames_anonymous.sql` (new), `archilog-core` (`ProjectInput.nickname`, `SetAnonymous`, `IsWhat::Anonymous`, `is:anonymous`), `store` (`commands.rs`: `work_names`, `names_fold`, `SetAnonymous`, a work set clears anonymous; `read.rs`: `ProjectInfo.official_name`, `CardView.anonymous`, `ViewerItem.anonymous`, `EditState.anonymous`; `search.rs`: the Anonymous group, `is:untagged`; `interchange.rs`), bindings; `lib/works.ts` (`workInput` carries the nickname; `workFacts` adds the full name; `ANONYMOUS_GROUP`, `groupName`), `edit/WorkEditor.tsx` (Nickname), `edit/WorkSection.tsx` (full name; No named work), `grid/Grid.tsx`, `grid/Card.tsx`, `grid/ListRow.tsx`, `viewer/InfoView.tsx`, `lib/indexShape.ts`, `lib/querySuggest.ts`, strings, mocks.
-- Tests written or changed and not run: `library.rs` (`nicknames_and_anonymous_images`), two `query_resolve` snapshots (the `is:` message names anonymous). Everything compiles under clippy with every target; typecheck and lint pass. Checked in the browser preview: Therme Vals nicknamed Vals, its cover reads Vals; an Inbox image set to No named work: the panel shows Anonymous, the Inbox went from 3 to 2, the library shows an Anonymous cover, `is:anonymous` finds it.
-- **A migration: ask for a run.**
-- To check in the real app: the first start (migration 0009); a nicknamed work found by its full name in search; a work's place moved on the map keeps its nickname; undo of No named work; export and import of both.
+Nothing yet.
 
 ## Tests worth writing
 
@@ -94,3 +79,6 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - Inbox only when it has images; Settings as a gear; a new light and dark icon (D-149): triage the inbox to empty and see Inbox leave the bar; Ctrl+3 then shows the empty inbox; the gear in dark mode.
 - Remove from library by right-click (D-150): Undo from the toast and from the Edit menu; a right-click on a card outside the selection removes only that card.
 - Prominent architecture (D-151): the first start (migration 0008); a work marked prominent, then undone from the Edit menu; export and import of a prominent work.
+- The prominent medal: the guide's gold seal, top left (D-151): the seal over a dark photo and a bright one; hovering a title image's card (the checkbox beside the seal); dark mode.
+- Quick tags on the keys 1 to 9 (D-152): 1 again on images that all have the tag (it comes off); a mixed selection (the dashed ring); Settings → Tags → Quick tags (order, remove); keys while typing in search (ignored); in the real app the change event also refreshes results, so check that the images stay after 1, 2, 3.
+- Nicknames for works; images of no named work (D-153, D-154): the first start (migration 0009); a nicknamed work found by its full name in search; a work's place moved on the map keeps its nickname; undo of No named work; export and import of both.

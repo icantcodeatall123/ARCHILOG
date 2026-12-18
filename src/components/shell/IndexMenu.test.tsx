@@ -26,9 +26,11 @@ describe("elements menu", () => {
     expect(within(rail).getByRole("menuitem", { name: /elements/i })).toHaveAttribute("aria-current", "true");
 
     // The rail is grouped (D-135): Parts (Elements, Spaces, Materiality, then the Details atlas link),
-    // What (Types, Works, Kind, then the Prominent works link, D-151), then Who. Down to Architects,
-    // right into its values, down one, Enter picks it; nothing is shown until Ctrl+Enter (D-147).
-    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    // What (Types, Works, Kind, then links such as Prominent works), then Who. Down the rail until
+    // Architects (counting no rows, so a new link does not move the goal), right into its values,
+    // down one, Enter picks it; nothing is shown until Ctrl+Enter (D-147).
+    const architects = within(rail).getByRole("menuitem", { name: /architects/i });
+    for (let i = 0; i < 30 && architects.getAttribute("aria-current") !== "true"; i++) await user.keyboard("{ArrowDown}");
     expect(within(rail).getByRole("menuitem", { name: /architects/i })).toHaveAttribute("aria-current", "true");
     const values = await screen.findByRole("menu", { name: "Architects and artists" });
     const items = within(values).getAllByRole("menuitemcheckbox");
