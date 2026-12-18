@@ -326,6 +326,7 @@ function WorkCard({ work }: { work: ProjectInfo }) {
           </span>
         )}
       </div>
+      {work.officialName && <p className="mt-0.5 text-2xs text-ink-3 [overflow-wrap:anywhere]">{e.officialName(work.officialName)}</p>}
       {facts && <p className="mt-0.5 text-2xs text-ink-3 [overflow-wrap:anywhere]">{facts}</p>}
       <div className="mt-3 text-2xs text-ink-3">{e.by}</div>
       {work.credits.length === 0 ? (
@@ -355,6 +356,10 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   const total = state?.total ?? assetIds.length;
   const only = works.length === 1 && works[0]!.count >= total ? works[0]!.work : null;
   const clear = () => execute.mutate({ type: "setBuilding", assetIds, projectId: null });
+  // Of no named work (D-154): all of them, some, or none.
+  const anonymous = state?.anonymous ?? 0;
+  const allAnonymous = works.length === 0 && total > 0 && anonymous >= total;
+  const setAnonymous = (on: boolean) => execute.mutate({ type: "setAnonymous", assetIds, anonymous: on });
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
   const [editing, setEditing] = useState(false);
   const card = only && !open;
@@ -362,7 +367,18 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
     <Section
       title={only ? kindLabel(only.kind) : e.work}
       actions={
-        card && (
+        allAnonymous && !open ? (
+          <>
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onOpen(true)}>
+              {e.setWork}
+            </Button>
+            <Tooltip label={e.notAnonymous} hint={false}>
+              <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.notAnonymous} onClick={() => setAnonymous(false)}>
+                <IconClose />
+              </Button>
+            </Tooltip>
+          </>
+        ) : card && (
           <>
             {/* Edit the work itself (name, kind, years, place, team); Change picks another work for these images. */}
             <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setEditing(true)}>
@@ -379,8 +395,14 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
           </>
         )
       }
-      hint={works.length === 0 && !open ? e.workHint : undefined}
+      hint={works.length === 0 && !open && !allAnonymous ? e.workHint : undefined}
     >
+      {allAnonymous && !open && (
+        <div>
+          <p className="text-lg leading-[var(--al-leading-snug)] font-medium">{e.anonymous}</p>
+          <p className="mt-0.5 text-2xs text-ink-3">{e.noNamedWorkHint}</p>
+        </div>
+      )}
       {card && <WorkCard work={only} />}
       {only && editing && <WorkEditor work={only} open={editing} onOpenChange={setEditing} />}
       {!only && works.length > 0 && (
@@ -408,9 +430,18 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
           <WorkPicker assetIds={assetIds} onDone={() => onOpen(false)} />
         </Inline>
       ) : (
-        !only && (
+        !only &&
+        !allAnonymous && (
           <div className="flex flex-wrap items-center gap-x-4">
             <AddButton onClick={() => onOpen(true)}>{works.length ? e.pickOther : e.setWork}</AddButton>
+            {works.length === 0 && (
+              <Tooltip label={e.noNamedWorkHint} hint={false}>
+                <button type="button" className="h-7 text-sm text-ink-2 hover:text-ink" onClick={() => setAnonymous(true)}>
+                  {e.noNamedWork}
+                </button>
+              </Tooltip>
+            )}
+            {anonymous > 0 && <span className="text-sm text-ink-3">{e.someAnonymous(anonymous, total)}</span>}
             {works.length > 0 && (
               <button type="button" className="h-7 text-sm text-danger hover:underline" onClick={clear}>
                 {e.clearWorks}

@@ -33,6 +33,8 @@ export type MockAsset = {
   projectId: string | null;
   tagIds: string[];
   favorite: boolean;
+  /** Of no named work (D-154). */
+  anonymous?: boolean;
   title: string | null;
   note: string | null;
   addedAt: string;
@@ -72,6 +74,8 @@ export type MockProject = {
   heroAssetId?: string | null;
   /** Prominent architecture (D-151). */
   prominent?: boolean;
+  /** The full name, when `name` is a nickname (D-153). */
+  officialName?: string | null;
   lat?: number | null;
   lon?: number | null;
   architectIds: string[];

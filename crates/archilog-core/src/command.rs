@@ -68,6 +68,10 @@ pub struct ProjectInput {
     pub lon: Option<f64>,
     pub website: Option<String>,
     pub note: Option<String>,
+    /// A short name shown everywhere instead of `name` (D-153), which stays the official name and
+    /// is still found by search. Missing or empty: no nickname.
+    #[serde(default)]
+    pub nickname: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -296,6 +300,12 @@ pub enum Command {
         asset_ids: Vec<String>,
         favorite: bool,
     },
+    /// Images of no named work (D-154): a building with no name or maker worth logging. Setting
+    /// it takes the images off their work; setting a work clears it.
+    SetAnonymous {
+        asset_ids: Vec<String>,
+        anonymous: bool,
+    },
     UpdateAsset {
         asset_id: String,
         patch: AssetPatch,
@@ -430,6 +440,12 @@ impl Command {
             Self::SetFavorite {
                 favorite: false, ..
             } => "Unfavorite",
+            Self::SetAnonymous {
+                anonymous: true, ..
+            } => "Set as anonymous",
+            Self::SetAnonymous {
+                anonymous: false, ..
+            } => "Unset anonymous",
             Self::UpdateAsset { .. } => "Edit image",
             Self::RemoveFromLibrary { .. } => "Remove from library",
             Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",

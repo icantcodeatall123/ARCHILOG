@@ -33,7 +33,9 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
   const [types, setTypes] = useState<TagInfo[]>([]);
   const navigate = useNavigate();
   const l = strings.lookup;
-  const [name, setName] = useState(work.name);
+  // The full name, and the nickname shown in its place (D-153).
+  const [name, setName] = useState(work.officialName ?? work.name);
+  const [nickname, setNickname] = useState(work.officialName ? work.name : "");
   const [kind, setKind] = useState(work.kind);
   const [start, setStart] = useState(work.yearStart != null && work.yearStart !== work.yearEnd ? String(work.yearStart) : "");
   const [end, setEnd] = useState(String(work.yearEnd ?? work.yearStart ?? ""));
@@ -78,6 +80,7 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
         projectId: work.id,
         input: workInput(work, {
           name: name.trim(),
+          nickname: nickname.trim() || null,
           kind,
           yearStart: startYear ?? endYear,
           yearEnd: endYear ?? startYear,
@@ -152,6 +155,10 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
               ))}
             </div>
           )}
+          <label className="col-span-2 block min-w-0">
+            <span className="block text-2xs text-ink-3">{s.nickname}</span>
+            <Input className="mt-1" aria-label={s.nickname} value={nickname} placeholder={s.nicknameHint} onChange={(ev) => setNickname(ev.target.value)} />
+          </label>
           <label className="block min-w-0">
             <span className="block text-2xs text-ink-3">{s.kind}</span>
             <KindSelect className="mt-1" size="md" label={s.kind} value={kind} onChange={setKind} />

@@ -19,6 +19,12 @@ Changes are committed and installed right after each edit without a test run (D-
 - Then: the results hold still while quick tagging (`holdResults`). Checked in the preview: 1 then 2 on two Inbox images; both stayed selected with both chips ringed; Esc let the Inbox drop them.
 - To check in the real app: 1 again on images that all have the tag (it comes off); a mixed selection (the dashed ring); Settings → Tags → Quick tags (order, remove); keys while typing in search (ignored); in the real app the change event also refreshes results, so check that the images stay after 1, 2, 3.
 
+### Nicknames for works; images of no named work (D-153, D-154)
+- Changed: `store/migrations/0009_nicknames_anonymous.sql` (new), `archilog-core` (`ProjectInput.nickname`, `SetAnonymous`, `IsWhat::Anonymous`, `is:anonymous`), `store` (`commands.rs`: `work_names`, `names_fold`, `SetAnonymous`, a work set clears anonymous; `read.rs`: `ProjectInfo.official_name`, `CardView.anonymous`, `ViewerItem.anonymous`, `EditState.anonymous`; `search.rs`: the Anonymous group, `is:untagged`; `interchange.rs`), bindings; `lib/works.ts` (`workInput` carries the nickname; `workFacts` adds the full name; `ANONYMOUS_GROUP`, `groupName`), `edit/WorkEditor.tsx` (Nickname), `edit/WorkSection.tsx` (full name; No named work), `grid/Grid.tsx`, `grid/Card.tsx`, `grid/ListRow.tsx`, `viewer/InfoView.tsx`, `lib/indexShape.ts`, `lib/querySuggest.ts`, strings, mocks.
+- Tests written or changed and not run: `library.rs` (`nicknames_and_anonymous_images`), two `query_resolve` snapshots (the `is:` message names anonymous). Everything compiles under clippy with every target; typecheck and lint pass. Checked in the browser preview: Therme Vals nicknamed Vals, its cover reads Vals; an Inbox image set to No named work: the panel shows Anonymous, the Inbox went from 3 to 2, the library shows an Anonymous cover, `is:anonymous` finds it.
+- **A migration: ask for a run.**
+- To check in the real app: the first start (migration 0009); a nicknamed work found by its full name in search; a work's place moved on the map keeps its nickname; undo of No named work; export and import of both.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

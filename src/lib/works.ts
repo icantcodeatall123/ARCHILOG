@@ -76,7 +76,9 @@ export function authors(credits: CreditView[]): CreditView[] {
 /** The full input for updateProject (it replaces every field), with some fields changed. */
 export function workInput(p: ProjectInfo, patch: Partial<ProjectInput> = {}): ProjectInput {
   return {
-    name: p.name,
+    // A nickname is the name shown; the full name is the official one (D-153).
+    name: p.officialName ?? p.name,
+    nickname: p.officialName ? p.name : null,
     kind: p.kind,
     aliases: p.aliases,
     yearStart: p.yearStart ?? null,
@@ -99,5 +101,13 @@ export function workInput(p: ProjectInfo, patch: Partial<ProjectInput> = {}): Pr
  * The place is written by the caller's usePlaceText, so it reads "City, State" like every other.
  */
 export function workFacts(p: ProjectInfo, place: (city?: string | null, region?: string | null, country?: string | null) => string): string {
-  return [kindLabel(p.kind), p.yearEnd ?? p.yearStart, place(p.city, p.region, p.country)].filter(Boolean).join(" / ");
+  return [p.officialName, kindLabel(p.kind), p.yearEnd ?? p.yearStart, place(p.city, p.region, p.country)].filter(Boolean).join(" / ");
+}
+
+/** The group key of images of no named work, grouped by work (D-154), as the store sends it. */
+export const ANONYMOUS_GROUP = "\u0001anonymous";
+
+/** A work group's name as shown: the work's name, Anonymous, or Not ingressed. */
+export function groupName(label: string): string {
+  return label === ANONYMOUS_GROUP ? strings.grid.anonymous : label || strings.grid.noBuilding;
 }

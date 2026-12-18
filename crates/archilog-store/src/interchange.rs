@@ -64,6 +64,9 @@ pub struct BuildingJ {
     pub lon: Option<f64>,
     pub website: Option<String>,
     pub note: Option<String>,
+    /// The full name, when `name` is a nickname (D-153).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub official_name: Option<String>,
     /// Marked prominent architecture (D-151); missing in older exports.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub prominent: bool,
@@ -92,6 +95,9 @@ pub struct ImageJ {
     pub title: Option<String>,
     pub note: Option<String>,
     pub favorite: bool,
+    /// Of no named work (D-154); missing in older exports.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub anonymous: bool,
     pub source_url: Option<String>,
     /// The scale the image is measured with (D-142).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -236,6 +242,14 @@ impl Store {
             sqlx::query_as("SELECT project_id, tag_id FROM project_tags")
                 .fetch_all(&self.pool)
                 .await?;
+        // Official names apart: a row holds at most 16 columns (D-153).
+        let officials: HashMap<String, String> = sqlx::query_as::<_, (String, String)>(
+            "SELECT id, official_name FROM projects WHERE official_name IS NOT NULL",
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .collect();
         let mut project_names = HashMap::new();
         let mut buildings = Vec::new();
         for (id, name, kind, aliases, ys, ye, status, city, region, country, address, lat, lon, website, note, prominent) in sqlx::query_as::<
@@ -263,6 +277,7 @@ impl Store {
                 lon,
                 website,
                 note,
+                official_name: officials.get(&id).cloned(),
                 prominent: prominent != 0,
                 credits: credits
                     .iter()
@@ -274,9 +289,9 @@ impl Store {
         }
 
         // Images with anything a person added.
-        let assets: Vec<(String, String, Option<String>, Option<String>, i64, Option<String>, Option<String>)> = sqlx::query_as(
-            "SELECT a.id, a.content_hash, a.title, a.note, a.favorite, a.source_url, a.drawing_scale FROM assets a
-             WHERE a.favorite = 1 OR a.title IS NOT NULL OR a.note IS NOT NULL OR a.source_url IS NOT NULL
+        let assets: Vec<(String, String, Option<String>, Option<String>, i64, Option<String>, Option<String>, i64)> = sqlx::query_as(
+            "SELECT a.id, a.content_hash, a.title, a.note, a.favorite, a.source_url, a.drawing_scale, a.anonymous FROM assets a
+             WHERE a.favorite = 1 OR a.anonymous = 1 OR a.title IS NOT NULL OR a.note IS NOT NULL OR a.source_url IS NOT NULL
                 OR a.drawing_scale IS NOT NULL
                 OR EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id AND x.source = 'manual')
                 OR EXISTS (SELECT 1 FROM asset_projects x WHERE x.asset_id = a.id)
@@ -347,38 +362,41 @@ impl Store {
             assets.iter().map(|a| (a.0.clone(), a.1.clone())).collect();
         let images = assets
             .into_iter()
-            .map(|(id, hash, title, note, fav, source_url, scale)| ImageJ {
-                file: files.get(&id).cloned(),
-                title,
-                note,
-                favorite: fav != 0,
-                source_url,
-                scale: scale.as_deref().and_then(|j| serde_json::from_str(j).ok()),
-                buildings: aprojects
-                    .get(&id)
-                    .map(|ps| {
-                        ps.iter()
-                            .filter_map(|p| project_names.get(p).cloned())
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-                tags: atags
-                    .get(&id)
-                    .map(|ts| ts.iter().filter_map(&tp).collect())
-                    .unwrap_or_default(),
-                credits: acredits
-                    .iter()
-                    .filter(|c| c.0 == id)
-                    .filter_map(|c| {
-                        names.get(&c.1).map(|n| CreditJ {
-                            person: n.clone(),
-                            role: c.2.clone(),
+            .map(
+                |(id, hash, title, note, fav, source_url, scale, anonymous)| ImageJ {
+                    file: files.get(&id).cloned(),
+                    title,
+                    note,
+                    favorite: fav != 0,
+                    anonymous: anonymous != 0,
+                    source_url,
+                    scale: scale.as_deref().and_then(|j| serde_json::from_str(j).ok()),
+                    buildings: aprojects
+                        .get(&id)
+                        .map(|ps| {
+                            ps.iter()
+                                .filter_map(|p| project_names.get(p).cloned())
+                                .collect()
                         })
-                    })
-                    .collect(),
-                boxes: boxes_of.remove(&id).unwrap_or_default(),
-                content_hash: hash,
-            })
+                        .unwrap_or_default(),
+                    tags: atags
+                        .get(&id)
+                        .map(|ts| ts.iter().filter_map(&tp).collect())
+                        .unwrap_or_default(),
+                    credits: acredits
+                        .iter()
+                        .filter(|c| c.0 == id)
+                        .filter_map(|c| {
+                            names.get(&c.1).map(|n| CreditJ {
+                                person: n.clone(),
+                                role: c.2.clone(),
+                            })
+                        })
+                        .collect(),
+                    boxes: boxes_of.remove(&id).unwrap_or_default(),
+                    content_hash: hash,
+                },
+            )
             .collect();
 
         let mut collections = Vec::new();
@@ -605,8 +623,10 @@ impl Store {
                         });
                     }
                     report.buildings_created += 1;
+                    // A nickname comes as the name, with the official name beside it (D-153).
                     let input = ProjectInput {
-                        name: b.name.clone(),
+                        name: b.official_name.clone().unwrap_or_else(|| b.name.clone()),
+                        nickname: b.official_name.as_ref().map(|_| b.name.clone()),
                         kind: b.kind.clone(),
                         aliases: (!b.aliases.is_empty()).then(|| b.aliases.clone()),
                         year_start: b.year_start,
@@ -679,6 +699,13 @@ impl Store {
                 self.run(Command::SetDrawingScale {
                     asset_id: aid.clone(),
                     scale: Some(s),
+                })
+                .await?;
+            }
+            if img.anonymous && img.buildings.is_empty() {
+                self.run(Command::SetAnonymous {
+                    asset_ids: vec![aid.clone()],
+                    anonymous: true,
                 })
                 .await?;
             }

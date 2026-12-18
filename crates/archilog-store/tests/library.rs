@@ -1803,3 +1803,134 @@ async fn prominent_works() {
             .is_empty()
     );
 }
+
+/// A nickname (D-153) is the name shown; the full name is kept, and search finds both. An image
+/// of no named work (D-154) has no work, is found with `is:anonymous`, groups as its own, leaves
+/// the inbox, and a work set on it clears it.
+#[tokio::test]
+async fn nicknames_and_anonymous_images() {
+    let lib = open().await;
+    let s = &lib.store;
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let tower = insert_test_asset(&mut conn, &root, "tower.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    let street = insert_test_asset(&mut conn, &root, "street.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    drop(conn);
+    let (ids, _) = run(
+        s,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "Fuller Building".into(),
+                nickname: Some("Flatiron".into()),
+                ..Default::default()
+            },
+            credits: vec![],
+        },
+    )
+    .await;
+    let work = ids[0].clone();
+    let info = s
+        .projects()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|p| p.id == work)
+        .unwrap();
+    assert_eq!(info.name, "Flatiron");
+    assert_eq!(info.official_name.as_deref(), Some("Fuller Building"));
+    run(
+        s,
+        Command::SetBuilding {
+            asset_ids: vec![tower.clone()],
+            project_id: Some(work.clone()),
+        },
+    )
+    .await;
+    let found = |q: &'static str| async move {
+        search(s, q, ResultMode::FullImages)
+            .await
+            .into_iter()
+            .map(|(_, id)| id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        found(r#"building:"Fuller Building""#).await,
+        vec![tower.clone()]
+    );
+    assert_eq!(found("building:Flatiron").await, vec![tower.clone()]);
+    // Without the nickname the full name is shown again.
+    run(
+        s,
+        Command::UpdateProject {
+            project_id: work.clone(),
+            input: ProjectInput {
+                name: "Fuller Building".into(),
+                ..Default::default()
+            },
+        },
+    )
+    .await;
+    let info = s
+        .projects()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|p| p.id == work)
+        .unwrap();
+    assert_eq!(
+        (info.name.as_str(), info.official_name),
+        ("Fuller Building", None)
+    );
+
+    // No named work.
+    assert_eq!(found("is:untagged").await, vec![street.clone()]);
+    run(
+        s,
+        Command::SetAnonymous {
+            asset_ids: vec![street.clone()],
+            anonymous: true,
+        },
+    )
+    .await;
+    assert_eq!(found("is:anonymous").await, vec![street.clone()]);
+    assert!(found("is:untagged").await.is_empty());
+    let grouped = s
+        .search(&SearchRequest {
+            query: String::new(),
+            mode: ResultMode::FullImages,
+            group: archilog_store::search::GroupBy::Building,
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let anon = grouped
+        .groups
+        .iter()
+        .find(|g| g.anonymous)
+        .expect("anonymous group");
+    assert_eq!(anon.label, archilog_store::search::ANONYMOUS_GROUP);
+    assert_eq!(anon.count, 1);
+    let cards = s.cards("a", std::slice::from_ref(&street)).await.unwrap();
+    assert!(cards[0].anonymous && !cards[0].favorite);
+    assert_eq!(
+        s.edit_state(std::slice::from_ref(&street))
+            .await
+            .unwrap()
+            .anonymous,
+        1
+    );
+    // Setting a work clears it.
+    run(
+        s,
+        Command::SetBuilding {
+            asset_ids: vec![street.clone()],
+            project_id: Some(work),
+        },
+    )
+    .await;
+    assert!(found("is:anonymous").await.is_empty());
+}

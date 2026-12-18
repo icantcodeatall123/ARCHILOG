@@ -199,7 +199,8 @@ export class MockEngine {
       ok =
         v === "favorite" ? a.favorite
         : v === "prominent" || v === "famous" ? !!p?.prominent
-        : v === "untagged" ? a.tagIds.length === 0 && !a.projectId
+        : v === "anonymous" ? !!a.anonymous
+        : v === "untagged" ? a.tagIds.length === 0 && !a.projectId && !a.anonymous
         : v === "missing" ? a.status === "missing"
         : false;
     } else if (field === "has") {
@@ -270,8 +271,8 @@ export class MockEngine {
           const tags = it.kind === "r" ? (this.db.regions.find((r) => r.id === it.id)?.tagIds ?? []) : (this.db.assets.find((a) => a.id === it.assetId)?.tagIds ?? []);
           label = elementOf(tags);
         } else {
-          const projectId = this.db.assets.find((a) => a.id === it.assetId)?.projectId;
-          label = this.db.projects.find((p) => p.id === projectId)?.name ?? "";
+          const a = this.db.assets.find((x) => x.id === it.assetId);
+          label = this.db.projects.find((p) => p.id === a?.projectId)?.name ?? (a?.anonymous ? "\u0001anonymous" : "");
         }
         runs.set(label, [...(runs.get(label) ?? []), it]);
       }
@@ -283,7 +284,7 @@ export class MockEngine {
         // A work's title image leads its group, as in Rust (D-144).
         const hero = req.group === "building" ? this.db.projects.find((p) => p.name === label)?.heroAssetId : null;
         if (hero) run.sort((x, y) => Number(y.kind === "a" && y.assetId === hero) - Number(x.kind === "a" && x.assetId === hero));
-        groups.push({ label, start: items.length, count: run.length });
+        groups.push({ label, start: items.length, count: run.length, anonymous: label === "\u0001anonymous" });
         items.push(...run);
       }
     }
@@ -491,7 +492,7 @@ export class MockEngine {
     const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "work", id });
     return {
       id: p.id, name: p.name, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: p.region ?? null,
-      country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: p.heroAssetId ?? null, prominent: p.prominent ?? false, isStarter: false,
+      country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: p.heroAssetId ?? null, officialName: p.officialName ?? null, prominent: p.prominent ?? false, isStarter: false,
       credits: (p.credits ?? p.architectIds.map((pid) => ({ personId: pid, role: "architect" }))).map((c) => ({ personId: c.personId, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "", role: c.role })),
       tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
       assetCount: this.db.assets.filter((a) => a.projectId === p.id).length,
@@ -511,7 +512,7 @@ export class MockEngine {
         id, kind: region ? "r" : "a", assetId: a.id, regionId: region?.id ?? null, fileName: a.fileName, folder: a.folder,
         title: a.title, width: a.width, height: a.height, favorite: a.favorite,
         boxCount: this.db.regions.filter((r) => r.assetId === a.id).length, status: a.status,
-        building: p ? { id: p.id, name: p.name } : null, prominent: p?.prominent ?? false, architect: arch ? { id: arch.id, name: arch.name } : null,
+        building: p ? { id: p.id, name: p.name } : null, prominent: p?.prominent ?? false, anonymous: !!a.anonymous, architect: arch ? { id: arch.id, name: arch.name } : null,
         city: p?.city ?? null, region: p?.region ?? null, country: p?.country ?? null, subjects: region ? this.subjectsOf(region.tagIds, region.label) : this.subjectsOf(a.tagIds), element: el?.name ?? region?.label ?? null, elementColor: el ? this.colorOf(el.id) : null,
         rect: region ? { ...region.rect } : null, regionVersion: region?.version ?? null, contentHash: `mock${a.id}`,
       });
@@ -540,7 +541,7 @@ export class MockEngine {
       });
     return {
       id: a.id, contentHash: `mock${a.id}`, width: a.width, height: a.height, orientation: 1, format: "png", takenAt: null,
-      camera: null, lens: null, gpsLat: null, gpsLon: null, title: a.title, note: a.note, favorite: a.favorite, sourceUrl: null,
+      camera: null, lens: null, gpsLat: null, gpsLon: null, title: a.title, note: a.note, favorite: a.favorite, anonymous: !!a.anonymous, sourceUrl: null,
       sourceNote: null, licenseNote: null, needsReview: false, addedAt: a.addedAt, fileName: a.fileName, subjects: this.subjectsOf(a.tagIds),
       locations: [{ fileId: `f-${a.id}`, rootId: "root-1", rootLabel: "Refs", rootStatus: "online", path: `D:\\${a.folder}\\${a.fileName}`, relPath: `${a.folder.replace(/^Refs\\/, "")}\\${a.fileName}`, size: 245_000, status: a.status, isPrimary: true }],
       buildings: p ? [this.projectInfo(p.id)] : [],
@@ -575,6 +576,7 @@ export class MockEngine {
     const inSet = new Set(assets.map((a) => a.id));
     return {
       total: assets.length,
+      anonymous: assets.filter((a) => a.anonymous).length,
       works: [...works].map(([id, count]) => ({ work: this.projectInfo(id), count })).sort((x, y) => y.count - x.count),
       tags: [...tags].flatMap(([id, count]) => {
         const tag = this.tagRef(id);
@@ -682,6 +684,16 @@ export class MockEngine {
         label = "Set work";
         for (const id of cmd.assetIds) {
           asset(id).projectId = cmd.projectId ?? null;
+          if (cmd.projectId) asset(id).anonymous = false;
+          touch("asset", id);
+        }
+        touch("project");
+        break;
+      case "setAnonymous":
+        label = cmd.anonymous ? "Set as anonymous" : "Unset anonymous";
+        for (const id of cmd.assetIds) {
+          if (cmd.anonymous) asset(id).projectId = null;
+          asset(id).anonymous = cmd.anonymous;
           touch("asset", id);
         }
         touch("project");
@@ -788,7 +800,8 @@ export class MockEngine {
       case "createProject": {
         label = "Add work";
         const id = this.nextId("b");
-        this.db.projects.push({ id, name: cmd.input.name, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, region: cmd.input.region ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => isAuthor(c.role)).map((c) => c.personId), tagIds: [] });
+        const nick = cmd.input.nickname?.trim();
+        this.db.projects.push({ id, name: nick || cmd.input.name, officialName: nick ? cmd.input.name : null, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, region: cmd.input.region ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => isAuthor(c.role)).map((c) => c.personId), tagIds: [] });
         created.push(id);
         touch("project", id);
         break;
@@ -798,7 +811,8 @@ export class MockEngine {
         const p = this.db.projects.find((x) => x.id === cmd.projectId) ?? appError({ kind: "notFound", entity: "work", id: cmd.projectId });
         const i = cmd.input;
         if (i.kind != null) p.kind = workKind(i.kind);
-        Object.assign(p, { name: i.name, yearEnd: i.yearEnd ?? null, city: i.city ?? null, region: i.region ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
+        const nick = i.nickname?.trim();
+        Object.assign(p, { name: nick || i.name, officialName: nick && nick !== i.name ? i.name : null, yearEnd: i.yearEnd ?? null, city: i.city ?? null, region: i.region ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
         touch("project", p.id);
         break;
       }

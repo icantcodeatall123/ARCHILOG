@@ -105,7 +105,13 @@ pub struct GroupRun {
     pub label: String,
     pub start: u32,
     pub count: u32,
+    /// Grouped by work: the images of no named work (D-154). Its label is a key, not a name.
+    pub anonymous: bool,
 }
+
+/// The group key of images of no named work, grouped by work (D-154): a control character, so
+/// no work's name can be the same.
+pub const ANONYMOUS_GROUP: &str = "\u{1}anonymous";
 
 impl SearchResult {
     pub fn len(&self) -> usize {
@@ -796,7 +802,7 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
         RKind::Is(w) => Sql::raw(match w {
             IsWhat::Favorite => "a.favorite = 1",
             IsWhat::Untagged => {
-                "(NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id))"
+                "(NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id) AND a.anonymous = 0)"
             }
             IsWhat::Missing => {
                 "(EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id AND f.status <> 'missing'))"
@@ -808,6 +814,7 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
             IsWhat::Offline => {
                 "EXISTS (SELECT 1 FROM files f JOIN roots ro ON ro.id = f.root_id WHERE f.asset_id = a.id AND ro.status = 'offline')"
             }
+            IsWhat::Anonymous => "a.anonymous = 1",
             IsWhat::Prominent => {
                 "EXISTS (SELECT 1 FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id AND p.prominent = 1)"
             }
@@ -911,7 +918,10 @@ fn group_expr(g: GroupBy) -> String {
     match g {
         GroupBy::Element => element_group("asset_tags", "asset_id", "a.id"),
         GroupBy::None => "NULL".into(),
-        GroupBy::Building => "(SELECT p.name FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1)".into(),
+        // Images of no named work are a group of their own, apart from those not sorted yet (D-154).
+        GroupBy::Building => format!(
+            "coalesce((SELECT p.name FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id ORDER BY ap.is_primary DESC LIMIT 1), CASE WHEN a.anonymous = 1 THEN '{ANONYMOUS_GROUP}' END)"
+        ),
         GroupBy::Architect => format!(
             "(SELECT pe.name FROM asset_projects ap JOIN project_credits pc ON pc.project_id = ap.project_id JOIN people pe ON pe.id = pc.person_id WHERE ap.asset_id = a.id AND pc.role IN {ARCHITECT_ROLES} ORDER BY ap.is_primary DESC, pc.sort_order LIMIT 1)"
         ),
@@ -1110,6 +1120,8 @@ pub async fn run_search(
             });
             if last_group.as_ref() != Some(&label) {
                 out.groups.push(GroupRun {
+                    anonymous: req.group == GroupBy::Building
+                        && label.as_deref() == Some(ANONYMOUS_GROUP),
                     label: label.clone().unwrap_or_default(),
                     start: i as u32,
                     count: 0,
