@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "archilog-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "archilog-core",
@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "archilog-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "deunicode",
@@ -135,7 +135,7 @@ dependencies = [
 
 [[package]]
 name = "archilog-index"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "archilog-core",
  "archilog-media",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "archilog-media"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "archilog-core",
  "blake3",
@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "archilog-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "archilog-core",
  "chrono",
