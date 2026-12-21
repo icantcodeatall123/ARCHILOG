@@ -2,7 +2,7 @@
 
 Changes are committed and installed right after each edit without a test run (D-084). This file lists everything that has gone in since the last `pnpm check` that passed, so that when the suite does run, it is clear what each failure belongs to and what to check by hand.
 
-- **Last full pass:** 2026-12-21, on e71a808. 89 frontend tests and all 217 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-156 to D-165, with seed version 7. The release workflow (D-160, D-165) runs only on GitHub and is not part of it.
+- **Last full pass:** 2026-12-21, on the commit before this note. 89 frontend tests and all 217 Rust tests passed, with fmt, clippy, typecheck, lint, bindings, a debug build and the smoke start. It covered D-156 to D-165, with seed version 7. The release workflow (D-160, D-165) runs only on GitHub and is not part of it.
 - **When to ask for a run:** after about five entries here, or straight away for a change to data safety (roots, `read_only.rs`), the database schema or migrations, the scan, or the updater.
 - **After a passing run:** empty the list below and update the last full pass.
 
