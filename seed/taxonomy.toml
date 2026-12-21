@@ -6,7 +6,7 @@
 # tags } nests tags under it (a filter on it matches them too). A retired tag lists the tags that
 # take its place; its old name stays as an alias of the first, so searches and saved queries for it
 # still work. Bump `version` when you change this file. See docs/TAXONOMY.md for the upgrade rules.
-version = 7
+version = 8
 
 [[facet]]
 key = "elements"
@@ -196,6 +196,11 @@ tags = [
   "Anchor",
   { name = "Ornamental arch", aliases = ["Arch design", "Decorative arch", "Blind arch"] },
 ]
+
+# A building not prominent enough to name or give an architect (D-166).
+[[facet.group]]
+name = "Building"
+color = "structure"
 
 [[facet]]
 key = "materiality"

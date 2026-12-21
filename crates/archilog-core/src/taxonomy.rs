@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn default_seed_flattens() {
         let rows = default_seed();
-        assert_eq!(rows.version, 7);
+        assert_eq!(rows.version, 8);
         // Eight, and Color since D-146.
         assert_eq!(rows.facets.len(), 9);
         assert!(rows.tags.iter().any(|t| t.seed_key == "colors.red"));

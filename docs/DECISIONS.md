@@ -1011,3 +1011,6 @@ One entry per decision: context, decision, reason. Newest last.
 - The release workflow already built an installer (NSIS, per user, no administrator rights), but under a name that changes with each version, and the README pointed at a local build folder. The workflow now also publishes it as `Archilog-Setup.exe`, so `releases/latest/download/Archilog-Setup.exe` always gives the newest one. The versioned file stays: `latest.json` names it for updates.
 - The README opens with download, open, start; commands are under Develop, for working on the code. The release page starts with the same steps, and the notes shown inside the app do not.
 - Not done: code signing. Windows SmartScreen warns the first time until the installer is signed with a paid certificate; the README says what to press.
+
+## D-166 Building is an element
+- Asked for: "add Element>Building for those buildings not prominent enough to name and assign architect to". Building sits directly under Elements, with no tags under it, so "Set as an element" offers it like any other. Seed version 8.
