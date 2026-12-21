@@ -33,6 +33,8 @@ Slug: transliterate to ASCII, lowercase, `&` → `and`, every run of other chara
 
 A tag moved to another group keeps its whole old key with `{ name, seed_key }` (D-133): Airport under Transportation is still `types.infrastructure-and-landscape.airport`. The upgrade then moves the existing tag, with everything tagged with it, instead of adding a second Airport, and the starter catalog's references still resolve.
 
+`{ name, seed_key }` works within one facet only: an upgrade does not change a tag's facet. A tag that moves to another facet gets a new key there, and its old key is retired into it (D-164).
+
 Tags you create have no seed key.
 
 ## Hierarchy

@@ -989,3 +989,10 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: "add a tag style for graffiti", then "another for advertisements". Two tags in the flat Styles list; seed version 6 adds them to existing libraries.
 - Then ivy, and a suggested list the owner took whole. Each went where its kind already lives: objects and signs under Urban furniture and Signage, plants in Outdoor spaces, building parts in their Elements groups, conditions of a building in Types > Interventions. Two new groups: Materiality > Surface and wear, and Drawings and media > Light and weather.
 - Already there, so not added: Green roof, Planter, Bench, Shutter, Balcony, Skylight, Chimney, Downspout; street furniture is an alias of Urban furniture.
+
+## D-164 Graffiti and Advertisement are elements, not styles
+- Asked for: "should all of these be under styles or something else? different name?", then "make these changes" to the layout proposed. A style is a design language a building belongs to; graffiti and an advertisement are things in the image that can be boxed.
+- **A new Elements group, Signs and street art:** Signage with its signs, Advertisement with Billboard, Graffiti, Mural, Posters and wheatpaste, Sticker. It shares the Furniture and objects color.
+- **Names.** Surface and wear is Wear and repair, and takes Weeds in cracks. Light and weather is Photo conditions, since it describes the photo and Elements already has Light and climate. Interventions is Interventions and condition, since Abandoned is not an intervention. The groups keep their seed keys.
+- **Removed:** Demolition and Under construction, which a work's status already says. What was tagged with one is tagged with the group Interventions and condition instead.
+- Seed version 7. Graffiti, Advertisement and Weeds in cracks change facet, which an upgrade can't do by moving the tag, so the old tags are retired into new ones; images, snips and works keep them. A search saved as `style:graffiti` must become `element:graffiti`.
