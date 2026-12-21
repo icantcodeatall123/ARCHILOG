@@ -962,3 +962,9 @@ One entry per decision: context, decision, reason. Newest last.
 - **Added.** A pencil button on a work's cover in the library, left of Show only and the close button, that shows on hover like Show only. It opens the existing Edit work dialog (`WorkEditor`, D-098, D-129): name and nickname, kind, years, place, website, note, prominence, tags and the team. Its tooltip is "Edit" and the work's name. Covers of images with no work have no pencil.
 - The dialog is drawn by `Grid`, next to the grid and not inside it, so the keys typed in it do not bubble (through the portal) to the grid's own arrow and Esc keys. The work is found by the cover image's work id, not by its name.
 - Not chosen: a new, smaller form with only the basics. Edit work already is that form, and a second one would drift from it (D-106).
+
+## D-159 Settings shows one section at a time
+- Asked for: "settings - each division should have its own page it should not all be on one long scrolling page." With a screenshot of Library folders running into Works below it.
+- **Each section is a page.** The rail picks which one fills the right side; nothing else is drawn, so a long list (folders, works, people) never pushes the next section down. The page opens at its top. The rail marks the open page (`aria-current="page"`); the highlight no longer follows the scroll.
+- **Library folders opens first.** The open page is the screen's own state, so it holds while Settings stays mounted and starts at Library folders after that.
+- Not chosen: a route or search value per page (`/settings?section=…`). Recent screens are kept alive by their address (`ScreenHost`, four of them), so each page would take a slot and push the library out of the back stack.

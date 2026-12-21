@@ -12,6 +12,7 @@ describe("settings", () => {
     window.location.hash = "#/settings";
     render(<App />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Appearance" }));
     await screen.findByRole("heading", { name: "Appearance" });
     await user.click(screen.getByRole("radio", { name: "Dark" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
@@ -26,6 +27,7 @@ describe("settings", () => {
     window.location.hash = "#/settings";
     render(<App />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Keyboard" }));
     const section = await screen.findByRole("region", { name: "Keyboard" });
     const row = within(section).getByText("Command palette").closest("li")!;
     await user.click(within(row).getByRole("button", { name: "Change keys for Command palette" }));
@@ -41,6 +43,7 @@ describe("settings", () => {
     window.location.hash = "#/settings";
     render(<App />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Keyboard" }));
     const section = await screen.findByRole("region", { name: "Keyboard" });
     const row = within(section).getByText("Command palette").closest("li")!;
     await user.click(within(row).getByRole("button", { name: "Change keys for Command palette" }));
@@ -56,6 +59,7 @@ describe("settings", () => {
     window.location.hash = "#/settings";
     render(<App />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Unused People and Works" }));
     const section = await screen.findByRole("region", { name: "Unused People and Works" });
     // People credited on a work or an image are not listed.
     await within(section).findByText("R. Buckminster Fuller");
@@ -67,6 +71,20 @@ describe("settings", () => {
     await user.click(await within(section).findByRole("button", { name: "Delete Dymaxion House" }));
     await waitFor(() => expect(ctx.engine.db.projects.some((p) => p.id === "b-stray")).toBe(false));
     expect(await within(section).findByText("Nothing is unused")).toBeInTheDocument();
+    window.location.hash = "";
+  });
+
+  it("shows one section at a time", async () => {
+    installBrowserMocks();
+    window.location.hash = "#/settings";
+    render(<App />);
+    const user = userEvent.setup();
+    await screen.findByRole("region", { name: "Library Folders" });
+    expect(screen.queryByRole("region", { name: "Appearance" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Appearance" }));
+    expect(await screen.findByRole("region", { name: "Appearance" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Library Folders" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "page");
     window.location.hash = "";
   });
 });

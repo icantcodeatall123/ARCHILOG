@@ -11,6 +11,7 @@ Changes are committed and installed right after each edit without a test run (D-
 - D-156: helper subtitles removed. Typecheck, lint and the 93 frontend tests pass. Check by hand that the Details panel, Insights, Settings and the page headers keep their spacing with the lines gone.
 - D-157: the measure tool removed from the viewer. Typecheck, lint and the 88 frontend tests pass (the 5 length tests went with `lib/length.ts`); Rust and the smoke start were not run, and no Rust changed. Check by hand that the viewer bar closes up where Measure was, and that M does nothing.
 - D-158: the pencil on a work's cover opens Edit work. Check by hand that it shows on hover, left of the filter, and that typing in the dialog does not move the grid's focus.
+- D-159 Settings pages: typecheck, lint and the 89 frontend tests pass on the PC; `pnpm check` not run (no Rust changed). Check by hand that each rail item shows only its own section, opening at the top.
 
 ## Tests worth writing
 

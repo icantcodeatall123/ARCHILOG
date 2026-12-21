@@ -7,7 +7,7 @@ import { titleCase } from "@/lib/titleCase";
 import { IconArrow } from "@/components/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
 import { saveSettings, useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
@@ -44,26 +44,33 @@ const SECTIONS = [
   { id: "about", label: s.sections.about },
 ] as const;
 
+const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
+  folders: () => <Folders />,
+  works: () => (
+    <Section id="works" title={s.sections.works}>
+      <WorksManager />
+    </Section>
+  ),
+  people: () => (
+    <Section id="people" title={s.sections.people}>
+      <PeopleManager />
+    </Section>
+  ),
+  tags: () => <TagsSection />,
+  unused: () => <Unused />,
+  appearance: () => <Appearance />,
+  browsing: () => <Browsing />,
+  keyboard: () => <Keyboard />,
+  keywords: () => <Keywords />,
+  storage: () => <Storage />,
+  data: () => <Data />,
+  about: () => <About />,
+};
+
+/** Each section is a page of its own, picked in the rail (D-158). */
 export function SettingsScreen() {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<string>("folders");
-  // Highlight the last section whose heading has scrolled near the top.
-  useEffect(() => {
-    const root = scrollRef.current;
-    if (!root) return;
-    const onScroll = () => {
-      const top = root.getBoundingClientRect().top;
-      let current: string = SECTIONS[0].id;
-      root.querySelectorAll<HTMLElement>("section[id^='settings-']").forEach((el) => {
-        if (el.getBoundingClientRect().top - top <= 120) current = el.id.replace("settings-", "");
-      });
-      // At the very bottom, the last section is the one being read.
-      if (root.scrollTop + root.clientHeight >= root.scrollHeight - 4) current = SECTIONS[SECTIONS.length - 1]!.id;
-      setActive(current);
-    };
-    root.addEventListener("scroll", onScroll, { passive: true });
-    return () => root.removeEventListener("scroll", onScroll);
-  }, []);
+  const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("folders");
   return (
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
@@ -74,12 +81,10 @@ export function SettingsScreen() {
           <button
             key={sec.id}
             type="button"
-            aria-current={active === sec.id || undefined}
+            aria-current={active === sec.id ? "page" : undefined}
             onClick={() => {
-              const h = scrollRef.current?.querySelector<HTMLElement>(`#settings-${sec.id}-h`);
-              h?.scrollIntoView({ block: "start" });
-              h?.focus({ preventScroll: true });
               setActive(sec.id);
+              if (scrollRef.current) scrollRef.current.scrollTop = 0;
             }}
             className={railItem(active === sec.id, "mx-2 w-[calc(100%-1rem)]")}
             style={{ height: "var(--al-index-row-h)" }}
@@ -89,23 +94,8 @@ export function SettingsScreen() {
         ))}
       </nav>
       <div ref={scrollRef} className="al-scroll min-w-0 flex-1 px-10 pb-24">
-        <div className="max-w-4xl">
-          <Folders />
-          <Section id="works" title={s.sections.works}>
-            <WorksManager />
-          </Section>
-          <Section id="people" title={s.sections.people}>
-            <PeopleManager />
-          </Section>
-          <TagsSection />
-          <Unused />
-          <Appearance />
-          <Browsing />
-          <Keyboard />
-          <Keywords />
-          <Storage />
-          <Data />
-          <About />
+        <div key={active} className="max-w-4xl">
+          {PAGES[active]()}
         </div>
       </div>
     </div>
@@ -114,8 +104,8 @@ export function SettingsScreen() {
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
-    <section id={`settings-${id}`} className="scroll-mt-6 border-b border-line py-8" aria-labelledby={`settings-${id}-h`}>
-      <h2 id={`settings-${id}-h`} tabIndex={-1} className="scroll-mt-6 font-display text-md font-bold text-ink focus:outline-none">
+    <section id={`settings-${id}`} className="py-8" aria-labelledby={`settings-${id}-h`}>
+      <h2 id={`settings-${id}-h`} className="font-display text-md font-bold text-ink">
         {titleCase(title)}
       </h2>
       {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}

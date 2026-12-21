@@ -21,6 +21,7 @@ describe("in-app update", () => {
     const notes = await screen.findByRole("list", { name: "What's new" });
     expect(within(notes).getByText("Faster scans")).toBeInTheDocument();
     // Settings, About says the same and shows the running build.
+    await user.click(within(screen.getByRole("navigation", { name: "Settings" })).getByRole("button", { name: "About" }));
     expect(await screen.findByText("An update is ready. It is applied when Archilog restarts.")).toBeInTheDocument();
     expect(screen.getByText("dev")).toBeInTheDocument();
 
