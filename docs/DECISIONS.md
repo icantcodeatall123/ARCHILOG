@@ -985,5 +985,7 @@ One entry per decision: context, decision, reason. Newest last.
 - **Search.** `is:element` finds them. `is:anonymous` still works, since saved searches may hold it, but is no longer offered. `element:stair` is still the tag.
 - **Only the name changed.** The column (`assets.anonymous`), the IPC fields, the export key and `ANONYMOUS_GROUP` keep theirs, so libraries and exports need no migration. An element image still has no work, place, year or architect.
 
-## D-162 Graffiti and Advertisement are styles
+## D-162 Graffiti, Advertisement and a long list of tags
 - Asked for: "add a tag style for graffiti", then "another for advertisements". Two tags in the flat Styles list; seed version 6 adds them to existing libraries.
+- Then ivy, and a suggested list the owner took whole. Each went where its kind already lives: objects and signs under Urban furniture and Signage, plants in Outdoor spaces, building parts in their Elements groups, conditions of a building in Types > Interventions. Two new groups: Materiality > Surface and wear, and Drawings and media > Light and weather.
+- Already there, so not added: Green roof, Planter, Bench, Shutter, Balcony, Skylight, Chimney, Downspout; street furniture is an alias of Urban furniture.

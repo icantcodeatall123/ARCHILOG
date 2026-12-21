@@ -44,6 +44,7 @@ tags = [
   { name = "Plinth", aliases = ["Base", "Base detail"] },
   { name = "Bracket", tags = ["Corbel"] },
   "Structural connection",
+  "Scaffolding",
 ]
 
 [[facet.group]]
@@ -63,6 +64,7 @@ tags = [
   { name = "Skylight", tags = ["Roof lantern", "Oculus"] },
   "Clerestory",
   "Chimney",
+  "Water tower",
 ]
 
 [[facet.group]]
@@ -80,13 +82,14 @@ tags = [
   "Spandrel",
   "Mullion",
   "Transom",
+  { name = "Ornament", tags = ["Gargoyle"] },
 ]
 
 [[facet.group]]
 name = "Openings"
 color = "openings"
 tags = [
-  { name = "Window", aliases = ["Window detail"], tags = ["Ribbon window", "Punched window", "Corner window", { name = "Round window", aliases = ["Porthole", "Oculus window"] }, { name = "Bay window", aliases = ["Oriel window"] }, "Picture window", "Shop window", "Window frame", "Window seat", "Shutter"] },
+  { name = "Window", aliases = ["Window detail"], tags = ["Ribbon window", "Punched window", "Corner window", { name = "Round window", aliases = ["Porthole", "Oculus window"] }, { name = "Bay window", aliases = ["Oriel window"] }, "Picture window", "Shop window", "Window frame", "Window seat", "Shutter", "Boarded window"] },
   "Sill",
   "Lintel",
   "Jamb",
@@ -98,7 +101,7 @@ tags = [
 name = "Circulation"
 color = "circulation"
 tags = [
-  { name = "Stair", aliases = ["Staircase", "Stair detail"], tags = ["Indoor stair", "Outdoor stair", "Spiral stair", "Cantilevered stair", "Stringer", "Tread", "Landing"] },
+  { name = "Stair", aliases = ["Staircase", "Stair detail"], tags = ["Indoor stair", "Outdoor stair", "Spiral stair", "Cantilevered stair", "Stringer", "Tread", "Landing", "Fire escape"] },
   "Ramp",
   "Elevator",
   "Escalator",
@@ -126,6 +129,10 @@ tags = [
   "Seating steps",
   { name = "Boundary", key = "boundary-wall", aliases = ["Boundary wall", "Enclosure"], tags = ["Gate", "Fence"] },
   "Retaining wall",
+  { name = "Vines", tags = ["Ivy"] },
+  "Street tree",
+  "Flower box",
+  "Weeds in cracks",
 ]
 
 [[facet.group]]
@@ -149,15 +156,16 @@ name = "Light and climate"
 color = "light"
 tags = [
   { name = "Daylighting", tags = ["Light well", "Light shelf", "Light scoop"] },
-  { name = "Sun shading", key = "solar-shading-system", aliases = ["Solar shading", "Solar shading system", "Shading"], tags = [{ name = "Louvers", seed_key = "elements.envelope-and-facade.louvers", aliases = ["Louvres"] }, { name = "Brise-soleil", seed_key = "elements.envelope-and-facade.brise-soleil" }, { name = "Fin", seed_key = "elements.envelope-and-facade.fin", aliases = ["Fins"] }] },
+  { name = "Sun shading", key = "solar-shading-system", aliases = ["Solar shading", "Solar shading system", "Shading"], tags = [{ name = "Louvers", seed_key = "elements.envelope-and-facade.louvers", aliases = ["Louvres"] }, { name = "Brise-soleil", seed_key = "elements.envelope-and-facade.brise-soleil" }, { name = "Fin", seed_key = "elements.envelope-and-facade.fin", aliases = ["Fins"] }, "Awning"] },
   { name = "Interior lighting", aliases = ["Lighting"], tags = ["Pendant light", "Cove lighting", "Lamp"] },
   { name = "Ventilation stack", tags = ["Wind tower"] },
+  { name = "AC unit", aliases = ["Air conditioner"] },
 ]
 
 [[facet.group]]
 name = "Furniture and objects"
 color = "furniture"
-tags = ["Chair", "Sofa", "Table", "Bench", "Desk", "Bed", "Design object", "Urban furniture", "Signage"]
+tags = ["Chair", "Sofa", "Table", "Bench", "Desk", "Bed", "Design object", { name = "Urban furniture", aliases = ["Street furniture"], tags = ["Bollard", "Bike rack", "Street lamp", "Manhole cover", "Fire hydrant", "Mailbox", "Phone booth", "Vending machine", "Food cart", "Newsstand"] }, { name = "Signage", tags = ["Ghost sign", "Neon sign", "Hand-painted sign", "Mural", "Posters and wheatpaste", "Street number", "Plaque", "Engraved lettering", "Sticker", "Wayfinding", "Billboard"] }]
 
 [[facet.group]]
 name = "Details and junctions"
@@ -181,6 +189,10 @@ sort_order = 50
 [[facet.group]]
 name = "Concrete"
 tags = [{ name = "Exposed concrete", tags = ["Board-formed concrete"] }, "Precast concrete", "Polished concrete", "Concrete block"]
+
+[[facet.group]]
+name = "Surface and wear"
+tags = ["Patina", "Rust", "Peeling paint", "Water stains", "Cracked concrete", "Weathering", "Moss", "Efflorescence", "Repairs and patches", "Brick infill", "Spalling"]
 
 [[facet.group]]
 name = "Masonry and earth"
@@ -296,7 +308,7 @@ tags = ["Infrastructure", { name = "Landscape", tags = ["Public park", "Waterfro
 
 [[facet.group]]
 name = "Interventions"
-tags = ["Conservation", { name = "Adaptive reuse", aliases = ["Reuse"] }, "Extension", "Renovation"]
+tags = ["Conservation", { name = "Adaptive reuse", aliases = ["Reuse"] }, "Extension", "Renovation", "Restoration", "Demolition", "Under construction", "Abandoned"]
 
 [[facet]]
 key = "spaces"
@@ -356,6 +368,10 @@ tags = [{ name = "Plan", tags = ["Site plan"] }, "Section", "Elevation", "Detail
 [[facet.group]]
 name = "Document"
 tags = ["Book scan", "Magazine page", "Screenshot"]
+
+[[facet.group]]
+name = "Light and weather"
+tags = ["Golden hour", "Night lights", "Long shadows", "Fog", "Rain", "Snow", "Reflections in glass", "Puddle reflections"]
 
 [[facet]]
 key = "styles"
