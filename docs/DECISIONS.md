@@ -977,3 +977,10 @@ One entry per decision: context, decision, reason. Newest last.
 - **The key.** Made on the maintainer's PC in `%USERPROFILE%\.tauri\archilog.key` with its password beside it; never in the repo (`.gitignore` blocks `*.key`). Losing it means installed copies can no longer be updated, so it is backed up by hand.
 - **Rule 8 changed.** The update check is the second network use, and the only one that runs without a press.
 - Not chosen: `requireSignedVersion`. The CLI's signature does not visibly carry the version yet, and turning it on would reject every release; revisit when tauri's bundler records it. A periodic re-check while the app runs: one check per start is enough for an app opened daily. A separate releases-only repo: the owner chose a public repo instead.
+
+## D-161 Anonymous is called Elements
+- Asked for: "change it to elements". These are images kept to catalog an element worth remembering, not a building without a name.
+- **The words.** One image says Element where a work's name goes (caption, list row, details panel, viewer); the group and its cover say Elements. The button beside Set the work is "Set as an element" (was No named work), and its cross says Not an element. The undo labels follow.
+- **The clash.** The top bar's menu (D-147) and its first list, the element tags, are both called Elements already. They keep the name. The link beside Prominent works would have been a second Elements in the same column, so it says Element images.
+- **Search.** `is:element` finds them. `is:anonymous` still works, since saved searches may hold it, but is no longer offered. `element:stair` is still the tag.
+- **Only the name changed.** The column (`assets.anonymous`), the IPC fields, the export key and `ANONYMOUS_GROUP` keep theirs, so libraries and exports need no migration. An element image still has no work, place, year or architect.

@@ -107,7 +107,7 @@ export function workFacts(p: ProjectInfo, place: (city?: string | null, region?:
 /** The group key of images of no named work, grouped by work (D-154), as the store sends it. */
 export const ANONYMOUS_GROUP = "\u0001anonymous";
 
-/** A work group's name as shown: the work's name, Anonymous, or Not ingressed. */
+/** A work group's name as shown: the work's name, Elements, or Not ingressed. */
 export function groupName(label: string): string {
-  return label === ANONYMOUS_GROUP ? strings.grid.anonymous : label || strings.grid.noBuilding;
+  return label === ANONYMOUS_GROUP ? strings.grid.elementImages : label || strings.grid.noBuilding;
 }

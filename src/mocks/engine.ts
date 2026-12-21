@@ -199,7 +199,7 @@ export class MockEngine {
       ok =
         v === "favorite" ? a.favorite
         : v === "prominent" || v === "famous" ? !!p?.prominent
-        : v === "anonymous" ? !!a.anonymous
+        : v === "element" || v === "anonymous" ? !!a.anonymous
         : v === "untagged" ? a.tagIds.length === 0 && !a.projectId && !a.anonymous
         : v === "missing" ? a.status === "missing"
         : false;
@@ -690,7 +690,7 @@ export class MockEngine {
         touch("project");
         break;
       case "setAnonymous":
-        label = cmd.anonymous ? "Set as anonymous" : "Unset anonymous";
+        label = cmd.anonymous ? "Set as element" : "Unset element";
         for (const id of cmd.assetIds) {
           if (cmd.anonymous) asset(id).projectId = null;
           asset(id).anonymous = cmd.anonymous;

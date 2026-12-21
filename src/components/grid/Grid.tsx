@@ -418,7 +418,7 @@ export function Grid({
               return (
                 <div key={row.key} role="row" className="absolute inset-x-0 flex items-end border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
                   <span className="flex min-w-0 items-baseline text-md">
-                    <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label === ANONYMOUS_GROUP ? strings.grid.anonymous : row.label || strings.grid.noGroup}</h3>
+                    <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label === ANONYMOUS_GROUP ? strings.grid.elementImages : row.label || strings.grid.noGroup}</h3>
                     <Count value={row.count} />
                   </span>
                 </div>
@@ -438,7 +438,7 @@ export function Grid({
                         <div key={c.group} className="pointer-events-auto absolute" style={{ transform: `translateX(${c.x}px)` }}>
                           <Cover
                             card={coverCard}
-                            name={g.label === ANONYMOUS_GROUP ? strings.grid.anonymous : g.label}
+                            name={g.label === ANONYMOUS_GROUP ? strings.grid.elementImages : g.label}
                             count={c.count}
                             countLabel={countOf(c.count)}
                             width={c.w}
@@ -447,7 +447,7 @@ export function Grid({
                             open={c.group === open}
                             padding={padding}
                             onToggle={() => startMove(openGroup === g.label ? null : g.label, row)}
-                            onShowOnly={g.label === ANONYMOUS_GROUP ? () => browse("is:anonymous", strings.grid.anonymous) : g.label ? () => browse(workQuery(g.label), g.label) : undefined}
+                            onShowOnly={g.label === ANONYMOUS_GROUP ? () => browse("is:element", strings.grid.elementImages) : g.label ? () => browse(workQuery(g.label), g.label) : undefined}
                             onEdit={workId ? () => setEditingWork(workId) : undefined}
                           />
                         </div>

@@ -47,6 +47,8 @@ const IS: &[(&str, IsWhat)] = &[
     ("offline", IsWhat::Offline),
     ("prominent", IsWhat::Prominent),
     ("famous", IsWhat::Prominent),
+    ("element", IsWhat::Anonymous),
+    // The name before D-161: saved searches may hold it.
     ("anonymous", IsWhat::Anonymous),
 ];
 
@@ -181,7 +183,7 @@ fn resolve_field(
                     name,
                     value,
                     IS,
-                    "favorite, untagged, missing, cloud, duplicate, offline, prominent or anonymous",
+                    "favorite, untagged, missing, cloud, duplicate, offline, prominent or element",
                 )?,
             }
         }

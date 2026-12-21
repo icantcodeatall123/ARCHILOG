@@ -36,7 +36,7 @@ const FIELD_FACET: Record<string, string> = {
 };
 
 const FIXED: Record<string, string[]> = {
-  is: ["favorite", "prominent", "anonymous", "untagged", "missing", "cloud", "duplicate", "offline"],
+  is: ["favorite", "prominent", "element", "untagged", "missing", "cloud", "duplicate", "offline"],
   has: ["snips", "building", "tags", "note", "gps"],
   needs: ["review"],
 };

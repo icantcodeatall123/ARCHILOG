@@ -442,10 +442,10 @@ impl Command {
             } => "Unfavorite",
             Self::SetAnonymous {
                 anonymous: true, ..
-            } => "Set as anonymous",
+            } => "Set as element",
             Self::SetAnonymous {
                 anonymous: false, ..
-            } => "Unset anonymous",
+            } => "Unset element",
             Self::UpdateAsset { .. } => "Edit image",
             Self::RemoveFromLibrary { .. } => "Remove from library",
             Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",

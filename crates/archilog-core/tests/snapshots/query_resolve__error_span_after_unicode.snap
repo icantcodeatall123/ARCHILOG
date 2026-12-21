@@ -3,7 +3,7 @@ source: crates/archilog-core/tests/query_resolve.rs
 expression: "failed(\"Álvaro 安藤 is:精選\")"
 ---
 input: "Álvaro 安藤 is:精選"
-message: "Unknown value `精選` for `is:`. Use favorite, untagged, missing, cloud, duplicate, offline, prominent or anonymous"
+message: "Unknown value `精選` for `is:`. Use favorite, untagged, missing, cloud, duplicate, offline, prominent or element"
 span:
   start: 18
   end: 24

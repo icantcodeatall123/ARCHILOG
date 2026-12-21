@@ -25,7 +25,7 @@ export function indexGroups(): IndexGroup[] {
     { key: "parts", label: g.parts, facets: ["elements", "spaces", "materiality"], links: [{ key: "atlas", label: strings.atlas.title, to: "/atlas" }] },
     { key: "what", label: g.what, facets: ["types", "buildings", "kinds"], links: [
         { key: "prominent", label: strings.index.prominent, to: "/browse", query: "is:prominent" },
-        { key: "anonymous", label: strings.index.anonymous, to: "/browse", query: "is:anonymous" },
+        { key: "element-images", label: strings.index.elementImages, to: "/browse", query: "is:element" },
       ] },
     { key: "who", label: g.who, facets: ["architects", "photographers"] },
     { key: "where", label: g.where, facets: ["places"] },

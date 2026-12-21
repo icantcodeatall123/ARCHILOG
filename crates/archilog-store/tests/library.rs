@@ -1805,7 +1805,7 @@ async fn prominent_works() {
 }
 
 /// A nickname (D-153) is the name shown; the full name is kept, and search finds both. An image
-/// of no named work (D-154) has no work, is found with `is:anonymous`, groups as its own, leaves
+/// of no named work (D-154) has no work, is found with `is:element`, groups as its own, leaves
 /// the inbox, and a work set on it clears it.
 #[tokio::test]
 async fn nicknames_and_anonymous_images() {
@@ -1896,6 +1896,8 @@ async fn nicknames_and_anonymous_images() {
         },
     )
     .await;
+    assert_eq!(found("is:element").await, vec![street.clone()]);
+    // The old name still works (D-161).
     assert_eq!(found("is:anonymous").await, vec![street.clone()]);
     assert!(found("is:untagged").await.is_empty());
     let grouped = s
@@ -1932,5 +1934,5 @@ async fn nicknames_and_anonymous_images() {
         },
     )
     .await;
-    assert!(found("is:anonymous").await.is_empty());
+    assert!(found("is:element").await.is_empty());
 }

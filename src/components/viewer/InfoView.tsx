@@ -85,7 +85,7 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
     return (
       <Part title={v.work} className="border-t-0 pt-5">
         {item.anonymous ? (
-          <p className="text-md text-ink">{strings.edit.anonymous}</p>
+          <p className="text-md text-ink">{strings.edit.element}</p>
         ) : (
           <p className="text-sm text-ink-3">{v.noWork}</p>
         )}

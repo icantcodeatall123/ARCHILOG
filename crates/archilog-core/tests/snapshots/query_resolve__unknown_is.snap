@@ -3,7 +3,7 @@ source: crates/archilog-core/tests/query_resolve.rs
 expression: "failed(\"is:pretty\")"
 ---
 input: "is:pretty"
-message: "Unknown value `pretty` for `is:`. Use favorite, untagged, missing, cloud, duplicate, offline, prominent or anonymous"
+message: "Unknown value `pretty` for `is:`. Use favorite, untagged, missing, cloud, duplicate, offline, prominent or element"
 span:
   start: 3
   end: 9

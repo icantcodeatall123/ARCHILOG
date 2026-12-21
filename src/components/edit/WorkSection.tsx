@@ -356,7 +356,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   const total = state?.total ?? assetIds.length;
   const only = works.length === 1 && works[0]!.count >= total ? works[0]!.work : null;
   const clear = () => execute.mutate({ type: "setBuilding", assetIds, projectId: null });
-  // Of no named work (D-154): all of them, some, or none.
+  // Elements: of no named work (D-154, D-161): all of them, some, or none.
   const anonymous = state?.anonymous ?? 0;
   const allAnonymous = works.length === 0 && total > 0 && anonymous >= total;
   const setAnonymous = (on: boolean) => execute.mutate({ type: "setAnonymous", assetIds, anonymous: on });
@@ -372,8 +372,8 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
             <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onOpen(true)}>
               {e.setWork}
             </Button>
-            <Tooltip label={e.notAnonymous} hint={false}>
-              <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.notAnonymous} onClick={() => setAnonymous(false)}>
+            <Tooltip label={e.notElement} hint={false}>
+              <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.notElement} onClick={() => setAnonymous(false)}>
                 <IconClose />
               </Button>
             </Tooltip>
@@ -397,7 +397,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
       }
     >
       {allAnonymous && !open && (
-        <p className="text-lg leading-[var(--al-leading-snug)] font-medium">{e.anonymous}</p>
+        <p className="text-lg leading-[var(--al-leading-snug)] font-medium">{e.element}</p>
       )}
       {card && <WorkCard work={only} />}
       {only && editing && <WorkEditor work={only} open={editing} onOpenChange={setEditing} />}
@@ -431,13 +431,13 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
           <div className="flex flex-wrap items-center gap-x-4">
             <AddButton onClick={() => onOpen(true)}>{works.length ? e.pickOther : e.setWork}</AddButton>
             {works.length === 0 && (
-              <Tooltip label={e.noNamedWorkHint} hint={false}>
+              <Tooltip label={e.setElementHint} hint={false}>
                 <button type="button" className="h-7 text-sm text-ink-2 hover:text-ink" onClick={() => setAnonymous(true)}>
-                  {e.noNamedWork}
+                  {e.setElement}
                 </button>
               </Tooltip>
             )}
-            {anonymous > 0 && <span className="text-sm text-ink-3">{e.someAnonymous(anonymous, total)}</span>}
+            {anonymous > 0 && <span className="text-sm text-ink-3">{e.someElements(anonymous, total)}</span>}
             {works.length > 0 && (
               <button type="button" className="h-7 text-sm text-danger hover:underline" onClick={clear}>
                 {e.clearWorks}

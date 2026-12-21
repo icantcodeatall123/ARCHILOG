@@ -52,7 +52,7 @@ export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 51
 export function captionLines(card: CardView): [title: string, by: string, place: string] {
   const place = [card.city, card.region || card.country].filter(Boolean).join(", ");
   const third = card.kind === "r" ? [card.element, place].filter(Boolean).join(" / ") : place;
-  return [card.building?.name ?? (card.anonymous ? strings.grid.anonymous : ""), card.architect?.name ?? "", third];
+  return [card.building?.name ?? (card.anonymous ? strings.grid.elementImage : ""), card.architect?.name ?? "", third];
 }
 
 export const Card = memo(function Card(p: CardProps) {
@@ -145,7 +145,7 @@ function Caption({ card, height }: { card: CardView; height: number }) {
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
       <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>
-        {card.building ? <WorkLink name={card.building.name} /> : card.anonymous ? strings.grid.anonymous : card.kind === "a" ? strings.grid.noBuilding : ""}
+        {card.building ? <WorkLink name={card.building.name} /> : card.anonymous ? strings.grid.elementImage : card.kind === "a" ? strings.grid.noBuilding : ""}
       </div>
       {card.architect && (
         <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">
