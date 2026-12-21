@@ -18,7 +18,7 @@ export const commands = {
 	 *  reports its end-to-end check ("image:ok", "image:none", or "image:fail ..."); a failure exits 3.
 	 */
 	appReady: (report: string | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("app_ready", { report }, options),
-	/**  Whether an update is staged and waiting for a restart. Reads one small local file. */
+	/**  Whether an update is waiting for a restart: staged on this PC, or downloaded online. */
 	updateStatus: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus_Serialize>("update_status", undefined, options),
 	/**  Apply the staged update and restart into it. */
 	restartToUpdate: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("restart_to_update", undefined, options)),
@@ -327,7 +327,10 @@ export type CardView_Deserialize = {
 	 *  image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
 	 */
 	subjects: string[],
-	/**  For snips: the element name (first box tag), the rect, the box version. */
+	/**
+	 *  For snips: the element name (first box tag), the rect, the box version. An image set as
+	 *  an element has the element's name too (D-163).
+	 */
 	element?: string | null,
 	elementColor?: string | null,
 	rect?: NormRect | null,
@@ -365,7 +368,10 @@ export type CardView_Serialize = {
 	 *  image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
 	 */
 	subjects: string[],
-	/**  For snips: the element name (first box tag), the rect, the box version. */
+	/**
+	 *  For snips: the element name (first box tag), the rect, the box version. An image set as
+	 *  an element has the element's name too (D-163).
+	 */
 	element: string | null,
 	elementColor: string | null,
 	rect: NormRect | null,
@@ -478,10 +484,15 @@ export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: 
 /**  Mark works as prominent architecture, or not (D-151). */
 { type: "setProminent"; projectIds: string[]; prominent: boolean } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId?: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | 
 /**
- *  Images of no named work (D-154): a building with no name or maker worth logging. Setting
- *  it takes the images off their work; setting a work clears it.
+ *  Images set as an element (D-154, D-161): of no named work, kept for what they show.
+ *  Setting it takes the images off their work; setting a work clears it.
  */
-{ type: "setAnonymous"; assetIds: string[]; anonymous: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
+{ type: "setAnonymous"; assetIds: string[]; anonymous: boolean; 
+/**
+ *  Which element: a tag put on the images in the same step, so one undo takes back both
+ *  (D-163).
+ */
+tagId?: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale?: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label?: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Deserialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query?: string | null } | { type: "updateCollection"; collectionId: string; name?: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId?: string | null } | { type: "setCollectionItemNote"; itemId: string; note?: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Deserialize } | { type: "updateFolderRule"; ruleId: string; pathGlob?: string | null; actions?: RuleActions_Deserialize | null; enabled?: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
@@ -491,10 +502,15 @@ export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: st
 /**  Mark works as prominent architecture, or not (D-151). */
 { type: "setProminent"; projectIds: string[]; prominent: boolean } | { type: "deleteProject"; projectId: string } | { type: "setBuilding"; assetIds: string[]; projectId: string | null } | { type: "addAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "removeAssetCredit"; assetIds: string[]; personId: string; role: AssetCreditRole } | { type: "setFavorite"; assetIds: string[]; favorite: boolean } | 
 /**
- *  Images of no named work (D-154): a building with no name or maker worth logging. Setting
- *  it takes the images off their work; setting a work clears it.
+ *  Images set as an element (D-154, D-161): of no named work, kept for what they show.
+ *  Setting it takes the images off their work; setting a work clears it.
  */
-{ type: "setAnonymous"; assetIds: string[]; anonymous: boolean } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
+{ type: "setAnonymous"; assetIds: string[]; anonymous: boolean; 
+/**
+ *  Which element: a tag put on the images in the same step, so one undo takes back both
+ *  (D-163).
+ */
+tagId: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Serialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query: string | null } | { type: "updateCollection"; collectionId: string; name: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId: string | null } | { type: "setCollectionItemNote"; itemId: string; note: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Serialize } | { type: "updateFolderRule"; ruleId: string; pathGlob: string | null; actions: RuleActions_Serialize | null; enabled: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
@@ -1246,7 +1262,9 @@ export type RelinkResult = {
 	notFound: number,
 };
 
-export type ResultMode = "snipsAndImages" | "snipsOnly" | "fullImages";
+export type ResultMode = "snipsAndImages" | "snipsOnly" | "fullImages" | 
+/**  Snips, and the images set as an element (D-163): what the Details atlas shows. */
+"details";
 
 export type RevealResult = RevealResult_Serialize | RevealResult_Deserialize;
 

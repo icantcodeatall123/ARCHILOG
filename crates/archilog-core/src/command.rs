@@ -300,11 +300,15 @@ pub enum Command {
         asset_ids: Vec<String>,
         favorite: bool,
     },
-    /// Images of no named work (D-154): a building with no name or maker worth logging. Setting
-    /// it takes the images off their work; setting a work clears it.
+    /// Images set as an element (D-154, D-161): of no named work, kept for what they show.
+    /// Setting it takes the images off their work; setting a work clears it.
     SetAnonymous {
         asset_ids: Vec<String>,
         anonymous: bool,
+        /// Which element: a tag put on the images in the same step, so one undo takes back both
+        /// (D-163).
+        #[serde(default)]
+        tag_id: Option<String>,
     },
     UpdateAsset {
         asset_id: String,

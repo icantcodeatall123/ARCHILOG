@@ -4,7 +4,7 @@ import { usePlaceText } from "@/lib/useCityLabel";
 import type { CardView } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
-import { cardImage } from "./Card";
+import { cardImage, ElementName } from "./Card";
 import { Thumb } from "./Thumb";
 
 export function ListRow({ card, selected, focused, onPointerDown, onOpen, padding }: { card: CardView | undefined; selected: boolean; focused: boolean; onPointerDown: (e: React.PointerEvent) => void; onOpen: () => void; padding: number }) {
@@ -28,7 +28,7 @@ export function ListRow({ card, selected, focused, onPointerDown, onOpen, paddin
       <span className="truncate text-sm text-ink-3" title={card ? `${card.folder}\\${card.fileName}` : undefined}>
         {card ? `${card.folder}\\${card.fileName}` : ""}
       </span>
-      <span className="truncate">{card?.building ? <WorkLink name={card.building.name} /> : <span className="text-ink-4">{card?.anonymous ? strings.grid.elementImage : strings.grid.noBuilding}</span>}</span>
+      <span className="truncate">{card?.building ? <WorkLink name={card.building.name} /> : card?.anonymous ? <ElementName card={card} /> : <span className="text-ink-4">{strings.grid.noBuilding}</span>}</span>
       <span className="truncate text-ink-2">{card?.architect && <PersonLink name={card.architect.name} />}</span>
       <span className="truncate text-ink-3" title={card ? place(card.city, card.region, card.country) : undefined}>
         {card && <PlaceLink city={card.city} region={card.region} country={card.country} />}

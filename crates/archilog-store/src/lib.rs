@@ -150,12 +150,49 @@ impl Store {
                 .await?;
             tx.commit().await?;
         }
+        store.reset_unnamed_elements().await?;
         if !opts.skip_seed {
             seed::apply_default_taxonomy(&store).await?;
         }
         // Planner statistics: without them a 100k library can take seconds per query.
         store.optimize().await?;
         Ok(store)
+    }
+
+    /// Once per library (D-163): images set as an element before the app asked which one go back
+    /// to the Inbox to be sorted again, without their own tags, since a tagged image is not in the
+    /// Inbox. Snips, notes and everything else stay. Those that name an element are left alone.
+    async fn reset_unnamed_elements(&self) -> StoreResult<()> {
+        const DONE: &str = "elements_reset";
+        if self.get_meta(DONE).await?.is_some() {
+            return Ok(());
+        }
+        let mut tx = self.write().await?;
+        let ids: Vec<String> = sqlx::query_scalar(
+            "SELECT a.id FROM assets a WHERE a.anonymous = 1 AND NOT EXISTS (
+               SELECT 1 FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id
+               WHERE x.asset_id = a.id AND f.key = 'elements')",
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        for id in &ids {
+            sqlx::query("DELETE FROM asset_tags WHERE asset_id = ?")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+            sqlx::query("UPDATE assets SET anonymous = 0 WHERE id = ?")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+        }
+        fts::reindex(&mut tx, &ids).await?;
+        sqlx::query("INSERT INTO meta (key, value) VALUES (?, ?)")
+            .bind(DONE)
+            .bind(ids.len().to_string())
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(())
     }
 
     /// Start a write transaction (BEGIN IMMEDIATE, so concurrent writers wait instead of failing).

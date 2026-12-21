@@ -29,6 +29,8 @@ pub enum ResultMode {
     SnipsAndImages,
     SnipsOnly,
     FullImages,
+    /// Snips, and the images set as an element (D-163): what the Details atlas shows.
+    Details,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type, Default)]
@@ -801,8 +803,9 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
         }),
         RKind::Is(w) => Sql::raw(match w {
             IsWhat::Favorite => "a.favorite = 1",
+            // An element is sorted once it says which one (D-163).
             IsWhat::Untagged => {
-                "(NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id) AND a.anonymous = 0)"
+                "(NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id) AND (NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) OR (a.anonymous = 1 AND NOT EXISTS (SELECT 1 FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id WHERE x.asset_id = a.id AND f.key = 'elements'))))"
             }
             IsWhat::Missing => {
                 "(EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id AND f.status <> 'missing'))"
@@ -1046,6 +1049,9 @@ pub async fn run_search(
             "SELECT 'a' AS kind, a.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, 0.0 AS rx, 0.0 AS ry, 1.0 AS rw, 1.0 AS rh, 0 AS z, {grp} AS grp, {sort} AS s, {hero} AS hero FROM assets a WHERE "
         ));
         sql.append(where_sql(&clauses, scope));
+        if req.mode == ResultMode::Details {
+            sql.push(" AND a.anonymous = 1");
+        }
     }
     if let Some(drive) = driving {
         if want_images {

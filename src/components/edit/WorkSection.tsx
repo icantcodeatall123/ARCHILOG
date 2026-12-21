@@ -14,6 +14,7 @@ import { Input, Select } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
 import { IconClose } from "@/components/icons";
 import { GoldSeal } from "@/components/ui/medal";
+import { TagPicker } from "@/components/tagging/TagPicker";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { WorkEditor } from "./WorkEditor";
@@ -359,13 +360,32 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
   // Elements: of no named work (D-154, D-161): all of them, some, or none.
   const anonymous = state?.anonymous ?? 0;
   const allAnonymous = works.length === 0 && total > 0 && anonymous >= total;
-  const setAnonymous = (on: boolean) => execute.mutate({ type: "setAnonymous", assetIds, anonymous: on });
+  const setElement = (tagId: string) => execute.mutate({ type: "setAnonymous", assetIds, anonymous: true, tagId });
+  const notElement = () => execute.mutate({ type: "setAnonymous", assetIds, anonymous: false, tagId: null });
+  // Which element is asked before an image is set as one, so none is left without a name (D-163).
+  const [naming, setNaming] = useState(false);
+  const elementTags = (state?.tags ?? []).filter((t) => t.tag.facetKey === "elements");
+  const elementNames = elementTags.filter((t) => t.count >= total).map((t) => t.tag.name);
+  const picker = (
+    <Inline>
+      <TagPicker
+        targets={assetIds.map((id) => ({ kind: "asset" as const, id }))}
+        counts={new Map(elementTags.map((t) => [t.tag.id, t.count]))}
+        appliesTo="asset"
+        only="elements"
+        placeholder={e.findElement}
+        onApply={setElement}
+        onPicked={() => setNaming(false)}
+        onDone={() => setNaming(false)}
+      />
+    </Inline>
+  );
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
   const [editing, setEditing] = useState(false);
   const card = only && !open;
   return (
     <Section
-      title={only ? kindLabel(only.kind) : e.work}
+      title={only ? kindLabel(only.kind) : allAnonymous && !open ? e.element : e.work}
       actions={
         allAnonymous && !open ? (
           <>
@@ -373,7 +393,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
               {e.setWork}
             </Button>
             <Tooltip label={e.notElement} hint={false}>
-              <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.notElement} onClick={() => setAnonymous(false)}>
+              <Button variant="ghost" size="iconSm" className="shrink-0" aria-label={e.notElement} onClick={notElement}>
                 <IconClose />
               </Button>
             </Tooltip>
@@ -396,9 +416,15 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
         )
       }
     >
-      {allAnonymous && !open && (
-        <p className="text-lg leading-[var(--al-leading-snug)] font-medium">{e.element}</p>
-      )}
+      {allAnonymous &&
+        !open &&
+        (elementNames.length > 0 ? (
+          <p className="text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]">{elementNames.join(", ")}</p>
+        ) : naming ? (
+          picker
+        ) : (
+          <AddButton onClick={() => setNaming(true)}>{e.whichElement}</AddButton>
+        ))}
       {card && <WorkCard work={only} />}
       {only && editing && <WorkEditor work={only} open={editing} onOpenChange={setEditing} />}
       {!only && works.length > 0 && (
@@ -425,6 +451,8 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
         <Inline>
           <WorkPicker assetIds={assetIds} onDone={() => onOpen(false)} />
         </Inline>
+      ) : !only && !allAnonymous && works.length === 0 && naming ? (
+        picker
       ) : (
         !only &&
         !allAnonymous && (
@@ -432,7 +460,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
             <AddButton onClick={() => onOpen(true)}>{works.length ? e.pickOther : e.setWork}</AddButton>
             {works.length === 0 && (
               <Tooltip label={e.setElementHint} hint={false}>
-                <button type="button" className="h-7 text-sm text-ink-2 hover:text-ink" onClick={() => setAnonymous(true)}>
+                <button type="button" className="h-7 text-sm text-ink-2 hover:text-ink" onClick={() => setNaming(true)}>
                   {e.setElement}
                 </button>
               </Tooltip>

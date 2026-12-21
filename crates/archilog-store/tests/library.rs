@@ -1886,13 +1886,30 @@ async fn nicknames_and_anonymous_images() {
         ("Fuller Building", None)
     );
 
-    // No named work.
+    // Set as an element. Without saying which one it stays in the inbox (D-163).
     assert_eq!(found("is:untagged").await, vec![street.clone()]);
     run(
         s,
         Command::SetAnonymous {
             asset_ids: vec![street.clone()],
             anonymous: true,
+            tag_id: None,
+        },
+    )
+    .await;
+    assert_eq!(found("is:untagged").await, vec![street.clone()]);
+    let beam: String = sqlx::query_scalar(
+        "SELECT t.id FROM tags t JOIN facets f ON f.id = t.facet_id WHERE f.key = 'elements' AND t.name = 'Beam'",
+    )
+    .fetch_one(&s.pool)
+    .await
+    .unwrap();
+    run(
+        s,
+        Command::SetAnonymous {
+            asset_ids: vec![street.clone()],
+            anonymous: true,
+            tag_id: Some(beam),
         },
     )
     .await;
@@ -1918,6 +1935,14 @@ async fn nicknames_and_anonymous_images() {
     assert_eq!(anon.count, 1);
     let cards = s.cards("a", std::slice::from_ref(&street)).await.unwrap();
     assert!(cards[0].anonymous && !cards[0].favorite);
+    assert_eq!(cards[0].element.as_deref(), Some("Beam"));
+    // The Details atlas shows it beside the snips; "Snips only" does not.
+    let ids_in = |mode| search(s, "element:beam", mode);
+    assert_eq!(
+        ids_in(ResultMode::Details).await,
+        vec![('a', street.clone())]
+    );
+    assert!(ids_in(ResultMode::SnipsOnly).await.is_empty());
     assert_eq!(
         s.edit_state(std::slice::from_ref(&street))
             .await
@@ -1935,4 +1960,81 @@ async fn nicknames_and_anonymous_images() {
     )
     .await;
     assert!(found("is:element").await.is_empty());
+}
+
+/// Once per library, images set as an element before the app asked which one go back to the inbox
+/// (D-163). Those that name an element, snips, and images set later are left alone.
+#[tokio::test]
+async fn unnamed_elements_go_back_to_the_inbox_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("library.db");
+    let s = Store::open(&path).await.unwrap();
+    let mut conn = s.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, r"D:\Refs").await.unwrap();
+    let mut ids = Vec::new();
+    for name in ["bare.jpg", "styled.jpg", "beam.jpg"] {
+        ids.push(
+            insert_test_asset(&mut conn, &root, name, 3000, 2000)
+                .await
+                .unwrap(),
+        );
+    }
+    drop(conn);
+    let beam: String = sqlx::query_scalar("SELECT t.id FROM tags t JOIN facets f ON f.id = t.facet_id WHERE f.key = 'elements' AND t.name = 'Beam'")
+        .fetch_one(&s.pool)
+        .await
+        .unwrap();
+    let style: String = sqlx::query_scalar("SELECT t.id FROM tags t JOIN facets f ON f.id = t.facet_id WHERE f.key = 'styles' AND t.name = 'Brutalism'")
+        .fetch_one(&s.pool)
+        .await
+        .unwrap();
+    for (id, tag_id) in [
+        (&ids[0], None),
+        (&ids[1], Some(style)),
+        (&ids[2], Some(beam)),
+    ] {
+        run(
+            &s,
+            Command::SetAnonymous {
+                asset_ids: vec![id.clone()],
+                anonymous: true,
+                tag_id,
+            },
+        )
+        .await;
+    }
+    // As a library from before D-163 opens.
+    sqlx::query("DELETE FROM meta WHERE key = 'elements_reset'")
+        .execute(&s.pool)
+        .await
+        .unwrap();
+    s.pool.close().await;
+    let s = Store::open(&path).await.unwrap();
+    let ids_of = async |s: &Store, q: &str| {
+        let mut v: Vec<String> = search(s, q, ResultMode::FullImages)
+            .await
+            .into_iter()
+            .map(|(_, id)| id)
+            .collect();
+        v.sort();
+        v
+    };
+    let mut reset = vec![ids[0].clone(), ids[1].clone()];
+    reset.sort();
+    assert_eq!(ids_of(&s, "is:untagged").await, reset);
+    assert_eq!(ids_of(&s, "is:element").await, vec![ids[2].clone()]);
+    assert!(ids_of(&s, "brutalism").await.is_empty());
+    // Only once.
+    run(
+        &s,
+        Command::SetAnonymous {
+            asset_ids: vec![ids[0].clone()],
+            anonymous: true,
+            tag_id: None,
+        },
+    )
+    .await;
+    s.pool.close().await;
+    let s = Store::open(&path).await.unwrap();
+    assert_eq!(ids_of(&s, "is:element").await.len(), 2);
 }
