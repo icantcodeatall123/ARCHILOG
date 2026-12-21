@@ -23,6 +23,9 @@ export function TagPicker({
   initialFacet,
   preselect,
   onPicked,
+  only,
+  onApply,
+  placeholder,
 }: {
   targets: TagTarget[];
   /** tag id → how many of the targets carry it (direct). */
@@ -34,6 +37,11 @@ export function TagPicker({
   preselect?: string | null;
   /** Called after a tag is added (the box flow closes the popover). */
   onPicked?: () => void;
+  /** Offer this facet alone, and list its tags before anything is typed. */
+  only?: string;
+  /** Takes the picked or created tag instead of it being put on the targets here. */
+  onApply?: (tagId: string) => void;
+  placeholder?: string;
 }) {
   const tags = useTags();
   const facets = useFacets();
@@ -47,8 +55,8 @@ export function TagPicker({
 
   const byId = useMemo(() => new Map((tags.data ?? []).map((t) => [t.id, t])), [tags.data]);
   const allowedFacets = useMemo(
-    () => new Set((facets.data ?? []).filter((f) => f.appliesTo === "any" || f.appliesTo === appliesTo || (appliesTo === "asset" && f.appliesTo === "region")).map((f) => f.id)),
-    [facets.data, appliesTo],
+    () => new Set((facets.data ?? []).filter((f) => !only || f.key === only).filter((f) => f.appliesTo === "any" || f.appliesTo === appliesTo || (appliesTo === "asset" && f.appliesTo === "region")).map((f) => f.id)),
+    [facets.data, appliesTo, only],
   );
   const pathOf = (t: TagInfo) => {
     const parts = [t.name];
@@ -68,11 +76,11 @@ export function TagPicker({
   const rows: Row[] = useMemo(() => {
     const all = (tags.data ?? []).filter((t) => !t.hidden && allowedFacets.has(t.facetId) && (!initialFacet || t.facetKey === initialFacet || q));
     if (!q.trim()) {
-      const ids = [...new Set([...(preselect ? [preselect] : []), ...(settings.data?.pinnedTags ?? []), ...recent.tags, ...[...counts.keys()]])];
+      const ids = [...new Set([...(preselect ? [preselect] : []), ...(settings.data?.pinnedTags ?? []), ...recent.tags, ...[...counts.keys()], ...(only ? all.map((t) => t.id) : [])])];
       return ids
         .map((id) => byId.get(id))
         .filter((t): t is TagInfo => !!t && allowedFacets.has(t.facetId))
-        .slice(0, 30)
+        .slice(0, only ? undefined : 30)
         .map((tag) => ({ tag, path: pathOf(tag), state: stateOf(tag.id) }));
     }
     return all
@@ -82,15 +90,16 @@ export function TagPicker({
       .slice(0, 40)
       .map(({ tag }) => ({ tag, path: pathOf(tag), state: stateOf(tag.id) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, tags.data, allowedFacets, counts, recent.tags, settings.data, initialFacet, preselect]);
+  }, [q, tags.data, allowedFacets, counts, recent.tags, settings.data, initialFacet, preselect, only]);
 
   const exact = rows.some((r) => r.tag.name.toLowerCase() === q.trim().toLowerCase());
   const canCreate = q.trim().length > 0 && !exact;
   const total = rows.length + (canCreate ? 1 : 0);
 
   const toggle = (row: Row) => {
-    const add = row.state !== "all";
-    execute.mutate({ type: add ? "addTags" : "removeTags", targets, tagIds: [row.tag.id] });
+    const add = !!onApply || row.state !== "all";
+    if (onApply) onApply(row.tag.id);
+    else execute.mutate({ type: add ? "addTags" : "removeTags", targets, tagIds: [row.tag.id] });
     if (add) {
       recent.useTag(row.tag.id);
       if (row.tag.facetKey === "elements") recent.useElement(row.tag.id);
@@ -102,7 +111,7 @@ export function TagPicker({
     const name = q.trim();
     // Guess the facet from the best partial match, else Ideas for free words.
     const guess = rows[0]?.tag;
-    const fallback = facets.data?.find((f) => allowedFacets.has(f.id) && f.key === (initialFacet ?? "ideas")) ?? facets.data?.find((f) => allowedFacets.has(f.id));
+    const fallback = facets.data?.find((f) => allowedFacets.has(f.id) && f.key === (only ?? initialFacet ?? "ideas")) ?? facets.data?.find((f) => allowedFacets.has(f.id));
     setCreating({ name, facetId: guess?.facetId ?? fallback?.id ?? "", parentId: guess?.parentId ?? null });
   };
 
@@ -114,7 +123,8 @@ export function TagPicker({
         onSuccess: (r) => {
           const id = r.created[0];
           if (id) {
-            execute.mutate({ type: "addTags", targets, tagIds: [id] });
+            if (onApply) onApply(id);
+            else execute.mutate({ type: "addTags", targets, tagIds: [id] });
             recent.useTag(id);
             if (facets.data?.find((f) => f.id === creating.facetId)?.key === "elements") recent.useElement(id);
             onPicked?.();
@@ -176,8 +186,8 @@ export function TagPicker({
         <Input
           autoFocus
           value={q}
-          placeholder={s.placeholder}
-          aria-label={s.placeholder}
+          placeholder={placeholder ?? s.placeholder}
+          aria-label={placeholder ?? s.placeholder}
           role="combobox"
           aria-expanded
           aria-controls="tag-results"

@@ -706,6 +706,7 @@ impl Store {
                 self.run(Command::SetAnonymous {
                     asset_ids: vec![aid.clone()],
                     anonymous: true,
+                    tag_id: None,
                 })
                 .await?;
             }

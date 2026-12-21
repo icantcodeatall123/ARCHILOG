@@ -1,5 +1,5 @@
 import { SnipThumb } from "./SnipThumb";
-import { PersonLink, PlaceLink, WorkLink } from "@/components/Links";
+import { PersonLink, PlaceLink, QueryLink, WorkLink, tagQuery } from "@/components/Links";
 import { cardName } from "@/lib/names";
 import { memo } from "react";
 import { imageUrls } from "@/ipc/images";
@@ -45,14 +45,27 @@ export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 51
   return imageUrls.thumb(card.assetId, card.contentHash, 512);
 }
 
+const isElement = (card: CardView) => card.anonymous && !card.building;
+
+/** The element's name, leading to the library filtered by it; without one, just that it is one. */
+export function ElementName({ card }: { card: CardView }) {
+  if (!card.element) return <>{strings.grid.elementImage}</>;
+  return (
+    <QueryLink query={tagQuery(card.element)} title={card.element}>
+      {card.element}
+    </QueryLink>
+  );
+}
+
 /**
  * The caption: the work, who it is by, then where it is (the city with its state, or with its
- * country where there is no state). A snip puts what it marks before the place.
+ * country where there is no state). A snip puts what it marks before the place. An image set as
+ * an element, and a snip on one, has the element's name where a work's would be (D-163).
  */
 export function captionLines(card: CardView): [title: string, by: string, place: string] {
   const place = [card.city, card.region || card.country].filter(Boolean).join(", ");
-  const third = card.kind === "r" ? [card.element, place].filter(Boolean).join(" / ") : place;
-  return [card.building?.name ?? (card.anonymous ? strings.grid.elementImage : ""), card.architect?.name ?? "", third];
+  const third = card.kind === "r" && !isElement(card) ? [card.element, place].filter(Boolean).join(" / ") : place;
+  return [card.building?.name ?? (card.anonymous ? (card.element ?? strings.grid.elementImage) : ""), card.architect?.name ?? "", third];
 }
 
 export const Card = memo(function Card(p: CardProps) {
@@ -142,20 +155,21 @@ export const Card = memo(function Card(p: CardProps) {
 function Caption({ card, height }: { card: CardView; height: number }) {
   const [title, by, place] = captionLines(card);
   const placed = !!(card.city || card.region || card.country);
+  const marks = card.kind === "r" && !isElement(card) && card.element;
   return (
     <div className="pt-2" style={{ height }} title={[title, by, place].filter(Boolean).join("\n")}>
       <div className={cn("truncate font-display text-md leading-[var(--al-leading-snug)]", title ? "font-bold text-ink" : "text-ink-3")}>
-        {card.building ? <WorkLink name={card.building.name} /> : card.anonymous ? strings.grid.elementImage : card.kind === "a" ? strings.grid.noBuilding : ""}
+        {card.building ? <WorkLink name={card.building.name} /> : card.anonymous ? <ElementName card={card} /> : card.kind === "a" ? strings.grid.noBuilding : ""}
       </div>
       {card.architect && (
         <div className="mt-0.5 truncate text-sm leading-[var(--al-leading-snug)] text-ink-3">
           <PersonLink name={card.architect.name} />
         </div>
       )}
-      {(placed || (card.kind === "r" && card.element)) && (
+      {(placed || marks) && (
         <div className={cn("truncate text-sm leading-[var(--al-leading-snug)] text-ink-3", !by && "mt-0.5")}>
-          {card.kind === "r" && card.element}
-          {card.kind === "r" && card.element && placed && " / "}
+          {marks}
+          {marks && placed && " / "}
           <PlaceLink city={card.city} region={card.region} country={card.country} />
         </div>
       )}

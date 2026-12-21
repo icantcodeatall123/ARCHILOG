@@ -1,4 +1,5 @@
-// The details atlas (D-138): every snip, grouped by the element it shows, each tile the same size,
+// The details atlas (D-138): every snip, and every image set as an element (D-163), grouped by the
+// element it shows, each tile the same size,
 // so one architect's door sits next to another's. A group of elements narrows it.
 import { useMemo, useState } from "react";
 import { useIndexCounts, useSearch } from "@/ipc/queries";
@@ -22,16 +23,16 @@ export function AtlasScreen() {
   const [group, setGroup] = useState<string | null>(null);
   // Every group when none is picked: a tag query is what makes a search return snips.
   const query = group ? `element:${quoteValue(group)}` : groups.length ? `element:${groups.map((g) => quoteValue(g.label)).join(",")}` : "";
-  const search = useSearch({ query, mode: "snipsOnly", group: "element", sort: "added", reverse: false, seed: 0, padding }, !!query);
+  const search = useSearch({ query, mode: "details", group: "element", sort: "added", reverse: false, seed: 0, padding }, !!query);
   const result = search.data;
-  const snips = result?.snipCount ?? 0;
+  const shown = result?.ids.length ?? 0;
 
   return (
     <div className="flex h-full flex-col">
       <header className="shrink-0 px-6 pt-7 pb-4">
         <div className="flex items-baseline text-3xl">
           <h1 className="display font-bold">{titleCase(s.title)}</h1>
-          {result && <Count value={snips} />}
+          {result && <Count value={shown} />}
         </div>
         {groups.length > 0 && (
           <nav aria-label={s.groups} className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-line pb-3">
@@ -50,7 +51,7 @@ export function AtlasScreen() {
         )}
       </header>
       <div className="relative min-h-0 flex-1">
-        {!counts.isPending && (!query || (result && snips === 0)) ? (
+        {!counts.isPending && (!query || (result && shown === 0)) ? (
           <EmptyState title={s.empty} hint={s.emptyHint} />
         ) : result ? (
           <Grid

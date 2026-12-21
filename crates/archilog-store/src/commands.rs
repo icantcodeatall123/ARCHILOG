@@ -907,8 +907,12 @@ async fn run(
         Command::SetAnonymous {
             asset_ids,
             anonymous,
+            tag_id,
         } => {
             for a in asset_ids {
+                if let Some(tag) = tag_id {
+                    add_tag(conn, &Target::Asset(a.clone()), tag).await?;
+                }
                 if *anonymous {
                     sqlx::query("DELETE FROM asset_projects WHERE asset_id = ?")
                         .bind(a)

@@ -79,13 +79,31 @@ function SnipLine({ snip }: { snip: RegionView }) {
   );
 }
 
+/** An image set as an element: which one, or just that it is one (D-163). */
+function ElementLine({ tags }: { tags: TagRef[] }) {
+  return (
+    <p className="text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]">
+      {tags.length === 0
+        ? strings.edit.element
+        : tags.map((t, i) => (
+            <Fragment key={t.id}>
+              {i > 0 && ", "}
+              <QueryLink query={tagQuery(t.name)} title={t.name}>
+                {t.name}
+              </QueryLink>
+            </Fragment>
+          ))}
+    </p>
+  );
+}
+
 function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null }) {
   const work = item.buildings[0];
   if (!work) {
     return (
-      <Part title={v.work} className="border-t-0 pt-5">
+      <Part title={item.anonymous ? strings.edit.element : v.work} className="border-t-0 pt-5">
         {item.anonymous ? (
-          <p className="text-md text-ink">{strings.edit.element}</p>
+          <ElementLine tags={item.directTags.filter((t) => t.facetKey === "elements")} />
         ) : (
           <p className="text-sm text-ink-3">{v.noWork}</p>
         )}

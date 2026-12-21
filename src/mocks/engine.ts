@@ -200,7 +200,7 @@ export class MockEngine {
         v === "favorite" ? a.favorite
         : v === "prominent" || v === "famous" ? !!p?.prominent
         : v === "element" || v === "anonymous" ? !!a.anonymous
-        : v === "untagged" ? a.tagIds.length === 0 && !a.projectId && !a.anonymous
+        : v === "untagged" ? !a.projectId && (a.tagIds.length === 0 || (!!a.anonymous && !this.elementTag(a.tagIds)))
         : v === "missing" ? a.status === "missing"
         : false;
     } else if (field === "has") {
@@ -233,7 +233,7 @@ export class MockEngine {
     const sorted = [...this.db.assets].sort((x, y) => (req.sort === "fileName" ? x.fileName.localeCompare(y.fileName) : y.addedAt.localeCompare(x.addedAt)));
     const padding = req.padding ?? 0;
     for (const a of sorted) {
-      if (!(snipsActive && mode === "snipsOnly") && clauses.every((c) => this.matches(a, c, { viaBoxes: !snipsActive }))) {
+      if (!(snipsActive && mode === "snipsOnly") && (mode !== "details" || a.anonymous) && clauses.every((c) => this.matches(a, c, { viaBoxes: !snipsActive }))) {
         items.push({ kind: "a", id: a.id, assetId: a.id, aspect: a.width / a.height, sortKey: a.addedAt });
       }
       if (snipsActive) {
@@ -513,11 +513,15 @@ export class MockEngine {
         title: a.title, width: a.width, height: a.height, favorite: a.favorite,
         boxCount: this.db.regions.filter((r) => r.assetId === a.id).length, status: a.status,
         building: p ? { id: p.id, name: p.name } : null, prominent: p?.prominent ?? false, anonymous: !!a.anonymous, architect: arch ? { id: arch.id, name: arch.name } : null,
-        city: p?.city ?? null, region: p?.region ?? null, country: p?.country ?? null, subjects: region ? this.subjectsOf(region.tagIds, region.label) : this.subjectsOf(a.tagIds), element: el?.name ?? region?.label ?? null, elementColor: el ? this.colorOf(el.id) : null,
+        city: p?.city ?? null, region: p?.region ?? null, country: p?.country ?? null, subjects: region ? this.subjectsOf(region.tagIds, region.label) : this.subjectsOf(a.tagIds), element: region ? (el?.name ?? region.label ?? null) : a.anonymous ? (this.elementTag(a.tagIds)?.name ?? null) : null, elementColor: el ? this.colorOf(el.id) : null,
         rect: region ? { ...region.rect } : null, regionVersion: region?.version ?? null, contentHash: `mock${a.id}`,
       });
     });
     return out;
+  }
+
+  private elementTag(tagIds: string[]) {
+    return tagIds.map((id) => this.db.tags.find((t) => t.id === id)).find((t) => t?.facetKey === "elements");
   }
 
   /** Up to two tags that name a picture: from the first facet that has any (elements first), parents left out when a child is there. */
@@ -694,6 +698,7 @@ export class MockEngine {
         for (const id of cmd.assetIds) {
           if (cmd.anonymous) asset(id).projectId = null;
           asset(id).anonymous = cmd.anonymous;
+          if (cmd.tagId && !asset(id).tagIds.includes(cmd.tagId)) asset(id).tagIds.push(cmd.tagId);
           touch("asset", id);
         }
         touch("project");

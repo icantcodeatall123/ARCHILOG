@@ -164,7 +164,8 @@ pub struct CardView {
     /// What it shows, for a name that is not the file name: up to two tags of its own (an
     /// image's, or a snip's; a snip without tags gives its label). Empty when nothing is known.
     pub subjects: Vec<String>,
-    /// For snips: the element name (first box tag), the rect, the box version.
+    /// For snips: the element name (first box tag), the rect, the box version. An image set as
+    /// an element has the element's name too (D-163).
     pub element: Option<String>,
     pub element_color: Option<String>,
     pub rect: Option<NormRect>,
@@ -698,6 +699,29 @@ async fn region_subjects(
     Ok(out)
 }
 
+/// The element each image set as one shows: its first element tag, the one picked when it was set.
+async fn element_names(
+    conn: &mut SqliteConnection,
+    asset_ids: &[String],
+) -> StoreResult<HashMap<String, String>> {
+    let mut out = HashMap::new();
+    for chunk in asset_ids.chunks(400) {
+        let sql = format!(
+            "SELECT x.asset_id, t.name FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id
+             WHERE x.asset_id IN ({}) AND f.key = 'elements' ORDER BY x.created_at, t.name_fold",
+            placeholders(chunk.len())
+        );
+        let mut q = sqlx::query_as::<_, (String, String)>(::sqlx::AssertSqlSafe(sql.clone()));
+        for id in chunk {
+            q = q.bind(id);
+        }
+        for (id, name) in q.fetch_all(&mut *conn).await? {
+            out.entry(id).or_insert(name);
+        }
+    }
+    Ok(out)
+}
+
 pub async fn load_cards(
     conn: &mut SqliteConnection,
     kinds: &str,
@@ -819,6 +843,12 @@ pub async fn load_cards(
     };
     let image_subjects = asset_subjects(conn, &asset_ids).await?;
     let snip_subjects = region_subjects(conn, &region_ids).await?;
+    let set_as_element: Vec<String> = assets
+        .values()
+        .filter(|a| a.4 & 2 != 0)
+        .map(|a| a.0.clone())
+        .collect();
+    let elements = element_names(conn, &set_as_element).await?;
     let mut out = Vec::with_capacity(ids.len());
     for (i, id) in ids.iter().enumerate() {
         let is_region = kinds.get(i) == Some(&'r');
@@ -871,7 +901,10 @@ pub async fn load_cards(
                     .unwrap_or_default(),
                 None => image_subjects.get(&asset_id).cloned().unwrap_or_default(),
             },
-            element: region.and_then(|r| r.3.clone()),
+            element: match region {
+                Some(r) => r.3.clone(),
+                None => elements.get(&asset_id).cloned(),
+            },
             element_color: region
                 .and_then(|r| r.4.as_ref())
                 .and_then(|t| colors.get(t).cloned()),

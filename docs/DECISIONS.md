@@ -989,3 +989,11 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: "add a tag style for graffiti", then "another for advertisements". Two tags in the flat Styles list; seed version 6 adds them to existing libraries.
 - Then ivy, and a suggested list the owner took whole. Each went where its kind already lives: objects and signs under Urban furniture and Signage, plants in Outdoor spaces, building parts in their Elements groups, conditions of a building in Types > Interventions. Two new groups: Materiality > Surface and wear, and Drawings and media > Light and weather.
 - Already there, so not added: Green roof, Planter, Bench, Shutter, Balcony, Skylight, Chimney, Downspout; street furniture is an alias of Urban furniture.
+
+## D-163 An element says which one
+- Asked for, after a comparison with works: "build these changes and things currently set as elements should get reset and added back to ingress to be reprocessed".
+- **Setting one asks which.** "Set as an element" opens the tag picker on the Elements list alone (all of it, before anything is typed; a new element can be made there). The pick sets the image and puts the tag on in one command (`SetAnonymous.tag_id`), so one undo takes back both. Elements still have no architect, year or place.
+- **The name shows.** The caption, the list row, the viewer and the details panel say "Stair" where a work's name goes, and it leads to the library filtered by it. With several element tags the caption takes the first one added. A snip on such an image is named by its own element.
+- **The Details atlas** shows these images beside the snips (`ResultMode::Details`: snips, and images set as an element). Images of works with an element tag stay out: they show the building.
+- **The Inbox.** An element that names none is not sorted yet, so `is:untagged` includes it.
+- **The reset.** Once per library (`meta.elements_reset`), at the first start, images set as an element that name none are unset and lose their own tags, since a tagged image is not in the Inbox. Snips, notes, collections and favorites stay. Any that already have an element tag are left alone, so sorting done between the request and the release is not lost. A step in `Store::open`, not a migration: the text index has to be rebuilt for them.
