@@ -984,3 +984,6 @@ One entry per decision: context, decision, reason. Newest last.
 - **The clash.** The top bar's menu (D-147) and its first list, the element tags, are both called Elements already. They keep the name. The link beside Prominent works would have been a second Elements in the same column, so it says Element images.
 - **Search.** `is:element` finds them. `is:anonymous` still works, since saved searches may hold it, but is no longer offered. `element:stair` is still the tag.
 - **Only the name changed.** The column (`assets.anonymous`), the IPC fields, the export key and `ANONYMOUS_GROUP` keep theirs, so libraries and exports need no migration. An element image still has no work, place, year or architect.
+
+## D-162 Graffiti and Advertisement are styles
+- Asked for: "add a tag style for graffiti", then "another for advertisements". Two tags in the flat Styles list; seed version 6 adds them to existing libraries.
