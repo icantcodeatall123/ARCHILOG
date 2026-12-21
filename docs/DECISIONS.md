@@ -1005,3 +1005,9 @@ One entry per decision: context, decision, reason. Newest last.
 - **Removed:** Demolition and Under construction, which a work's status already says. What was tagged with one is tagged with the group Interventions and condition instead.
 - Seed version 7. Graffiti, Advertisement and Weeds in cracks change facet, which an upgrade can't do by moving the tag, so the old tags are retired into new ones; images, snips and works keep them. A search saved as `style:graffiti` must become `element:graffiti`.
 - The reset of D-163 now runs after the seed upgrade, so an element image tagged Graffiti or Advertisement counts as naming an element and is not reset, and the backup the upgrade takes is from before the reset.
+
+## D-165 People install Archilog with a downloaded .exe
+- Asked for: "archilog should have a .exe installer not install via command line or anything like that", and everything on GitHub to say so.
+- The release workflow already built an installer (NSIS, per user, no administrator rights), but under a name that changes with each version, and the README pointed at a local build folder. The workflow now also publishes it as `Archilog-Setup.exe`, so `releases/latest/download/Archilog-Setup.exe` always gives the newest one. The versioned file stays: `latest.json` names it for updates.
+- The README opens with download, open, start; commands are under Develop, for working on the code. The release page starts with the same steps, and the notes shown inside the app do not.
+- Not done: code signing. Windows SmartScreen warns the first time until the installer is signed with a paid certificate; the README says what to press.

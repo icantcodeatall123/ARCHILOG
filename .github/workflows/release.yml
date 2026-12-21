@@ -39,7 +39,8 @@ jobs:
           range=${prev:+$prev..}$GITHUB_REF_NAME
           {
             echo "body<<NOTES_END"
-            git log --no-merges --format='- %s' "$range" | grep -v '^- Release v' | head -20
+            # sed reads to the end; head would close the pipe early and fail the step (pipefail).
+            git log --no-merges --format='- %s' "$range" | grep -v '^- Release v' | sed -n '1,20p'
             echo "NOTES_END"
           } >> "$GITHUB_OUTPUT"
 
@@ -69,3 +70,28 @@ jobs:
           args: --config src-tauri/tauri.release.conf.json
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
+
+      # One file name for every version, so the README can link straight to the download. The
+      # install steps go on the release page only: latest.json, which the app shows as "what's
+      # new", was written above from the plain notes.
+      - name: Installer under a fixed name, and how to install on the release page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES: ${{ steps.notes.outputs.body }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          cp "target/release/bundle/nsis/Archilog_${version}_x64-setup.exe" Archilog-Setup.exe
+          gh release upload "$GITHUB_REF_NAME" Archilog-Setup.exe --clobber
+          {
+            echo "## Install"
+            echo
+            echo "Download **Archilog-Setup.exe** below and open it. If Windows shows \"Windows protected your PC\", choose **More info**, then **Run anyway**: the installer isn't code-signed yet."
+            echo
+            echo "Already have Archilog? It updates itself: press **Restart to update** when it shows Update ready."
+            echo
+            echo "## What's new"
+            echo
+            echo "$NOTES"
+          } > release-page.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file release-page.md

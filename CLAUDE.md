@@ -27,7 +27,7 @@ A local Windows desktop app: a visual database of architecture images, elements,
 - `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Runs only when the user agrees; commits and `pnpm push:update` go out after each edit without it, and every untested change is listed in `docs/UNTESTED.md` until a run passes (D-084).
 - `pnpm check:fast` same without the smoke start
 - `pnpm push:update` build and stage an update for the installed app on this PC (it applies on restart; no installer). Run it from PowerShell
-- `pnpm release <version>` set the version, commit and tag; pushing the tag makes `.github/workflows/release.yml` build, sign and publish it, and every installed copy updates at its next start (D-160)
+- `pnpm release <version>` set the version, commit and tag; pushing the tag makes `.github/workflows/release.yml` build, sign and publish it, and every installed copy updates at its next start (D-160). People install Archilog with `Archilog-Setup.exe` from the latest release, never with a command (D-165)
 - `pnpm bindings` regenerate TypeScript bindings
 
 ## Design

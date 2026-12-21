@@ -1,12 +1,22 @@
 # Archilog
 
-A local Windows app for architecture images. It reads your folders (and never changes them), lets you tag images with elements, the work they show (a building, a folly, an installation, a sculpture) and who it is by, materials, and drawing types, add single photos by dropping them in, draw boxes around details, and browse everything through a typographic index, a map of buildings, and an insights page. No accounts, no telemetry, and nothing goes online unless you press Look up when making a work, which asks Wikidata about the name you typed; the map's basemap ships with the app.
+A local Windows app for architecture images. It reads your folders (and never changes them), lets you tag images with elements, the work they show (a building, a folly, an installation, a sculpture) and who it is by, materials, and drawing types, add single photos by dropping them in, draw boxes around details, and browse everything through a typographic index, a map of buildings, and an insights page. No accounts and no telemetry. It goes online for two things only: checking GitHub for a new version when it starts, and asking Wikidata about a name when you press Look up. The map's basemap ships with the app.
 
 ## Install
 
-Run `target\release\bundle\nsis\Archilog_0.1.0_x64-setup.exe` (per-user, no admin rights). It installs WebView2 if it's missing. The installer isn't signed yet, so Windows SmartScreen asks you to confirm the first time.
+1. Download **[Archilog-Setup.exe](https://github.com/icantcodeatall123/ARCHILOG/releases/latest/download/Archilog-Setup.exe)**.
+2. Open it and follow the installer. It installs for your Windows account only, so it needs no administrator rights.
+3. Open Archilog from the Start menu.
+
+Archilog runs on 64-bit Windows. The installer isn't code-signed yet, so Windows may show "Windows protected your PC" the first time: choose **More info**, then **Run anyway**. It also installs Microsoft's WebView2 if your PC doesn't have it.
+
+You install it once. When there is a new version, Archilog downloads it and shows **Update ready**; press **Restart to update**. Every version is on the [releases page](https://github.com/icantcodeatall123/ARCHILOG/releases).
+
+To remove it, use Settings > Apps in Windows. Your image folders are never changed.
 
 ## Develop
+
+This part is only for working on the code. To use Archilog, download the installer above.
 
 Requires Rust (stable, MSVC), Node 24, pnpm, and the Visual Studio C++ build tools.
 
@@ -17,10 +27,10 @@ Requires Rust (stable, MSVC), Node 24, pnpm, and the Visual Studio C++ build too
 | `pnpm check` | Full quality gate: format, clippy, Rust tests, typecheck, lint, UI tests, fresh bindings, smoke start |
 | `pnpm bindings` | Regenerates `src/ipc/bindings.ts` after changing commands or IPC types |
 | `pnpm demo small\|medium\|stress` | Builds a synthetic library (200 / 5,000 / 100,000 images) and prints scan and query timings |
-| `pnpm tauri build` | Builds the release app and the NSIS installer |
-| `pnpm install:app --build` | Builds, then installs it on this PC (silent, per-user; closes a running copy first). Needed once |
+| `pnpm tauri build` | Builds the release app and its installer (`target\release\bundle\nsis`) |
+| `pnpm install:app --build` | Builds, then installs that build on this PC (silent, per-user; closes a running copy first) |
 | `pnpm push:update` | Builds, then stages an update for the installed app: it shows "Update ready" and applies it on restart. `--restart` restarts it now |
-| `pnpm release 0.2.0` | Sets the version, commits and tags `v0.2.0`. Pushing the tag publishes a signed release; installed copies update themselves (D-160) |
+| `pnpm release 0.2.0` | Sets the version, commits and tags `v0.2.0`. Pushing the tag publishes a release with the installer; installed copies update themselves (D-160) |
 
 ## Where things are
 

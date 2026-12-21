@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-21)
+- Archilog is installed by downloading and opening `Archilog-Setup.exe` from the GitHub releases page (D-165). Installed copies update themselves from there (D-160).
+- New tags for street photos, wear, planting, building parts and photo conditions (D-162). Graffiti, Advertisement and signs are in a new Elements group, Signs and street art (D-164).
 - Setting an image as an element asks which one, and its caption shows the name. The Details atlas shows these images beside snips. Images set as elements before go back to the Inbox once, to be sorted again (D-163).
 - Images of no named work are called Elements instead of Anonymous; `is:element` finds them (D-161).
 - Elements opens as fixed-width columns (lists, values, a group's values, picked) and no longer spans the window (D-155).
