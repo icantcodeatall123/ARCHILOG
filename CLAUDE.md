@@ -5,13 +5,13 @@ A local Windows desktop app: a visual database of architecture images, elements,
 ## Hard rules (these come first)
 
 1. **Library roots are read-only.** Archilog never writes, renames, moves, or deletes anything inside a root. Only `archilog-index::source` opens files in roots, and only for reading, with share flags (read, write, delete) so other apps are never locked out.
-2. Everything Archilog writes goes to `%APPDATA%\Archilog` (db, backups, settings, logs) or `%LOCALAPPDATA%\Archilog\cache` (thumbnails, previews, crops). Paths come from `src-tauri/src/paths.rs`. One exception: the in-app updater (`src-tauri/src/update.rs`) replaces Archilog's own program files in its install folder, from `updates\pending` there (D-063).
+2. Everything Archilog writes goes to `%APPDATA%\Archilog` (db, backups, settings, logs) or `%LOCALAPPDATA%\Archilog\cache` (thumbnails, previews, crops). Paths come from `src-tauri/src/paths.rs`. One exception: the in-app updater (`src-tauri/src/update.rs`) replaces Archilog's own program files in its install folder, from `updates\pending` there (D-063), or by running a signed release installer it downloaded (D-160).
 3. Never re-encode, rotate, or strip metadata of an original. Apply EXIF orientation only when reading or displaying.
 4. "Remove from library" removes the index entry and adds an exclusion. There is no feature that deletes user files.
 5. Files outside Archilog's folders are created only for an explicit export with a save dialog.
 6. Cloud placeholders (OneDrive etc.) are never hydrated during a scan unless the user enables it for that root.
 7. `crates/archilog-index/tests/read_only.rs` scans the source for write calls and fails if one appears outside the allowlist (see docs/DATA_SAFETY.md). Never weaken it.
-8. No network calls in the app, with one exception: the work lookup (`src-tauri/src/lookup.rs`, D-082; new work and Edit work, D-129) reaches Wikidata only when the user presses Look up, and sends the name they typed; the city and state typed in the same form are sent only when no work by that name is there (D-131). Nothing else goes online. No remote fonts. No analytics.
+8. No network calls in the app, with two exceptions. The update check (`src-tauri/src/update.rs`, D-160) reads `latest.json` from this repo's public GitHub releases once at each start of an installed copy, and downloads the release it names when it is newer; it sends nothing about the library or the user, and the installer runs only when the user presses Restart to update. And the work lookup (`src-tauri/src/lookup.rs`, D-082; new work and Edit work, D-129) reaches Wikidata only when the user presses Look up, and sends the name they typed; the city and state typed in the same form are sent only when no work by that name is there (D-131). Nothing else goes online. No remote fonts. No analytics.
 
 ## Stack
 
@@ -26,7 +26,8 @@ A local Windows desktop app: a visual database of architecture images, elements,
 - `pnpm dev` browser mode (mock IPC + fixtures) at http://localhost:1520
 - `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Runs only when the user agrees; commits and `pnpm push:update` go out after each edit without it, and every untested change is listed in `docs/UNTESTED.md` until a run passes (D-084).
 - `pnpm check:fast` same without the smoke start
-- `pnpm push:update` build and stage an update for the installed app (it applies on restart; no installer). Run it from PowerShell
+- `pnpm push:update` build and stage an update for the installed app on this PC (it applies on restart; no installer). Run it from PowerShell
+- `pnpm release <version>` set the version, commit and tag; pushing the tag makes `.github/workflows/release.yml` build, sign and publish it, and every installed copy updates at its next start (D-160)
 - `pnpm bindings` regenerate TypeScript bindings
 
 ## Design

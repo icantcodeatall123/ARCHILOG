@@ -34,11 +34,11 @@ pub struct AppInfo {
     pub smoke: bool,
 }
 
-/// Whether an update is staged and waiting for a restart. Reads one small local file.
+/// Whether an update is waiting for a restart: staged on this PC, or downloaded online.
 #[tauri::command]
 #[specta::specta]
-pub fn update_status() -> crate::update::UpdateStatus {
-    crate::update::status()
+pub fn update_status(app: AppHandle) -> crate::update::UpdateStatus {
+    crate::update::status(&app)
 }
 
 /// Apply the staged update and restart into it.

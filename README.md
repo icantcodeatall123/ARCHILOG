@@ -20,6 +20,7 @@ Requires Rust (stable, MSVC), Node 24, pnpm, and the Visual Studio C++ build too
 | `pnpm tauri build` | Builds the release app and the NSIS installer |
 | `pnpm install:app --build` | Builds, then installs it on this PC (silent, per-user; closes a running copy first). Needed once |
 | `pnpm push:update` | Builds, then stages an update for the installed app: it shows "Update ready" and applies it on restart. `--restart` restarts it now |
+| `pnpm release 0.2.0` | Sets the version, commits and tags `v0.2.0`. Pushing the tag publishes a signed release; installed copies update themselves (D-160) |
 
 ## Where things are
 

@@ -6,13 +6,20 @@
 //! running program can't be overwritten on Windows, but it can be renamed: the old executable
 //! is moved aside (`archilog.exe.old-N`), the new one takes its name, and the next start
 //! deletes the old one.
+//!
+//! Installed copies also update online (D-160): at start-up the updater plugin reads
+//! `latest.json` from the public GitHub releases, downloads a newer signed installer, and the
+//! same "Restart to update" runs it. A build staged on this PC wins over an online one.
 
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
+use tauri_plugin_updater::UpdaterExt;
 
 use crate::paths;
 
@@ -35,6 +42,8 @@ pub enum UpdateError {
     NothingPending,
     #[error("the update is damaged: {0}")]
     Damaged(String),
+    #[error("the online update could not start: {0}")]
+    Online(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
 }
@@ -227,7 +236,7 @@ pub fn settle_after_update() {
 /// the app was closed is applied here, and the new program takes over.
 pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("archilog-update")
-        .setup(|_app, _api| {
+        .setup(|app, _api| {
             let Some(install) = paths::install_dir() else {
                 return Ok(());
             };
@@ -243,17 +252,59 @@ pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
                     Err(e) => note_error(&install, &e),
                 }
             }
+            app.manage(OnlineUpdate::default());
+            tauri::async_runtime::spawn(check_online(app.clone()));
             Ok(())
         })
         .build()
 }
 
+/// A newer release, downloaded and verified against the public key, waiting for a restart.
+#[derive(Default)]
+pub struct OnlineUpdate(Mutex<Option<Arc<Downloaded>>>);
+
+pub struct Downloaded {
+    update: tauri_plugin_updater::Update,
+    bytes: Vec<u8>,
+}
+
+/// Ask GitHub once per start whether a newer release exists; if so, download it in the
+/// background. Offline or failing, the app just runs on; the reason goes to the log.
+async fn check_online<R: Runtime>(app: AppHandle<R>) {
+    let found = async {
+        let Some(update) = app.updater()?.check().await? else {
+            return Ok(None);
+        };
+        let bytes = update.download(|_, _| {}, || {}).await?;
+        Ok::<_, tauri_plugin_updater::Error>(Some(Downloaded { update, bytes }))
+    }
+    .await;
+    match found {
+        Ok(Some(d)) => {
+            tracing::info!(version = %d.update.version, "online update downloaded");
+            *app.state::<OnlineUpdate>().0.lock() = Some(Arc::new(d));
+        }
+        Ok(None) => tracing::info!("no online update"),
+        Err(e) => tracing::warn!(error = %e, "online update check failed"),
+    }
+}
+
+fn online<R: Runtime>(app: &AppHandle<R>) -> Option<Arc<Downloaded>> {
+    app.try_state::<OnlineUpdate>()?.0.lock().clone()
+}
+
 /// Apply the staged update now and restart into it (the "Restart to update" button, or a
-/// second start with `--apply-update`).
+/// second start with `--apply-update`). With none staged, run a downloaded online update: its
+/// installer replaces the program files, then starts Archilog again.
 pub fn restart_into_update<R: Runtime>(app: &AppHandle<R>) -> Result<(), UpdateError> {
     let install = paths::install_dir().ok_or(UpdateError::NotInstalled)?;
     if pending(&install, BUILD_ID).is_none() {
-        return Err(UpdateError::NothingPending);
+        let d = online(app).ok_or(UpdateError::NothingPending)?;
+        // Exits this process once the installer has started.
+        return d
+            .update
+            .install(&d.bytes)
+            .map_err(|e| UpdateError::Online(e.to_string()));
     }
     apply(&install).inspect_err(|e| note_error(&install, e))?;
     relaunch(&install)?;
@@ -280,19 +331,43 @@ pub struct UpdateStatus {
     pub ready: Option<UpdateReady>,
 }
 
-pub fn status() -> UpdateStatus {
+pub fn status<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
     let install = paths::install_dir();
+    let local = install
+        .as_deref()
+        .and_then(|i| pending(i, BUILD_ID))
+        .map(|m| UpdateReady {
+            build: m.build,
+            notes: m.notes,
+            created_at: m.created_at,
+        });
+    let ready = local.or_else(|| {
+        install.as_ref()?;
+        online(app).map(|d| UpdateReady {
+            build: d.update.version.clone(),
+            notes: release_notes(d.update.body.as_deref()),
+            created_at: d.update.raw_json["pub_date"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+        })
+    });
     UpdateStatus {
         build: BUILD_ID.to_string(),
         enabled: install.is_some(),
-        ready: install
-            .and_then(|i| pending(&i, BUILD_ID))
-            .map(|m| UpdateReady {
-                build: m.build,
-                notes: m.notes,
-                created_at: m.created_at,
-            }),
+        ready,
     }
+}
+
+/// The release body as one note per line, without list markers.
+fn release_notes(body: Option<&str>) -> Vec<String> {
+    body.unwrap_or_default()
+        .lines()
+        .map(|l| l.trim().trim_start_matches(['-', '*']).trim())
+        .filter(|l| !l.is_empty())
+        .take(8)
+        .map(str::to_string)
+        .collect()
 }
 
 #[cfg(test)]

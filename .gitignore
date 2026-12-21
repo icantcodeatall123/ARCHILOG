@@ -31,3 +31,7 @@ Thumbs.db
 # insta pending snapshots
 *.snap.new
 *.pending-snap
+
+# Signing keys live in %USERPROFILE%\.tauri, never here
+*.key
+*.key.password

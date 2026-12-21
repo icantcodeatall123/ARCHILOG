@@ -40,7 +40,8 @@ Your folders are the source of truth for image files. Archilog reads them and ne
 - The map's basemap is read from the app's own resources folder by the `archilog://` scheme (`/map/`): plain names only, never a path outside that folder, read-only, and never a library root.
 - Single photos (dropped or picked) are indexed where they are: nothing is copied, and the rest of their folder is neither listed in the library nor read. The folder is watched for changes to those files only.
 - The Add dialog's preview counts a folder's images from directory listings only: no file is opened, and cloud placeholders are not hydrated.
-- In-app updates replace Archilog's own program files in its install folder (`%LOCALAPPDATA%\Archilog`), from `updates\pending` in the same folder. Each file is checked against the update's manifest first, and a path outside the install folder is refused. No library folder, database, or cache is touched, and nothing is downloaded.
+- In-app updates replace Archilog's own program files in its install folder (`%LOCALAPPDATA%\Archilog`), from `updates\pending` in the same folder. Each file is checked against the update's manifest first, and a path outside the install folder is refused. No library folder, database, or cache is touched.
+- An online update (D-160) is a signed NSIS installer from this repo's GitHub releases. The updater plugin checks its signature against the public key in `tauri.conf.json` before keeping it, and runs it only when the user presses Restart to update. The installer replaces the program files in the same install folder; the library, database, settings and cache are left alone, as with a normal install.
 - Import reads the chosen JSON file through `archilog-index::source::read_all` (share flags), takes a backup first, and only adds metadata.
 - Restore never replaces the open database: it writes a marker, restarts, backs up the current library ("before-restore"), then swaps the file before the store opens.
 
@@ -80,7 +81,11 @@ Long paths (> 260 chars) use the `\\?\` prefix internally. Unicode names are kep
 
 ## 7. Network
 
-Archilog makes one kind of network request, and only when the user asks for it: **Look up** in the new-work form (`src-tauri/src/lookup.rs`, D-082).
+Archilog makes two kinds of network request.
+
+**The update check** (`src-tauri/src/update.rs`, D-160), once at each start of an installed copy: a GET of `https://github.com/icantcodeatall123/ARCHILOG/releases/latest/download/latest.json` and, when it names a newer version, a download of that release's installer. GitHub sees the address it comes from; nothing about the library, its files, or the user is sent. Offline, the check fails quietly and the app runs on.
+
+The other is made only when the user asks for it: **Look up** in the new-work form (`src-tauri/src/lookup.rs`, D-082).
 
 - It goes to Wikidata only: `www.wikidata.org` (search by name) and `query.wikidata.org` (what Wikidata says about the items found). The requests are made by the Rust backend; the webview's content security policy still allows no outside hosts.
 - It sends only the name that was typed, with a plain client name (`Archilog/<version>`). Nothing about the library, its files, or the user is sent.

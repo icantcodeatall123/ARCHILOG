@@ -62,5 +62,16 @@
     "resources": {
       "resources/map/": "map/"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBGMTg2N0E0MzcxRjZENzgKUldSNGJSODNwR2NZRHd3a050Tzd3Z21QU2ZzVjlJd3duTDFGOUpoMys2Z1p5UXpiVG5JS2cveHUK",
+      "endpoints": [
+        "https://github.com/icantcodeatall123/ARCHILOG/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

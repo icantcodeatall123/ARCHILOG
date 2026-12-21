@@ -44,6 +44,7 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // After the single-instance check, before any window: apply an update staged while closed.
         .plugin(update::plugin())
         .plugin(tauri_plugin_window_state::Builder::default().build())
