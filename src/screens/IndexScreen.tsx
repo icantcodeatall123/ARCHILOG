@@ -43,7 +43,6 @@ export default function IndexScreen() {
     <div className="al-scroll h-full">
       <header className="mx-6 border-b border-line pt-7 pb-5">
         <h1 className="display text-3xl font-bold">{titleCase(s.pageTitle)}</h1>
-        <p className="mt-2 text-md text-ink-2">{s.pageIntro}</p>
         <nav aria-label={s.pageTitle} className="mt-4 flex flex-wrap gap-x-5 gap-y-1">
           {groups.map((g) => (
             <a key={g.key} href={`#index-${g.key}`} onClick={(e) => {

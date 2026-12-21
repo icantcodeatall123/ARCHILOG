@@ -21,7 +21,6 @@ import { IconChevron, IconClose, IconFolder, IconInfo, IconStar } from "@/compon
 import { BoxOverlay } from "./BoxOverlay";
 import { InfoPanel } from "./InfoPanel";
 import { useZoomPan } from "./useZoomPan";
-import { LengthPrompt, MeasureBar, MeasureLayer, isMeasureSpaceHeld, useMeasure } from "./Measure";
 import { Annotator, isSpaceHeld, setPanLocked, type AnnotatorKeys, type AnnotatorPointer } from "@/components/annotate/Annotator";
 import { typing } from "@/lib/shortcuts";
 
@@ -185,25 +184,18 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   const set = useUiStore((s) => s.set);
   const overlayOn = useUiStore((s) => s.overlayOn);
   const annotate = useUiStore((s) => s.annotate);
-  const measuring = useUiStore((s) => s.measure);
   const reduce = useReduceMotion();
   const m = motionTokens();
   const execute = useExecute();
   const W = Math.max(1, item.width);
   const H = Math.max(1, item.height);
-  // In annotate and measure mode a drag draws; hold Space to pan.
+  // In annotate mode a drag draws; hold Space to pan.
   const zp = useZoomPan(stageRef, { w: W, h: H }, {
     panEnabled: () => {
       const st = useUiStore.getState();
-      return st.annotate ? isSpaceHeld() : st.measure ? isMeasureSpaceHeld() : true;
+      return st.annotate ? isSpaceHeld() : true;
     },
     reduce,
-  });
-  const measureRoot = useRef<HTMLDivElement>(null);
-  const measure = useMeasure(item, W, H, zp.s, measureRoot);
-  const measureKeys = useRef(measure.onKey);
-  useLayoutEffect(() => {
-    measureKeys.current = measure.onKey;
   });
   const annotKeys = useRef<AnnotatorKeys | null>(null);
   const annotPointer = useRef<AnnotatorPointer | null>(null);
@@ -303,14 +295,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
         e.stopPropagation();
         return;
       }
-      if (st.measure && measureKeys.current(e)) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
       if (k === "Escape") {
         if (st.annotate) set({ annotate: false });
-        else if (st.measure) set({ measure: false });
         else if (st.infoEditing) set({ infoEditing: false, editSection: null });
         else onClose();
       } else if (k === "ArrowRight" && !st.annotate) onStep(1);
@@ -319,8 +305,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       else if ((k === "t" || k === "T") && !e.ctrlKey) set({ infoOpen: true, infoEditing: true, editSection: "tags" });
       else if ((k === "b" || k === "B") && !e.ctrlKey) set({ infoOpen: true, infoEditing: true, editSection: "work" });
       else if ((k === "o" || k === "O") && !e.ctrlKey) set({ overlayOn: !st.overlayOn });
-      else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true, measure: false });
-      else if ((k === "m" || k === "M") && !e.ctrlKey) set({ measure: !st.measure, annotate: false });
+      else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true });
       else if (k === "0") showFull();
       else if (k === "1") zp.actual();
       else if (k === "+" || k === "=") zp.zoomBy(1.25, undefined, false);
@@ -361,17 +346,16 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       <div className="relative flex min-w-0 flex-1 flex-col">
         <div
           ref={stageRef}
-          className={cn("@container relative flex-1 overflow-hidden", (annotate && !panning) || measuring ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+          className={cn("@container relative flex-1 overflow-hidden", annotate && !panning ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
           onPointerDown={(e) => {
             // Presses in portals (the tag popover) bubble here through React: not ours.
             if (!e.currentTarget.contains(e.target as Node)) return;
             // In annotate mode a press beside the image starts a box at its edge.
             if (annotate && !isSpaceHeld() && annotPointer.current) annotPointer.current(e);
-            else if (measuring && measure.begin(e)) return;
             else zp.onPointerDown(e);
           }}
-          onDoubleClick={(e) => !annotate && !measuring && zp.onDoubleClick(e)}
-          onClick={() => !annotate && !measuring && setSelectedBox(null)}
+          onDoubleClick={(e) => !annotate && zp.onDoubleClick(e)}
+          onClick={() => !annotate && setSelectedBox(null)}
         >
           <motion.div className="absolute top-0 left-0" style={{ x: zp.x, y: zp.y, scale: zp.s, width: W, height: H, transformOrigin: "0 0" }}>
             {/* The snip's own pixels stay visible while the rest of the image fades in. */}
@@ -380,7 +364,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             )}
             <motion.img src={preview} alt={itemName(item)} draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
             {original && <img src={full} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}
-            {overlayOn && !annotate && !measuring && (
+            {overlayOn && !annotate && (
               <BoxOverlay
                 regions={item.regions.filter((r) => !isWhole(r.rect))}
                 width={W}
@@ -396,15 +380,13 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
               />
             )}
             {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} keyRef={annotKeys} pointerRef={annotPointer} onReveal={zp.reveal} />}
-            {measuring && <MeasureLayer m={measure} rootRef={measureRoot} W={W} H={H} zoom={zp.s} />}
           </motion.div>
-          {measuring && measure.asking && <LengthPrompt m={measure} rootRef={measureRoot} zoom={zp.s} />}
-          {index > 0 && !annotate && !measuring && (
+          {index > 0 && !annotate && (
             <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="left" />
             </button>
           )}
-          {index >= 0 && index < total - 1 && !annotate && !measuring && (
+          {index >= 0 && index < total - 1 && !annotate && (
             <button type="button" aria-label={v.next} onClick={(e) => { e.stopPropagation(); onStep(1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 right-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="right" />
             </button>
@@ -422,7 +404,6 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             onDone={() => set({ annotate: false })}
           />
         )}
-        {measuring && <MeasureBar m={measure} onDone={() => set({ measure: false })} />}
         <div role="toolbar" aria-label={v.bar} className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-t border-viewer-line bg-viewer-chrome px-4 text-viewer-ink">
           <Tooltip label={v.close} shortcut="Esc" side="top">
             <Button variant="viewerBar" size="icon" aria-label={v.close} onClick={onClose}>
@@ -448,13 +429,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             </Button>
           </Tooltip>
           <Tooltip label={v.annotate} shortcut="A" side="top">
-            <Button variant="viewerBar" size="md" aria-pressed={annotate} onClick={() => set({ annotate: !annotate, overlayOn: true, measure: false })}>
+            <Button variant="viewerBar" size="md" aria-pressed={annotate} onClick={() => set({ annotate: !annotate, overlayOn: true })}>
               {v.annotate}
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.measure} shortcut="M" side="top">
-            <Button variant="viewerBar" size="md" aria-pressed={measuring} onClick={() => set({ measure: !measuring, annotate: false })}>
-              {v.measure}
             </Button>
           </Tooltip>
           <span aria-hidden className="mx-1 h-5 w-px bg-viewer-line" />

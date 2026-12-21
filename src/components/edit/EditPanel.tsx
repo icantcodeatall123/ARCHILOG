@@ -143,7 +143,6 @@ function ColorsSection({ assetIds, state }: { assetIds: string[]; state: EditSta
           );
         })}
       </div>
-      <p className="mt-2 mb-1 text-xs text-ink-3">{e.colorsHint}</p>
     </Section>
   );
 }
@@ -190,7 +189,6 @@ function CreditsSection({ assetIds, state, open, onOpen }: { assetIds: string[];
   const total = state?.total ?? assetIds.length;
   return (
     <Section title={e.credits}>
-      {credits.length === 0 && !open && <p className="mb-1 text-sm text-ink-3">{e.noCredits}</p>}
       {credits.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {credits.map((c) => (

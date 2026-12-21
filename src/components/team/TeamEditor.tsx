@@ -47,7 +47,7 @@ export function RoleOptions() {
 
 export function TeamEditor({ project, open, onOpenChange }: { project: ProjectInfo; open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={strings.team.dialogTitle} description={strings.team.dialogDescription(project.name)} className="w-[min(640px,calc(100vw-48px))]">
+    <Dialog open={open} onOpenChange={onOpenChange} title={strings.team.dialogTitle} className="w-[min(640px,calc(100vw-48px))]">
       <TeamForm project={project} onDone={() => onOpenChange(false)} />
     </Dialog>
   );

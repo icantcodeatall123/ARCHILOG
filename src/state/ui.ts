@@ -52,8 +52,6 @@ type UiState = {
   bulkEdit: string[] | null;
   overlayOn: boolean;
   annotate: boolean;
-  /** The viewer's measure mode (D-142). */
-  measure: boolean;
   quickLook: string | null;
   /** Present mode or compare is open (it owns the keyboard). */
   presenting: boolean;
@@ -105,7 +103,6 @@ export const useUiStore = create<UiState>((set, get) => ({
   bulkEdit: null,
   overlayOn: false,
   annotate: false,
-  measure: false,
   quickLook: null,
   presenting: false,
   compare: null,
@@ -141,7 +138,7 @@ export const useUiStore = create<UiState>((set, get) => ({
 // picker. A subscription rather than an unmount effect, so React's development double mount
 // can't undo an open.
 useUiStore.subscribe((s, prev) => {
-  if ((prev.viewer && !s.viewer) || (prev.bulkEdit && !s.bulkEdit)) s.set({ annotate: false, measure: false, infoEditing: false, editSection: null });
+  if ((prev.viewer && !s.viewer) || (prev.bulkEdit && !s.bulkEdit)) s.set({ annotate: false, infoEditing: false, editSection: null });
 });
 
 /** The images of the selection, each once (a selected snip counts as its image); `also` adds one more item. */

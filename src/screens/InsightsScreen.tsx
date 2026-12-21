@@ -86,11 +86,11 @@ export default function InsightsScreen() {
       </Header>
       <div className="space-y-16 px-6 pt-10 pb-16">
         <div className="grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <ChartSection id="decade" title={s.decade} hint={s.decadeHint} rows={decades} lead />
+          <ChartSection id="decade" title={s.decade} rows={decades} lead />
           <div className="min-w-0 space-y-12">
             {st && (
               <section aria-labelledby="ins-coverage">
-                <SectionHead id="coverage" title={s.coverage} hint={s.coverageHint} />
+                <SectionHead id="coverage" title={s.coverage} />
                 <ul className="mt-4 space-y-4">
                   <Meter label={s.tagged} value={st.tagged} total={st.images} />
                   <Meter label={s.withBuilding} value={st.withBuilding} total={st.images} />
@@ -98,13 +98,12 @@ export default function InsightsScreen() {
                 </ul>
               </section>
             )}
-            <ChartSection id="taken" title={s.taken} hint={s.takenHint} rows={taken} />
+            <ChartSection id="taken" title={s.taken} rows={taken} />
           </div>
         </div>
 
         <div>
-          <p className="border-t border-line pt-4 text-sm text-ink-3">{s.mostHint(TOP)}</p>
-          <div className="mt-8 columns-[272px] gap-x-16">
+          <div className="border-t border-line pt-8 columns-[272px] gap-x-16">
             {lists.map((l) => (
               <Ranked key={l.id} {...l} />
             ))}
@@ -120,7 +119,6 @@ function Header({ children }: { children?: React.ReactNode }) {
     <header className="mx-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-7 pb-5">
       <div className="min-w-0">
         <h1 className="display text-3xl font-bold">{titleCase(s.title)}</h1>
-        <p className="mt-2 text-md text-ink-2">{s.intro}</p>
       </div>
       {children}
     </header>
@@ -137,14 +135,13 @@ function Figure({ label, value }: { label: string; value: number | undefined }) 
   );
 }
 
-function SectionHead({ id, title, hint, children }: { id: string; title: string; hint?: string; children?: React.ReactNode }) {
+function SectionHead({ id, title, children }: { id: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
       <div className="min-w-0">
         <h2 id={`ins-${id}`} className="font-display text-md font-bold text-ink">
           {titleCase(title)}
         </h2>
-        {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
       </div>
       {children}
     </div>
@@ -202,11 +199,11 @@ function Ranked({ id, title, rows }: { id: string; title: string; rows: Row[] })
 }
 
 /** A column chart with a table view. The lead chart is larger and marks its tallest column. */
-function ChartSection({ id, title, hint, rows, lead = false }: { id: string; title: string; hint: string; rows: Row[]; lead?: boolean }) {
+function ChartSection({ id, title, rows, lead = false }: { id: string; title: string; rows: Row[]; lead?: boolean }) {
   const [table, setTable] = useState(false);
   return (
     <section aria-labelledby={`ins-${id}`} className="min-w-0">
-      <SectionHead id={id} title={title} hint={hint}>
+      <SectionHead id={id} title={title}>
         {rows.length > 0 && (
           <button type="button" aria-pressed={table} aria-label={table ? s.showChart(title) : s.showTable(title)} onClick={() => setTable((t) => !t)} className="shrink-0 rounded-xs text-2xs text-ink-3 hover:text-ink">
             {table ? s.chart : s.table}

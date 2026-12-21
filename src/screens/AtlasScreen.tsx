@@ -33,7 +33,6 @@ export function AtlasScreen() {
           <h1 className="display font-bold">{titleCase(s.title)}</h1>
           {result && <Count value={snips} />}
         </div>
-        <p className="mt-2 max-w-2xl text-md text-ink-2">{s.intro}</p>
         {groups.length > 0 && (
           <nav aria-label={s.groups} className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-line pb-3">
             {[{ label: s.all, value: null as string | null }, ...groups.map((g) => ({ label: g.label, value: g.label }))].map((g) => (

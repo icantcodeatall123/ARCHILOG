@@ -395,13 +395,9 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
           </>
         )
       }
-      hint={works.length === 0 && !open && !allAnonymous ? e.workHint : undefined}
     >
       {allAnonymous && !open && (
-        <div>
-          <p className="text-lg leading-[var(--al-leading-snug)] font-medium">{e.anonymous}</p>
-          <p className="mt-0.5 text-2xs text-ink-3">{e.noNamedWorkHint}</p>
-        </div>
+        <p className="text-lg leading-[var(--al-leading-snug)] font-medium">{e.anonymous}</p>
       )}
       {card && <WorkCard work={only} />}
       {only && editing && <WorkEditor work={only} open={editing} onOpenChange={setEditing} />}

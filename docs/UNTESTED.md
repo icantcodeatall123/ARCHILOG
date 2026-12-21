@@ -8,7 +8,9 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+- D-156: helper subtitles removed. Typecheck, lint and the 93 frontend tests pass. Check by hand that the Details panel, Insights, Settings and the page headers keep their spacing with the lines gone.
+- D-157: the measure tool removed from the viewer. Typecheck, lint and the 88 frontend tests pass (the 5 length tests went with `lib/length.ts`); Rust and the smoke start were not run, and no Rust changed. Check by hand that the viewer bar closes up where Measure was, and that M does nothing.
+- D-158: the pencil on a work's cover opens Edit work. Check by hand that it shows on hover, left of the filter, and that typing in the dialog does not move the grid's focus.
 
 ## Tests worth writing
 
@@ -25,7 +27,6 @@ The suite passes, but these behaviours have no test of their own yet:
 - A card's menu acts on the whole selection when the card is part of it, and on the card alone when it is not (D-121).
 - The Index page (`IndexScreen.tsx`), the atlas and the timeline have no screen test; the map's box drawing and cluster photos (`BuildingMap.tsx`) run only in a real WebGL map (D-135, D-138 to D-140).
 - The viewer's palette opens the library by a color; a color filter shows its swatch (D-141).
-- Measure: a line sets the scale through the prompt, the next reads its length, Shift straightens, Esc leaves (`viewer/Measure.tsx`, D-142). Only `lib/length.ts` and the store command are tested.
 - Look up's suggested types are added on save; a work's tags are added and removed in Edit work (D-136).
 
 ## A test that is sensitive to load
@@ -69,7 +70,6 @@ The suite passed, but these were only seen in the browser preview, which runs on
 - The details atlas (D-138): the atlas on a library with hundreds of snips (speed of the grouped search); a snip tagged two elements; the Group menu's Element on the library.
 - The timeline (D-139): a library spanning centuries (many empty decades); two works of one name; an architect's timeline from their facts line; dark mode.
 - Search an area; photos on clusters (D-140): drawing over the floating panel; letting go outside the window; a box across the date line in the Pacific; cluster photos after zooming and panning a lot (markers added and removed); dark mode; reduced motion.
-- Measure on drawings (D-142): a large scan zoomed past the preview (the original loads; lengths must not change); a rotated phone photo (EXIF orientation); undo of Set scale from the menu; the export and import of a library with a scale; Space to pan while measuring.
 - Design pass (D-143): the top bar at the smallest window with the window buttons, during a scan (the jobs indicator) and with an update waiting; a very long group in the Index (taller than a column); a work and a person with the same name; the timeline and the decade strip on a library that spans centuries; dark mode.
 - Title image (D-144): on a work with many images, on the timeline and the map; undo of a title image from the Edit menu; a work whose title image is later removed from the library.
 - Arranging the sidebar (D-145): the arrangement after a restart; a facet you make later (it starts off, at the end).

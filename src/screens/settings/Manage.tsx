@@ -151,7 +151,6 @@ export function PersonEditor({ person, works, onClose }: { person: PersonInfo; w
         {kind === "firm" ? (
           <div className="col-span-2 min-w-0">
             <span className="block text-2xs text-ink-3">{t.members}</span>
-            <p className="mt-0.5 text-2xs text-ink-4">{t.membersHint}</p>
             {members.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {members.map((m) => (

@@ -62,7 +62,6 @@ export function TimelineScreen({ query }: { query: string }) {
           <h1 className="display line-clamp-2 font-bold">{q ? title : titleCase(title)}</h1>
           {search.data && <Count value={total} />}
         </div>
-        <p className="mt-2 text-md text-ink-2">{q ? s.introFor : s.intro}</p>
       </header>
       {search.data && total === 0 ? (
         <EmptyState title={s.empty} hint={s.emptyHint} />

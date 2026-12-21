@@ -91,10 +91,10 @@ export function SettingsScreen() {
       <div ref={scrollRef} className="al-scroll min-w-0 flex-1 px-10 pb-24">
         <div className="max-w-4xl">
           <Folders />
-          <Section id="works" title={s.sections.works} intro={s.worksIntro}>
+          <Section id="works" title={s.sections.works}>
             <WorksManager />
           </Section>
-          <Section id="people" title={s.sections.people} intro={s.peopleIntro}>
+          <Section id="people" title={s.sections.people}>
             <PeopleManager />
           </Section>
           <TagsSection />
@@ -318,7 +318,7 @@ function Browsing() {
           options={["0", "0.05", "0.1", "0.2", "0.35"].map((v) => ({ value: v, label: strings.grid.paddingValue(Number(v)) }))}
         />
       </Row>
-      <Row label={s.hideEmpty} hint={s.hideEmptyHint}>
+      <Row label={s.hideEmpty}>
         <Switch checked={d?.hideEmptyIndexValues ?? false} onChange={(v) => void save({ hideEmptyIndexValues: v })} label={s.hideEmpty} />
       </Row>
       <Row label={s.hoverPreview} hint={s.hoverPreviewHint}>
@@ -457,7 +457,7 @@ function Unused() {
     </li>
   );
   return (
-    <Section id="unused" title={s.sections.unused} intro={s.unusedIntro}>
+    <Section id="unused" title={s.sections.unused}>
       {ready && idlePeople.length + idleWorks.length === 0 && <p className="text-sm text-ink-3">{s.unusedNone}</p>}
       {idlePeople.length > 0 && (
         <>
@@ -492,7 +492,7 @@ function TagsSection() {
     return m;
   }, [tags.data]);
   return (
-    <Section id="tags" title={s.sections.tags} intro={s.tagsIntro}>
+    <Section id="tags" title={s.sections.tags}>
       <ul className="divide-y divide-line border-y border-line">
         {[...(facets.data ?? [])]
           .sort((a, b) => a.sortOrder - b.sortOrder)

@@ -3,7 +3,7 @@ import type { CardView } from "@/ipc/types";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { PersonLink, PlaceLink } from "@/components/Links";
-import { IconClose, IconFilter } from "@/components/icons";
+import { IconClose, IconEdit, IconFilter } from "@/components/icons";
 import { Medal } from "@/components/ui/medal";
 import { Count } from "@/components/ui/count";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -15,8 +15,8 @@ const onImage = "flex size-7 items-center justify-center rounded-sm bg-on-image 
 /**
  * One work in the library: its first image, its name with its count, who it is by and where.
  * A click on the image or the name opens its images in a tray under the row and rings the cover.
- * Its buttons sit on the image, as a card's do: show only this work (the library filtered to it),
- * and, while it is open, close. A prominent work's image wears a gold seal in its top left corner
+ * Its buttons sit on the image, as a card's do: edit the work, show only this work (the library
+ * filtered to it), and, while it is open, close (D-158). A prominent work's image wears a gold seal in its top left corner
  * (D-151).
  */
 export const Cover = memo(function Cover({
@@ -31,6 +31,7 @@ export const Cover = memo(function Cover({
   padding,
   onToggle,
   onShowOnly,
+  onEdit,
 }: {
   card: CardView | undefined;
   /** The group's name; empty for images with no work. */
@@ -47,6 +48,8 @@ export const Cover = memo(function Cover({
   onToggle: () => void;
   /** Filter the library to this work; absent for images with no work. */
   onShowOnly?: () => void;
+  /** Open Edit work; absent for images with no work. */
+  onEdit?: () => void;
 }) {
   const title = name || strings.grid.noBuilding;
   const prominent = !!name && !!card?.prominent;
@@ -72,6 +75,13 @@ export const Cover = memo(function Cover({
           )}
         </button>
         <div className="absolute top-1.5 right-1.5 flex gap-1">
+          {onEdit && (
+            <Tooltip label={strings.grid.editWork(title)} hint={false}>
+              <button type="button" aria-label={strings.grid.editWork(title)} onClick={onEdit} className={cn(onImage, "opacity-0 group-hover/cover:opacity-100")}>
+                <IconEdit />
+              </button>
+            </Tooltip>
+          )}
           {onShowOnly && (
             <Tooltip label={strings.grid.showOnly(title)} hint={false}>
               <button type="button" aria-label={strings.grid.showOnly(title)} onClick={onShowOnly} className={cn(onImage, "opacity-0 group-hover/cover:opacity-100")}>

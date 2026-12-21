@@ -943,3 +943,22 @@ One entry per decision: context, decision, reason. Newest last.
 - **Keyboard.** Up and down in a column; right goes from the lists to the values and from a group into its column; left goes back. In the values, the column beside follows the line the keyboard is on. Enter picks (Alt+Enter leaves out), Ctrl+Enter shows, typing filters, Esc clears the filter and then closes. A group's line is a menu item that says whether it is open; its column is a menu named after it.
 - **The hover preview** stands beside the panel, over the library, two by two, so it covers no list.
 - Not chosen: opening a group by hovering its line. The pointer crosses other groups on its way to the column beside, and a click is one more press but never opens the wrong one.
+
+## D-156 No subtitle that only restates its heading
+- Asked for: "remove useless subtitles like this where present across the whole ui they serve no legitimate purpose", with a screenshot of the Details panel circling "The colors you see in it. Nothing is picked for you." under Colors and "Photographer, drawing author, or source" under Image credits.
+- **The rule.** A line under a heading stays only when it says something the screen does not: what Archilog will and will not do to files, what a choice does that its label does not say, a key or a rule that is not visible, or an empty state, error or count. A line that describes the heading above it goes.
+- **Removed.** Details panel: the Colors line, the Image credits placeholder, the Work hint, and the line under Anonymous (it stays as the tooltip on No named work). Viewer info: the line under Anonymous. Page subtitles of Elements, Timeline, Details atlas, Insights and Tags. Insights: the hints under Coverage, Images by decade built, Photographs by year taken, and the line over the ranked lists. Settings: the intros of Works, People, Unused people and works, and Tags, and the hint of Hide empty values. Edit person: the hint under Members. Project team dialog: its description (it also spoke of a page that no longer exists, D-119); screen readers get the title.
+- **Shortened.** Duplicates keeps only "Archilog never deletes files: removing an image from the library only hides it here."
+- **Kept.** The intros of Library folders, Keyboard, Keyword mapping, Storage, Backups and data, Folder rules, Quick tags and Add to the library; the hints of Theme, Motion, Captions, Preview in Elements, Duplicate strictness, the cache limit, snip context and padding; the hints of Nickname, Prominent, Tags of the work, Year started and Title; the Elements picking rules; the map's placing note; every empty state, error, toast and tooltip.
+
+## D-157 No measure tool
+- Asked for: "remove the measure tool".
+- **Removed.** The Measure button in the viewer bar, the M key and its line in Keyboard, the measure bar, the length prompt and the lines drawn on the image (`viewer/Measure.tsx`), the length parser (`lib/length.ts` and its test), the viewer's measure mode in the UI store, and the measure strings. D-142 no longer applies to the UI.
+- **Kept.** The scale a drawing already has stays in the database (`assets.drawing_scale`), in `setDrawingScale`, in undo, and in the library export and import. It is the user's own data, so it is not dropped, and an export made before this still imports. Nothing in the UI reads or sets it now.
+- Not chosen: a migration that drops the column and the command. It would delete scales users set, and it can come later if the data is never wanted.
+
+## D-158 Edit work from the cover
+- Asked for: "add a pencil icon to the left of the filter icon this modifys the work information".
+- **Added.** A pencil button on a work's cover in the library, left of Show only and the close button, that shows on hover like Show only. It opens the existing Edit work dialog (`WorkEditor`, D-098, D-129): name and nickname, kind, years, place, website, note, prominence, tags and the team. Its tooltip is "Edit" and the work's name. Covers of images with no work have no pencil.
+- The dialog is drawn by `Grid`, next to the grid and not inside it, so the keys typed in it do not bubble (through the portal) to the grid's own arrow and Esc keys. The work is found by the cover image's work id, not by its name.
+- Not chosen: a new, smaller form with only the basics. Edit work already is that form, and a second one would drift from it (D-106).

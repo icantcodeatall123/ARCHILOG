@@ -39,7 +39,6 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "editDetails", keys: "T", label: "Edit details (tags; B for the work)", group: "Viewer" },
   { id: "overlay", keys: "O", label: "Show snips", group: "Viewer" },
   { id: "annotate", keys: "A", label: "Draw snips", group: "Viewer" },
-  { id: "measure", keys: "M", label: "Measure (S sets the scale again)", group: "Viewer" },
   { id: "prevNext", keys: "← →", label: "Previous and next", group: "Viewer" },
   { id: "fit", keys: "0", label: "Fit", group: "Viewer" },
   { id: "actual", keys: "1", label: "100%", group: "Viewer" },

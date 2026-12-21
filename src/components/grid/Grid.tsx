@@ -4,7 +4,7 @@ import { AnimatePresence, animate, motion, useMotionValue, type Transition } fro
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/ipc";
 import { keys } from "@/ipc/keys";
-import { useExecute } from "@/ipc/queries";
+import { useExecute, useProjects } from "@/ipc/queries";
 import type { CardView, SearchResult } from "@/ipc/types";
 import { computeLayout, hitTest, neighbor, positions, type LayoutItem, type LayoutRow } from "@/lib/layout";
 import { revealInExplorer } from "@/lib/actions";
@@ -17,6 +17,7 @@ import { useBrowse, workQuery } from "@/components/Links";
 import { Count } from "@/components/ui/count";
 import { Card, cardImage, type CardActions } from "./Card";
 import { CardMenu } from "./CardMenu";
+import { WorkEditor } from "@/components/edit/WorkEditor";
 import { Cover } from "./Cover";
 import { ListRow } from "./ListRow";
 import { Tray } from "./Tray";
@@ -127,6 +128,9 @@ export function Grid({
   const selectRange = useUiStore((s) => s.selectRange);
   const { mutate } = useExecute();
   const browse = useBrowse();
+  const projects = useProjects();
+  const [editingWork, setEditingWork] = useState<string | null>(null);
+  const editedWork = editingWork ? projects.data?.find((p) => p.id === editingWork) : undefined;
   const reduce = useReduceMotion();
   const m = useMemo(coverMotion, []);
 
@@ -400,96 +404,103 @@ export function Grid({
   };
 
   return (
-    <div ref={scrollRef} role="grid" aria-label={label} aria-rowcount={rows.length} aria-multiselectable tabIndex={0} onKeyDown={onKeyDown} className="al-scroll relative h-full outline-none">
-      {/* While a work is open the page is long enough for its row to reach the top of the window. */}
-      <motion.div
-        className="relative mx-6 mt-6"
-        style={{ height: Math.max(virtualizer.getTotalSize(), tray ? (rowAt.get(tray.row)?.top ?? 0) + box.height : 0), y: offset }}
-        onPointerDown={onBackgroundPointerDown}
-      >
-        {shown.map((row) => {
-          if (inTray(row)) return null;
-          if (row.kind === "header") {
+    <>
+      <div ref={scrollRef} role="grid" aria-label={label} aria-rowcount={rows.length} aria-multiselectable tabIndex={0} onKeyDown={onKeyDown} className="al-scroll relative h-full outline-none">
+        {/* While a work is open the page is long enough for its row to reach the top of the window. */}
+        <motion.div
+          className="relative mx-6 mt-6"
+          style={{ height: Math.max(virtualizer.getTotalSize(), tray ? (rowAt.get(tray.row)?.top ?? 0) + box.height : 0), y: offset }}
+          onPointerDown={onBackgroundPointerDown}
+        >
+          {shown.map((row) => {
+            if (inTray(row)) return null;
+            if (row.kind === "header") {
+              return (
+                <div key={row.key} role="row" className="absolute inset-x-0 flex items-end border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
+                  <span className="flex min-w-0 items-baseline text-md">
+                    <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label === ANONYMOUS_GROUP ? strings.grid.anonymous : row.label || strings.grid.noGroup}</h3>
+                    <Count value={row.count} />
+                  </span>
+                </div>
+              );
+            }
+            if (row.kind === "covers") {
+              return (
+                // A row that comes into view while the page is moving starts from where it stood.
+                <SlideRow key={row.key} top={row.top} from={anchor && !reduce ? anchor.tops.get(row.key) : undefined} glide={glide}>
+                  <div role="row" className="relative" style={{ height: row.height }}>
+                    {row.covers.map((c) => {
+                      const g = result.groups[c.group]!;
+                      const id = result.ids[c.index]!;
+                      const coverCard = coverCards.get(id) ?? cards.get(id);
+                      const workId = g.label && g.label !== ANONYMOUS_GROUP ? coverCard?.building?.id : undefined;
+                      return (
+                        <div key={c.group} className="pointer-events-auto absolute" style={{ transform: `translateX(${c.x}px)` }}>
+                          <Cover
+                            card={coverCard}
+                            name={g.label === ANONYMOUS_GROUP ? strings.grid.anonymous : g.label}
+                            count={c.count}
+                            countLabel={countOf(c.count)}
+                            width={c.w}
+                            imageHeight={row.imageHeight}
+                            captionHeight={CAPTION_H}
+                            open={c.group === open}
+                            padding={padding}
+                            onToggle={() => startMove(openGroup === g.label ? null : g.label, row)}
+                            onShowOnly={g.label === ANONYMOUS_GROUP ? () => browse("is:anonymous", strings.grid.anonymous) : g.label ? () => browse(workQuery(g.label), g.label) : undefined}
+                            onEdit={workId ? () => setEditingWork(workId) : undefined}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <AnimatePresence initial={false}>
+                    {tray?.row === row.key && trayGroup && (
+                      <Tray
+                        key={tray.key}
+                        tray={tray}
+                        top={tray.y - row.top}
+                        width={layout?.width ?? 0}
+                        label={groupName(trayGroup.label)}
+                        rows={visible.filter((r): r is ItemsRow => inTray(r))}
+                        renderItem={(it) => card(it, trayCaptions)}
+                        fresh={!!anchor}
+                        motionTokens={m}
+                        reduce={reduce}
+                      />
+                    )}
+                  </AnimatePresence>
+                </SlideRow>
+              );
+            }
             return (
-              <div key={row.key} role="row" className="absolute inset-x-0 flex items-end border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
-                <span className="flex min-w-0 items-baseline text-md">
-                  <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label === ANONYMOUS_GROUP ? strings.grid.anonymous : row.label || strings.grid.noGroup}</h3>
-                  <Count value={row.count} />
-                </span>
+              <div key={row.key} role="row" className="pointer-events-none absolute inset-x-0" style={{ transform: `translateY(${row.top}px)`, height: row.height }}>
+                {row.items.map((it) => {
+                  if (view !== "list") return card(it, captionH > 0);
+                  const id = result.ids[it.index]!;
+                  const c = cards.get(id);
+                  return (
+                    <div key={id} className="pointer-events-auto absolute inset-x-0" style={{ height: it.h }}>
+                      <CardMenu card={c} assetId={result.assetIds[it.index]!} id={id}>
+                        <ListRow card={c} selected={selection.has(id)} focused={focus === id} onPointerDown={(e) => onItemPointerDown(e, id)} onOpen={() => onOpen(it.index)} padding={0} />
+                      </CardMenu>
+                    </div>
+                  );
+                })}
               </div>
             );
-          }
-          if (row.kind === "covers") {
-            return (
-              // A row that comes into view while the page is moving starts from where it stood.
-              <SlideRow key={row.key} top={row.top} from={anchor && !reduce ? anchor.tops.get(row.key) : undefined} glide={glide}>
-                <div role="row" className="relative" style={{ height: row.height }}>
-                  {row.covers.map((c) => {
-                    const g = result.groups[c.group]!;
-                    const id = result.ids[c.index]!;
-                    return (
-                      <div key={c.group} className="pointer-events-auto absolute" style={{ transform: `translateX(${c.x}px)` }}>
-                        <Cover
-                          card={coverCards.get(id) ?? cards.get(id)}
-                          name={g.label === ANONYMOUS_GROUP ? strings.grid.anonymous : g.label}
-                          count={c.count}
-                          countLabel={countOf(c.count)}
-                          width={c.w}
-                          imageHeight={row.imageHeight}
-                          captionHeight={CAPTION_H}
-                          open={c.group === open}
-                          padding={padding}
-                          onToggle={() => startMove(openGroup === g.label ? null : g.label, row)}
-                          onShowOnly={g.label === ANONYMOUS_GROUP ? () => browse("is:anonymous", strings.grid.anonymous) : g.label ? () => browse(workQuery(g.label), g.label) : undefined}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-                <AnimatePresence initial={false}>
-                  {tray?.row === row.key && trayGroup && (
-                    <Tray
-                      key={tray.key}
-                      tray={tray}
-                      top={tray.y - row.top}
-                      width={layout?.width ?? 0}
-                      label={groupName(trayGroup.label)}
-                      rows={visible.filter((r): r is ItemsRow => inTray(r))}
-                      renderItem={(it) => card(it, trayCaptions)}
-                      fresh={!!anchor}
-                      motionTokens={m}
-                      reduce={reduce}
-                    />
-                  )}
-                </AnimatePresence>
-              </SlideRow>
-            );
-          }
-          return (
-            <div key={row.key} role="row" className="pointer-events-none absolute inset-x-0" style={{ transform: `translateY(${row.top}px)`, height: row.height }}>
-              {row.items.map((it) => {
-                if (view !== "list") return card(it, captionH > 0);
-                const id = result.ids[it.index]!;
-                const c = cards.get(id);
-                return (
-                  <div key={id} className="pointer-events-auto absolute inset-x-0" style={{ height: it.h }}>
-                    <CardMenu card={c} assetId={result.assetIds[it.index]!} id={id}>
-                      <ListRow card={c} selected={selection.has(id)} focused={focus === id} onPointerDown={(e) => onItemPointerDown(e, id)} onOpen={() => onOpen(it.index)} padding={0} />
-                    </CardMenu>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-        {marquee && (
-          <div
-            aria-hidden
-            className="al-redline pointer-events-none absolute bg-brand-tint"
-            style={{ left: Math.min(marquee.x0, marquee.x1), top: Math.min(marquee.y0, marquee.y1), width: Math.abs(marquee.x1 - marquee.x0), height: Math.abs(marquee.y1 - marquee.y0) }}
-          />
-        )}
-      </motion.div>
-    </div>
+          })}
+          {marquee && (
+            <div
+              aria-hidden
+              className="al-redline pointer-events-none absolute bg-brand-tint"
+              style={{ left: Math.min(marquee.x0, marquee.x1), top: Math.min(marquee.y0, marquee.y1), width: Math.abs(marquee.x1 - marquee.x0), height: Math.abs(marquee.y1 - marquee.y0) }}
+            />
+          )}
+        </motion.div>
+      </div>
+      {/* Outside the grid, so keys typed in the dialog do not reach the grid's own keys through the portal. */}
+      {editedWork && <WorkEditor key={editedWork.id} work={editedWork} open onOpenChange={(o) => !o && setEditingWork(null)} />}
+    </>
   );
 }
