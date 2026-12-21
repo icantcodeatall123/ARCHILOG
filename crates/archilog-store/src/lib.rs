@@ -150,10 +150,12 @@ impl Store {
                 .await?;
             tx.commit().await?;
         }
-        store.reset_unnamed_elements().await?;
         if !opts.skip_seed {
             seed::apply_default_taxonomy(&store).await?;
         }
+        // After the seed: its upgrade takes a backup first, and turns the style Graffiti into an
+        // element, which then counts as naming one (D-164).
+        store.reset_unnamed_elements().await?;
         // Planner statistics: without them a 100k library can take seconds per query.
         store.optimize().await?;
         Ok(store)
