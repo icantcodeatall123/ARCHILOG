@@ -272,6 +272,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Raw files with no photo beside them, and films, are not shown on a card and are not imported.
 - Finding the piece without Claude works for one piece that stands clear of its wall. A photo of a busy room keeps its whole frame.
 - The Claude app identifies images only when it is asked to; it can't start by itself as images arrive.
+- An imported photo that OneDrive has moved to the cloud keeps its name until it is back on the PC.
 - Import (of a library file) never overwrites titles or notes that already exist (by design); there is no merge view.
 - HEIC and AVIF need the Windows codecs (HEIF/AV1 extensions); without them those files show "codec not installed".
 - The installer is not code-signed, so Windows SmartScreen warns on first run.

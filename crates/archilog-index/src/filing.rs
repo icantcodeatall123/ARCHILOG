@@ -116,6 +116,13 @@ impl Checked {
         if source::stat(&self.original)? != self.stat {
             return Err(io::Error::other("the file changed after it was copied"));
         }
+        // What "protect" on a camera sets. Newer versions of Rust delete such a file too.
+        if fs::metadata(&self.original)?.permissions().readonly() {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "the photo is protected",
+            ));
+        }
         fs::remove_file(&self.original)
     }
 }
@@ -241,8 +248,26 @@ pub fn move_group(moves: &[(PathBuf, PathBuf)]) -> io::Result<()> {
     Ok(())
 }
 
-pub fn make_folder(folder: &Path) -> io::Result<()> {
-    fs::create_dir_all(here(folder))
+/// Make a folder below `top`, with the capitals it is written with. Windows takes "Starry night"
+/// and "Starry Night" for one folder, so the one that is there may have to be renamed.
+pub fn make_folder(folder: &Path, top: &Path) -> io::Result<()> {
+    let (folder, mut at) = (here(folder), here(top));
+    if let (true, Ok(below)) = (cfg!(windows), folder.strip_prefix(&at)) {
+        for level in below.iter() {
+            let name = level.to_string_lossy();
+            let other = source::list_dir(&at)
+                .unwrap_or_default()
+                .into_iter()
+                .find(|e| {
+                    e.stat.is_dir && e.name != name && e.name.to_lowercase() == name.to_lowercase()
+                });
+            at.push(level);
+            if let Some(e) = other {
+                let _ = platform::rename(&e.path, &at);
+            }
+        }
+    }
+    fs::create_dir_all(folder)
 }
 
 /// Remove a folder that has become empty, and those around it, up to `top` (which stays).
@@ -331,7 +356,7 @@ mod tests {
             .unwrap()
             .set_modified(taken)
             .unwrap();
-        make_folder(&dir.path().join("Art")).unwrap();
+        make_folder(&dir.path().join("Art"), dir.path()).unwrap();
         let checked = copy(&from, &to).unwrap();
         assert_eq!(fs::read(&to).unwrap(), b"photo");
         assert_eq!(source::stat(&to).unwrap().mtime_ms, 1_700_000_000_000);
@@ -353,6 +378,13 @@ mod tests {
         let checked = copy(&from, &dir.path().join("b.jpg")).unwrap();
         write(&from, "edited in the meantime");
         assert!(checked.remove_original().is_err());
+        assert!(from.exists());
+
+        let checked = copy(&from, &dir.path().join("c.jpg")).unwrap();
+        let mut protect = fs::metadata(&from).unwrap().permissions();
+        protect.set_readonly(true);
+        fs::set_permissions(&from, protect).unwrap();
+        assert!(checked.remove_original().is_err(), "protected");
         assert!(from.exists());
         assert!(same(&from, &dir.path().join("b.jpg")).unwrap().is_none());
         let around = dir.path().join("x/../a.jpg");
@@ -377,7 +409,7 @@ mod tests {
         let g = group_of(&d.join("in/DSCF1.JPG")).unwrap();
         assert_eq!(g.beside.len(), 3);
         let to = d.join("Work");
-        make_folder(&to).unwrap();
+        make_folder(&to, d).unwrap();
         move_group(&g.renamed(&to, "St. Peter's (1626)")).unwrap();
         assert_eq!(
             names(&to),

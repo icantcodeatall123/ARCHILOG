@@ -370,15 +370,20 @@ impl IndexService {
         added: &mut Vec<String>,
     ) -> Result<(), String> {
         let text = |e: &dyn std::fmt::Display| e.to_string();
-        let (home, new_root) = Home::make(&self.store, &what.dir, what.domain, &what.file_types)
-            .await
-            .map_err(|e| text(&e))?;
+        let (home, new_root) = {
+            // Another import may be making the same folder, or a copy in it.
+            let _lane = self.lane.lock().await;
+            let made = Home::make(&self.store, &what.dir, what.domain, &what.file_types)
+                .await
+                .map_err(|e| text(&e))?;
+            filing::sweep(&made.0.dir());
+            made
+        };
         if let Some(root) = &new_root {
             let cs = self.take_over(root).await;
             self.push_changes(cs);
             self.flush_changes(true);
         }
-        filing::sweep(&home.dir());
         let roots = self.store.roots().await.map_err(|e| text(&e))?;
         for batch in what.photos.chunks(AT_ONCE) {
             if !control.checkpoint().await {

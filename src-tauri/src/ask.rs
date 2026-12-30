@@ -76,6 +76,8 @@ pub struct By {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize, JsonSchema)]
+#[serde(default)]
+#[schemars(!default)]
 pub struct PixelBox {
     pub left: f64,
     pub top: f64,

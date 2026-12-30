@@ -20,6 +20,8 @@ Only Windows can show these:
 - **The import screen** on a slow card: thumbnails while scrolling, a range over hundreds of photos.
 - An existing library after migration 0010 and seed version 10: everything is in Architecture, and nothing else changed.
 
+On Linux `identity.rs`'s `new_rename_move_copy_edit_delete` fails now and then (8 of 120 runs), with and without this change.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

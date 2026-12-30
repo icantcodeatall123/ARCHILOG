@@ -55,17 +55,18 @@ impl Home {
     /// The library folder that covers this one.
     pub async fn find(store: &Store, dir: &Path) -> StoreResult<Option<Self>> {
         let written = dir.to_string_lossy().replace('/', "\\");
-        let written = written.trim_end_matches('\\');
+        let written = written
+            .strip_prefix(r"\\?\")
+            .unwrap_or(&written)
+            .trim_end_matches('\\');
         let lower = normalize_root(written);
         Ok(store.roots().await?.into_iter().find_map(|root| {
             let r = normalize_root(&root.path);
             let inside = lower == r || lower.starts_with(&format!("{r}\\"));
+            // By level and not by length: some letters are longer in lowercase.
+            let below = written.split('\\').skip(r.split('\\').count());
             (root.picks.is_none() && inside).then(|| Self {
-                base: written
-                    .get(r.len()..)
-                    .unwrap_or_default()
-                    .trim_start_matches('\\')
-                    .to_owned(),
+                base: below.collect::<Vec<_>>().join("\\"),
                 root,
             })
         }))
@@ -79,7 +80,7 @@ impl Home {
         domain: Domain,
         file_types: &[String],
     ) -> Result<(Self, Option<AddedRoot>), RootError> {
-        filing::make_folder(dir).map_err(|e| RootError::NotAFolder(e.to_string()))?;
+        filing::make_folder(dir, dir).map_err(|e| RootError::NotAFolder(e.to_string()))?;
         if let Some(home) = Self::find(store, dir).await? {
             return Ok((home, None));
         }
@@ -223,11 +224,12 @@ impl Homes {
             &join(base, &folder),
         ));
         let own = filing::stem_of(Path::new(name));
-        let in_place = stays && join(base, &folder) == now;
+        // Windows takes names that differ in capitals for one, so the file is in its own way there.
+        let in_place = stays && join(base, &folder).to_lowercase() == now.to_lowercase();
         if in_place {
             // Whatever its number is, it keeps it: the others don't move up when one leaves.
             for n in std::iter::once(1).chain(numbers(&own)) {
-                if stem(n).map_err(invalid)? == own {
+                if join(base, &folder) == now && stem(n).map_err(invalid)? == own {
                     return Ok(false);
                 }
             }
@@ -259,10 +261,11 @@ impl Homes {
             &f.rel_path,
         )));
         let top = PathBuf::from(archilog_store::read::join_path(&f.root_path, &f.base));
+        let new_top = PathBuf::from(archilog_store::read::join_path(root_path, base));
         let new = there.clone();
         let (moves, identity) = tokio::task::spawn_blocking(move || {
             let moves = filing::group_of(&from)?.renamed(&new, &stem);
-            filing::make_folder(&new)?;
+            filing::make_folder(&new, &new_top)?;
             if let Err(e) = filing::move_group(&moves) {
                 filing::drop_empty(&new, &top);
                 return Err(e);
@@ -280,7 +283,7 @@ impl Homes {
             // The library would look for it in the old place, so back it goes.
             for (from, to) in &moves {
                 if let Some(folder) = from.parent() {
-                    let _ = filing::make_folder(folder);
+                    let _ = filing::make_folder(folder, folder);
                 }
                 let _ = filing::rename(to, from);
             }

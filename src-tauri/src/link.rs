@@ -241,7 +241,8 @@ impl AppLink {
         Ok(reply)
     }
 
-    async fn save(&self, args: Value) -> crate::error::AppResult<Reply> {
+    async fn save(&self, mut args: Value) -> crate::error::AppResult<Reply> {
+        drop_nulls(&mut args);
         let Some(item) = self.image(&args).await else {
             return Ok(Reply::error("There is no image with this id."));
         };
@@ -264,6 +265,21 @@ impl AppLink {
             "review" => "Kept as a suggestion. The person looks at it in Archilog.",
             _ => "Noted that it was not recognized.",
         }))
+    }
+}
+
+/// "Not known" often comes as null in a tool call, and `Answer` only forgives a missing field.
+fn drop_nulls(v: &mut Value) {
+    match v {
+        Value::Object(fields) => {
+            fields.retain(|_, v| !v.is_null());
+            fields.values_mut().for_each(drop_nulls);
+        }
+        Value::Array(items) => {
+            items.retain(|v| !v.is_null());
+            items.iter_mut().for_each(drop_nulls);
+        }
+        _ => {}
     }
 }
 
@@ -325,7 +341,10 @@ mod tests {
         assert_eq!(item.buildings[0].name, "The Red Room");
         assert_eq!(d.store.unidentified(None, 5).await.unwrap().1, 1);
 
-        let none = json!({ "image_id": d.images[1], "title": "", "confidence": "unsure" });
+        let none = json!({
+            "image_id": d.images[1], "title": null, "creators": [null],
+            "piece": { "left": null }, "confidence": "unsure"
+        });
         let kept = call(&at, SAVE, none).await.unwrap();
         assert!(!kept.is_error);
         assert_eq!(d.store.unidentified(None, 5).await.unwrap().1, 0);
