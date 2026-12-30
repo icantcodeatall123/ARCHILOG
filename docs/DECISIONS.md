@@ -1020,3 +1020,13 @@ One entry per decision: context, decision, reason. Newest last.
 - **Type or element.** The type is for a work that is itself a sign, such as a landmark sign. The Elements group Signs and street art (D-164) stays for a sign that is one thing in an image and can be boxed. Billboard is in both on purpose; how a sign is made (Neon sign, Ghost sign, Hand-painted sign) stays an element only.
 - Sign is a tag and not only the group, because the work lookup suggests tags and leaves groups out: Wikidata's "neon sign" suggests Sign.
 - Seed version 9. Only additions, so nothing already tagged changes.
+
+## D-168 Art beside architecture
+- Asked for: "add an art based section. So there is a toggle up top for art vs architecture or both ... So fine art can be stored within the system too".
+- **One library, two halves.** Every image and every work is art or architecture (`assets.domain`, `projects.domain`, migration 0010). An image is where its work is: setting a work moves the image, and moving an image moves its work and the work's other images. A folder has a domain too (`roots.domain`), which is what its new images start as. What was in the library before is architecture.
+- **The switch** is in the top bar on every screen: Art, Architecture, Both. It is a setting (`libraryDomain`), so it is there at the next start. It scopes the library, the index, the Inbox, the map, the timeline and Insights. Collections, the tag manager and the lists in Settings always show everything, because they are about what was put in them and not about what is on screen.
+- **Search** can say it too: `is:art`, `is:architecture`, `medium:`, `subject:`, `movement:`, `museum:`. `artist:` was already the same as `architect:`.
+- **A work of art** has a medium, dimensions and where it is held, the lines of a museum label, and kinds of its own (Painting, Drawing, Print, Photograph, Sculpture and so on, else Artwork). It has no status, elements or building types. Look up still fills it in: Wikidata's creators were already read for sculptures.
+- **Three facets** for art: Medium, Subject and Movements (seed version 10). Museums is a list of the places works are held. In one half, facets that belong to the other are left out, and Architects and artists is called by the one it holds.
+- **Where the wordmark goes.** The switch needs about 200 px. Below 1360 px the top bar shows the red mark without the name; at the smallest window (1000 px) everything still fits.
+- Not chosen: a separate library or database for art. A person credited in both, collections across both, and one search are worth more than the separation. Not chosen either: a tag for art. A tag can be left off, and the library would then have images that are in neither half.

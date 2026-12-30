@@ -4,8 +4,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use archilog_core::facets::{FixedFacet, decade_of};
+use archilog_core::facets::{FixedFacet, decade_of, facet_domain};
 use archilog_core::geometry::NormRect;
+use archilog_core::model::Domain;
 use archilog_core::query::{
     BuiltinFacets, Clause, EntityField, FacetLookup, HasWhat, IsWhat, Orientation, Predicate,
     Query, QueryError,
@@ -81,6 +82,9 @@ pub struct SearchRequest {
     /// snip alone) to 1 (the whole image). See `NormRect::context`.
     #[serde(default)]
     pub padding: f64,
+    /// Only the art or only the architecture (D-168); None is both.
+    #[serde(default)]
+    pub domain: Option<Domain>,
 }
 
 /// Results in a compact column layout: index i of every vector describes item i.
@@ -448,6 +452,11 @@ async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<
                     }
                 }
                 // A state is only ever a work's: location tags have no states.
+                EntityField::Museum => RKind::Place {
+                    col: "p.held_at_fold",
+                    folds: values.iter().map(|v| fold(v)).collect(),
+                    tag_ids: vec![],
+                },
                 EntityField::State => RKind::Place {
                     col: "p.region",
                     folds: values.iter().map(|v| v.trim().to_string()).collect(),
@@ -803,6 +812,8 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
         }),
         RKind::Is(w) => Sql::raw(match w {
             IsWhat::Favorite => "a.favorite = 1",
+            IsWhat::Art => "a.domain = 'art'",
+            IsWhat::Architecture => "a.domain = 'architecture'",
             // An element is sorted once it says which one (D-163).
             IsWhat::Untagged => {
                 "(NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id) AND (NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) OR (a.anonymous = 1 AND NOT EXISTS (SELECT 1 FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id WHERE x.asset_id = a.id AND f.key = 'elements'))))"
@@ -836,8 +847,12 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
     }
 }
 
-fn where_sql(clauses: &[Resolved], scope: Scope) -> Sql {
-    let mut s = Sql::raw("1");
+fn where_sql(clauses: &[Resolved], scope: Scope, domain: Option<Domain>) -> Sql {
+    let mut s = Sql::raw(match domain {
+        None => "1",
+        Some(Domain::Art) => "a.domain = 'art'",
+        Some(Domain::Architecture) => "a.domain = 'architecture'",
+    });
     for c in clauses {
         s.push(" AND ");
         s.append(clause_sql(c, scope));
@@ -946,6 +961,7 @@ type Row = (
     f64,
     f64,
     Option<String>,
+    Option<String>,
 );
 
 impl Store {
@@ -974,20 +990,21 @@ impl Store {
     pub async fn facet_counts(
         &self,
         query_text: &str,
+        domain: Option<Domain>,
         limit: u32,
     ) -> StoreResult<Vec<FacetCounts>> {
         let mut conn = self.pool.acquire().await?;
         if query_text.trim().is_empty() {
-            let key = format!("facets:{limit}");
+            let key = format!("facets:{limit}:{domain:?}");
             return self
                 .cached_counts(&mut conn, &key, async |c| {
                     let query = compile_text(c, "").await?;
-                    facet_counts(c, &query, limit).await
+                    facet_counts(c, &query, domain, limit).await
                 })
                 .await;
         }
         let query = compile_text(&mut conn, query_text).await?;
-        facet_counts(&mut conn, &query, limit).await
+        facet_counts(&mut conn, &query, domain, limit).await
     }
 
     /// Whole-library counts, recomputed only when the library changed: any metadata change
@@ -1039,16 +1056,16 @@ pub async fn run_search(
         "0"
     };
 
-    let mut sql = Sql::raw("SELECT kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp FROM (");
+    let mut sql = Sql::raw("SELECT kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp, crop FROM (");
     let want_images = !(snips_active && req.mode == ResultMode::SnipsOnly);
     if want_images {
         let scope = Scope::Image {
             via_boxes: !snips_active,
         };
         sql.push(&format!(
-            "SELECT 'a' AS kind, a.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, 0.0 AS rx, 0.0 AS ry, 1.0 AS rw, 1.0 AS rh, 0 AS z, {grp} AS grp, {sort} AS s, {hero} AS hero FROM assets a WHERE "
+            "SELECT 'a' AS kind, a.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, 0.0 AS rx, 0.0 AS ry, 1.0 AS rw, 1.0 AS rh, 0 AS z, {grp} AS grp, {sort} AS s, {hero} AS hero, a.crop AS crop FROM assets a WHERE "
         ));
-        sql.append(where_sql(&clauses, scope));
+        sql.append(where_sql(&clauses, scope, req.domain));
         if req.mode == ResultMode::Details {
             sql.push(" AND a.anonymous = 1");
         }
@@ -1058,11 +1075,11 @@ pub async fn run_search(
             sql.push(" UNION ALL ");
         }
         sql.push(&format!(
-            "SELECT 'r' AS kind, r.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, r.x AS rx, r.y AS ry, r.w AS rw, r.h AS rh, r.z_index AS z, {region_grp} AS grp, {sort} AS s, 0 AS hero FROM regions r JOIN assets a ON a.id = r.asset_id WHERE "
+            "SELECT 'r' AS kind, r.id AS id, a.id AS asset_id, a.width AS aw, a.height AS ah, r.x AS rx, r.y AS ry, r.w AS rw, r.h AS rh, r.z_index AS z, {region_grp} AS grp, {sort} AS s, 0 AS hero, NULL AS crop FROM regions r JOIN assets a ON a.id = r.asset_id WHERE "
         ));
         sql.append(drive);
         sql.push(" AND ");
-        sql.append(where_sql(&clauses, Scope::Region));
+        sql.append(where_sql(&clauses, Scope::Region, req.domain));
     }
     let desc = natural_desc(req.sort) != req.reverse;
     let dir = if desc { "DESC" } else { "ASC" };
@@ -1094,7 +1111,8 @@ pub async fn run_search(
     };
     let context = req.padding;
     let mut last_group: Option<Option<String>> = None;
-    for (i, (kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp)) in rows.into_iter().enumerate() {
+    for (i, (kind, id, asset_id, aw, ah, rx, ry, rw, rh, grp, crop)) in rows.into_iter().enumerate()
+    {
         let (w, h) = (aw.max(1) as u32, ah.max(1) as u32);
         let aspect = if kind == "r" {
             out.snip_count += 1;
@@ -1112,6 +1130,8 @@ pub async fn run_search(
             out.kinds.push('a');
             if aw <= 0 || ah <= 0 {
                 1.5
+            } else if let Some(piece) = crate::read::crop_rect(crop.as_deref()) {
+                piece.aspect(w, h)
             } else {
                 aw as f64 / ah as f64
             }
@@ -1172,7 +1192,11 @@ pub struct FacetCounts {
     pub total_values: u32,
 }
 
-async fn fill_result_table(conn: &mut SqliteConnection, query: &Query) -> StoreResult<()> {
+async fn fill_result_table(
+    conn: &mut SqliteConnection,
+    query: &Query,
+    domain: Option<Domain>,
+) -> StoreResult<()> {
     let clauses = resolve_query(conn, query).await?;
     sqlx::query("CREATE TEMP TABLE IF NOT EXISTS res (id TEXT PRIMARY KEY) WITHOUT ROWID")
         .execute(&mut *conn)
@@ -1181,7 +1205,11 @@ async fn fill_result_table(conn: &mut SqliteConnection, query: &Query) -> StoreR
         .execute(&mut *conn)
         .await?;
     let mut sql = Sql::raw("INSERT INTO temp.res (id) SELECT a.id FROM assets a WHERE ");
-    sql.append(where_sql(&clauses, Scope::Image { via_boxes: true }));
+    sql.append(where_sql(
+        &clauses,
+        Scope::Image { via_boxes: true },
+        domain,
+    ));
     bind_exec(sqlx::query(::sqlx::AssertSqlSafe(sql.s.clone())), &sql.p)
         .execute(&mut *conn)
         .await?;
@@ -1204,6 +1232,8 @@ pub fn field_for_facet_key(key: &str) -> &str {
         "ideas" => "idea",
         "locations" => "location",
         "colors" => "color",
+        "subjects" => "subject",
+        "movements" => "movement",
         other => other,
     }
 }
@@ -1211,9 +1241,10 @@ pub fn field_for_facet_key(key: &str) -> &str {
 pub async fn facet_counts(
     conn: &mut SqliteConnection,
     query: &Query,
+    domain: Option<Domain>,
     limit: u32,
 ) -> StoreResult<Vec<FacetCounts>> {
-    fill_result_table(conn, query).await?;
+    fill_result_table(conn, query, domain).await?;
     counts_over_res(conn, limit, false).await
 }
 
@@ -1388,6 +1419,22 @@ pub(crate) async fn counts_over_res(
     out.push(entity_counts(
         FixedFacet::Collections,
         collections,
+        limit,
+        all_values,
+    ));
+
+    let museums: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT p.held_at_fold, min(p.held_at), COUNT(DISTINCT temp.res.id) FROM projects p
+         LEFT JOIN asset_projects ap ON ap.project_id = p.id
+         LEFT JOIN temp.res ON temp.res.id = ap.asset_id
+         WHERE p.held_at_fold IS NOT NULL AND p.held_at_fold <> ''
+         GROUP BY p.held_at_fold ORDER BY p.held_at_fold",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    out.push(entity_counts(
+        FixedFacet::Museums,
+        museums,
         limit,
         all_values,
     ));
@@ -1645,24 +1692,52 @@ fn finish(
     }
 }
 
-/// Every value of every facet with its library-wide count (index menu, general index).
-pub async fn index_counts(conn: &mut SqliteConnection) -> StoreResult<Vec<FacetCounts>> {
+/// Every value of every facet with its library-wide count (index menu, general index). For one
+/// half of the library, what belongs to the other half is left out: its facets, and the names
+/// with no image here.
+pub async fn index_counts(
+    conn: &mut SqliteConnection,
+    domain: Option<Domain>,
+) -> StoreResult<Vec<FacetCounts>> {
     sqlx::query("CREATE TEMP TABLE IF NOT EXISTS res (id TEXT PRIMARY KEY) WITHOUT ROWID")
         .execute(&mut *conn)
         .await?;
     sqlx::query("DELETE FROM temp.res")
         .execute(&mut *conn)
         .await?;
-    sqlx::query("INSERT INTO temp.res (id) SELECT id FROM assets")
+    sqlx::query("INSERT INTO temp.res (id) SELECT id FROM assets WHERE ?1 IS NULL OR domain = ?1")
+        .bind(domain.map(Domain::as_str))
         .execute(&mut *conn)
         .await?;
-    counts_over_res(conn, 0, true).await
+    let mut counts = counts_over_res(conn, 0, true).await?;
+    if let Some(here) = domain {
+        let tag_facets: Vec<String> = sqlx::query_scalar("SELECT key FROM facets")
+            .fetch_all(&mut *conn)
+            .await?;
+        counts.retain(|f| f.total_values > 0 || facet_domain(&f.key).is_none_or(|d| d == here));
+        for f in &mut counts {
+            // Tags are a vocabulary to pick from; names are only listed where they are used.
+            if !tag_facets.contains(&f.key) || facet_domain(&f.key).is_some_and(|d| d != here) {
+                f.values.retain(|v| v.count > 0);
+            }
+            // One half has artists or architects, never both.
+            if f.key == FixedFacet::Architects.key() {
+                f.name = match here {
+                    Domain::Art => "Artists",
+                    Domain::Architecture => "Architects",
+                }
+                .to_owned();
+            }
+        }
+    }
+    Ok(counts)
 }
 
 impl Store {
-    pub async fn index_counts(&self) -> StoreResult<Vec<FacetCounts>> {
+    pub async fn index_counts(&self, domain: Option<Domain>) -> StoreResult<Vec<FacetCounts>> {
         let mut conn = self.pool.acquire().await?;
-        self.cached_counts(&mut conn, "index", async |c| index_counts(c).await)
+        let key = format!("index:{domain:?}");
+        self.cached_counts(&mut conn, &key, async |c| index_counts(c, domain).await)
             .await
     }
 }
@@ -1687,7 +1762,10 @@ pub fn check_query(text: &str) -> Result<(), StoreError> {
 
 /// Combination entries for the index ("Plans of museums"): each drawing or media type paired
 /// with each building type that has images of both (building tags are inherited).
-pub async fn index_combinations(conn: &mut SqliteConnection) -> StoreResult<Vec<FacetValueCount>> {
+pub async fn index_combinations(
+    conn: &mut SqliteConnection,
+    domain: Option<Domain>,
+) -> StoreResult<Vec<FacetValueCount>> {
     let rows: Vec<(String, String, String, String, i64)> = sqlx::query_as(
         "WITH hits AS (
             SELECT x.asset_id AS aid, x.tag_id AS tid FROM asset_tags x
@@ -1707,11 +1785,13 @@ pub async fn index_combinations(conn: &mut SqliteConnection) -> StoreResult<Vec<
          )
          SELECT m.mid, mt.name, ty.tyid, tt.name, COUNT(*) FROM m
          JOIN ty ON ty.aid = m.aid
+         JOIN assets a ON a.id = m.aid AND (?1 IS NULL OR a.domain = ?1)
          JOIN tags mt ON mt.id = m.mid JOIN tags tt ON tt.id = ty.tyid
          GROUP BY m.mid, ty.tyid
          ORDER BY mt.name_fold, tt.name_fold
          LIMIT 2000",
     )
+    .bind(domain.map(Domain::as_str))
     .fetch_all(&mut *conn)
     .await?;
     Ok(rows
@@ -1735,8 +1815,11 @@ pub async fn index_combinations(conn: &mut SqliteConnection) -> StoreResult<Vec<
 }
 
 impl Store {
-    pub async fn index_combinations(&self) -> StoreResult<Vec<FacetValueCount>> {
+    pub async fn index_combinations(
+        &self,
+        domain: Option<Domain>,
+    ) -> StoreResult<Vec<FacetValueCount>> {
         let mut conn = self.pool.acquire().await?;
-        index_combinations(&mut conn).await
+        index_combinations(&mut conn, domain).await
     }
 }

@@ -1,6 +1,7 @@
 //! Library-wide figures for the Insights screen: how far the tagging work has got, and when the
 //! photographs were taken. Read-only aggregates over every image in the library.
 
+use archilog_core::model::Domain;
 use serde::Serialize;
 use specta::Type;
 use sqlx::SqliteConnection;
@@ -29,7 +30,12 @@ pub struct YearCount {
     pub count: u32,
 }
 
-pub async fn library_stats(conn: &mut SqliteConnection) -> StoreResult<LibraryStats> {
+/// The figures of one half of the library, or (None) of all of it.
+pub async fn library_stats(
+    conn: &mut SqliteConnection,
+    domain: Option<Domain>,
+) -> StoreResult<LibraryStats> {
+    let domain = domain.map(Domain::as_str);
     let (images, tagged, with_building, with_boxes, favorites): (i64, i64, i64, i64, i64) =
         sqlx::query_as(
             "SELECT COUNT(*),
@@ -39,18 +45,23 @@ pub async fn library_stats(conn: &mut SqliteConnection) -> StoreResult<LibrarySt
                 coalesce(sum(EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id)), 0),
                 coalesce(sum(EXISTS (SELECT 1 FROM regions r WHERE r.asset_id = a.id)), 0),
                 coalesce(sum(a.favorite <> 0), 0)
-             FROM assets a",
+             FROM assets a WHERE ?1 IS NULL OR a.domain = ?1",
         )
+        .bind(domain)
         .fetch_one(&mut *conn)
         .await?;
-    let snips: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM regions")
-        .fetch_one(&mut *conn)
-        .await?;
+    let snips: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM regions r JOIN assets a ON a.id = r.asset_id WHERE ?1 IS NULL OR a.domain = ?1",
+    )
+    .bind(domain)
+    .fetch_one(&mut *conn)
+    .await?;
     let years: Vec<(i64, i64)> = sqlx::query_as(
         "SELECT CAST(substr(taken_at, 1, 4) AS INTEGER) AS y, COUNT(*) FROM assets
-         WHERE taken_at IS NOT NULL AND length(taken_at) >= 4
+         WHERE taken_at IS NOT NULL AND length(taken_at) >= 4 AND (?1 IS NULL OR domain = ?1)
          GROUP BY y HAVING y BETWEEN 1826 AND 2100 ORDER BY y",
     )
+    .bind(domain)
     .fetch_all(&mut *conn)
     .await?;
     let n = |v: i64| u32::try_from(v).unwrap_or(u32::MAX);
@@ -72,8 +83,8 @@ pub async fn library_stats(conn: &mut SqliteConnection) -> StoreResult<LibrarySt
 }
 
 impl Store {
-    pub async fn library_stats(&self) -> StoreResult<LibraryStats> {
+    pub async fn library_stats(&self, domain: Option<Domain>) -> StoreResult<LibraryStats> {
         let mut conn = self.pool.acquire().await?;
-        library_stats(&mut conn).await
+        library_stats(&mut conn, domain).await
     }
 }

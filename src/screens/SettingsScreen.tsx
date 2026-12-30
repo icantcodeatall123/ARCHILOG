@@ -22,6 +22,7 @@ import { Input, Segmented, Select, Slider, Switch } from "@/components/ui/contro
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { addFolders } from "./WelcomeScreen";
+import { DomainChoice } from "@/components/edit/ArtFields";
 import { openAdd } from "@/components/intake/AddDialog";
 import { restartToUpdate } from "@/components/shell/UpdateButton";
 import { PeopleManager, WorksManager } from "./settings/Manage";
@@ -185,6 +186,10 @@ function Folders() {
                 <Switch checked={r.readCloudOnly} onChange={(v) => act(() => api.updateRoot(r.id, { readCloudOnly: v }))} label={`${s.readCloud}: ${r.path}`} />
                 {s.readCloud}
               </label>
+              <div className="flex items-center gap-3 text-sm text-ink-2">
+                <span>{s.rootDomain}</span>
+                <DomainChoice value={r.domain} onChange={(domain) => act(() => api.updateRoot(r.id, { domain }))} />
+              </div>
               {!r.picks && <Exclusions value={r.exclusions} onSave={(ex) => act(() => api.updateRoot(r.id, { exclusions: ex }))} />}
             </div>
           </li>
@@ -415,7 +420,7 @@ function Keyboard() {
 function Unused() {
   const people = usePeople();
   const projects = useProjects();
-  const counts = useFacetCounts("");
+  const counts = useFacetCounts("", true, null);
   const execute = useExecute();
   const place = usePlaceText();
   const credited = useMemo(() => {

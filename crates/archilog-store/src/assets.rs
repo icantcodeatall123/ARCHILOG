@@ -1,6 +1,7 @@
 //! Asset and file rows written by the scanner (not user commands, so not on the undo stack).
 
 use archilog_core::ids::{new_id, now_iso};
+use archilog_core::model::Domain;
 use serde::{Deserialize, Serialize};
 use sqlx::SqliteConnection;
 
@@ -24,6 +25,10 @@ pub struct AssetFacts {
     pub phash: Option<String>,
     pub xmp_keywords: Vec<String>,
     pub title: Option<String>,
+    /// Where a new image goes: the half of the library its folder is for (D-168). An image the
+    /// library has already stays where it is.
+    #[serde(default)]
+    pub domain: Option<Domain>,
 }
 
 /// Find or create the asset for a content hash. Returns (asset id, created).
@@ -44,8 +49,8 @@ pub async fn upsert_asset(
     let now = now_iso();
     let (file_name, folder) = file_and_folder(rel_path);
     sqlx::query(
-        "INSERT INTO assets (id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, phash, xmp_keywords, title, sort_file_name, sort_folder, added_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO assets (id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, phash, xmp_keywords, title, domain, sort_file_name, sort_folder, added_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(&facts.content_hash)
@@ -61,6 +66,7 @@ pub async fn upsert_asset(
     .bind(&facts.phash)
     .bind(serde_json::to_string(&facts.xmp_keywords)?)
     .bind(&facts.title)
+    .bind(facts.domain.unwrap_or(Domain::Architecture).as_str())
     .bind(file_name.to_lowercase())
     .bind(folder.to_lowercase())
     .bind(&now)
@@ -111,6 +117,11 @@ pub async fn update_asset_facts(
         _ => false,
     };
     if changed {
+        // A frame around the piece means nothing on another picture.
+        sqlx::query("UPDATE assets SET crop = NULL, crop_by_hand = 0 WHERE id = ?")
+            .bind(asset_id)
+            .execute(&mut *conn)
+            .await?;
         sqlx::query("UPDATE regions SET needs_review = 1 WHERE asset_id = ?")
             .bind(asset_id)
             .execute(&mut *conn)

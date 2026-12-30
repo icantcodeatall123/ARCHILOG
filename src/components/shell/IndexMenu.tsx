@@ -14,7 +14,7 @@ import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { Swatch, swatchWord } from "@/components/ui/swatch";
-import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
+import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, LINK_NEEDS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
 import { cn } from "@/lib/utils";
 import { useRecent } from "@/state/recent";
 import { useUiStore } from "@/state/ui";
@@ -73,8 +73,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
   const counts = scope === "search" && query ? narrowed : library;
   const settings = useSettings();
   const recent = useRecent();
-  const [active, setActive] = useState("elements");
-  const combos = useIndexCombinations(active === "combinations");
+  const [chosen, setActive] = useState("elements");
   const hideEmpty = settings.data?.hideEmptyIndexValues ?? false;
   // All values, or only those with images (D-148). The same setting as in Settings, so it holds
   // from one opening to the next; shown at once, then saved.
@@ -104,7 +103,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
     const named = (key: string) => (key === "general" ? s.general : key === "combinations" ? s.combinations : allFacets.get(key)?.name ?? key);
     for (const g of indexGroups()) {
       for (const key of g.facets) if (key === "general" || key === "combinations" || allFacets.has(key)) out.push({ key, label: named(key), kind: "facet", group: g.label });
-      for (const link of g.links ?? []) out.push({ key: link.key, label: link.label, kind: "link", group: g.label, link });
+      for (const link of g.links ?? []) if (!LINK_NEEDS[link.key] || allFacets.has(LINK_NEEDS[link.key]!)) out.push({ key: link.key, label: link.label, kind: "link", group: g.label, link });
     }
     // Facets the user made, shown in the index, come last.
     for (const f of library.data ?? []) {
@@ -112,6 +111,9 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
     }
     return out;
   }, [allFacets, library.data]);
+  // A list that is not in this half of the library (Elements, among art) gives way to the first.
+  const active = rail.length === 0 || rail.some((r) => r.key === chosen) ? chosen : (rail.find((r) => r.kind === "facet")?.key ?? chosen);
+  const combos = useIndexCombinations(active === "combinations");
 
   const facet: FacetCounts | undefined = active === "general" || active === "combinations" ? undefined : byKey.get(active);
   const isTree = TREE_FACETS.has(active) && (grouped || active === "places");

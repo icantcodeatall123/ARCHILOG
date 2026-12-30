@@ -1,9 +1,10 @@
 ---
 source: crates/archilog-core/tests/query_resolve.rs
+assertion_line: 100
 expression: "failed(\"is:pretty\")"
 ---
 input: "is:pretty"
-message: "Unknown value `pretty` for `is:`. Use favorite, untagged, missing, cloud, duplicate, offline, prominent or element"
+message: "Unknown value `pretty` for `is:`. Use favorite, art, architecture, untagged, missing, cloud, duplicate, offline, prominent or element"
 span:
   start: 3
   end: 9

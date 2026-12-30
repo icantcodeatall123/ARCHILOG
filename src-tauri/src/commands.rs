@@ -3,6 +3,7 @@
 use std::sync::atomic::Ordering;
 
 use archilog_core::command::{ChangeSet, Command};
+use archilog_core::model::Domain;
 use archilog_store::read::{
     CardView, EditState, FacetInfo, PersonInfo, ProjectInfo, TagInfo, ViewerItem,
 };
@@ -228,17 +229,21 @@ pub async fn search(state: State<'_, AppState>, request: SearchRequest) -> AppRe
 pub async fn facet_counts(
     state: State<'_, AppState>,
     query: String,
+    domain: Option<Domain>,
     limit: u32,
 ) -> AppResult<Vec<FacetCounts>> {
     state.dev_delay().await;
-    Ok(state.store.facet_counts(&query, limit).await?)
+    Ok(state.store.facet_counts(&query, domain, limit).await?)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub async fn index_counts(state: State<'_, AppState>) -> AppResult<Vec<FacetCounts>> {
+pub async fn index_counts(
+    state: State<'_, AppState>,
+    domain: Option<Domain>,
+) -> AppResult<Vec<FacetCounts>> {
     state.dev_delay().await;
-    Ok(state.store.index_counts().await?)
+    Ok(state.store.index_counts(domain).await?)
 }
 
 /// Library-wide figures for the Insights screen.
@@ -246,9 +251,10 @@ pub async fn index_counts(state: State<'_, AppState>) -> AppResult<Vec<FacetCoun
 #[specta::specta]
 pub async fn library_stats(
     state: State<'_, AppState>,
+    domain: Option<Domain>,
 ) -> AppResult<archilog_store::stats::LibraryStats> {
     state.dev_delay().await;
-    Ok(state.store.library_stats().await?)
+    Ok(state.store.library_stats(domain).await?)
 }
 
 /// Parse a query without running it. `None` when it is valid.
@@ -473,9 +479,10 @@ pub async fn suggest_rules(
 #[specta::specta]
 pub async fn index_combinations(
     state: State<'_, AppState>,
+    domain: Option<Domain>,
 ) -> AppResult<Vec<archilog_store::search::FacetValueCount>> {
     state.dev_delay().await;
-    Ok(state.store.index_combinations().await?)
+    Ok(state.store.index_combinations(domain).await?)
 }
 
 #[tauri::command]

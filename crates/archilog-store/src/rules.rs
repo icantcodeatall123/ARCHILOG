@@ -104,17 +104,7 @@ pub async fn apply_actions(
     let now = now_iso();
     for a in assets {
         if let Some(p) = &actions.project_id {
-            sqlx::query("DELETE FROM asset_projects WHERE asset_id = ? AND project_id <> ?")
-                .bind(a)
-                .bind(p)
-                .execute(&mut *conn)
-                .await?;
-            sqlx::query("INSERT OR IGNORE INTO asset_projects (asset_id, project_id, is_primary, created_at) VALUES (?, ?, 1, ?)")
-                .bind(a)
-                .bind(p)
-                .bind(&now)
-                .execute(&mut *conn)
-                .await?;
+            crate::commands::set_work(conn, a, Some(p)).await?;
         }
         for t in &actions.tag_ids {
             sqlx::query("INSERT OR IGNORE INTO asset_tags (asset_id, tag_id, source, created_at) VALUES (?, ?, 'folder_rule', ?)")

@@ -1,17 +1,17 @@
 // TanStack Query keys, and which keys each changed entity kind invalidates.
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import type { ChangeSet, EntityKind, SearchRequest } from "./types";
+import type { ChangeSet, Domain, EntityKind, SearchRequest } from "./types";
 
 export const keys = {
   appInfo: ["appInfo"] as const,
   update: ["update"] as const,
   settings: ["settings"] as const,
   search: (req: SearchRequest) => ["search", req] as const,
-  facetCounts: (query: string) => ["facetCounts", query] as const,
-  facetCountsAll: (query: string) => ["facetCounts", query, "all"] as const,
-  indexCounts: ["indexCounts"] as const,
-  libraryStats: ["libraryStats"] as const,
-  indexCombinations: ["indexCombinations"] as const,
+  facetCounts: (query: string, domain: Domain | null) => ["facetCounts", query, domain] as const,
+  facetCountsAll: (query: string, domain: Domain | null) => ["facetCounts", query, domain, "all"] as const,
+  indexCounts: (domain: Domain | null) => ["indexCounts", domain] as const,
+  libraryStats: (domain: Domain | null) => ["libraryStats", domain] as const,
+  indexCombinations: (domain: Domain | null) => ["indexCombinations", domain] as const,
   collections: ["collections"] as const,
   collection: (id: string, padding: number) => ["collection", id, padding] as const,
   duplicates: (threshold: number | null) => ["duplicates", threshold] as const,

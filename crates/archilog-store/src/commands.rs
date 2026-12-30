@@ -7,8 +7,11 @@ use archilog_core::command::{
     Target,
 };
 use archilog_core::geometry::NormRect;
+use archilog_core::identify::{FoundWork, Identification, useful_piece};
 use archilog_core::ids::{new_id, now_iso};
-use archilog_core::model::{AppliesTo, CollectionKind, PersonKind, Profession};
+use archilog_core::model::{
+    AppliesTo, CollectionKind, CreditRole, Domain, PersonKind, Profession, work_kind, work_kind_in,
+};
 use archilog_core::text::{fold, person_sort_name, slug};
 use sqlx::SqliteConnection;
 
@@ -285,11 +288,18 @@ async fn insert_project(conn: &mut SqliteConnection, input: &ProjectInput) -> St
     let now = now_iso();
     let (name, official) = work_names(input)?;
     let aliases = input.aliases.clone().unwrap_or_default();
-    sqlx::query("INSERT INTO projects (id, name, name_fold, kind, aliases, aliases_fold, year_start, year_end, status, city, city_fold, region, country, country_fold, address, lat, lon, website, note, official_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    let domain = input.domain.unwrap_or(Domain::Architecture);
+    let (medium, dimensions, held_at) = (
+        label_text(&input.medium),
+        label_text(&input.dimensions),
+        label_text(&input.held_at),
+    );
+    sqlx::query("INSERT INTO projects (id, name, name_fold, domain, kind, aliases, aliases_fold, year_start, year_end, status, city, city_fold, region, country, country_fold, address, lat, lon, website, note, official_name, medium, dimensions, held_at, held_at_fold, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(&id)
         .bind(&name)
         .bind(fold(&name))
-        .bind(archilog_core::model::work_kind(input.kind.as_deref()))
+        .bind(domain.as_str())
+        .bind(work_kind_in(domain, input.kind.as_deref()))
         .bind(json_list(&aliases))
         .bind(names_fold(&aliases, official.as_deref()))
         .bind(input.year_start)
@@ -306,11 +316,23 @@ async fn insert_project(conn: &mut SqliteConnection, input: &ProjectInput) -> St
         .bind(&input.website)
         .bind(&input.note)
         .bind(&official)
+        .bind(&medium)
+        .bind(&dimensions)
+        .bind(&held_at)
+        .bind(held_at.as_deref().map(fold))
         .bind(&now)
         .bind(&now)
         .execute(&mut *conn)
         .await?;
     Ok(id)
+}
+
+/// A line of a museum label: trimmed, and None when there is nothing in it.
+fn label_text(v: &Option<String>) -> Option<String> {
+    v.as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(str::to_owned)
 }
 
 /// A work's shown name and its official name (D-153): with a nickname, the nickname is shown and
@@ -433,6 +455,258 @@ async fn add_tag(conn: &mut SqliteConnection, target: &Target, tag_id: &str) -> 
         .bind(&now)
         .execute(&mut *conn)
         .await?;
+    Ok(())
+}
+
+/// Put an image in a work, or in none.
+pub(crate) async fn set_work(
+    conn: &mut SqliteConnection,
+    asset_id: &str,
+    project_id: Option<&str>,
+) -> StoreResult<()> {
+    let now = now_iso();
+    sqlx::query("DELETE FROM asset_projects WHERE asset_id = ? AND project_id IS NOT ?")
+        .bind(asset_id)
+        .bind(project_id)
+        .execute(&mut *conn)
+        .await?;
+    let Some(p) = project_id else { return Ok(()) };
+    sqlx::query("INSERT OR IGNORE INTO asset_projects (asset_id, project_id, is_primary, created_at) VALUES (?, ?, 1, ?)")
+        .bind(asset_id)
+        .bind(p)
+        .bind(&now)
+        .execute(&mut *conn)
+        .await?;
+    // A named work replaces "no named work" (D-154).
+    sqlx::query("UPDATE assets SET anonymous = 0, updated_at = ? WHERE id = ? AND anonymous <> 0")
+        .bind(&now)
+        .bind(asset_id)
+        .execute(&mut *conn)
+        .await?;
+    // The image is where its work is (D-168).
+    sqlx::query(
+        "UPDATE assets SET domain = p.domain, updated_at = ?1 FROM projects p
+         WHERE assets.id = ?2 AND p.id = ?3 AND assets.domain <> p.domain",
+    )
+    .bind(&now)
+    .bind(asset_id)
+    .bind(p)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Move a work to a domain, and every image in it.
+async fn set_work_domain(
+    conn: &mut SqliteConnection,
+    project_id: &str,
+    domain: Domain,
+) -> StoreResult<()> {
+    let now = now_iso();
+    // A kind nobody chose follows the work: a building is an artwork once it is art.
+    let (from, to) = match domain {
+        Domain::Art => (work_kind(None), work_kind_in(domain, None)),
+        Domain::Architecture => (work_kind_in(Domain::Art, None), work_kind(None)),
+    };
+    sqlx::query(
+        "UPDATE projects SET domain = ?1, kind = CASE kind WHEN ?2 THEN ?3 ELSE kind END, updated_at = ?4
+         WHERE id = ?5 AND domain <> ?1",
+    )
+    .bind(domain.as_str())
+    .bind(from)
+    .bind(to)
+    .bind(&now)
+    .bind(project_id)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE assets SET domain = ?1, updated_at = ?2
+         WHERE domain <> ?1 AND id IN (SELECT asset_id FROM asset_projects WHERE project_id = ?3)",
+    )
+    .bind(domain.as_str())
+    .bind(&now)
+    .bind(project_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Frame an image to its piece. A frame that is not by hand gives way to one that is.
+async fn set_crop(
+    conn: &mut SqliteConnection,
+    asset_id: &str,
+    rect: Option<NormRect>,
+    by_hand: bool,
+) -> StoreResult<()> {
+    let (w, h) = asset_dims(conn, asset_id).await?;
+    let json = rect
+        .map(|r| serde_json::to_string(&r.clamped(w, h)))
+        .transpose()?;
+    sqlx::query(
+        "UPDATE assets SET crop = ?1, crop_by_hand = ?2, updated_at = ?3
+         WHERE id = ?4 AND (?2 = 1 OR crop_by_hand = 0)",
+    )
+    .bind(json)
+    .bind(i64::from(by_hand))
+    .bind(now_iso())
+    .bind(asset_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// A name as it is compared: no case, no accents, no article in front ("The Kiss" is "Kiss").
+fn name_key(name: &str) -> String {
+    let f = fold(name);
+    for article in [
+        "the ", "a ", "an ", "la ", "le ", "les ", "el ", "il ", "der ", "die ", "das ",
+    ] {
+        if let Some(rest) = f.strip_prefix(article).filter(|r| !r.is_empty()) {
+            return rest.to_owned();
+        }
+    }
+    f
+}
+
+/// The work in the library that a found work is: the same title, and a maker in common when both
+/// have makers (there is more than one "The Kiss").
+async fn known_work(conn: &mut SqliteConnection, work: &FoundWork) -> StoreResult<Option<String>> {
+    let title = name_key(&work.title);
+    let rows: Vec<(String, String, String, String)> = sqlx::query_as(
+        "SELECT id, name_fold, aliases_fold, domain FROM projects ORDER BY created_at",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let makers: Vec<String> = work.creators.iter().map(|c| fold(&c.name)).collect();
+    let mut without_makers = None;
+    for (id, name, aliases, domain) in rows {
+        if name_key(&name) != title && !aliases.split(" | ").any(|a| name_key(a) == title) {
+            continue;
+        }
+        let credited: Vec<(String, String)> = sqlx::query_as(
+            "SELECT pe.name_fold, pe.aliases_fold FROM project_credits pc JOIN people pe ON pe.id = pc.person_id WHERE pc.project_id = ?",
+        )
+        .bind(&id)
+        .fetch_all(&mut *conn)
+        .await?;
+        if credited.iter().any(|(n, al)| {
+            makers.contains(n) || al.split(" | ").any(|a| makers.iter().any(|m| m == a))
+        }) {
+            return Ok(Some(id));
+        }
+        if (credited.is_empty() || makers.is_empty())
+            && domain == work.domain.as_str()
+            && without_makers.is_none()
+        {
+            without_makers = Some(id);
+        }
+    }
+    Ok(without_makers)
+}
+
+async fn person_named(
+    conn: &mut SqliteConnection,
+    name: &str,
+    role: CreditRole,
+    created: &mut Vec<String>,
+) -> StoreResult<String> {
+    let f = fold(name);
+    let known: Option<String> = sqlx::query_scalar(
+        "SELECT id FROM people WHERE name_fold = ?1 OR (' | ' || aliases_fold || ' | ') LIKE '% | ' || ?2 || ' | %' ESCAPE '\\'
+         ORDER BY name_fold = ?1 DESC, created_at LIMIT 1",
+    )
+    .bind(&f)
+    .bind(crate::util::like_escape(&f))
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(id) = known {
+        return Ok(id);
+    }
+    // Artists are listed by the works they made; "architect" is the only profession a maker has.
+    let professions = match role {
+        CreditRole::Artist | CreditRole::Designer => vec![],
+        _ => vec![Profession::Architect],
+    };
+    let id = insert_person(
+        conn,
+        &PersonInput {
+            name: name.to_owned(),
+            professions: Some(professions),
+            ..Default::default()
+        },
+    )
+    .await?;
+    created.push(id.clone());
+    Ok(id)
+}
+
+/// Facets that describe the work, so every photo of it has them, and not one photo.
+const WORK_FACETS: &[&str] = &["types", "styles", "medium", "subjects", "movements"];
+
+async fn apply_identification(
+    conn: &mut SqliteConnection,
+    asset_id: &str,
+    found: &Identification,
+    created: &mut Vec<String>,
+) -> StoreResult<()> {
+    if let Some(work) = found.work.clone().and_then(FoundWork::cleaned) {
+        let project = match known_work(conn, &work).await? {
+            Some(id) => id,
+            None => {
+                let mut credits = Vec::new();
+                for c in &work.creators {
+                    credits.push(CreditInput {
+                        person_id: person_named(conn, &c.name, c.role, created).await?,
+                        role: c.role,
+                    });
+                }
+                let id = insert_project(
+                    conn,
+                    &ProjectInput {
+                        name: work.title.clone(),
+                        domain: Some(work.domain),
+                        kind: work.kind.clone(),
+                        year_start: work.year_start,
+                        year_end: work.year_end,
+                        city: work.city.clone(),
+                        region: work.region.clone(),
+                        country: work.country.clone(),
+                        medium: work.medium.clone(),
+                        dimensions: work.dimensions.clone(),
+                        held_at: work.held_at.clone(),
+                        ..Default::default()
+                    },
+                )
+                .await?;
+                set_credits(conn, &id, &credits).await?;
+                created.push(id.clone());
+                id
+            }
+        };
+        set_work(conn, asset_id, Some(&project)).await?;
+        for name in &work.tags {
+            let tags: Vec<(String, String)> = sqlx::query_as(
+                "SELECT t.id, f.key FROM tags t JOIN facets f ON f.id = t.facet_id
+                 WHERE t.name_fold = ? AND t.hidden = 0 ORDER BY f.sort_order, t.sort_order LIMIT 1",
+            )
+            .bind(fold(name))
+            .fetch_all(&mut *conn)
+            .await?;
+            for (tag, facet) in tags {
+                let target = if WORK_FACETS.contains(&facet.as_str()) {
+                    Target::Project(project.clone())
+                } else {
+                    Target::Asset(asset_id.to_owned())
+                };
+                if applies(&target, tag_info(conn, &tag).await?.applies_to) {
+                    add_tag(conn, &target, &tag).await?;
+                }
+            }
+        }
+    }
+    if let Some(piece) = found.piece.and_then(useful_piece) {
+        set_crop(conn, asset_id, Some(piece), false).await?;
+    }
     Ok(())
 }
 
@@ -809,7 +1083,7 @@ async fn run(
             sqlx::query("UPDATE projects SET name = ?, name_fold = ?, kind = coalesce(?, kind), aliases = ?, aliases_fold = ?, year_start = ?, year_end = ?, status = ?, city = ?, city_fold = ?, region = ?, country = ?, country_fold = ?, address = ?, lat = ?, lon = ?, website = ?, note = ?, official_name = ?, updated_at = ? WHERE id = ?")
                 .bind(&name)
                 .bind(fold(&name))
-                .bind(input.kind.as_deref().map(|k| archilog_core::model::work_kind(Some(k))))
+                .bind(input.kind.as_deref().map(|k| work_kind(Some(k))))
                 .bind(json_list(&aliases))
                 .bind(names_fold(&aliases, official.as_deref()))
                 .bind(input.year_start)
@@ -830,6 +1104,29 @@ async fn run(
                 .bind(project_id)
                 .execute(&mut *conn)
                 .await?;
+            for (col, value) in [
+                ("medium", &input.medium),
+                ("dimensions", &input.dimensions),
+                ("held_at", &input.held_at),
+            ] {
+                if value.is_some() {
+                    sqlx::query(sqlf!("UPDATE projects SET {col} = ? WHERE id = ?"))
+                        .bind(label_text(value))
+                        .bind(project_id)
+                        .execute(&mut *conn)
+                        .await?;
+                }
+            }
+            if input.held_at.is_some() {
+                sqlx::query("UPDATE projects SET held_at_fold = ? WHERE id = ?")
+                    .bind(label_text(&input.held_at).as_deref().map(fold))
+                    .bind(project_id)
+                    .execute(&mut *conn)
+                    .await?;
+            }
+            if let Some(domain) = input.domain {
+                set_work_domain(conn, project_id, domain).await?;
+            }
         }
         Command::SetProjectCredits {
             project_id,
@@ -881,28 +1178,42 @@ async fn run(
                 require(conn, "projects", "work", p).await?;
             }
             for a in asset_ids {
+                set_work(conn, a, project_id.as_deref()).await?;
+            }
+        }
+        Command::SetDomain { asset_ids, domain } => {
+            for a in asset_ids {
+                require(conn, "assets", "image", a).await?;
+                let works: Vec<String> =
+                    sqlx::query_scalar("SELECT project_id FROM asset_projects WHERE asset_id = ?")
+                        .bind(a)
+                        .fetch_all(&mut *conn)
+                        .await?;
+                for w in works {
+                    set_work_domain(conn, &w, *domain).await?;
+                }
                 sqlx::query(
-                    "DELETE FROM asset_projects WHERE asset_id = ? AND project_id IS NOT ?",
+                    "UPDATE assets SET domain = ?, updated_at = ? WHERE id = ? AND domain <> ?",
                 )
+                .bind(domain.as_str())
+                .bind(&now)
                 .bind(a)
-                .bind(project_id)
+                .bind(domain.as_str())
                 .execute(&mut *conn)
                 .await?;
-                if let Some(p) = project_id {
-                    sqlx::query("INSERT OR IGNORE INTO asset_projects (asset_id, project_id, is_primary, created_at) VALUES (?, ?, 1, ?)")
-                        .bind(a)
-                        .bind(p)
-                        .bind(&now)
-                        .execute(&mut *conn)
-                        .await?;
-                    // A named work replaces "no named work" (D-154).
-                    sqlx::query("UPDATE assets SET anonymous = 0, updated_at = ? WHERE id = ? AND anonymous <> 0")
-                        .bind(&now)
-                        .bind(a)
-                        .execute(&mut *conn)
-                        .await?;
-                }
             }
+        }
+        Command::SetCrop {
+            asset_id,
+            rect,
+            by_hand,
+        } => {
+            require(conn, "assets", "image", asset_id).await?;
+            set_crop(conn, asset_id, *rect, *by_hand).await?;
+        }
+        Command::ApplyIdentification { asset_id, found } => {
+            require(conn, "assets", "image", asset_id).await?;
+            apply_identification(conn, asset_id, found, created).await?;
         }
         Command::SetAnonymous {
             asset_ids,

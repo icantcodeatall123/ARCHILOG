@@ -1,6 +1,7 @@
 // Browser-mode fixture library. Images live in public/fixtures (scripts/make-fixtures.mjs).
 import manifest from "../../public/fixtures/manifest.json";
-import type { DrawingScale } from "@/ipc/types";
+import type { Domain, DrawingScale, IdentificationInfo } from "@/ipc/types";
+import type { Rect } from "@/lib/snipFrame";
 
 export type MockTag = {
   id: string;
@@ -44,6 +45,12 @@ export type MockAsset = {
   status: string;
   /** The scale it is measured with (D-142). */
   scale?: DrawingScale | null;
+  /** Architecture when absent (D-168). */
+  domain?: Domain;
+  /** The piece in the photo (D-169), and whether it was framed by hand. */
+  crop?: Rect | null;
+  cropByHand?: boolean;
+  identification?: IdentificationInfo | null;
 };
 
 export type MockPerson = {
@@ -78,6 +85,11 @@ export type MockProject = {
   officialName?: string | null;
   lat?: number | null;
   lon?: number | null;
+  /** Architecture when absent (D-168). */
+  domain?: Domain;
+  medium?: string | null;
+  dimensions?: string | null;
+  heldAt?: string | null;
   architectIds: string[];
   /** The full team in order; when absent, the architects alone. */
   credits?: { personId: string; role: string }[];
@@ -111,6 +123,9 @@ const FACETS: MockDb["facets"] = [
   { id: "f-types", key: "types", name: "Types", hierarchical: true, appliesTo: "any", showInIndex: true, sortOrder: 60 },
   { id: "f-spaces", key: "spaces", name: "Spaces", hierarchical: true, appliesTo: "any", showInIndex: true, sortOrder: 70 },
   { id: "f-media", key: "media", name: "Drawings and media", hierarchical: true, appliesTo: "asset", showInIndex: true, sortOrder: 80 },
+  { id: "f-medium", key: "medium", name: "Medium", hierarchical: true, appliesTo: "any", showInIndex: true, sortOrder: 82 },
+  { id: "f-subjects", key: "subjects", name: "Subject", hierarchical: true, appliesTo: "any", showInIndex: true, sortOrder: 84 },
+  { id: "f-movements", key: "movements", name: "Movements", hierarchical: true, appliesTo: "any", showInIndex: true, sortOrder: 86 },
   { id: "f-styles", key: "styles", name: "Styles", hierarchical: false, appliesTo: "any", showInIndex: true, sortOrder: 90 },
   { id: "f-ideas", key: "ideas", name: "Ideas", hierarchical: false, appliesTo: "any", showInIndex: true, sortOrder: 100 },
   { id: "f-colors", key: "colors", name: "Color", hierarchical: false, appliesTo: "any", showInIndex: true, sortOrder: 105 },
@@ -203,7 +218,38 @@ const PROJECTS: MockProject[] = [
   { id: "b-sendai", name: "Sendai Mediatheque", yearEnd: 2001, city: "Sendai", country: "Japan", status: "built", architectIds: ["p-ito"], tagIds: [T("types", "Culture", "Library"), T("materiality", "Metal", "Steel")] },
 ];
 
-type ManifestEntry = { file: string; kind: string; width: number; height: number };
+// Art (D-168), for browser mode and the tests that ask for it.
+const ART_TAGS: MockTag[] = [
+  ...tree("medium", [
+    ["Painting", null, ["Oil", "Acrylic", "Watercolor"]],
+    ["Print", null, ["Etching", "Lithograph"]],
+    ["Sculpture", null, ["Bronze", "Marble"]],
+  ]),
+  ...tree("subjects", [
+    ["People", null, ["Portrait", "Figure"]],
+    ["Places", null, ["Landscape", "Cityscape"]],
+    ["Abstract and pattern", null, ["Abstract"]],
+  ]),
+  ...tree("movements", [
+    ["1800 to 1900", null, ["Post-Impressionism", "Impressionism"]],
+    ["1900 to 1945", null, ["Neoplasticism", "Cubism"]],
+  ]),
+];
+const ARTISTS: MockPerson[] = [
+  { id: "p-gogh", name: "Vincent van Gogh", sortName: "Gogh, Vincent van", kind: "person", birthYear: 1853, deathYear: 1890, country: "Netherlands", professions: ["artist"] },
+  { id: "p-mondrian", name: "Piet Mondrian", sortName: "Mondrian, Piet", kind: "person", birthYear: 1872, deathYear: 1944, country: "Netherlands", professions: ["artist"] },
+  { id: "p-brancusi", name: "Constantin Brâncuși", sortName: "Brâncuși, Constantin", kind: "person", birthYear: 1876, deathYear: 1957, country: "Romania", professions: ["artist"] },
+];
+const artist = (id: string) => ({ architectIds: [id], credits: [{ personId: id, role: "artist" }] });
+const ART_WORKS: MockProject[] = [
+  { id: "w-night", name: "The Starry Night", kind: "painting", domain: "art", yearEnd: 1889, medium: "Oil on canvas", dimensions: "29 x 36 1/4 in", heldAt: "Museum of Modern Art", city: "New York", region: "New York", country: "United States", status: null, prominent: true, ...artist("p-gogh"), tagIds: [T("medium", "Painting", "Oil"), T("subjects", "Places", "Landscape"), T("movements", "1800 to 1900", "Post-Impressionism")] },
+  { id: "w-red", name: "Composition with Red, Blue and Yellow", kind: "painting", domain: "art", yearEnd: 1930, medium: "Oil on canvas", dimensions: "18 1/8 x 18 1/8 in", heldAt: "Kunsthaus Zürich", city: "Zürich", country: "Switzerland", status: null, ...artist("p-mondrian"), tagIds: [T("medium", "Painting", "Oil"), T("subjects", "Abstract and pattern", "Abstract"), T("movements", "1900 to 1945", "Neoplasticism")] },
+  { id: "w-bird", name: "Bird in Space", kind: "sculpture", domain: "art", yearEnd: 1928, medium: "Bronze", dimensions: null, heldAt: "Museum of Modern Art", city: "New York", region: "New York", country: "United States", status: null, ...artist("p-brancusi"), tagIds: [T("medium", "Sculpture", "Bronze"), T("subjects", "Abstract and pattern", "Abstract")] },
+];
+/** The work each art fixture shows, in the order of the manifest; null is one nobody has named yet. */
+const ART_CYCLE = ["w-night", "w-red", null, "w-red", "w-bird", null, null, null];
+
+type ManifestEntry = { file: string; kind: string; width: number; height: number; art?: boolean; piece?: Rect | null };
 
 const PROJECT_CYCLE = ["b-vals", "b-kolumba", "b-savoye", "b-salk", "b-light", "b-sendai"];
 
@@ -241,10 +287,11 @@ function boxesFor(kind: string, assetId: string, i: number): MockRegion[] {
   }
 }
 
-export function createFixtureDb(): MockDb {
+export function createFixtureDb({ art = false }: { art?: boolean } = {}): MockDb {
   const assets: MockAsset[] = [];
   const regions: MockRegion[] = [];
-  (manifest as ManifestEntry[]).forEach((m, i) => {
+  const all = manifest as ManifestEntry[];
+  all.filter((m) => !m.art).forEach((m, i) => {
     const id = `a-${String(i + 1).padStart(2, "0")}`;
     const projectId = i % 7 === 6 ? null : (PROJECT_CYCLE[i % PROJECT_CYCLE.length] ?? null);
     const project = PROJECTS.find((p) => p.id === projectId);
@@ -271,11 +318,33 @@ export function createFixtureDb(): MockDb {
     });
     if (i % 7 !== 6) regions.push(...boxesFor(m.kind, id, i));
   });
+  if (art) {
+    all.filter((m) => m.art).forEach((m, i) => {
+      assets.push({
+        id: `art-${i + 1}`,
+        file: `/fixtures/${m.file}`,
+        fileName: `IMG_${4021 + i}.JPG`,
+        folder: "Refs\\Art",
+        width: m.width,
+        height: m.height,
+        projectId: ART_CYCLE[i] ?? null,
+        tagIds: [],
+        favorite: false,
+        title: null,
+        note: null,
+        addedAt: new Date(Date.UTC(2026, 10, 2, 12, 0, 0) - i * 3_600_000).toISOString(),
+        photographerId: null,
+        status: "ok",
+        domain: "art",
+        crop: m.piece ?? null,
+      });
+    });
+  }
   return {
-    facets: FACETS.map((f) => ({ ...f })),
-    tags: TAGS.map((t) => ({ ...t, aliases: [...t.aliases] })),
-    people: PEOPLE.map((p) => ({ ...p })),
-    projects: PROJECTS.map((p) => ({ ...p, architectIds: [...p.architectIds], tagIds: [...p.tagIds] })),
+    facets: FACETS.filter((f) => art || !["medium", "subjects", "movements"].includes(f.key)).map((f) => ({ ...f })),
+    tags: [...TAGS, ...(art ? ART_TAGS : [])].map((t) => ({ ...t, aliases: [...t.aliases] })),
+    people: [...PEOPLE, ...(art ? ARTISTS : [])].map((p) => ({ ...p })),
+    projects: [...PROJECTS, ...(art ? ART_WORKS : [])].map((p) => ({ ...p, architectIds: [...p.architectIds], tagIds: [...p.tagIds] })),
     assets,
     regions,
     collections: [

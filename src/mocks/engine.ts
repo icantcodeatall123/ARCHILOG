@@ -1,6 +1,6 @@
 // In-memory stand-in for the Rust backend, for browser mode and UI tests. It follows the same
 // rules as the store (inheritance, hierarchy, snips) in a simplified form; the real logic lives in Rust.
-import { contextFrame } from "@/lib/snipFrame";
+import { contextFrame, type Rect } from "@/lib/snipFrame";
 import { isAuthor } from "@/lib/works";
 import type {
   EditState,
@@ -13,6 +13,7 @@ import type {
   DuplicateGroup,
   Command,
   CommandResult,
+  Domain,
   FacetCounts,
   FacetInfo,
   FacetValueCount,
@@ -41,14 +42,30 @@ export const fold = (s: string) =>
 /** A kind of work as it is stored: lowercase, single spaces; a building when empty. */
 const workKind = (kind: string | null | undefined) => (kind ?? "").trim().split(/\s+/).join(" ").toLowerCase().slice(0, 40) || "building";
 /** The query fields that mean the same thing. */
-const FIELD_ALIASES: Record<string, string> = { artist: "architect", artists: "architect", designer: "architect", by: "architect", architects: "architect", work: "building", works: "building", buildings: "building", project: "building", kinds: "kind" };
+const FIELD_ALIASES: Record<string, string> = { museums: "museum", artist: "architect", artists: "architect", designer: "architect", by: "architect", architects: "architect", work: "building", works: "building", buildings: "building", project: "building", kinds: "kind" };
 
 const FIELD_FACETS: Record<string, string> = {
   element: "elements", elements: "elements", material: "materiality", materials: "materiality", materiality: "materiality",
   type: "types", types: "types", space: "spaces", spaces: "spaces", media: "media", drawing: "media", style: "styles",
   styles: "styles", idea: "ideas", ideas: "ideas", location: "locations",
   color: "colors", colors: "colors", colour: "colors", colours: "colors",
+  medium: "medium", mediums: "medium", subject: "subjects", subjects: "subjects", movement: "movements", movements: "movements",
 };
+/** The facets that belong to one half of the library (D-168). */
+const FACET_DOMAIN: Record<string, Domain> = {
+  elements: "architecture", materiality: "architecture", types: "architecture", spaces: "architecture", media: "architecture",
+  medium: "art", subjects: "art", movements: "art", museums: "art",
+};
+const domainOf = (x: { domain?: Domain } | null | undefined): Domain => x?.domain ?? "architecture";
+/** A number for a frame, as Rust makes one: another frame never has the same picture (D-169). */
+const frameVersion = (r: Rect | null | undefined) => {
+  if (!r) return null;
+  let h = 7;
+  for (const v of [r.x, r.y, r.w, r.h]) h = (h * 31 + Math.round(v * 1e6)) % 4_294_967_291;
+  return h;
+};
+/** The shape an image is shown in: its piece when it has one, or the whole photo. */
+const shownAspect = (a: MockAsset) => (a.crop ? (a.crop.w * a.width) / (a.crop.h * a.height) : a.width / a.height);
 
 type Clause = { negated: boolean; field: string | null; values: string[]; start: number; end: number };
 
@@ -79,7 +96,7 @@ export function parseQuery(text: string): Clause[] {
       return [...out, cur].filter(Boolean);
     };
     const groups = field ? pieces(raw, "+").map((g) => pieces(g, ",").map((v) => v.replace(/^"|"$/g, ""))) : [[raw.replace(/^"|"$/g, "")]];
-    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "photographer", "city", "state", "region", "country", "area", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
+    if (field && !(field in FIELD_FACETS) && !["tag", "architect", "building", "kind", "museum", "photographer", "city", "state", "region", "country", "area", "year", "decade", "is", "has", "folder", "collection", "orientation", "status", "needs"].includes(field)) {
       const start = m.index + (m[1] ? 1 : 0);
       appError({ kind: "query", message: `Unknown field \`${field}\``, start, end: start + field.length });
     }
@@ -176,6 +193,8 @@ export class MockEngine {
       ok = !!p && c.values.some((v) => fold(p.name).startsWith(fold(v)) || p.id === v);
     } else if (field === "kind") {
       ok = !!p && c.values.some((v) => workKind(p.kind) === workKind(v));
+    } else if (field === "museum") {
+      ok = !!p?.heldAt && c.values.some((v) => fold(p.heldAt ?? "").startsWith(fold(v)));
     } else if (field === "city") {
       ok = !!p?.city && c.values.some((v) => fold(p.city ?? "").startsWith(fold(v)));
     } else if (field === "state" || field === "region") {
@@ -199,6 +218,7 @@ export class MockEngine {
       ok =
         v === "favorite" ? a.favorite
         : v === "prominent" || v === "famous" ? !!p?.prominent
+        : v === "art" || v === "architecture" ? domainOf(a) === v
         : v === "element" || v === "anonymous" ? !!a.anonymous
         : v === "untagged" ? !a.projectId && (a.tagIds.length === 0 || (!!a.anonymous && !this.elementTag(a.tagIds)))
         : v === "missing" ? a.status === "missing"
@@ -207,7 +227,7 @@ export class MockEngine {
       const v = c.values[0];
       ok = v === "boxes" || v === "snips" ? this.db.regions.some((r) => r.assetId === a.id) : v === "building" ? !!a.projectId : v === "tags" ? a.tagIds.length > 0 : false;
     } else if (field === "orientation") {
-      const ar = a.width / a.height;
+      const ar = shownAspect(a);
       const cls = ar >= 2 ? "panorama" : Math.abs(ar - 1) <= 0.05 ? "square" : ar > 1 ? "landscape" : "portrait";
       ok = c.values.includes(cls);
     } else if (field === "collection") {
@@ -230,11 +250,11 @@ export class MockEngine {
     const positiveTagClauses = clauses.filter((c) => !c.negated && c.field && (c.field in FIELD_FACETS || c.field === "tag"));
     const snipsActive = mode !== "fullImages" && positiveTagClauses.length > 0;
     const items: { kind: "a" | "r"; id: string; assetId: string; aspect: number; sortKey: string }[] = [];
-    const sorted = [...this.db.assets].sort((x, y) => (req.sort === "fileName" ? x.fileName.localeCompare(y.fileName) : y.addedAt.localeCompare(x.addedAt)));
+    const sorted = this.scoped(req.domain).sort((x, y) => (req.sort === "fileName" ? x.fileName.localeCompare(y.fileName) : y.addedAt.localeCompare(x.addedAt)));
     const padding = req.padding ?? 0;
     for (const a of sorted) {
       if (!(snipsActive && mode === "snipsOnly") && (mode !== "details" || a.anonymous) && clauses.every((c) => this.matches(a, c, { viaBoxes: !snipsActive }))) {
-        items.push({ kind: "a", id: a.id, assetId: a.id, aspect: a.width / a.height, sortKey: a.addedAt });
+        items.push({ kind: "a", id: a.id, assetId: a.id, aspect: shownAspect(a), sortKey: a.addedAt });
       }
       if (snipsActive) {
         for (const r of this.db.regions.filter((x) => x.assetId === a.id).sort((x, y) => x.zIndex - y.zIndex)) {
@@ -300,9 +320,14 @@ export class MockEngine {
     };
   }
 
-  private resultAssets(query: string): MockAsset[] {
+  /** The images in one half of the library, or in both. */
+  private scoped(domain: Domain | null | undefined): MockAsset[] {
+    return this.db.assets.filter((a) => !domain || domainOf(a) === domain);
+  }
+
+  private resultAssets(query: string, domain?: Domain | null): MockAsset[] {
     const clauses = parseQuery(query);
-    return this.db.assets.filter((a) => clauses.every((c) => this.matches(a, c, { viaBoxes: true })));
+    return this.scoped(domain).filter((a) => clauses.every((c) => this.matches(a, c, { viaBoxes: true })));
   }
 
   private counts(assets: MockAsset[], allValues: boolean): FacetCounts[] {
@@ -319,6 +344,8 @@ export class MockEngine {
     const ent = (key: string, name: string, field: string, rows: { id: string; label: string; count: number }[]) =>
       out.push(finish(key, name, rows.filter((r) => allValues || r.count > 0).map((r) => ({ id: r.id, label: r.label, clause: `${field}:${quote(r.label)}`, count: r.count, parentId: null })), allValues));
     ent("architects", "Architects and artists", "architect", this.db.people.filter((p) => p.professions.includes("architect") || this.db.projects.some((w) => w.architectIds.includes(p.id))).map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => this.project(a.projectId)?.architectIds.includes(p.id)).length })));
+    const museums = [...new Set(this.db.projects.flatMap((p) => (p.heldAt ? [p.heldAt] : [])))].sort();
+    ent("museums", "Museums", "museum", museums.map((m) => ({ id: m, label: m, count: assets.filter((a) => this.project(a.projectId)?.heldAt === m).length })));
     ent("photographers", "Photographers", "photographer", this.db.people.filter((p) => p.professions.includes("photographer")).map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => a.photographerId === p.id).length })));
     ent("buildings", "Works", "building", this.db.projects.map((p) => ({ id: p.id, label: p.name, count: assets.filter((a) => a.projectId === p.id).length })));
     ent(
@@ -369,19 +396,29 @@ export class MockEngine {
     return out;
   }
 
-  facetCounts(query: string): FacetCounts[] {
-    return this.counts(this.resultAssets(query), false);
+  facetCounts(query: string, domain?: Domain | null): FacetCounts[] {
+    return this.counts(this.resultAssets(query, domain), false);
   }
 
-  indexCounts(): FacetCounts[] {
-    return this.counts(this.db.assets, true);
+  indexCounts(domain?: Domain | null): FacetCounts[] {
+    const all = this.counts(this.scoped(domain), true);
+    if (!domain) return all.filter((f) => f.key !== "museums" || f.totalValues > 0);
+    return all
+      .filter((f) => f.totalValues > 0 || (FACET_DOMAIN[f.key] ?? domain) === domain)
+      .map((f) => {
+        const tags = this.db.facets.some((x) => x.key === f.key);
+        const values = tags && (FACET_DOMAIN[f.key] ?? domain) === domain ? f.values : f.values.filter((v) => v.count > 0);
+        return { ...f, values, name: f.key === "architects" ? (domain === "art" ? "Artists" : "Architects") : f.name };
+      });
   }
 
   /** Coverage and capture years (fixture photos get a spread of years by position). */
-  libraryStats(): LibraryStats {
-    const assets = this.db.assets;
-    const boxed = new Set(this.db.regions.map((r) => r.assetId));
-    const tagged = new Set(this.db.regions.filter((r) => r.tagIds.length > 0).map((r) => r.assetId));
+  libraryStats(domain?: Domain | null): LibraryStats {
+    const assets = this.scoped(domain);
+    const ids = new Set(assets.map((a) => a.id));
+    const regions = this.db.regions.filter((r) => ids.has(r.assetId));
+    const boxed = new Set(regions.map((r) => r.assetId));
+    const tagged = new Set(regions.filter((r) => r.tagIds.length > 0).map((r) => r.assetId));
     const years = new Map<number, number>();
     assets.forEach((_a, i) => {
       if (i % 3 === 2) return;
@@ -390,7 +427,7 @@ export class MockEngine {
     });
     return {
       images: assets.length,
-      snips: this.db.regions.length,
+      snips: regions.length,
       tagged: assets.filter((a) => a.tagIds.length > 0 || tagged.has(a.id)).length,
       withBuilding: assets.filter((a) => a.projectId).length,
       withBoxes: assets.filter((a) => boxed.has(a.id)).length,
@@ -400,13 +437,13 @@ export class MockEngine {
   }
 
   /** Media × building type pairs with images ("Plans of museums"). */
-  indexCombinations(): FacetValueCount[] {
+  indexCombinations(domain?: Domain | null): FacetValueCount[] {
     const leaves = (facetKey: string) => this.db.tags.filter((t) => t.facetKey === facetKey && t.parentId);
     const out: FacetValueCount[] = [];
     for (const m of leaves("media")) {
-      if (this.resultAssets(`media:${quote(m.name)}`).length === 0) continue;
+      if (this.resultAssets(`media:${quote(m.name)}`, domain).length === 0) continue;
       for (const t of leaves("types")) {
-        const n = this.resultAssets(`media:${quote(m.name)} type:${quote(t.name)}`).length;
+        const n = this.resultAssets(`media:${quote(m.name)} type:${quote(t.name)}`, domain).length;
         if (n > 0) out.push({ id: `${m.id}+${t.id}`, label: `${pluralEn(m.name)} of ${pluralEn(t.name).toLowerCase()}`, clause: `media:${quote(m.name)} type:${quote(t.name)}`, count: n, parentId: null });
       }
     }
@@ -447,7 +484,7 @@ export class MockEngine {
       } else {
         result.kinds += "a";
         result.ids.push(a.id);
-        result.aspects.push(a.width / Math.max(1, a.height));
+        result.aspects.push(shownAspect(a));
         result.imageCount++;
       }
       result.assetIds.push(a.id);
@@ -491,7 +528,7 @@ export class MockEngine {
   projectInfo(id: string): ProjectInfo {
     const p = this.db.projects.find((x) => x.id === id) ?? appError({ kind: "notFound", entity: "work", id });
     return {
-      id: p.id, name: p.name, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: p.region ?? null,
+      id: p.id, name: p.name, domain: domainOf(p), medium: p.medium ?? null, dimensions: p.dimensions ?? null, heldAt: p.heldAt ?? null, kind: workKind(p.kind), aliases: [], yearStart: null, yearEnd: p.yearEnd, status: p.status, city: p.city, region: p.region ?? null,
       country: p.country, address: null, lat: p.lat ?? null, lon: p.lon ?? null, website: null, note: null, heroAssetId: p.heroAssetId ?? null, officialName: p.officialName ?? null, prominent: p.prominent ?? false, isStarter: false,
       credits: (p.credits ?? p.architectIds.map((pid) => ({ personId: pid, role: "architect" }))).map((c) => ({ personId: c.personId, name: this.db.people.find((x) => x.id === c.personId)?.name ?? "", role: c.role })),
       tags: p.tagIds.map((t) => this.tagRef(t)).filter((t): t is TagRef => !!t),
@@ -509,7 +546,7 @@ export class MockEngine {
       const arch = p?.architectIds[0] ? this.db.people.find((x) => x.id === p.architectIds[0]) : undefined;
       const el = region?.tagIds.map((t) => this.db.tags.find((x) => x.id === t)).find((t) => t?.facetKey === "elements");
       out.push({
-        id, kind: region ? "r" : "a", assetId: a.id, regionId: region?.id ?? null, fileName: a.fileName, folder: a.folder,
+        id, kind: region ? "r" : "a", domain: domainOf(a), crop: a.crop ? { ...a.crop } : null, cropVersion: frameVersion(a.crop), assetId: a.id, regionId: region?.id ?? null, fileName: a.fileName, folder: a.folder,
         title: a.title, width: a.width, height: a.height, favorite: a.favorite,
         boxCount: this.db.regions.filter((r) => r.assetId === a.id).length, status: a.status,
         building: p ? { id: p.id, name: p.name } : null, prominent: p?.prominent ?? false, anonymous: !!a.anonymous, architect: arch ? { id: arch.id, name: arch.name } : null,
@@ -544,7 +581,8 @@ export class MockEngine {
         return { id: r.id, rect: { ...r.rect }, label: r.label, note: r.note, zIndex: r.zIndex, version: r.version, needsReview: r.needsReview, tags, color: tags.find((t) => t.facetKey === "elements")?.color ?? null };
       });
     return {
-      id: a.id, contentHash: `mock${a.id}`, width: a.width, height: a.height, orientation: 1, format: "png", takenAt: null,
+      id: a.id, contentHash: `mock${a.id}`, domain: domainOf(a), crop: a.crop ? { ...a.crop } : null, cropVersion: frameVersion(a.crop), cropByHand: !!a.cropByHand,
+      identification: a.identification ?? null, width: a.width, height: a.height, orientation: 1, format: "png", takenAt: null,
       camera: null, lens: null, gpsLat: null, gpsLon: null, title: a.title, note: a.note, favorite: a.favorite, anonymous: !!a.anonymous, sourceUrl: null,
       sourceNote: null, licenseNote: null, needsReview: false, addedAt: a.addedAt, fileName: a.fileName, subjects: this.subjectsOf(a.tagIds),
       locations: [{ fileId: `f-${a.id}`, rootId: "root-1", rootLabel: "Refs", rootStatus: "online", path: `D:\\${a.folder}\\${a.fileName}`, relPath: `${a.folder.replace(/^Refs\\/, "")}\\${a.fileName}`, size: 245_000, status: a.status, isPrimary: true }],
@@ -581,6 +619,7 @@ export class MockEngine {
     return {
       total: assets.length,
       anonymous: assets.filter((a) => a.anonymous).length,
+      art: assets.filter((a) => domainOf(a) === "art").length,
       works: [...works].map(([id, count]) => ({ work: this.projectInfo(id), count })).sort((x, y) => y.count - x.count),
       tags: [...tags].flatMap(([id, count]) => {
         const tag = this.tagRef(id);
@@ -624,6 +663,47 @@ export class MockEngine {
 
   projects(): ProjectInfo[] {
     return this.db.projects.map((p) => this.projectInfo(p.id));
+  }
+
+  /** A work and its images are in one half of the library (D-168). */
+  private setWorkDomain(id: string, domain: Domain) {
+    const p = this.project(id);
+    if (!p) return;
+    if (domainOf(p) !== domain && ["building", "artwork"].includes(workKind(p.kind))) p.kind = domain === "art" ? "artwork" : "building";
+    p.domain = domain;
+    for (const a of this.db.assets) if (a.projectId === id) a.domain = domain;
+  }
+
+  private personNamed(name: string, role: string): string {
+    const known = this.db.people.find((p) => fold(p.name) === fold(name));
+    if (known) return known.id;
+    const id = this.nextId("p");
+    this.db.people.push({ id, name, sortName: name, kind: "person", birthYear: null, deathYear: null, country: null, professions: [role] });
+    return id;
+  }
+
+  private applyIdentification(a: MockAsset, found: Extract<Command, { type: "applyIdentification" }>["found"]) {
+    const w = found.work;
+    if (w) {
+      let p = this.db.projects.find((x) => domainOf(x) === w.domain && fold(x.name) === fold(w.title));
+      if (!p) {
+        const credits = (w.creators ?? []).map((c) => ({ personId: this.personNamed(c.name, c.role), role: c.role as string }));
+        p = {
+          id: this.nextId("b"), name: w.title, domain: w.domain, kind: workKind(w.kind || (w.domain === "art" ? "artwork" : "building")), yearEnd: w.yearEnd ?? null,
+          medium: w.medium ?? null, dimensions: w.dimensions ?? null, heldAt: w.heldAt ?? null, city: w.city ?? null, region: w.region ?? null, country: w.country ?? null,
+          status: null, credits, architectIds: credits.filter((c) => isAuthor(c.role)).map((c) => c.personId), tagIds: [],
+        };
+        this.db.projects.push(p);
+      }
+      a.projectId = p.id;
+      a.anonymous = false;
+      a.domain = w.domain;
+      for (const name of w.tags ?? []) {
+        const tag = this.db.tags.find((t) => fold(t.name) === fold(name));
+        if (tag && !p.tagIds.includes(tag.id)) p.tagIds.push(tag.id);
+      }
+    }
+    if (found.piece && !a.cropByHand) a.crop = finiteRect(found.piece);
   }
 
   private nextId(prefix: string) {
@@ -684,11 +764,40 @@ export class MockEngine {
           touch("asset", id);
         }
         break;
+      case "setDomain":
+        label = cmd.domain === "art" ? "Move to art" : "Move to architecture";
+        for (const id of cmd.assetIds) {
+          const a = asset(id);
+          a.domain = cmd.domain;
+          if (a.projectId) this.setWorkDomain(a.projectId, cmd.domain);
+          touch("asset", id);
+        }
+        touch("project");
+        break;
+      case "setCrop": {
+        label = cmd.rect ? "Crop to the piece" : "Remove the crop";
+        const a = asset(cmd.assetId);
+        a.crop = cmd.rect ? finiteRect(cmd.rect) : null;
+        a.cropByHand = cmd.byHand;
+        touch("asset", a.id);
+        break;
+      }
+      case "applyIdentification":
+        label = "Set work";
+        this.applyIdentification(asset(cmd.assetId), cmd.found);
+        touch("asset", cmd.assetId);
+        touch("project");
+        touch("person");
+        touch("tag");
+        break;
       case "setBuilding":
         label = "Set work";
         for (const id of cmd.assetIds) {
           asset(id).projectId = cmd.projectId ?? null;
-          if (cmd.projectId) asset(id).anonymous = false;
+          if (cmd.projectId) {
+            asset(id).anonymous = false;
+            asset(id).domain = domainOf(this.project(cmd.projectId));
+          }
           touch("asset", id);
         }
         touch("project");
@@ -806,7 +915,7 @@ export class MockEngine {
         label = "Add work";
         const id = this.nextId("b");
         const nick = cmd.input.nickname?.trim();
-        this.db.projects.push({ id, name: nick || cmd.input.name, officialName: nick ? cmd.input.name : null, kind: workKind(cmd.input.kind), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, region: cmd.input.region ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => isAuthor(c.role)).map((c) => c.personId), tagIds: [] });
+        this.db.projects.push({ id, name: nick || cmd.input.name, officialName: nick ? cmd.input.name : null, domain: cmd.input.domain ?? "architecture", medium: cmd.input.medium ?? null, dimensions: cmd.input.dimensions ?? null, heldAt: cmd.input.heldAt ?? null, kind: workKind(cmd.input.kind || (cmd.input.domain === "art" ? "artwork" : null)), credits: (cmd.credits ?? []).map((c) => ({ personId: c.personId, role: c.role })), yearEnd: cmd.input.yearEnd ?? null, city: cmd.input.city ?? null, region: cmd.input.region ?? null, country: cmd.input.country ?? null, status: cmd.input.status ?? null, architectIds: (cmd.credits ?? []).filter((c) => isAuthor(c.role)).map((c) => c.personId), tagIds: [] });
         created.push(id);
         touch("project", id);
         break;
@@ -817,7 +926,8 @@ export class MockEngine {
         const i = cmd.input;
         if (i.kind != null) p.kind = workKind(i.kind);
         const nick = i.nickname?.trim();
-        Object.assign(p, { name: nick || i.name, officialName: nick && nick !== i.name ? i.name : null, yearEnd: i.yearEnd ?? null, city: i.city ?? null, region: i.region ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null });
+        Object.assign(p, { name: nick || i.name, officialName: nick && nick !== i.name ? i.name : null, yearEnd: i.yearEnd ?? null, city: i.city ?? null, region: i.region ?? null, country: i.country ?? null, status: i.status ?? null, lat: i.lat ?? null, lon: i.lon ?? null, medium: i.medium ?? null, dimensions: i.dimensions ?? null, heldAt: i.heldAt ?? null });
+        if (i.domain) this.setWorkDomain(p.id, i.domain);
         touch("project", p.id);
         break;
       }

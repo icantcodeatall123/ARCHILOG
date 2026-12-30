@@ -3,7 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { toast } from "sonner";
 import { api, errorMessage } from "./index";
 import { invalidateFor, keys } from "./keys";
-import type { AppSettings, Command, SearchRequest } from "./types";
+import type { AppSettings, Command, Domain, SearchRequest } from "./types";
+import { useScope } from "@/lib/scope";
 import { strings } from "@/strings";
 
 export const useAppInfo = () => useQuery({ queryKey: keys.appInfo, queryFn: api.appInfo });
@@ -16,23 +17,46 @@ export const useFacets = () => useQuery({ queryKey: keys.facets, queryFn: api.fa
 export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: () => api.tags(null) });
 export const usePeople = () => useQuery({ queryKey: keys.people, queryFn: api.people });
 export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: api.projects });
-export const useIndexCounts = () => useQuery({ queryKey: keys.indexCounts, queryFn: api.indexCounts });
-export const useLibraryStats = () => useQuery({ queryKey: keys.libraryStats, queryFn: api.libraryStats });
-export const useIndexCombinations = (enabled = true) => useQuery({ queryKey: keys.indexCombinations, queryFn: api.indexCombinations, enabled });
 export const useCollections = () => useQuery({ queryKey: keys.collections, queryFn: api.collections });
 export const useCollection = (id: string, padding: number) => useQuery({ queryKey: keys.collection(id, padding), queryFn: () => api.collection(id, padding), placeholderData: keepPreviousData });
 
-export function useSearch(req: SearchRequest, enabled = true) {
-  return useQuery({ queryKey: keys.search(req), queryFn: () => api.search(req), placeholderData: keepPreviousData, enabled });
+// Searches and counts follow the switch in the top bar (D-168): art, architecture, or both. A
+// caller that is about the whole library, whatever the switch says, passes `domain` itself
+// (null is both).
+function useDomain(asked?: Domain | null): Domain | null {
+  const scope = useScope();
+  return asked === undefined ? scope : asked;
 }
 
-export function useFacetCounts(query: string, enabled = true) {
-  return useQuery({ queryKey: keys.facetCounts(query), queryFn: () => api.facetCounts(query, 40), enabled, placeholderData: keepPreviousData });
+export function useIndexCounts(domain?: Domain | null) {
+  const d = useDomain(domain);
+  return useQuery({ queryKey: keys.indexCounts(d), queryFn: () => api.indexCounts(d), placeholderData: keepPreviousData });
+}
+
+export function useLibraryStats(domain?: Domain | null) {
+  const d = useDomain(domain);
+  return useQuery({ queryKey: keys.libraryStats(d), queryFn: () => api.libraryStats(d), placeholderData: keepPreviousData });
+}
+
+export function useIndexCombinations(enabled = true) {
+  const d = useScope();
+  return useQuery({ queryKey: keys.indexCombinations(d), queryFn: () => api.indexCombinations(d), enabled });
+}
+
+export function useSearch(req: SearchRequest, enabled = true) {
+  const scoped = { ...req, domain: useDomain(req.domain) };
+  return useQuery({ queryKey: keys.search(scoped), queryFn: () => api.search(scoped), placeholderData: keepPreviousData, enabled });
+}
+
+export function useFacetCounts(query: string, enabled = true, domain?: Domain | null) {
+  const d = useDomain(domain);
+  return useQuery({ queryKey: keys.facetCounts(query, d), queryFn: () => api.facetCounts(query, d, 40), enabled, placeholderData: keepPreviousData });
 }
 
 /** Every value present in a search's results, with no limit per facet (the Index, narrowed). */
 export function useFacetCountsAll(query: string, enabled = true) {
-  return useQuery({ queryKey: keys.facetCountsAll(query), queryFn: () => api.facetCounts(query, 0), enabled: enabled && !!query.trim(), placeholderData: keepPreviousData });
+  const d = useScope();
+  return useQuery({ queryKey: keys.facetCountsAll(query, d), queryFn: () => api.facetCounts(query, d, 0), enabled: enabled && !!query.trim(), placeholderData: keepPreviousData });
 }
 
 export function useViewerItem(assetId: string | null) {

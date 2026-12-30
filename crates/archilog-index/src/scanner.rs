@@ -461,6 +461,7 @@ impl Indexer {
                     let facts = AssetFacts {
                         content_hash: hash.clone(),
                         format: Some(ext_of(&found.rel)),
+                        domain: Some(root.domain),
                         ..Default::default()
                     };
                     let df = disk_file(&found, None);
@@ -552,6 +553,7 @@ impl Indexer {
                     let facts = AssetFacts {
                         content_hash: hash.clone(),
                         format: Some(ext_of(&found.rel)),
+                        domain: Some(root.domain),
                         ..Default::default()
                     };
                     let is_new = existing.is_none();
@@ -604,6 +606,7 @@ impl Indexer {
                             .cloned()
                             .collect(),
                         title: a.xmp.title.clone(),
+                        domain: Some(root.domain),
                     };
                     let is_new = existing.is_none();
                     let moved_before = moved_rows.len();

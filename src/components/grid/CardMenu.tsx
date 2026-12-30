@@ -58,12 +58,19 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
           },
         ]
       : [];
+    // The other half of the library, for what was filed in the wrong one (D-168).
+    const other = card?.domain === "art" ? "architecture" : "art";
+    const move: MenuItem = {
+      label: other === "art" ? strings.domain.toArt : strings.domain.toArchitecture,
+      onSelect: () => execute.mutate({ type: "setDomain", assetIds: targets, domain: other }, { onSuccess: () => toast(strings.domain.moved(targets.length, other), { duration: 2500 }) }),
+    };
     return [
       { label: s.open, shortcut: "Enter", onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" } }) },
       { label: targets.length > 1 ? s.editMany(targets.length) : s.edit, shortcut: "T", onSelect: () => openEditor(targets) },
       { label: s.annotate, shortcut: "A", onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" }, annotate: true }) },
       ...(compare ? [{ label: strings.compare.action, shortcut: "C", onSelect: () => ui().set({ compare }) }] : []),
       ...title,
+      ...(card ? [move] : []),
       { type: "separator" },
       { label: s.showInExplorer, shortcut: "E", onSelect: () => void revealInExplorer(assetId) },
       { label: s.openDefault, shortcut: "Ctrl+Enter", onSelect: () => void openWithDefaultApp(assetId) },

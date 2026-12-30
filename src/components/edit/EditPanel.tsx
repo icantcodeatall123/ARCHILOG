@@ -2,7 +2,7 @@ import { tagQuery, useBrowse } from "@/components/Links";
 import { titleCase } from "@/lib/titleCase";
 import { Count } from "@/components/ui/count";
 import { useMemo, useState } from "react";
-import type { AssetCreditRole, EditState, TagRef, ViewerItem } from "@/ipc/types";
+import type { AssetCreditRole, Domain, EditState, TagRef, ViewerItem } from "@/ipc/types";
 import { useEditState, useExecute, useIndexCounts } from "@/ipc/queries";
 import { revealInExplorer } from "@/lib/actions";
 import { scoreAll } from "@/lib/fuzzy";
@@ -15,6 +15,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Swatch, swatchWord } from "@/components/ui/swatch";
 import { IconEdit, IconFolder } from "@/components/icons";
 import { TagPicker } from "@/components/tagging/TagPicker";
+import { DomainChoice } from "./ArtFields";
 import { PersonField } from "./PersonField";
 import { AddButton, Chip, Inline, Section } from "./shared";
 import { WorkSection } from "./WorkSection";
@@ -110,7 +111,7 @@ function TagChips({ tags, total, onRemove, onAddToAll, onOpen }: { tags: { tag: 
  */
 function ColorsSection({ assetIds, state }: { assetIds: string[]; state: EditState | undefined }) {
   const execute = useExecute();
-  const colors = useIndexCounts().data?.find((f) => f.key === COLOR_FACET)?.values ?? [];
+  const colors = useIndexCounts(null).data?.find((f) => f.key === COLOR_FACET)?.values ?? [];
   const total = state?.total ?? assetIds.length;
   const have = new Map((state?.tags ?? []).filter((t) => t.tag.facetKey === COLOR_FACET).map((t) => [t.tag.id, t.count]));
   const targets = assetIds.map((id) => ({ kind: "asset" as const, id }));
@@ -236,7 +237,7 @@ function CreditsSection({ assetIds, state, open, onOpen }: { assetIds: string[];
 
 /** Find a collection by typing, or start one. */
 export function CollectionPicker({ items, onDone }: { items: ({ kind: "asset"; id: string } | { kind: "region"; id: string })[]; onDone: () => void }) {
-  const counts = useIndexCounts();
+  const counts = useIndexCounts(null);
   const execute = useExecute();
   const [q, setQ] = useState("");
   const t = strings.tagging;
@@ -412,6 +413,7 @@ export function EditPanel({ assetIds, item, lead, children, onRemoved }: { asset
   const set = useUiStore((s) => s.set);
   const toggle = (section: EditSection) => (on: boolean) => set({ editSection: on ? section : null });
   const many = !item;
+  const half: Domain | null = !state || state.art === 0 ? "architecture" : state.art >= state.total ? "art" : null;
   return (
     <div className="al-scroll h-full text-ink">
       <div className="px-5 pt-5 pb-4">
@@ -422,6 +424,11 @@ export function EditPanel({ assetIds, item, lead, children, onRemoved }: { asset
             <h2 className="text-md text-ink">{e.many(assetIds.length)}</h2>
             <p className="mt-1 text-xs text-ink-3">{e.manyHint}</p>
           </>
+        )}
+        {state && (
+          <div className="mt-2">
+            <DomainChoice value={half} onChange={(domain) => execute.mutate({ type: "setDomain", assetIds, domain })} />
+          </div>
         )}
       </div>
       {lead}

@@ -17,6 +17,7 @@ import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { partsOf } from "@/lib/queryText";
 import { FilterTokens } from "@/components/grid/FilterTokens";
 import { QuickTagBar } from "@/components/grid/QuickTagBar";
+import { setScope, useScope } from "@/lib/scope";
 import { DEFAULT_GRID_SIZE, selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
 import { strings } from "@/strings";
 
@@ -45,9 +46,11 @@ export function BrowseScreen({
 }) {
   const navigate = useNavigate();
   const ui = useUiStore();
+  const ownQuery = !!onQueryChange;
   const req = useMemo(
-    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext }),
-    [query, ui.mode, ui.sort, ui.reverse, ui.group, ui.randomSeed, ui.snipContext],
+    // A smart collection holds what its search finds, whichever half of the library shows (D-168).
+    () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext, ...(ownQuery ? { domain: null } : {}) }),
+    [ownQuery, query, ui.mode, ui.sort, ui.reverse, ui.group, ui.randomSeed, ui.snipContext],
   );
   const search = useSearch(req);
   // The padding behind the results on screen (the previous one while new results load).
@@ -103,7 +106,7 @@ export function BrowseScreen({
           ) : showSkeleton ? (
             <GridSkeleton />
           ) : search.data && search.data.ids.length === 0 ? (
-            <EmptyState title={strings.grid.empty} hint={strings.grid.emptyHint} action={query ? <Button onClick={() => setQuery("")}>{strings.grid.clear}</Button> : undefined} />
+            <NothingFound query={query} scoped={!ownQuery} onClear={() => setQuery("")} />
           ) : search.data ? (
             <Grid
               result={search.data}
@@ -191,6 +194,44 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
       </div>
       </div>
     </div>
+  );
+}
+
+/** No results. While only one half of the library shows, that is said first: the other may have them (D-168). */
+function NothingFound({ query, scoped, onClear }: { query: string; scoped: boolean; onClear: () => void }) {
+  const shown = useScope();
+  const scope = scoped ? shown : null;
+  const d = strings.domain;
+  const clear = <Button onClick={onClear}>{strings.grid.clear}</Button>;
+  if (!scope) return <EmptyState title={strings.grid.empty} hint={strings.grid.emptyHint} action={query ? clear : undefined} />;
+  const both = <Button onClick={() => setScope("both")}>{d.showBoth}</Button>;
+  if (query.trim()) {
+    return (
+      <EmptyState
+        title={d.noneIn[scope]}
+        hint={d.onlyShown[scope]}
+        action={
+          <div className="flex gap-2">
+            {both}
+            {clear}
+          </div>
+        }
+      />
+    );
+  }
+  return (
+    <EmptyState
+      title={scope === "art" ? d.noArt : d.noArchitecture}
+      hint={scope === "art" ? d.noArtHint : d.noArchitectureHint}
+      action={
+        <div className="flex gap-2">
+          <Button variant="primary" onClick={() => useUiStore.getState().set({ add: [] })}>
+            {strings.add.openHint}
+          </Button>
+          {both}
+        </div>
+      }
+    />
   );
 }
 

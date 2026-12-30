@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use archilog_core::command::{ChangeSet, Command, EntityKind, RuleActions};
+use archilog_core::model::Domain;
 use archilog_store::index_db::RootInfo;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -102,6 +103,8 @@ pub struct RootPatch {
     pub read_cloud_only: Option<bool>,
     pub exclusions: Option<Vec<String>>,
     pub file_types: Option<Vec<String>>,
+    /// What new images in this folder are (D-168). Images already read keep what they are.
+    pub domain: Option<Domain>,
 }
 
 #[tauri::command]
@@ -131,6 +134,9 @@ pub async fn update_root(
             patch.label.as_deref(),
         )
         .await?;
+    if let Some(domain) = patch.domain {
+        state.store.set_root_domain(&id, domain).await?;
+    }
     let root = state.store.root(&id).await?;
     svc(&state)?.restart_watcher(&root);
     let mut cs = ChangeSet::default();
@@ -695,6 +701,9 @@ pub struct IntakeFiling {
     pub project_id: Option<String>,
     #[serde(default)]
     pub tag_ids: Vec<String>,
+    /// Art or architecture; None leaves it to the folder.
+    #[serde(default)]
+    pub domain: Option<Domain>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Type)]
@@ -725,6 +734,7 @@ pub async fn intake_add(
     let apply = IntakeApply {
         project_id: filing.project_id,
         tag_ids: filing.tag_ids,
+        domain: filing.domain,
     };
     let mut out = IntakeResult::default();
     let mut cs = ChangeSet::default();
@@ -748,7 +758,10 @@ pub async fn intake_add(
             cs.add(EntityKind::Root, old.clone());
             cs.kind(EntityKind::File);
         }
-        if !apply.is_empty() {
+        if let Some(domain) = apply.domain {
+            state.store.set_root_domain(&added.id, domain).await?;
+        }
+        if apply.project_id.is_some() || !apply.tag_ids.is_empty() {
             // The rule goes in before the scan starts, so the first images already get it.
             let rule = state
                 .store

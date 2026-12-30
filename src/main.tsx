@@ -11,7 +11,9 @@ async function boot() {
   if (!isTauri()) {
     // Browser mode: same command interface, backed by fixture data.
     const { installBrowserMocks } = await import("./mocks/browser");
-    installBrowserMocks();
+    const { createFixtureDb } = await import("./mocks/fixtures");
+    const { MockEngine } = await import("./mocks/engine");
+    installBrowserMocks({ engine: new MockEngine(createFixtureDb({ art: true })) });
   }
   const { App } = await import("./app/App");
   const root = document.getElementById("root");

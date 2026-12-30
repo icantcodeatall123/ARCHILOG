@@ -9,7 +9,7 @@ use archilog_core::command::{
     AssetPatch, Command, CreditInput, ItemRef, PersonInput, ProjectInput, Target,
 };
 use archilog_core::geometry::NormRect;
-use archilog_core::model::CollectionKind;
+use archilog_core::model::{CollectionKind, Domain};
 use archilog_core::text::fold;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -70,6 +70,15 @@ pub struct BuildingJ {
     /// Marked prominent architecture (D-151); missing in older exports.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub prominent: bool,
+    /// Art or architecture (D-168); missing in older exports, where everything was architecture.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub domain: Option<Domain>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub medium: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dimensions: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub held_at: Option<String>,
     pub credits: Vec<CreditJ>,
     pub tags: Vec<TagPath>,
 }
@@ -102,6 +111,14 @@ pub struct ImageJ {
     /// The scale the image is measured with (D-142).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<archilog_core::model::DrawingScale>,
+    /// Art or architecture (D-168); missing in older exports.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub domain: Option<Domain>,
+    /// The piece in the photo (D-169), and whether it was framed by hand.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub crop: Option<NormRect>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub crop_by_hand: bool,
     pub buildings: Vec<String>,
     pub tags: Vec<TagPath>,
     pub credits: Vec<CreditJ>,
@@ -250,6 +267,22 @@ impl Store {
         .await?
         .into_iter()
         .collect();
+        // The labels of works of art, apart for the same reason (D-168).
+        type Label = (
+            String,
+            String,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+        );
+        let labels: HashMap<String, Label> = sqlx::query_as::<_, Label>(
+            "SELECT id, domain, medium, dimensions, held_at FROM projects",
+        )
+        .fetch_all(&self.pool)
+        .await?
+        .into_iter()
+        .map(|l| (l.0.clone(), l))
+        .collect();
         let mut project_names = HashMap::new();
         let mut buildings = Vec::new();
         for (id, name, kind, aliases, ys, ye, status, city, region, country, address, lat, lon, website, note, prominent) in sqlx::query_as::<
@@ -262,7 +295,12 @@ impl Store {
         .await?
         {
             project_names.insert(id.clone(), name.clone());
+            let label = labels.get(&id);
             buildings.push(BuildingJ {
+                domain: label.and_then(|l| Domain::parse(&l.1)),
+                medium: label.and_then(|l| l.2.clone()),
+                dimensions: label.and_then(|l| l.3.clone()),
+                held_at: label.and_then(|l| l.4.clone()),
                 name,
                 kind: Some(kind),
                 aliases: json_list(&aliases),
@@ -289,10 +327,11 @@ impl Store {
         }
 
         // Images with anything a person added.
-        let assets: Vec<(String, String, Option<String>, Option<String>, i64, Option<String>, Option<String>, i64)> = sqlx::query_as(
-            "SELECT a.id, a.content_hash, a.title, a.note, a.favorite, a.source_url, a.drawing_scale, a.anonymous FROM assets a
+        #[allow(clippy::type_complexity)]
+        let assets: Vec<(String, String, Option<String>, Option<String>, i64, Option<String>, Option<String>, i64, String, Option<String>, i64)> = sqlx::query_as(
+            "SELECT a.id, a.content_hash, a.title, a.note, a.favorite, a.source_url, a.drawing_scale, a.anonymous, a.domain, a.crop, a.crop_by_hand FROM assets a
              WHERE a.favorite = 1 OR a.anonymous = 1 OR a.title IS NOT NULL OR a.note IS NOT NULL OR a.source_url IS NOT NULL
-                OR a.drawing_scale IS NOT NULL
+                OR a.drawing_scale IS NOT NULL OR a.domain <> 'architecture' OR a.crop IS NOT NULL OR a.crop_by_hand = 1
                 OR EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id AND x.source = 'manual')
                 OR EXISTS (SELECT 1 FROM asset_projects x WHERE x.asset_id = a.id)
                 OR EXISTS (SELECT 1 FROM asset_credits x WHERE x.asset_id = a.id)
@@ -363,7 +402,22 @@ impl Store {
         let images = assets
             .into_iter()
             .map(
-                |(id, hash, title, note, fav, source_url, scale, anonymous)| ImageJ {
+                |(
+                    id,
+                    hash,
+                    title,
+                    note,
+                    fav,
+                    source_url,
+                    scale,
+                    anonymous,
+                    domain,
+                    crop,
+                    by_hand,
+                )| ImageJ {
+                    domain: Domain::parse(&domain),
+                    crop: crate::read::crop_rect(crop.as_deref()),
+                    crop_by_hand: by_hand != 0,
                     file: files.get(&id).cloned(),
                     title,
                     note,
@@ -642,6 +696,10 @@ impl Store {
                         lon: b.lon,
                         website: b.website.clone(),
                         note: b.note.clone(),
+                        domain: b.domain,
+                        medium: b.medium.clone(),
+                        dimensions: b.dimensions.clone(),
+                        held_at: b.held_at.clone(),
                     };
                     let id = self
                         .run(Command::CreateProject { input, credits })
@@ -679,14 +737,15 @@ impl Store {
         let mut asset_of: HashMap<String, String> = HashMap::new();
         let mut box_ids: HashMap<(String, usize), String> = HashMap::new();
         for img in &data.images {
-            let asset: Option<(String, Option<String>, Option<String>, Option<String>, Option<String>)> =
+            #[allow(clippy::type_complexity)]
+            let asset: Option<(String, Option<String>, Option<String>, Option<String>, Option<String>, bool)> =
                 sqlx::query_as(
-                    "SELECT id, title, note, source_url, drawing_scale FROM assets WHERE content_hash = ?",
+                    "SELECT id, title, note, source_url, drawing_scale, crop IS NULL AND crop_by_hand = 0 FROM assets WHERE content_hash = ?",
                 )
                 .bind(&img.content_hash)
                 .fetch_optional(&self.pool)
                 .await?;
-            let Some((aid, title, note, source, scale)) = asset else {
+            let Some((aid, title, note, source, scale, not_framed)) = asset else {
                 report.images_not_found += 1;
                 continue;
             };
@@ -699,6 +758,14 @@ impl Store {
                 self.run(Command::SetDrawingScale {
                     asset_id: aid.clone(),
                     scale: Some(s),
+                })
+                .await?;
+            }
+            if not_framed && (img.crop.is_some() || img.crop_by_hand) {
+                self.run(Command::SetCrop {
+                    asset_id: aid.clone(),
+                    rect: img.crop,
+                    by_hand: img.crop_by_hand,
                 })
                 .await?;
             }
@@ -761,6 +828,17 @@ impl Store {
             .bind(&aid)
             .fetch_one(&self.pool)
             .await?;
+            // An image in a work is where the work is (D-168).
+            if !has_building
+                && img.buildings.is_empty()
+                && let Some(domain) = img.domain
+            {
+                self.run(Command::SetDomain {
+                    asset_ids: vec![aid.clone()],
+                    domain,
+                })
+                .await?;
+            }
             if !has_building
                 && let Some(pid) = img.buildings.first().and_then(|n| buildings.get(&fold(n)))
             {

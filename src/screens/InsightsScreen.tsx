@@ -3,9 +3,10 @@
 import { EmptyState } from "./BrowseScreen";
 import { titleCase } from "@/lib/titleCase";
 import { useMemo, useState } from "react";
-import type { FacetValueCount } from "@/ipc/types";
+import type { Domain, FacetValueCount } from "@/ipc/types";
 import { useIndexCounts, useLibraryStats } from "@/ipc/queries";
 import { useReduceMotion } from "@/lib/motion";
+import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { QueryLink } from "@/components/Links";
@@ -18,6 +19,8 @@ import { Grid } from "@/components/charts/grid";
 
 const s = strings.insights;
 const TOP = 8;
+/** The lists of one half of the library (archilog_core::facets::facet_domain). */
+const DOMAIN_LISTS: Record<string, Domain> = { elements: "architecture", materials: "architecture", types: "architecture", medium: "art", subjects: "art", movements: "art", museums: "art" };
 
 type Row = { id: string; label: string; count: number; clause?: string };
 
@@ -41,6 +44,8 @@ function topRows(values: FacetValueCount[], n = TOP): Row[] {
 export default function InsightsScreen() {
   const stats = useLibraryStats();
   const counts = useIndexCounts();
+  const scope = useScope();
+  const people = scope === "art" ? s.artists : scope === "architecture" ? s.architectsOnly : s.architects;
   const facet = (key: string) => counts.data?.find((f) => f.key === key)?.values ?? [];
 
   const st = stats.data;
@@ -68,10 +73,15 @@ export default function InsightsScreen() {
     { id: "materials", title: s.materials, rows: topRows(firstLevel(facet("materiality"))) },
     { id: "styles", title: s.styles, rows: topRows(firstLevel(facet("styles"))) },
     { id: "types", title: s.types, rows: topRows(firstLevel(facet("types"))) },
+    { id: "medium", title: s.medium, rows: topRows(firstLevel(facet("medium"))) },
+    { id: "subjects", title: s.subjects, rows: topRows(firstLevel(facet("subjects"))) },
+    { id: "movements", title: s.movements, rows: topRows(firstLevel(facet("movements"))) },
     { id: "buildings", title: s.buildings, rows: topRows(buildings) },
-    { id: "architects", title: s.architects, rows: topRows(architects) },
+    { id: "architects", title: people, rows: topRows(architects) },
+    { id: "museums", title: s.museums, rows: topRows(facet("museums")) },
     { id: "countries", title: s.countries, rows: topRows(facet("countries")) },
-  ];
+    // A list that only the other half of the library fills is left out.
+  ].filter((l) => l.rows.length > 0 || !(DOMAIN_LISTS[l.id] && DOMAIN_LISTS[l.id] !== (scope ?? "architecture")));
 
   return (
     <div className="al-scroll h-full">
@@ -80,13 +90,13 @@ export default function InsightsScreen() {
           <Figure label={s.images} value={st?.images} />
           <Figure label={s.snips} value={st?.snips} />
           <Figure label={s.buildings} value={counts.data ? buildings.length : undefined} />
-          <Figure label={s.architects} value={counts.data ? architects.length : undefined} />
+          <Figure label={people} value={counts.data ? architects.length : undefined} />
           <Figure label={s.favorites} value={st?.favorites} />
         </dl>
       </Header>
       <div className="space-y-16 px-6 pt-10 pb-16">
         <div className="grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <ChartSection id="decade" title={s.decade} rows={decades} lead />
+          <ChartSection id="decade" title={scope === "art" ? s.decadeArt : s.decade} rows={decades} lead />
           <div className="min-w-0 space-y-12">
             {st && (
               <section aria-labelledby="ins-coverage">

@@ -28,12 +28,12 @@ export const commands = {
 	redo: (options?: InvokeOptions) => typedError<UndoResult_Serialize, AppError>(__TAURI_INVOKE("redo", undefined, options)),
 	undoState: (options?: InvokeOptions) => __TAURI_INVOKE<UndoState_Serialize>("undo_state", undefined, options),
 	search: (request: SearchRequest_Deserialize, options?: InvokeOptions) => typedError<SearchResult, AppError>(__TAURI_INVOKE("search", { request }, options)),
-	facetCounts: (query: string, limit: number, options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("facet_counts", { query, limit }, options)),
-	indexCounts: (options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("index_counts", undefined, options)),
+	facetCounts: (query: string, domain: Domain | null, limit: number, options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("facet_counts", { query, domain, limit }, options)),
+	indexCounts: (domain: Domain | null, options?: InvokeOptions) => typedError<FacetCounts_Serialize[], AppError>(__TAURI_INVOKE("index_counts", { domain }, options)),
 	/**  Library-wide figures for the Insights screen. */
-	libraryStats: (options?: InvokeOptions) => typedError<LibraryStats, AppError>(__TAURI_INVOKE("library_stats", undefined, options)),
+	libraryStats: (domain: Domain | null, options?: InvokeOptions) => typedError<LibraryStats, AppError>(__TAURI_INVOKE("library_stats", { domain }, options)),
 	/**  "Plans of museums" and other media × building type entries for the index. */
-	indexCombinations: (options?: InvokeOptions) => typedError<FacetValueCount_Serialize[], AppError>(__TAURI_INVOKE("index_combinations", undefined, options)),
+	indexCombinations: (domain: Domain | null, options?: InvokeOptions) => typedError<FacetValueCount_Serialize[], AppError>(__TAURI_INVOKE("index_combinations", { domain }, options)),
 	collections: (options?: InvokeOptions) => typedError<CollectionInfo_Serialize[], AppError>(__TAURI_INVOKE("collections", undefined, options)),
 	/**  A collection with its items in order (manual collections; smart ones run their query). */
 	collection: (id: string, padding: number | null, options?: InvokeOptions) => typedError<CollectionView_Serialize, AppError>(__TAURI_INVOKE("collection", { id, padding }, options)),
@@ -205,6 +205,29 @@ export type AppSettings_Deserialize = {
 	devLatencyMs?: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone?: boolean,
+	/**  What the library shows: "both", "art", or "architecture" (D-168). */
+	libraryDomain?: string,
+	/**  Frame new art to the piece when the photo shows more than the piece (D-169). */
+	cropNewArt?: boolean,
+	/**  The model the user's own Claude key is used with (D-170). */
+	claudeModel?: string,
+	identifyNewArt?: boolean,
+	identifyNewArchitecture?: boolean,
+	/**  Set the work without asking when Claude is sure of it. */
+	fileSureAnswers?: boolean,
+	/**  Let the Claude app on this computer reach the running app (D-171). */
+	claudeAppLink?: boolean,
+	/**  Where imported photos go (D-172). None: Art and Architecture in the Documents folder. */
+	artFolder?: string | null,
+	architectureFolder?: string | null,
+	/**  Take photos off the card once their copy is checked, instead of leaving them on it. */
+	importMoves?: boolean,
+	/**  Rename imported photos, and keep them in a folder per work, once their work is set. */
+	fileByWork?: boolean,
+	artFolderPattern?: string,
+	artFilePattern?: string,
+	architectureFolderPattern?: string,
+	architectureFilePattern?: string,
 };
 
 export type AppSettings_Serialize = {
@@ -242,6 +265,29 @@ export type AppSettings_Serialize = {
 	devLatencyMs: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone: boolean,
+	/**  What the library shows: "both", "art", or "architecture" (D-168). */
+	libraryDomain: string,
+	/**  Frame new art to the piece when the photo shows more than the piece (D-169). */
+	cropNewArt: boolean,
+	/**  The model the user's own Claude key is used with (D-170). */
+	claudeModel: string,
+	identifyNewArt: boolean,
+	identifyNewArchitecture: boolean,
+	/**  Set the work without asking when Claude is sure of it. */
+	fileSureAnswers: boolean,
+	/**  Let the Claude app on this computer reach the running app (D-171). */
+	claudeAppLink: boolean,
+	/**  Where imported photos go (D-172). None: Art and Architecture in the Documents folder. */
+	artFolder: string | null,
+	architectureFolder: string | null,
+	/**  Take photos off the card once their copy is checked, instead of leaving them on it. */
+	importMoves: boolean,
+	/**  Rename imported photos, and keep them in a folder per work, once their work is set. */
+	fileByWork: boolean,
+	artFolderPattern: string,
+	artFilePattern: string,
+	architectureFolderPattern: string,
+	architectureFilePattern: string,
 };
 
 /**  What a facet's tags can be applied to. */
@@ -336,6 +382,11 @@ export type CardView_Deserialize = {
 	rect?: NormRect | null,
 	regionVersion?: number | null,
 	contentHash: string,
+	domain: Domain,
+	/**  The piece in the photo (D-169): an image's card shows only this part of it. */
+	crop?: NormRect | null,
+	/**  Names the frame in the address of its picture ([`NormRect::version`]). */
+	cropVersion?: number | null,
 };
 
 /**  A grid card: an image or a snip. */
@@ -377,6 +428,11 @@ export type CardView_Serialize = {
 	rect: NormRect | null,
 	regionVersion: number | null,
 	contentHash: string,
+	domain: Domain,
+	/**  The piece in the photo (D-169): an image's card shows only this part of it. */
+	crop: NormRect | null,
+	/**  Names the frame in the address of its picture ([`NormRect::version`]). */
+	cropVersion: number | null,
 };
 
 /**  Entities changed by a command or a job, grouped by kind. */
@@ -493,6 +549,21 @@ export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: 
  *  (D-163).
  */
 tagId?: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
+/**
+ *  Put images in the art or the architecture half of the library (D-168). An image in a work
+ *  takes the work along, and the work its other images.
+ */
+{ type: "setDomain"; assetIds: string[]; domain: Domain } | 
+/**
+ *  Frame an image to the piece it shows (D-169), or show the whole photo again. The file is
+ *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
+ */
+{ type: "setCrop"; assetId: string; rect?: NormRect | null; byHand: boolean } | 
+/**
+ *  Set the work an identification found, in one undoable step: the people, the work and the
+ *  frame that are missing are added, the tags the library knows are set (D-170).
+ */
+{ type: "applyIdentification"; assetId: string; found: Identification_Deserialize } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale?: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label?: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Deserialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query?: string | null } | { type: "updateCollection"; collectionId: string; name?: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId?: string | null } | { type: "setCollectionItemNote"; itemId: string; note?: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Deserialize } | { type: "updateFolderRule"; ruleId: string; pathGlob?: string | null; actions?: RuleActions_Deserialize | null; enabled?: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
@@ -511,10 +582,33 @@ export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: st
  *  (D-163).
  */
 tagId: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
+/**
+ *  Put images in the art or the architecture half of the library (D-168). An image in a work
+ *  takes the work along, and the work its other images.
+ */
+{ type: "setDomain"; assetIds: string[]; domain: Domain } | 
+/**
+ *  Frame an image to the piece it shows (D-169), or show the whole photo again. The file is
+ *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
+ */
+{ type: "setCrop"; assetId: string; rect: NormRect | null; byHand: boolean } | 
+/**
+ *  Set the work an identification found, in one undoable step: the people, the work and the
+ *  frame that are missing are added, the tags the library knows are set (D-170).
+ */
+{ type: "applyIdentification"; assetId: string; found: Identification_Serialize } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Serialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query: string | null } | { type: "updateCollection"; collectionId: string; name: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId: string | null } | { type: "setCollectionItemNote"; itemId: string; note: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Serialize } | { type: "updateFolderRule"; ruleId: string; pathGlob: string | null; actions: RuleActions_Serialize | null; enabled: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
 { type: "applyFolderRule"; ruleId: string } | { type: "setKeywordMapping"; keyword: string; tagId: string | null } | { type: "removeStarterData" };
+
+/**  How sure an identification is. Only `Sure` is filed without asking. */
+export type Confidence = "unsure" | "likely" | "sure";
+
+export type Creator = {
+	name: string,
+	role: CreditRole,
+};
 
 export type CreditInput = {
 	personId: string,
@@ -539,6 +633,12 @@ export type DeleteTagMode =
 { mode: "untag" } | 
 /**  Re-tag every item with another tag, then delete. */
 { mode: "replaceWith"; tagId: string };
+
+/**
+ *  Which half of the library something belongs to (D-168). An image in a work always has its
+ *  work's domain, so filters only look at the image.
+ */
+export type Domain = "architecture" | "art";
 
 /**
  *  A drawing's scale (D-142), set once from a length the user knows: a line `px` image pixels
@@ -602,6 +702,8 @@ export type EditState_Deserialize = {
 	total: number,
 	/**  How many of them are of no named work (D-154). */
 	anonymous: number,
+	/**  How many of them are art (D-168). */
+	art: number,
 	works: EditWork_Deserialize[],
 	/**  Tags the images carry themselves (not the ones they get from their work). */
 	tags: EditTag_Deserialize[],
@@ -618,6 +720,8 @@ export type EditState_Serialize = {
 	total: number,
 	/**  How many of them are of no named work (D-154). */
 	anonymous: number,
+	/**  How many of them are art (D-168). */
+	art: number,
 	works: EditWork_Serialize[],
 	/**  Tags the images carry themselves (not the ones they get from their work). */
 	tags: EditTag_Serialize[],
@@ -781,6 +885,54 @@ export type FolderRuleInfo_Serialize = {
 	sortOrder: number,
 };
 
+/**
+ *  A work as it was recognized. Names, not ids: the store finds the people, the work and the tags
+ *  it already has before it adds any.
+ */
+export type FoundWork = FoundWork_Serialize | FoundWork_Deserialize;
+
+/**
+ *  A work as it was recognized. Names, not ids: the store finds the people, the work and the tags
+ *  it already has before it adds any.
+ */
+export type FoundWork_Deserialize = {
+	domain: Domain,
+	title: string,
+	creators?: Creator[],
+	kind?: string | null,
+	yearStart?: number | null,
+	yearEnd?: number | null,
+	medium?: string | null,
+	dimensions?: string | null,
+	heldAt?: string | null,
+	city?: string | null,
+	region?: string | null,
+	country?: string | null,
+	/**  Names of tags the library has. A name it does not have is left out, never created. */
+	tags?: string[],
+};
+
+/**
+ *  A work as it was recognized. Names, not ids: the store finds the people, the work and the tags
+ *  it already has before it adds any.
+ */
+export type FoundWork_Serialize = {
+	domain: Domain,
+	title: string,
+	creators: Creator[],
+	kind: string | null,
+	yearStart: number | null,
+	yearEnd: number | null,
+	medium: string | null,
+	dimensions: string | null,
+	heldAt: string | null,
+	city: string | null,
+	region: string | null,
+	country: string | null,
+	/**  Names of tags the library has. A name it does not have is left out, never created. */
+	tags: string[],
+};
+
 export type GroupBy = "none" | "building" | "architect" | "folder" | "decade" | 
 /**
  *  By element: a snip under the element it shows, an image under its own first element. The
@@ -794,6 +946,69 @@ export type GroupRun = {
 	count: number,
 	/**  Grouped by work: the images of no named work (D-154). Its label is a key, not a name. */
 	anonymous: boolean,
+};
+
+/**  Everything one look at an image gave. */
+export type Identification = Identification_Serialize | Identification_Deserialize;
+
+/**
+ *  Where an image is in the queue: `waiting`, `running`, then one of `review` (an answer the user
+ *  has to look at), `applied`, `unknown` (Claude did not know the work), `failed`, `dismissed`.
+ */
+export type IdentificationInfo = IdentificationInfo_Serialize | IdentificationInfo_Deserialize;
+
+/**
+ *  Where an image is in the queue: `waiting`, `running`, then one of `review` (an answer the user
+ *  has to look at), `applied`, `unknown` (Claude did not know the work), `failed`, `dismissed`.
+ */
+export type IdentificationInfo_Deserialize = {
+	assetId: string,
+	status: string,
+	/**  `api` for the user's API key, `app` for their Claude app. */
+	source?: string | null,
+	found?: Identification_Deserialize | null,
+	error?: string | null,
+	model?: string | null,
+	requestedAt: string,
+	finishedAt?: string | null,
+};
+
+/**
+ *  Where an image is in the queue: `waiting`, `running`, then one of `review` (an answer the user
+ *  has to look at), `applied`, `unknown` (Claude did not know the work), `failed`, `dismissed`.
+ */
+export type IdentificationInfo_Serialize = {
+	assetId: string,
+	status: string,
+	/**  `api` for the user's API key, `app` for their Claude app. */
+	source: string | null,
+	found: Identification_Serialize | null,
+	error: string | null,
+	model: string | null,
+	requestedAt: string,
+	finishedAt: string | null,
+};
+
+/**  Everything one look at an image gave. */
+export type Identification_Deserialize = {
+	/**  None when the work was not recognized. */
+	work?: FoundWork_Deserialize | null,
+	/**  Where the piece is in the photo, when the photo shows more than the piece. */
+	piece?: NormRect | null,
+	confidence?: Confidence,
+	/**  One line on how it was recognized, shown with the suggestion. */
+	reason?: string | null,
+};
+
+/**  Everything one look at an image gave. */
+export type Identification_Serialize = {
+	/**  None when the work was not recognized. */
+	work: FoundWork_Serialize | null,
+	/**  Where the piece is in the photo, when the photo shows more than the piece. */
+	piece: NormRect | null,
+	confidence: Confidence,
+	/**  One line on how it was recognized, shown with the suggestion. */
+	reason: string | null,
 };
 
 export type ImportReport = {
@@ -814,12 +1029,16 @@ export type IntakeFiling = IntakeFiling_Serialize | IntakeFiling_Deserialize;
 export type IntakeFiling_Deserialize = {
 	projectId?: string | null,
 	tagIds?: string[],
+	/**  Art or architecture; None leaves it to the folder. */
+	domain?: Domain | null,
 };
 
 /**  What to set on everything added in one go. */
 export type IntakeFiling_Serialize = {
 	projectId: string | null,
 	tagIds: string[],
+	/**  Art or architecture; None leaves it to the folder. */
+	domain: Domain | null,
 };
 
 /**  One thing the Add dialog can add: a folder, or the photos picked from one folder. */
@@ -1097,6 +1316,7 @@ export type ProjectInfo = ProjectInfo_Serialize | ProjectInfo_Deserialize;
 export type ProjectInfo_Deserialize = {
 	id: string,
 	name: string,
+	domain: Domain,
 	/**  What the work is: building, folly, installation, sculpture, or any other word (lowercase). */
 	kind: string,
 	aliases: string[],
@@ -1114,6 +1334,10 @@ export type ProjectInfo_Deserialize = {
 	heroAssetId?: string | null,
 	/**  The full name, when `name` is a nickname (D-153). */
 	officialName?: string | null,
+	/**  A work of art's label: what it is made of, how large it is, who holds it (D-168). */
+	medium?: string | null,
+	dimensions?: string | null,
+	heldAt?: string | null,
 	/**  Prominent architecture, marked by hand (D-151). */
 	prominent: boolean,
 	isStarter: boolean,
@@ -1125,6 +1349,7 @@ export type ProjectInfo_Deserialize = {
 export type ProjectInfo_Serialize = {
 	id: string,
 	name: string,
+	domain: Domain,
 	/**  What the work is: building, folly, installation, sculpture, or any other word (lowercase). */
 	kind: string,
 	aliases: string[],
@@ -1142,6 +1367,10 @@ export type ProjectInfo_Serialize = {
 	heroAssetId: string | null,
 	/**  The full name, when `name` is a nickname (D-153). */
 	officialName: string | null,
+	/**  A work of art's label: what it is made of, how large it is, who holds it (D-168). */
+	medium: string | null,
+	dimensions: string | null,
+	heldAt: string | null,
 	/**  Prominent architecture, marked by hand (D-151). */
 	prominent: boolean,
 	isStarter: boolean,
@@ -1176,6 +1405,20 @@ export type ProjectInput_Deserialize = {
 	 *  is still found by search. Missing or empty: no nickname.
 	 */
 	nickname?: string | null,
+	/**
+	 *  Art or architecture (D-168); the work's images follow it. Missing on create: architecture.
+	 *  Missing on update: unchanged.
+	 */
+	domain?: Domain | null,
+	/**
+	 *  What a work of art is made of, as a museum label says it ("Oil on canvas"). For this field
+	 *  and the two below, missing on update leaves it as it is and an empty text clears it, so an
+	 *  edit that knows nothing of art loses nothing.
+	 */
+	medium?: string | null,
+	dimensions?: string | null,
+	/**  The museum or collection that holds it. */
+	heldAt?: string | null,
 };
 
 export type ProjectInput_Serialize = {
@@ -1202,6 +1445,20 @@ export type ProjectInput_Serialize = {
 	 *  is still found by search. Missing or empty: no nickname.
 	 */
 	nickname: string | null,
+	/**
+	 *  Art or architecture (D-168); the work's images follow it. Missing on create: architecture.
+	 *  Missing on update: unchanged.
+	 */
+	domain: Domain | null,
+	/**
+	 *  What a work of art is made of, as a museum label says it ("Oil on canvas"). For this field
+	 *  and the two below, missing on update leaves it as it is and an empty text clears it, so an
+	 *  edit that knows nothing of art loses nothing.
+	 */
+	medium: string | null,
+	dimensions: string | null,
+	/**  The museum or collection that holds it. */
+	heldAt: string | null,
 };
 
 /**  A work's status. */
@@ -1302,6 +1559,8 @@ export type RootInfo_Deserialize = {
 	 *  library. None means the whole folder.
 	 */
 	picks?: string[] | null,
+	/**  What new images of this folder start as (D-168). */
+	domain: Domain,
 	fileCount: number,
 	missingCount: number,
 	cloudCount: number,
@@ -1324,6 +1583,8 @@ export type RootInfo_Serialize = {
 	 *  library. None means the whole folder.
 	 */
 	picks: string[] | null,
+	/**  What new images of this folder start as (D-168). */
+	domain: Domain,
 	fileCount: number,
 	missingCount: number,
 	cloudCount: number,
@@ -1339,6 +1600,8 @@ export type RootPatch_Deserialize = {
 	readCloudOnly?: boolean | null,
 	exclusions?: string[] | null,
 	fileTypes?: string[] | null,
+	/**  What new images in this folder are (D-168). Images already read keep what they are. */
+	domain?: Domain | null,
 };
 
 export type RootPatch_Serialize = {
@@ -1348,6 +1611,8 @@ export type RootPatch_Serialize = {
 	readCloudOnly: boolean | null,
 	exclusions: string[] | null,
 	fileTypes: string[] | null,
+	/**  What new images in this folder are (D-168). Images already read keep what they are. */
+	domain: Domain | null,
 };
 
 /**  What a folder rule does to the images under its folder. */
@@ -1420,6 +1685,8 @@ export type SearchRequest_Deserialize = {
 	 *  snip alone) to 1 (the whole image). See `NormRect::context`.
 	 */
 	padding?: number | null,
+	/**  Only the art or only the architecture (D-168); None is both. */
+	domain?: Domain | null,
 };
 
 export type SearchRequest_Serialize = {
@@ -1436,6 +1703,8 @@ export type SearchRequest_Serialize = {
 	 *  snip alone) to 1 (the whole image). See `NormRect::context`.
 	 */
 	padding: number | null,
+	/**  Only the art or only the architecture (D-168); None is both. */
+	domain: Domain | null,
 };
 
 /**  Results in a compact column layout: index i of every vector describes item i. */
@@ -1657,6 +1926,13 @@ export type ViewerItem_Deserialize = {
 	drawingScale?: DrawingScale | null,
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
+	domain: Domain,
+	/**  The piece in the photo (D-169), and whether the user framed it. */
+	crop?: NormRect | null,
+	cropVersion?: number | null,
+	cropByHand: boolean,
+	/**  What the user's Claude made of it (D-170), once it was asked. */
+	identification?: IdentificationInfo_Deserialize | null,
 };
 
 export type ViewerItem_Serialize = {
@@ -1693,6 +1969,13 @@ export type ViewerItem_Serialize = {
 	drawingScale: DrawingScale | null,
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
+	domain: Domain,
+	/**  The piece in the photo (D-169), and whether the user framed it. */
+	crop: NormRect | null,
+	cropVersion: number | null,
+	cropByHand: boolean,
+	/**  What the user's Claude made of it (D-170), once it was asked. */
+	identification: IdentificationInfo_Serialize | null,
 };
 
 /**  One work Wikidata knows by the name that was typed, with what it says about it. */
@@ -1797,10 +2080,10 @@ export type MockCommandHandlers = {
     redo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
     undoState: () => UndoState_Serialize | Promise<UndoState_Serialize>,
     search: (args: { request: SearchRequest_Deserialize }) => SearchResult | Promise<SearchResult>,
-    facetCounts: (args: { query: string; limit: number }) => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
-    indexCounts: () => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
-    libraryStats: () => LibraryStats | Promise<LibraryStats>,
-    indexCombinations: () => FacetValueCount_Serialize[] | Promise<FacetValueCount_Serialize[]>,
+    facetCounts: (args: { query: string; domain: Domain | null; limit: number }) => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
+    indexCounts: (args: { domain: Domain | null }) => FacetCounts_Serialize[] | Promise<FacetCounts_Serialize[]>,
+    libraryStats: (args: { domain: Domain | null }) => LibraryStats | Promise<LibraryStats>,
+    indexCombinations: (args: { domain: Domain | null }) => FacetValueCount_Serialize[] | Promise<FacetValueCount_Serialize[]>,
     collections: () => CollectionInfo_Serialize[] | Promise<CollectionInfo_Serialize[]>,
     collection: (args: { id: string; padding: number | null }) => CollectionView_Serialize | Promise<CollectionView_Serialize>,
     duplicates: (args: { threshold: number | null }) => DuplicateGroup[] | Promise<DuplicateGroup[]>,

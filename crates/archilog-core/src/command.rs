@@ -6,9 +6,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::geometry::NormRect;
+use crate::identify::Identification;
 use crate::model::{
-    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, DrawingScale, PersonKind, Profession,
-    ProjectStatus,
+    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, Domain, DrawingScale, PersonKind,
+    Profession, ProjectStatus,
 };
 
 /// Something a tag can be applied to.
@@ -72,6 +73,20 @@ pub struct ProjectInput {
     /// is still found by search. Missing or empty: no nickname.
     #[serde(default)]
     pub nickname: Option<String>,
+    /// Art or architecture (D-168); the work's images follow it. Missing on create: architecture.
+    /// Missing on update: unchanged.
+    #[serde(default)]
+    pub domain: Option<Domain>,
+    /// What a work of art is made of, as a museum label says it ("Oil on canvas"). For this field
+    /// and the two below, missing on update leaves it as it is and an empty text clears it, so an
+    /// edit that knows nothing of art loses nothing.
+    #[serde(default)]
+    pub medium: Option<String>,
+    #[serde(default)]
+    pub dimensions: Option<String>,
+    /// The museum or collection that holds it.
+    #[serde(default)]
+    pub held_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -317,6 +332,25 @@ pub enum Command {
     RemoveFromLibrary {
         asset_ids: Vec<String>,
     },
+    /// Put images in the art or the architecture half of the library (D-168). An image in a work
+    /// takes the work along, and the work its other images.
+    SetDomain {
+        asset_ids: Vec<String>,
+        domain: Domain,
+    },
+    /// Frame an image to the piece it shows (D-169), or show the whole photo again. The file is
+    /// not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
+    SetCrop {
+        asset_id: String,
+        rect: Option<NormRect>,
+        by_hand: bool,
+    },
+    /// Set the work an identification found, in one undoable step: the people, the work and the
+    /// frame that are missing are added, the tags the library knows are set (D-170).
+    ApplyIdentification {
+        asset_id: String,
+        found: Identification,
+    },
     /// Set or clear the scale a drawing is measured with (D-142).
     SetDrawingScale {
         asset_id: String,
@@ -452,6 +486,17 @@ impl Command {
             } => "Unset element",
             Self::UpdateAsset { .. } => "Edit image",
             Self::RemoveFromLibrary { .. } => "Remove from library",
+            Self::SetDomain {
+                domain: Domain::Art,
+                ..
+            } => "Move to art",
+            Self::SetDomain {
+                domain: Domain::Architecture,
+                ..
+            } => "Move to architecture",
+            Self::SetCrop { rect: Some(_), .. } => "Crop to the piece",
+            Self::SetCrop { rect: None, .. } => "Remove the crop",
+            Self::ApplyIdentification { .. } => "Set work",
             Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",
             Self::SetDrawingScale { scale: None, .. } => "Remove scale",
             Self::CreateRegion { .. } => "Draw snip",

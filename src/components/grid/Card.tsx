@@ -114,7 +114,7 @@ export const Card = memo(function Card(p: CardProps) {
         {card && p.width >= 80 && (
           <>
             {/* The seal holds the top left corner; the checkbox stands beside it (D-151). */}
-            {p.medal && <Medal />}
+            {p.medal && <Medal art={card.domain === "art"} />}
             <div className={cn("absolute top-2 transition-opacity duration-[var(--al-dur-fast)]", p.medal ? "left-10" : "left-2", p.selected ? "opacity-100" : "opacity-0 group-hover/card:opacity-100")} onPointerDown={(e) => e.stopPropagation()}>
               <Checkbox checked={p.selected} onChange={() => p.actions.toggle(p.id)} label={strings.grid.select} />
             </div>

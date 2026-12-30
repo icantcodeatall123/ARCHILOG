@@ -3,10 +3,12 @@
 use std::collections::{HashMap, HashSet};
 
 use archilog_core::geometry::NormRect;
+use archilog_core::model::Domain;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use sqlx::SqliteConnection;
 
+use crate::identify::IdentificationInfo;
 use crate::util::{parse_json_list, placeholders};
 use crate::{Store, StoreError, StoreResult};
 
@@ -109,6 +111,7 @@ pub struct CreditView {
 pub struct ProjectInfo {
     pub id: String,
     pub name: String,
+    pub domain: Domain,
     /// What the work is: building, folly, installation, sculpture, or any other word (lowercase).
     pub kind: String,
     pub aliases: Vec<String>,
@@ -126,6 +129,10 @@ pub struct ProjectInfo {
     pub hero_asset_id: Option<String>,
     /// The full name, when `name` is a nickname (D-153).
     pub official_name: Option<String>,
+    /// A work of art's label: what it is made of, how large it is, who holds it (D-168).
+    pub medium: Option<String>,
+    pub dimensions: Option<String>,
+    pub held_at: Option<String>,
     /// Prominent architecture, marked by hand (D-151).
     pub prominent: bool,
     pub is_starter: bool,
@@ -171,6 +178,11 @@ pub struct CardView {
     pub rect: Option<NormRect>,
     pub region_version: Option<i64>,
     pub content_hash: String,
+    pub domain: Domain,
+    /// The piece in the photo (D-169): an image's card shows only this part of it.
+    pub crop: Option<NormRect>,
+    /// Names the frame in the address of its picture ([`NormRect::version`]).
+    pub crop_version: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Type, PartialEq)]
@@ -246,6 +258,13 @@ pub struct ViewerItem {
     pub drawing_scale: Option<archilog_core::model::DrawingScale>,
     /// What the image shows, for its name when it has no title (see [`CardView::subjects`]).
     pub subjects: Vec<String>,
+    pub domain: Domain,
+    /// The piece in the photo (D-169), and whether the user framed it.
+    pub crop: Option<NormRect>,
+    pub crop_version: Option<u32>,
+    pub crop_by_hand: bool,
+    /// What the user's Claude made of it (D-170), once it was asked.
+    pub identification: Option<IdentificationInfo>,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -519,11 +538,15 @@ async fn load_projects(
         note: Option<String>,
         hero_asset_id: Option<String>,
         official_name: Option<String>,
+        domain: String,
+        medium: Option<String>,
+        dimensions: Option<String>,
+        held_at: Option<String>,
         prominent: i64,
         is_starter: i64,
         asset_count: i64,
     }
-    let base = "SELECT p.id, p.name, p.kind, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.official_name, p.prominent, p.is_starter,
+    let base = "SELECT p.id, p.name, p.kind, p.aliases, p.year_start, p.year_end, p.status, p.city, p.region, p.country, p.address, p.lat, p.lon, p.website, p.note, p.hero_asset_id, p.official_name, p.domain, p.medium, p.dimensions, p.held_at, p.prominent, p.is_starter,
                 (SELECT COUNT(*) FROM asset_projects ap WHERE ap.project_id = p.id) AS asset_count FROM projects p";
     let rows: Vec<Row> = match ids {
         Some(ids) if !ids.is_empty() => {
@@ -603,11 +626,25 @@ async fn load_projects(
             note: r.note,
             hero_asset_id: r.hero_asset_id,
             official_name: r.official_name,
+            domain: domain(&r.domain),
+            medium: r.medium,
+            dimensions: r.dimensions,
+            held_at: r.held_at,
             prominent: r.prominent != 0,
             is_starter: r.is_starter != 0,
             asset_count: r.asset_count as u32,
         })
         .collect())
+}
+
+/// A stored domain; anything unknown reads as architecture, what everything was before art.
+fn domain(v: &str) -> Domain {
+    Domain::parse(v).unwrap_or(Domain::Architecture)
+}
+
+/// The frame stored for an image.
+pub(crate) fn crop_rect(json: Option<&str>) -> Option<NormRect> {
+    json.and_then(|j| serde_json::from_str(j).ok())
 }
 
 fn split_path(rel: &str) -> (String, String) {
@@ -811,6 +848,8 @@ pub async fn load_cards(
         Option<String>,
     );
     let mut assets: HashMap<String, A> = HashMap::new();
+    // Apart from the rest, which already has the 16 columns a row can hold.
+    let mut art: HashMap<String, (Domain, Option<NormRect>)> = HashMap::new();
     for chunk in asset_ids.chunks(400) {
         let sql = format!(
             "SELECT a.id, a.content_hash, a.width, a.height, a.favorite + 2 * a.anonymous, a.sort_file_name, a.sort_folder,
@@ -834,6 +873,18 @@ pub async fn load_cards(
         }
         for r in q.fetch_all(&mut *conn).await? {
             assets.insert(r.0.clone(), r);
+        }
+        let sql = format!(
+            "SELECT id, domain, crop FROM assets WHERE id IN ({})",
+            placeholders(chunk.len())
+        );
+        let mut q =
+            sqlx::query_as::<_, (String, String, Option<String>)>(::sqlx::AssertSqlSafe(sql));
+        for id in chunk {
+            q = q.bind(id);
+        }
+        for (id, d, crop) in q.fetch_all(&mut *conn).await? {
+            art.insert(id, (domain(&d), crop_rect(crop.as_deref())));
         }
     }
     let colors = if regions.is_empty() {
@@ -861,7 +912,14 @@ pub async fn load_cards(
         let Some(a) = assets.get(&asset_id) else {
             continue;
         };
+        let (domain, crop) = art
+            .get(&asset_id)
+            .copied()
+            .unwrap_or((Domain::Architecture, None));
         out.push(CardView {
+            domain,
+            crop,
+            crop_version: crop.map(NormRect::version),
             id: id.clone(),
             kind: if is_region { "r".into() } else { "a".into() },
             asset_id: asset_id.clone(),
@@ -944,9 +1002,12 @@ pub async fn load_viewer_item(
         added_at: String,
         sort_file_name: String,
         drawing_scale: Option<String>,
+        domain: String,
+        crop: Option<String>,
+        crop_by_hand: i64,
     }
     let r: Row = sqlx::query_as(
-        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, anonymous, source_url, source_note, license_note, needs_review, added_at, sort_file_name, drawing_scale FROM assets WHERE id = ?",
+        "SELECT id, content_hash, width, height, orientation, format, taken_at, camera, lens, gps_lat, gps_lon, title, note, favorite, anonymous, source_url, source_note, license_note, needs_review, added_at, sort_file_name, drawing_scale, domain, crop, crop_by_hand FROM assets WHERE id = ?",
     )
     .bind(asset_id)
     .fetch_optional(&mut *conn)
@@ -1097,8 +1158,14 @@ pub async fn load_viewer_item(
         .await?
         .remove(asset_id)
         .unwrap_or_default();
+    let crop = crop_rect(r.crop.as_deref());
     Ok(ViewerItem {
         subjects,
+        domain: domain(&r.domain),
+        crop,
+        crop_version: crop.map(NormRect::version),
+        crop_by_hand: r.crop_by_hand != 0,
+        identification: crate::identify::load(conn, asset_id).await?,
         id: r.id,
         content_hash: r.content_hash,
         width: r.width.max(0) as u32,
@@ -1171,6 +1238,8 @@ pub struct EditState {
     pub total: u32,
     /// How many of them are of no named work (D-154).
     pub anonymous: u32,
+    /// How many of them are art (D-168).
+    pub art: u32,
     pub works: Vec<EditWork>,
     /// Tags the images carry themselves (not the ones they get from their work).
     pub tags: Vec<EditTag>,
@@ -1222,6 +1291,7 @@ impl Store {
         let mut conn = self.pool.acquire().await?;
         let mut total = 0u32;
         let mut anonymous = 0u32;
+        let mut art = 0u32;
         let mut work_counts: HashMap<String, u32> = HashMap::new();
         let mut tags: Vec<EditTag> = Vec::new();
         let mut tag_at: HashMap<String, usize> = HashMap::new();
@@ -1244,6 +1314,13 @@ impl Store {
                 q = q.bind(id);
             }
             anonymous += q.fetch_one(&mut *conn).await? as u32;
+
+            let sql = format!("SELECT COUNT(*) FROM assets WHERE domain = 'art' AND id IN ({ph})");
+            let mut q = sqlx::query_scalar::<_, i64>(::sqlx::AssertSqlSafe(sql));
+            for id in chunk {
+                q = q.bind(id);
+            }
+            art += q.fetch_one(&mut *conn).await? as u32;
 
             let sql = format!(
                 "SELECT project_id, COUNT(DISTINCT asset_id) FROM asset_projects WHERE asset_id IN ({ph}) GROUP BY project_id"
@@ -1335,6 +1412,7 @@ impl Store {
         Ok(EditState {
             total,
             anonymous,
+            art,
             works,
             tags,
             credits,

@@ -7,6 +7,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use archilog_core::command::{ChangeSet, Command, EntityKind, Target};
+use archilog_core::model::Domain;
 use archilog_index::jobs::{self, JobControl, ScanReport};
 use archilog_index::watcher::{self, RootWatcher, WatchMessage};
 use archilog_index::{Indexer, ScanError, Scope};
@@ -44,11 +45,12 @@ impl IndexHandle {
 pub struct IntakeApply {
     pub project_id: Option<String>,
     pub tag_ids: Vec<String>,
+    pub domain: Option<Domain>,
 }
 
 impl IntakeApply {
     pub fn is_empty(&self) -> bool {
-        self.project_id.is_none() && self.tag_ids.is_empty()
+        self.project_id.is_none() && self.tag_ids.is_empty() && self.domain.is_none()
     }
 }
 
@@ -432,6 +434,13 @@ impl IndexService {
             return;
         }
         let mut commands = Vec::new();
+        if let Some(domain) = apply.domain.filter(|d| *d != root.domain) {
+            commands.push(Command::SetDomain {
+                asset_ids: assets.clone(),
+                domain,
+            });
+        }
+        // After the domain: an image takes the domain of the work it is set to.
         if let Some(p) = &apply.project_id {
             commands.push(Command::SetBuilding {
                 asset_ids: assets.clone(),

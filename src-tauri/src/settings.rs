@@ -41,7 +41,35 @@ pub struct AppSettings {
     pub dev_latency_ms: u32,
     /// The getting-started walkthrough was finished or skipped (it opens once on first run).
     pub tour_done: bool,
+    /// What the library shows: "both", "art", or "architecture" (D-168).
+    pub library_domain: String,
+    /// Frame new art to the piece when the photo shows more than the piece (D-169).
+    pub crop_new_art: bool,
+    /// The model the user's own Claude key is used with (D-170).
+    pub claude_model: String,
+    pub identify_new_art: bool,
+    pub identify_new_architecture: bool,
+    /// Set the work without asking when Claude is sure of it.
+    pub file_sure_answers: bool,
+    /// Let the Claude app on this computer reach the running app (D-171).
+    pub claude_app_link: bool,
+    /// Where imported photos go (D-172). None: Art and Architecture in the Documents folder.
+    pub art_folder: Option<String>,
+    pub architecture_folder: Option<String>,
+    /// Take photos off the card once their copy is checked, instead of leaving them on it.
+    pub import_moves: bool,
+    /// Rename imported photos, and keep them in a folder per work, once their work is set.
+    pub file_by_work: bool,
+    pub art_folder_pattern: String,
+    pub art_file_pattern: String,
+    pub architecture_folder_pattern: String,
+    pub architecture_file_pattern: String,
 }
+
+/// The folder and file name of a work, until the user sets their own (D-172).
+pub const DEFAULT_PATTERN: &str = "{artist} - {title} ({year})";
+pub const DEFAULT_BUILDING_PATTERN: &str = "{architect} - {title} ({year})";
+pub const DEFAULT_MODEL: &str = "claude-opus-5-6";
 
 impl Default for AppSettings {
     fn default() -> Self {
@@ -66,6 +94,21 @@ impl Default for AppSettings {
             file_types: default_file_types(),
             dev_latency_ms: 0,
             tour_done: false,
+            library_domain: "both".into(),
+            crop_new_art: true,
+            claude_model: DEFAULT_MODEL.into(),
+            identify_new_art: true,
+            identify_new_architecture: false,
+            file_sure_answers: true,
+            claude_app_link: false,
+            art_folder: None,
+            architecture_folder: None,
+            import_moves: true,
+            file_by_work: true,
+            art_folder_pattern: DEFAULT_PATTERN.into(),
+            art_file_pattern: DEFAULT_PATTERN.into(),
+            architecture_folder_pattern: DEFAULT_BUILDING_PATTERN.into(),
+            architecture_file_pattern: DEFAULT_BUILDING_PATTERN.into(),
         }
     }
 }

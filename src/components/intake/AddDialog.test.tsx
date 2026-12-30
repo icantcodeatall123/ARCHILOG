@@ -34,6 +34,8 @@ describe("add to the library", () => {
     expect(within(dialog).getByRole("button", { name: "Remove Salk Institute" })).toBeInTheDocument();
     await user.type(within(dialog).getByRole("combobox", { name: "Tags" }), "concrete{Enter}");
 
+    await user.click(within(dialog).getByRole("radio", { name: "Art" }));
+
     // Removing a staged row takes it out of what is added.
     await user.click(within(list).getByRole("button", { name: "Remove 2 photos from Downloads" }));
     await waitFor(() => expect(within(dialog).queryByText("2 photos from Downloads")).not.toBeInTheDocument());
@@ -42,11 +44,12 @@ describe("add to the library", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Add and file 1 folder and 1 photo" }));
     await waitFor(() => expect(useUiStore.getState().add).toBeNull());
-    const call = ctx.calls.find((c) => c.cmd === "intakeAdd")!.args as { folders: string[]; files: string[]; filing: { projectId: string | null; tagIds: string[] } };
+    const call = ctx.calls.find((c) => c.cmd === "intakeAdd")!.args as { folders: string[]; files: string[]; filing: { projectId: string | null; tagIds: string[]; domain: string } };
     expect(call.folders).toEqual(["D:\\Photos\\Kahn"]);
     expect(call.files).toEqual(["C:\\Downloads\\salk-01.jpg"]);
     expect(call.filing.projectId).toBe("b-salk");
     expect(call.filing.tagIds).toHaveLength(1);
+    expect(call.filing.domain).toBe("art");
     expect(await screen.findByText("Adding 1 folder and 1 photo")).toBeInTheDocument();
   });
 });

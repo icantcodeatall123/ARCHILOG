@@ -1,6 +1,6 @@
 // Typed IPC client. Every call returns data or throws an IpcError carrying the AppError union.
 import { commands } from "./bindings";
-import type { AppError } from "./types";
+import type { AppError, Domain } from "./types";
 import { strings } from "@/strings";
 
 export class IpcError extends Error {
@@ -60,10 +60,10 @@ export const api = {
   undo: () => unwrap(commands.undo()),
   redo: () => unwrap(commands.redo()),
   search: (request: Parameters<typeof commands.search>[0]) => unwrap(commands.search(request)),
-  facetCounts: (query: string, limit: number) => unwrap(commands.facetCounts(query, limit)),
-  indexCounts: () => unwrap(commands.indexCounts()),
-  libraryStats: () => unwrap(commands.libraryStats()),
-  indexCombinations: () => unwrap(commands.indexCombinations()),
+  facetCounts: (query: string, domain: Domain | null, limit: number) => unwrap(commands.facetCounts(query, domain, limit)),
+  indexCounts: (domain: Domain | null) => unwrap(commands.indexCounts(domain)),
+  libraryStats: (domain: Domain | null) => unwrap(commands.libraryStats(domain)),
+  indexCombinations: (domain: Domain | null) => unwrap(commands.indexCombinations(domain)),
   collections: () => unwrap(commands.collections()),
   collection: (id: string, padding: number) => unwrap(commands.collection(id, padding)),
   duplicates: (threshold: number | null = null) => unwrap(commands.duplicates(threshold)),
@@ -103,7 +103,7 @@ export const api = {
   copyImage: (assetId: string, regionId: string | null = null, padding: number | null = null) => unwrap(commands.copyImage(assetId, regionId, padding)),
   exportSnip: (regionId: string, padding: number, name: string | null) => unwrap(commands.exportSnip(regionId, padding, name)),
   intakePreview: (paths: string[]) => unwrap(commands.intakePreview(paths)),
-  intakeAdd: (folders: string[], files: string[], filing: { projectId: string | null; tagIds: string[] }) => unwrap(commands.intakeAdd(folders, files, filing)),
+  intakeAdd: (folders: string[], files: string[], filing: Parameters<typeof commands.intakeAdd>[2]) => unwrap(commands.intakeAdd(folders, files, filing)),
   editState: (assetIds: string[]) => unwrap(commands.editState(assetIds)),
   /** The one call that goes online: Wikidata, by name (D-082). */
   lookupWork: (query: string, near: Parameters<typeof commands.lookupWork>[1] = null) => unwrap(commands.lookupWork(query, near)),

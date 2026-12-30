@@ -64,22 +64,22 @@ async fn main() {
     }
     for q in ["", el.as_str()] {
         let t = Instant::now();
-        store.facet_counts(q, 40).await.unwrap();
+        store.facet_counts(q, None, 40).await.unwrap();
         println!(
             "facet counts {q:<12} {:>8.1} ms",
             t.elapsed().as_secs_f64() * 1000.0
         );
     }
     let t = Instant::now();
-    store.index_counts().await.unwrap();
+    store.index_counts(None).await.unwrap();
     println!(
         "index counts             {:>8.1} ms",
         t.elapsed().as_secs_f64() * 1000.0
     );
     // Unchanged library: whole-library counts and search come from the cache.
     let t = Instant::now();
-    store.facet_counts("", 40).await.unwrap();
-    store.index_counts().await.unwrap();
+    store.facet_counts("", None, 40).await.unwrap();
+    store.index_counts(None).await.unwrap();
     store.search(&SearchRequest::default()).await.unwrap();
     println!(
         "cached: counts x2 + search {:>6.1} ms",

@@ -1,4 +1,5 @@
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
+import { DomainChoice } from "@/components/edit/ArtFields";
 import { Chip } from "@/components/edit/shared";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -7,9 +8,10 @@ import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
 import { keys } from "@/ipc/keys";
 import { useProjects, useTags } from "@/ipc/queries";
-import type { IntakeItem } from "@/ipc/types";
+import type { Domain, IntakeItem } from "@/ipc/types";
 import { scoreAll } from "@/lib/fuzzy";
 import { isTauri } from "@/lib/platform";
+import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
@@ -63,6 +65,8 @@ function AddForm({ paths }: { paths: string[] }) {
   const navigate = useNavigate();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [tagIds, setTagIds] = useState<string[]>([]);
+  // What is on screen is most likely what is being added.
+  const [domain, setDomain] = useState<Domain>(useScope() ?? "architecture");
   const [busy, setBusy] = useState(false);
   const preview = useQuery({ queryKey: keys.intakePreview(paths), queryFn: () => api.intakePreview(paths), enabled: paths.length > 0, placeholderData: keepPreviousData, staleTime: 0 });
   const data = paths.length ? preview.data : undefined;
@@ -86,7 +90,7 @@ function AddForm({ paths }: { paths: string[] }) {
       const r = await api.intakeAdd(
         folders.map((f) => f.path),
         photos,
-        { projectId, tagIds },
+        { projectId, tagIds, domain },
       );
       const show = () => {
         // Newest first: what was just added leads the library.
@@ -125,6 +129,13 @@ function AddForm({ paths }: { paths: string[] }) {
       )}
       {data && (data.known > 0 || data.skipped > 0) && (
         <p className="mt-3 text-sm text-ink-3">{[data.known > 0 ? s.known(data.known) : "", data.skipped > 0 ? s.skipped(data.skipped) : ""].filter(Boolean).join(" ")}</p>
+      )}
+
+      {addable.length > 0 && (
+        <div className="mt-6 flex items-center gap-4">
+          <span className="text-base font-medium text-ink">{strings.domain.of}</span>
+          <DomainChoice value={domain} onChange={setDomain} />
+        </div>
       )}
 
       {addable.length > 0 && (

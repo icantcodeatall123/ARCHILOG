@@ -6,7 +6,10 @@ use archilog_core::command::{
     Target,
 };
 use archilog_core::geometry::NormRect;
-use archilog_core::model::{AppliesTo, AssetCreditRole, CollectionKind, CreditRole, ProjectStatus};
+use archilog_core::identify::{Creator, FoundWork, Identification};
+use archilog_core::model::{
+    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, Domain, ProjectStatus,
+};
 use archilog_store::assets::{insert_test_asset, insert_test_root};
 use archilog_store::search::{ResultMode, SearchRequest};
 use archilog_store::{RowChanges, Store};
@@ -95,8 +98,8 @@ async fn dump(store: &Store) -> String {
 async fn seeds_taxonomy_with_hierarchy() {
     let lib = open().await;
     let facets = lib.store.facets().await.unwrap();
-    // Eight, and Color since D-146.
-    assert_eq!(facets.len(), 9);
+    // Eight, Color since D-146, and three for art since D-168.
+    assert_eq!(facets.len(), 12);
     let tags = lib.store.tags(None).await.unwrap();
     assert!(tags.len() > 400);
     let beam = tags
@@ -402,7 +405,7 @@ async fn queries_with_inheritance_snips_and_facets() {
     );
 
     // Facet counts roll up the hierarchy and include inherited and box tags.
-    let counts = s.facet_counts("architect:zumthor", 50).await.unwrap();
+    let counts = s.facet_counts("architect:zumthor", None, 50).await.unwrap();
     let elements = counts.iter().find(|f| f.key == "elements").unwrap();
     let structure = elements
         .values
@@ -676,6 +679,50 @@ async fn every_command_undoes_and_redoes() {
         },
         Command::DeleteProject {
             project_id: b[0].clone(),
+        },
+        Command::SetDomain {
+            asset_ids: vec![a1.clone(), a2.clone()],
+            domain: Domain::Art,
+        },
+        Command::SetCrop {
+            asset_id: a1.clone(),
+            rect: Some(NormRect {
+                x: 0.1,
+                y: 0.1,
+                w: 0.5,
+                h: 0.6,
+            }),
+            by_hand: true,
+        },
+        Command::ApplyIdentification {
+            asset_id: a1.clone(),
+            found: Identification {
+                work: Some(FoundWork {
+                    domain: Domain::Art,
+                    title: "The Starry Night".into(),
+                    creators: vec![Creator {
+                        name: "Vincent van Gogh".into(),
+                        role: CreditRole::Artist,
+                    }],
+                    kind: Some("Painting".into()),
+                    year_start: None,
+                    year_end: Some(1889),
+                    medium: Some("Oil on canvas".into()),
+                    dimensions: None,
+                    held_at: Some("Museum of Modern Art".into()),
+                    city: Some("New York".into()),
+                    region: None,
+                    country: None,
+                    tags: vec!["Landscape".into()],
+                }),
+                piece: Some(NormRect {
+                    x: 0.2,
+                    y: 0.1,
+                    w: 0.5,
+                    h: 0.6,
+                }),
+                ..Default::default()
+            },
         },
         Command::AddAssetCredit {
             asset_ids: vec![a1.clone()],
@@ -1027,7 +1074,7 @@ async fn places_are_a_tree() {
         )
         .await;
     }
-    let counts = s.index_counts().await.unwrap();
+    let counts = s.index_counts(None).await.unwrap();
     let places = counts
         .iter()
         .find(|f| f.key == "places")
@@ -1533,7 +1580,7 @@ async fn colors_are_set_by_hand() {
             .unwrap_or(0)
     };
     // No image has a color until one is given.
-    assert_eq!(colored(&s.facet_counts("", 50).await.unwrap()), 0);
+    assert_eq!(colored(&s.facet_counts("", None, 50).await.unwrap()), 0);
     assert!(
         search(s, "color:red", ResultMode::FullImages)
             .await
@@ -1581,7 +1628,7 @@ async fn colors_are_set_by_hand() {
         .await
         .is_err()
     );
-    let counts = s.facet_counts("color:red", 50).await.unwrap();
+    let counts = s.facet_counts("color:red", None, 50).await.unwrap();
     let colors = counts
         .iter()
         .find(|f| f.key == "colors")

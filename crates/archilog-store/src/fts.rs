@@ -118,6 +118,8 @@ SELECT a.id,
   coalesce((SELECT group_concat(f.rel_path, ' ') FROM files f WHERE f.asset_id = a.id), '') || ' ' ||
   coalesce((SELECT group_concat(p.name || ' ' || replace(p.aliases_fold, ' | ', ' '), ' ')
             FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id), '') || ' ' ||
+  coalesce((SELECT group_concat(coalesce(p.medium, '') || ' ' || coalesce(p.held_at, ''), ' ')
+            FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id), '') || ' ' ||
   coalesce((SELECT group_concat(p.city || ' ' || coalesce(p.country, ''), ' ')
             FROM asset_projects ap JOIN projects p ON p.id = ap.project_id WHERE ap.asset_id = a.id), '') || ' ' ||
   coalesce((SELECT group_concat(pe.name || ' ' || replace(pe.aliases_fold, ' | ', ' '), ' ')

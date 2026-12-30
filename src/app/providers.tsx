@@ -55,7 +55,7 @@ function ChangeEvents() {
 }
 
 /** Preferences the UI changes in place, saved to settings (and loaded from them at start). */
-const SYNCED = ["theme", "reducedMotion", "gridView", "gridSize", "captions", "cropPadding", "snipContext", "uiScale"] as const;
+const SYNCED = ["theme", "reducedMotion", "gridView", "gridSize", "captions", "cropPadding", "snipContext", "uiScale", "libraryDomain"] as const;
 
 function SettingsSync() {
   const client = useQueryClient();
@@ -73,6 +73,7 @@ function SettingsSync() {
         cropPadding: s.cropPadding ?? 0.05,
         snipContext: s.snipContext ?? 0.5,
         uiScale: s.uiScale ?? 1,
+        libraryDomain: (s.libraryDomain as never) ?? "both",
       });
       loaded.current = true;
     }, () => (loaded.current = true));

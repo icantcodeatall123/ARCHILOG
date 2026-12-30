@@ -1,21 +1,33 @@
 // A work is what an image shows: a building, or something that is not one. The backend keeps the
 // kind as a lowercase word (archilog_core::model::work_kind); any word is allowed.
-import type { CreditRole, CreditView, ProjectInfo, ProjectInput, ProjectStatus } from "@/ipc/types";
+import type { CreditRole, CreditView, Domain, ProjectInfo, ProjectInput, ProjectStatus } from "@/ipc/types";
 import { strings } from "@/strings";
 
-/** The kinds offered first, in this order. */
-export const WORK_KINDS = Object.keys(strings.works.kinds);
+/** The kinds offered first, in this order, for each half of the library (D-168). */
+export const WORK_KINDS: Record<Domain, string[]> = {
+  architecture: Object.keys(strings.works.kinds),
+  art: Object.keys(strings.works.artKinds),
+};
+
+/** What a new work is until it is said (archilog_core::model::work_kind_in). */
+export const DEFAULT_KIND: Record<Domain, string> = { architecture: "building", art: "artwork" };
+
+/** A kind for a work moved to the other half: kept when that half has it, else that half's default. */
+export const kindIn = (domain: Domain, kind: string): string => {
+  const other: Domain = domain === "art" ? "architecture" : "art";
+  return WORK_KINDS[other].includes(kind) && !WORK_KINDS[domain].includes(kind) ? DEFAULT_KIND[domain] : kind;
+};
 
 /** A kind as it is stored: lowercase, single spaces. */
 export const foldKind = (kind: string) => kind.trim().split(/\s+/).join(" ").toLowerCase();
 
 /** A kind for display: the known ones by name, any other with a capital. */
 export function kindLabel(kind: string): string {
-  return strings.works.kinds[kind] ?? kind.replace(/^./, (c) => c.toUpperCase());
+  return strings.works.kinds[kind] ?? strings.works.artKinds[kind] ?? kind.replace(/^./, (c) => c.toUpperCase());
 }
 
 const OPENED = new Set(["building", "interior", "landscape", "pavilion", "folly", "monument", "infrastructure"]);
-const MADE = new Set(["installation", "sculpture", "furniture", "object"]);
+const MADE = new Set(["furniture", "object", ...WORK_KINDS.art]);
 
 /** What a work's year is called: a building opened, a sculpture was made, any other kind has a year. */
 export function yearLabel(kind: string): string {
@@ -23,13 +35,30 @@ export function yearLabel(kind: string): string {
   return OPENED.has(k) ? strings.info.opened : MADE.has(k) ? strings.info.made : strings.info.year;
 }
 
+const ART_TYPES: [RegExp, string][] = [
+  [/\bpainting|fresco|altarpiece|triptych|diptych/, "painting"],
+  [/\bprint\b|etching|engraving|lithograph|woodcut|screenprint|poster/, "print"],
+  [/photograph/, "photograph"],
+  [/drawing|sketch/, "drawing"],
+  [/mural/, "mural"],
+  [/tapestry|textile|quilt/, "textile"],
+  [/ceramic|pottery|\bvase\b/, "ceramic"],
+];
+
+/** Whether Wikidata says a work is art and nothing but art ("painting", not "sculpture"). */
+export const isArtType = (types: string[]): boolean => {
+  const t = types.join(" | ").toLowerCase();
+  return ART_TYPES.some(([re]) => re.test(t));
+};
+
 /**
  * A kind from what Wikidata says a work is ("art museum", "sculpture", "suspension bridge"):
- * the first rule that matches, else a building.
+ * the first rule that matches, else a building, or an artwork among art.
  */
-export function kindFromTypes(types: string[]): string {
+export function kindFromTypes(types: string[], domain: Domain = "architecture"): string {
   const t = types.join(" | ").toLowerCase();
   const rules: [RegExp, string][] = [
+    ...(domain === "art" ? ART_TYPES : []),
     [/sculpture|statue|public art|artwork/, "sculpture"],
     [/installation/, "installation"],
     [/pavilion/, "pavilion"],
@@ -39,7 +68,7 @@ export function kindFromTypes(types: string[]): string {
     [/\bpark\b|garden|landscape/, "landscape"],
     [/chair|furniture|\blamp\b/, "furniture"],
   ];
-  return rules.find(([re]) => re.test(t))?.[1] ?? "building";
+  return kindIn(domain, rules.find(([re]) => re.test(t))?.[1] ?? DEFAULT_KIND[domain]);
 }
 
 /** Who a work is by: its architects, artists, and designers (CreditRole::AUTHORS). */
@@ -92,16 +121,26 @@ export function workInput(p: ProjectInfo, patch: Partial<ProjectInput> = {}): Pr
     lon: p.lon ?? null,
     website: p.website ?? null,
     note: p.note ?? null,
+    domain: p.domain,
+    medium: p.medium ?? "",
+    dimensions: p.dimensions ?? "",
+    heldAt: p.heldAt ?? "",
     ...patch,
   };
 }
 
+type PlaceText = (city?: string | null, region?: string | null, country?: string | null) => string;
+
+/** Where a work is: for art, who holds it when that is known. */
+export const workPlace = (p: ProjectInfo, place: PlaceText): string => (p.domain === "art" && p.heldAt ? p.heldAt : place(p.city, p.region, p.country));
+
 /**
  * One line of facts under a work's name, the same wherever one is shown: kind / year / place.
+ * Art gives its medium for the kind and its museum for the place, as a label does (D-168).
  * The place is written by the caller's usePlaceText, so it reads "City, State" like every other.
  */
-export function workFacts(p: ProjectInfo, place: (city?: string | null, region?: string | null, country?: string | null) => string): string {
-  return [p.officialName, kindLabel(p.kind), p.yearEnd ?? p.yearStart, place(p.city, p.region, p.country)].filter(Boolean).join(" / ");
+export function workFacts(p: ProjectInfo, place: PlaceText): string {
+  return [p.officialName, (p.domain === "art" && p.medium) || kindLabel(p.kind), p.yearEnd ?? p.yearStart, workPlace(p, place)].filter(Boolean).join(" / ");
 }
 
 /** The group key of images of no named work, grouped by work (D-154), as the store sends it. */

@@ -11,7 +11,8 @@ import { useExecute, useProjects, useSearch } from "@/ipc/queries";
 import { imageUrls } from "@/ipc/images";
 import { useCards } from "@/components/grid/useCards";
 import { scoreAll } from "@/lib/fuzzy";
-import { workInput } from "@/lib/works";
+import { workInput, workPlace } from "@/lib/works";
+import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function withCoordinates(p: ProjectInfo, lat: number | null, lon: number 
 /** The line under a work's name: who it is by, its year, its place. */
 function useFacts() {
   const place = usePlaceText();
-  return (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, place(p.city, p.region, p.country)].filter(Boolean).join(" / ");
+  return (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, workPlace(p, place)].filter(Boolean).join(" / ");
 }
 const onMap = (p: ProjectInfo) => p.lat != null && p.lon != null;
 
@@ -58,7 +59,9 @@ export default function MapScreen({ workId }: { workId?: string }) {
   const [q, setQ] = useState("");
   const handle = useRef<MapHandle | null>(null);
 
-  const all = useMemo(() => projects.data ?? [], [projects.data]);
+  const scope = useScope();
+  // The half of the library that shows (D-168), and always the work the map was opened on.
+  const all = useMemo(() => (projects.data ?? []).filter((p) => !scope || p.domain === scope || p.id === workId), [projects.data, scope, workId]);
   const placed = useMemo(() => all.filter(onMap), [all]);
   const unplaced = useMemo(() => all.filter((p) => !onMap(p)), [all]);
   // Start on the list that has something in it.
@@ -272,7 +275,7 @@ export default function MapScreen({ workId }: { workId?: string }) {
 function SelectedBuilding({ p, onClose, onMove, onRemove }: { p: ProjectInfo; onClose: () => void; onMove: () => void; onRemove: () => void }) {
   const navigate = useNavigate();
   const facts = useFacts();
-  const first = useSearch({ query: `building:${p.id}`, mode: "fullImages" }, !p.heroAssetId);
+  const first = useSearch({ query: `building:${p.id}`, mode: "fullImages", domain: null }, !p.heroAssetId);
   const assetId = p.heroAssetId ?? first.data?.assetIds[0] ?? null;
   const card = useCards(assetId ? "a" : "", assetId ? [assetId] : [])[0];
   return (

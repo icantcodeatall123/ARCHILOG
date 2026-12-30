@@ -119,6 +119,19 @@ impl NormRect {
         }
     }
 
+    /// A number for this exact frame, to name what was rendered from it: a frame that comes back
+    /// (undo) finds its old picture, another frame never does.
+    pub fn version(self) -> u32 {
+        let mut h: u32 = 0x811c_9dc5;
+        for v in [self.x, self.y, self.w, self.h] {
+            // A millionth of the image is less than a pixel.
+            for b in ((v * 1e6).round() as i64).to_le_bytes() {
+                h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
+            }
+        }
+        h
+    }
+
     pub fn aspect(self, width: u32, height: u32) -> f64 {
         let w = self.w * width as f64;
         let h = self.h * height as f64;
