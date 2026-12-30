@@ -51,6 +51,10 @@ jobs:
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Filled by release-cache.yml on main. No other tag could read what is saved here (D-168).
+          shared-key: release-build
+          save-if: false
 
       - run: pnpm install --frozen-lockfile
 
