@@ -1,0 +1,47 @@
+# Builds the release dependencies on main and saves them, so that a release compiles only
+# Archilog's own code (D-168). GitHub lets a tag's run read caches saved on the default branch or
+# on that same tag, never another tag's, so a release can't leave a cache for the next one.
+name: Release cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Cargo.lock
+      - "**/Cargo.toml"
+      - .github/workflows/release-cache.yml
+  schedule:
+    # GitHub deletes a cache nobody read for 7 days. This also follows new Rust versions, which
+    # change the cache key.
+    - cron: "17 9 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-cache
+  cancel-in-progress: true
+
+jobs:
+  cache:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        id: rust
+        with:
+          # The same key as in release.yml.
+          shared-key: release-build
+      - if: steps.rust.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+      # The release's own command without the installer: other flags would build the
+      # dependencies differently, and the release could not use them.
+      - if: steps.rust.outputs.cache-hit != 'true'
+        run: pnpm tauri build --no-bundle --config src-tauri/tauri.release.conf.json
