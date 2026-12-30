@@ -456,7 +456,7 @@ export class MockEngine {
     const assetId = first?.assetId ?? region?.assetId ?? null;
     return {
       id: c.id, name: c.name, kind: c.kind, query: c.query, note: c.note, itemCount: c.items.length, updatedAt: c.updatedAt,
-      cover: assetId ? { assetId, contentHash: `mock${assetId}`, regionId: region?.id ?? null, regionVersion: region?.version ?? null } : null,
+      cover: assetId ? { assetId, contentHash: `mock${assetId}`, regionId: region?.id ?? null, regionVersion: region?.version ?? null, cropVersion: region ? null : frameVersion(this.db.assets.find((a) => a.id === assetId)?.crop ?? null) } : null,
     };
   }
 
@@ -775,11 +775,13 @@ export class MockEngine {
         touch("project");
         break;
       case "setCrop": {
-        label = cmd.rect ? "Crop to the piece" : "Remove the crop";
-        const a = asset(cmd.assetId);
-        a.crop = cmd.rect ? finiteRect(cmd.rect) : null;
-        a.cropByHand = cmd.byHand;
-        touch("asset", a.id);
+        label = cmd.frames.every((f) => !f.rect) ? "Show the whole photo" : "Crop to the piece";
+        for (const f of cmd.frames) {
+          const a = asset(f.assetId);
+          a.crop = f.rect ? finiteRect(f.rect) : null;
+          a.cropByHand = cmd.byHand;
+          touch("asset", a.id);
+        }
         break;
       }
       case "applyIdentification":

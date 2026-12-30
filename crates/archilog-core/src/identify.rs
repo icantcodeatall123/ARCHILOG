@@ -64,7 +64,8 @@ pub struct FoundWork {
 pub struct Identification {
     /// None when the work was not recognized.
     pub work: Option<FoundWork>,
-    /// Where the piece is in the photo, when the photo shows more than the piece.
+    /// Where the piece is in the photo. A frame around everything says the photo is the piece;
+    /// None says nothing about it.
     pub piece: Option<NormRect>,
     #[serde(default)]
     pub confidence: Confidence,
@@ -130,6 +131,11 @@ impl FoundWork {
                 .collect(),
         })
     }
+}
+
+/// True for a frame around the whole photo: there is nothing but the piece in it.
+pub fn is_whole_photo(rect: NormRect) -> bool {
+    rect.w * rect.h > 0.96
 }
 
 /// A frame worth keeping: a real part of the photo, and not nearly all of it.

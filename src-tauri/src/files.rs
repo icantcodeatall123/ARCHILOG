@@ -17,7 +17,7 @@ use crate::events::{JobProgress, emit_changed};
 use crate::indexing::IntakeApply;
 use crate::state::AppState;
 
-fn svc(state: &AppState) -> AppResult<std::sync::Arc<crate::indexing::IndexService>> {
+pub(crate) fn svc(state: &AppState) -> AppResult<std::sync::Arc<crate::indexing::IndexService>> {
     state.index.get().ok_or(AppError::Internal {
         message: "indexer is starting".into(),
     })
@@ -344,7 +344,8 @@ pub async fn copy_image(
                 })?
                 .1,
         ),
-        None => None,
+        // What the library shows of the image: the piece, when it is framed to one.
+        None => state.store.piece_of(&asset_id).await?,
     };
     let path = pf.path.clone();
     let ext = pf.ext.clone();

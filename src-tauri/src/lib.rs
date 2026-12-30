@@ -12,6 +12,7 @@ pub mod indexing;
 pub mod ipc;
 pub mod lookup;
 pub mod paths;
+pub mod pieces;
 pub mod scheme;
 pub mod settings;
 pub mod state;
@@ -63,13 +64,12 @@ pub fn run() {
                 smoke::arm_timeout();
             }
             let state = tauri::async_runtime::block_on(open_library(paths))?;
-            let cache_limit =
-                tauri::async_runtime::block_on(settings::load(&state.store)).cache_limit_gb;
+            let settings = tauri::async_runtime::block_on(settings::load(&state.store));
             let svc = indexing::IndexService::start(
                 app.handle().clone(),
                 state.store.clone(),
                 state.paths.cache.clone(),
-                cache_limit,
+                &settings,
             );
             state.index.set(svc);
             app.manage(state);

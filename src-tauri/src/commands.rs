@@ -107,6 +107,11 @@ pub async fn execute(
     command: Command,
 ) -> AppResult<CommandResult> {
     state.dev_delay().await;
+    run(&app, &state, command).await
+}
+
+/// Run a command as an edit of the user's: on the undo stack, and followed by what depends on it.
+pub async fn run(app: &AppHandle, state: &AppState, command: Command) -> AppResult<CommandResult> {
     // Back up before bulk actions (merge tags, apply a folder rule, remove starter data).
     if matches!(
         command,
@@ -129,7 +134,10 @@ pub async fn execute(
         });
         stack.state()
     };
-    emit_changed(&app, out.changes.clone());
+    emit_changed(app, out.changes.clone());
+    if let Some(svc) = state.index.get() {
+        svc.edited(&command);
+    }
     Ok(CommandResult {
         label,
         created: out.created,
@@ -396,6 +404,9 @@ pub async fn set_settings(
     let mut s = settings;
     s.dev_latency_ms = ms;
     crate::settings::save(&state.store, &s).await?;
+    if let Some(svc) = state.index.get() {
+        svc.settings_changed(&s);
+    }
     state.dev_latency_ms.store(ms, Ordering::Relaxed);
     let mut cs = ChangeSet::default();
     cs.kind(archilog_core::command::EntityKind::Setting);

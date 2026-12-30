@@ -10,9 +10,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
-import { saveSettings, useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
+import { useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
 import { keys } from "@/ipc/keys";
-import type { AppSettings, BackupInfo } from "@/ipc/types";
+import type { BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
 import { cn, formatBytes } from "@/lib/utils";
 import { useUiStore, type MotionPref, type ThemePref } from "@/state/ui";
@@ -26,12 +26,15 @@ import { DomainChoice } from "@/components/edit/ArtFields";
 import { openAdd } from "@/components/intake/AddDialog";
 import { restartToUpdate } from "@/components/shell/UpdateButton";
 import { PeopleManager, WorksManager } from "./settings/Manage";
+import { NewImages } from "./settings/NewImages";
+import { Row, Section, useSave } from "./settings/parts";
 import { QuickTagsSettings } from "./settings/QuickTags";
 
 const s = strings.settings;
 
 const SECTIONS = [
   { id: "folders", label: s.sections.folders },
+  { id: "new", label: s.sections.new },
   { id: "works", label: s.sections.works },
   { id: "people", label: s.sections.people },
   { id: "tags", label: s.sections.tags },
@@ -47,6 +50,7 @@ const SECTIONS = [
 
 const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
   folders: () => <Folders />,
+  new: () => <NewImages />,
   works: () => (
     <Section id="works" title={s.sections.works}>
       <WorksManager />
@@ -101,35 +105,6 @@ export function SettingsScreen() {
       </div>
     </div>
   );
-}
-
-function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
-  return (
-    <section id={`settings-${id}`} className="py-8" aria-labelledby={`settings-${id}-h`}>
-      <h2 id={`settings-${id}-h`} className="font-display text-md font-bold text-ink">
-        {titleCase(title)}
-      </h2>
-      {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
-  );
-}
-
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
-      <div className="min-w-[200px] flex-1">
-        <div className="text-base text-ink">{label}</div>
-        {hint && <div className="text-sm text-ink-3">{hint}</div>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">{children}</div>
-    </div>
-  );
-}
-
-function useSave() {
-  const client = useQueryClient();
-  return (patch: Partial<AppSettings>) => saveSettings(client, patch).catch((e) => toast.error(errorMessage(e)));
 }
 
 function Folders() {

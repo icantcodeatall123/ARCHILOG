@@ -1,5 +1,6 @@
 //! Asset and file rows written by the scanner (not user commands, so not on the undo stack).
 
+use archilog_core::geometry::NormRect;
 use archilog_core::ids::{new_id, now_iso};
 use archilog_core::model::Domain;
 use serde::{Deserialize, Serialize};
@@ -134,6 +135,25 @@ pub async fn update_asset_facts(
     }
     fts::reindex(conn, &[asset_id.to_string()]).await?;
     Ok(changed)
+}
+
+/// Frame a piece that Archilog found itself, in art that has no frame yet. Not an edit of the
+/// user's, so it is not on the undo stack.
+pub async fn frame_piece(
+    conn: &mut SqliteConnection,
+    asset_id: &str,
+    rect: NormRect,
+) -> StoreResult<()> {
+    sqlx::query(
+        "UPDATE assets SET crop = ?, updated_at = ?
+         WHERE id = ? AND domain = 'art' AND crop IS NULL AND crop_by_hand = 0",
+    )
+    .bind(serde_json::to_string(&rect)?)
+    .bind(now_iso())
+    .bind(asset_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Keep the asset's sort file name and folder in step with its primary file.

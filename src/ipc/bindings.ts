@@ -43,6 +43,11 @@ export const commands = {
 	checkQuery: (query: string, options?: InvokeOptions) => typedError<QueryError | null, AppError>(__TAURI_INVOKE("check_query", { query }, options)),
 	cards: (kinds: string, ids: string[], options?: InvokeOptions) => typedError<CardView_Serialize[], AppError>(__TAURI_INVOKE("cards", { kinds, ids }, options)),
 	viewerItem: (assetId: string, options?: InvokeOptions) => typedError<ViewerItem_Serialize, AppError>(__TAURI_INVOKE("viewer_item", { assetId }, options)),
+	/**
+	 *  Find the piece again in these images, whatever frame they have now. An edit the user asked
+	 *  for, so it can be undone. None when no piece stood clear in any of them.
+	 */
+	cropToPiece: (assetIds: string[], options?: InvokeOptions) => typedError<CommandResult_Serialize | null, AppError>(__TAURI_INVOKE("crop_to_piece", { assetIds }, options)),
 	facets: (options?: InvokeOptions) => typedError<FacetInfo_Serialize[], AppError>(__TAURI_INVOKE("facets", undefined, options)),
 	tags: (facetId: string | null, options?: InvokeOptions) => typedError<TagInfo_Serialize[], AppError>(__TAURI_INVOKE("tags", { facetId }, options)),
 	people: (options?: InvokeOptions) => typedError<PersonInfo_Serialize[], AppError>(__TAURI_INVOKE("people", undefined, options)),
@@ -452,6 +457,8 @@ export type CollectionCover_Deserialize = {
 	contentHash: string,
 	regionId?: string | null,
 	regionVersion?: number | null,
+	/**  Version of the frame around the piece, when the image has one (D-169). */
+	cropVersion?: number | null,
 };
 
 export type CollectionCover_Serialize = {
@@ -459,6 +466,8 @@ export type CollectionCover_Serialize = {
 	contentHash: string,
 	regionId: string | null,
 	regionVersion: number | null,
+	/**  Version of the frame around the piece, when the image has one (D-169). */
+	cropVersion: number | null,
 };
 
 export type CollectionInfo = CollectionInfo_Serialize | CollectionInfo_Deserialize;
@@ -555,10 +564,10 @@ tagId?: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPa
  */
 { type: "setDomain"; assetIds: string[]; domain: Domain } | 
 /**
- *  Frame an image to the piece it shows (D-169), or show the whole photo again. The file is
+ *  Frame images to the piece each shows (D-169), or show the whole photo again. The files are
  *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
  */
-{ type: "setCrop"; assetId: string; rect?: NormRect | null; byHand: boolean } | 
+{ type: "setCrop"; frames: PieceFrame_Deserialize[]; byHand: boolean } | 
 /**
  *  Set the work an identification found, in one undoable step: the people, the work and the
  *  frame that are missing are added, the tags the library knows are set (D-170).
@@ -588,10 +597,10 @@ tagId: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPat
  */
 { type: "setDomain"; assetIds: string[]; domain: Domain } | 
 /**
- *  Frame an image to the piece it shows (D-169), or show the whole photo again. The file is
+ *  Frame images to the piece each shows (D-169), or show the whole photo again. The files are
  *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
  */
-{ type: "setCrop"; assetId: string; rect: NormRect | null; byHand: boolean } | 
+{ type: "setCrop"; frames: PieceFrame_Serialize[]; byHand: boolean } | 
 /**
  *  Set the work an identification found, in one undoable step: the people, the work and the
  *  frame that are missing are added, the tags the library knows are set (D-170).
@@ -993,7 +1002,10 @@ export type IdentificationInfo_Serialize = {
 export type Identification_Deserialize = {
 	/**  None when the work was not recognized. */
 	work?: FoundWork_Deserialize | null,
-	/**  Where the piece is in the photo, when the photo shows more than the piece. */
+	/**
+	 *  Where the piece is in the photo. A frame around everything says the photo is the piece;
+	 *  None says nothing about it.
+	 */
 	piece?: NormRect | null,
 	confidence?: Confidence,
 	/**  One line on how it was recognized, shown with the suggestion. */
@@ -1004,7 +1016,10 @@ export type Identification_Deserialize = {
 export type Identification_Serialize = {
 	/**  None when the work was not recognized. */
 	work: FoundWork_Serialize | null,
-	/**  Where the piece is in the photo, when the photo shows more than the piece. */
+	/**
+	 *  Where the piece is in the photo. A frame around everything says the photo is the piece;
+	 *  None says nothing about it.
+	 */
 	piece: NormRect | null,
 	confidence: Confidence,
 	/**  One line on how it was recognized, shown with the suggestion. */
@@ -1291,6 +1306,21 @@ export type PersonInput_Serialize = {
 };
 
 export type PersonKind = "person" | "firm";
+
+/**  Where the piece is in an image; None for the whole photo. */
+export type PieceFrame = PieceFrame_Serialize | PieceFrame_Deserialize;
+
+/**  Where the piece is in an image; None for the whole photo. */
+export type PieceFrame_Deserialize = {
+	assetId: string,
+	rect?: NormRect | null,
+};
+
+/**  Where the piece is in an image; None for the whole photo. */
+export type PieceFrame_Serialize = {
+	assetId: string,
+	rect: NormRect | null,
+};
 
 /**  Where the work is, as typed in the form. Any part may be missing. */
 export type PlaceHint = PlaceHint_Serialize | PlaceHint_Deserialize;
@@ -2090,6 +2120,7 @@ export type MockCommandHandlers = {
     checkQuery: (args: { query: string }) => QueryError | null | Promise<QueryError | null>,
     cards: (args: { kinds: string; ids: string[] }) => CardView_Serialize[] | Promise<CardView_Serialize[]>,
     viewerItem: (args: { assetId: string }) => ViewerItem_Serialize | Promise<ViewerItem_Serialize>,
+    cropToPiece: (args: { assetIds: string[] }) => CommandResult_Serialize | null | Promise<CommandResult_Serialize | null>,
     facets: () => FacetInfo_Serialize[] | Promise<FacetInfo_Serialize[]>,
     tags: (args: { facetId: string | null }) => TagInfo_Serialize[] | Promise<TagInfo_Serialize[]>,
     people: () => PersonInfo_Serialize[] | Promise<PersonInfo_Serialize[]>,
@@ -2180,6 +2211,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "check_query": return mockCommandHandler(mockHandlers.checkQuery, "check_query", args);
             case "cards": return mockCommandHandler(mockHandlers.cards, "cards", args);
             case "viewer_item": return mockCommandHandler(mockHandlers.viewerItem, "viewer_item", args);
+            case "crop_to_piece": return mockCommandHandler(mockHandlers.cropToPiece, "crop_to_piece", args);
             case "facets": return mockCommandHandler(mockHandlers.facets, "facets", args);
             case "tags": return mockCommandHandler(mockHandlers.tags, "tags", args);
             case "people": return mockCommandHandler(mockHandlers.people, "people", args);

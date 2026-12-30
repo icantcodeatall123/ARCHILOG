@@ -493,7 +493,7 @@ export const strings = {
   },
   settings: {
     title: "Settings",
-    sections: { folders: "Library folders", tags: "Tags", appearance: "Appearance", browsing: "Browsing", keyboard: "Keyboard", keywords: "Keyword mapping", storage: "Storage", data: "Backups and data", about: "About", unused: "Unused people and works", works: "Works", people: "People" },
+    sections: { folders: "Library folders", new: "New images", tags: "Tags", appearance: "Appearance", browsing: "Browsing", keyboard: "Keyboard", keywords: "Keyword mapping", storage: "Storage", data: "Backups and data", about: "About", unused: "Unused people and works", works: "Works", people: "People" },
     unusedPeople: "People with no works",
     unusedWorks: "Works with no images",
     unusedNone: "Nothing is unused",
@@ -530,6 +530,8 @@ export const strings = {
     readOnlyNote: "Archilog only reads these folders",
     removeTitle: "Remove this folder from the library?",
     removeBody: (p: string) => `Images from ${p} leave the library, with their tags and snips. The files stay where they are, untouched. You can add the folder again later.`,
+    cropNewArt: "Crop new art to the piece",
+    cropNewArtHint: "The photo itself is not changed",
     theme: "Theme",
     themeHint: "The viewer is always black",
     themes: { light: "Light", dark: "Dark", system: "System" },
@@ -675,6 +677,20 @@ export const strings = {
     hintDone: "Done",
     needsSnip: "Select a snip first",
   },
+  /** Framing art to the piece in the photo (D-169). */
+  crop: {
+    action: "Crop",
+    mode: "Crop to the piece",
+    hintAdjust: "Drag the edges, or draw a new frame",
+    hintDraw: "Draw a frame around the piece",
+    find: "Find the piece",
+    whole: "Whole photo",
+    cancel: "Cancel",
+    done: "Done",
+    notFound: "No piece stands clear in this photo. Draw the frame by hand.",
+    noneFound: "No piece stands clear in these photos",
+    found: (n: number) => (n === 1 ? "Cropped to the piece" : `Cropped ${plural(n, "photo", "photos")} to the piece`),
+  },
   viewer: {
     moreBy: "More by",
     moreIn: "More in",
@@ -699,6 +715,8 @@ export const strings = {
     untaggedBox: "Untagged snip",
     bar: "Viewer",
     wholePhoto: "Whole photo",
+    showPhoto: "Show the whole photo",
+    showPiece: "Show only the piece",
     allOf: (name: string) => `See every ${name}`,
   },
   index: {

@@ -17,6 +17,8 @@ pub struct CollectionCover {
     pub content_hash: String,
     pub region_id: Option<String>,
     pub region_version: Option<i64>,
+    /// Version of the frame around the piece, when the image has one (D-169).
+    pub crop_version: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Type, PartialEq)]
@@ -86,6 +88,7 @@ type CollRow = (
     Option<String>,
     Option<i64>,
     String,
+    Option<String>,
 );
 
 const COLL_SELECT: &str = "SELECT c.id, c.name, c.kind, c.query, c.note,
@@ -94,7 +97,8 @@ const COLL_SELECT: &str = "SELECT c.id, c.name, c.kind, c.query, c.note,
        coalesce(ca.content_hash, cra.content_hash, fa.content_hash, fra.content_hash),
        coalesce(c.cover_region_id, CASE WHEN c.cover_asset_id IS NULL AND fa.id IS NULL THEN fr.id END),
        coalesce(cr.version, CASE WHEN c.cover_asset_id IS NULL AND fa.id IS NULL THEN fr.version END),
-       c.updated_at
+       c.updated_at,
+       CASE WHEN c.cover_asset_id IS NULL THEN fa.crop ELSE ca.crop END
 FROM collections c
 LEFT JOIN assets ca ON ca.id = c.cover_asset_id
 LEFT JOIN regions cr ON cr.id = c.cover_region_id
@@ -111,6 +115,7 @@ fn info(r: CollRow) -> CollectionInfo {
             content_hash,
             region_id: r.8,
             region_version: r.9,
+            crop_version: crate::read::crop_rect(r.11.as_deref()).map(NormRect::version),
         }),
         _ => None,
     };

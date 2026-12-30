@@ -40,9 +40,10 @@ export type CardActions = {
   reveal: (assetId: string) => void;
 };
 
+/** What a card shows: the snip, the piece the photo is framed to, or the whole photo. */
 export function cardImage(card: CardView, padding: number, size: 512 | 1600 = 512): string {
   if (card.kind === "r" && card.regionId) return imageUrls.crop(card.regionId, card.regionVersion ?? 1, size, padding);
-  return imageUrls.thumb(card.assetId, card.contentHash, 512);
+  return imageUrls.piece(card.assetId, card.contentHash, card.cropVersion, size);
 }
 
 const isElement = (card: CardView) => card.anonymous && !card.building;

@@ -4,7 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { CardView, ProjectInfo } from "@/ipc/types";
 import { useProjects, useSearch } from "@/ipc/queries";
-import { imageUrls } from "@/ipc/images";
+import { cardImage } from "@/components/grid/Card";
+import { Thumb } from "@/components/grid/Thumb";
 import { useCards } from "@/components/grid/useCards";
 import { workQuery } from "@/components/Links";
 import { titleOf } from "@/lib/queryText";
@@ -80,8 +81,8 @@ export function TimelineScreen({ query }: { query: string }) {
                     <li key={e.work.id}>
                       <button type="button" onClick={() => void navigate({ to: "/browse", search: { q: workQuery(e.work.name), title: e.work.name } })} className="al-tile group block w-full text-left">
                         <span className="al-tile-frame relative block aspect-[4/3] overflow-hidden rounded-md bg-skeleton">
-                          {e.card && e.card.width > 0 && <img src={imageUrls.thumb(e.card.assetId, e.card.contentHash)} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                          {e.work.prominent && <Medal />}
+                          {e.card && e.card.width > 0 && <Thumb src={cardImage(e.card, 0)} alt="" className="h-full w-full" />}
+                          {e.work.prominent && <Medal art={e.work.domain === "art"} />}
                         </span>
                         <span className="mt-2 block font-display text-sm font-bold text-ink group-hover:text-brand">{e.work.name}</span>
                         <span className="block text-2xs text-ink-3">{[e.year, place(e.work.city, e.work.region, e.work.country)].filter(Boolean).join(" / ")}</span>

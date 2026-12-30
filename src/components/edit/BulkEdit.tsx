@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { titleCase } from "@/lib/titleCase";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { imageUrls } from "@/ipc/images";
+import { cardImage } from "@/components/grid/Card";
+import { pieceRect } from "@/lib/snipFrame";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { cardName } from "@/lib/names";
 import { isTauri } from "@/lib/platform";
@@ -107,7 +108,8 @@ function BulkOverlay({ ids }: { ids: string[] }) {
             <ul className="flex flex-wrap gap-2">
               {cards.map((card) => {
                 const on = !excluded.has(card.assetId);
-                const aspect = Math.min(2.4, Math.max(0.5, card.width / Math.max(1, card.height)));
+                const shown = pieceRect(card.crop) ?? { w: 1, h: 1 };
+                const aspect = Math.min(2.4, Math.max(0.5, (shown.w * card.width) / Math.max(1, shown.h * card.height)));
                 return (
                   <li key={card.assetId}>
                     <button
@@ -119,7 +121,7 @@ function BulkOverlay({ ids }: { ids: string[] }) {
                       className="group relative block overflow-hidden rounded-sm focus-visible:outline-(length:--al-accent-line) focus-visible:outline-offset-2 focus-visible:outline-[var(--al-focus)]"
                       style={{ height: TILE_H, width: Math.round(TILE_H * aspect) }}
                     >
-                      <Thumb src={imageUrls.thumb(card.assetId, card.contentHash, 512)} alt="" skeleton={false} className={cn("h-full w-full transition-opacity duration-[var(--al-dur-fast)]", !on && "opacity-30 group-hover:opacity-60")} />
+                      <Thumb src={cardImage(card, 0)} alt="" skeleton={false} className={cn("h-full w-full transition-opacity duration-[var(--al-dur-fast)]", !on && "opacity-30 group-hover:opacity-60")} />
                       <span
                         aria-hidden
                         className={cn(

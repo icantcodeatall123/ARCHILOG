@@ -57,13 +57,13 @@ export const Cover = memo(function Cover({
   return (
     <div className="group/cover" style={{ width, height: imageHeight + captionHeight }}>
       <div className="al-tile relative">
-        <button type="button" aria-expanded={open} aria-label={strings.grid.coverLabel(title, prominent ? `${countLabel}, ${strings.grid.prominentSpoken}` : countLabel)} onClick={onToggle} className="group/toggle block w-full text-left outline-none">
+        <button type="button" aria-expanded={open} aria-label={strings.grid.coverLabel(title, prominent ? `${countLabel}, ${card.domain === "art" ? strings.grid.prominentArtSpoken : strings.grid.prominentSpoken}` : countLabel)} onClick={onToggle} className="group/toggle block w-full text-left outline-none">
           <div
             className={cn("al-tile-frame relative overflow-hidden rounded-md bg-skeleton", open ? "al-redring outline-offset-2" : "group-focus-visible/toggle:al-redring")}
             style={{ height: imageHeight }}
           >
             {card && card.width > 0 && <Thumb src={cardImage(card, padding)} alt="" fit="cover" className="h-full w-full" />}
-            {prominent && <Medal />}
+            {prominent && <Medal art={card.domain === "art"} />}
           </div>
           {captionHeight > 0 && (
             <div className="flex items-baseline pt-2 text-md">

@@ -10,7 +10,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { keys } from "@/ipc/keys";
 import type { AppSettings } from "@/ipc/types";
 import type { FacetCounts, FacetValueCount } from "@/ipc/types";
-import { imageUrls } from "@/ipc/images";
+import { cardImage } from "@/components/grid/Card";
+import { Thumb } from "@/components/grid/Thumb";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { Swatch, swatchWord } from "@/components/ui/swatch";
@@ -674,7 +675,7 @@ function HoverPreview({ value }: { value: FacetValueCount }) {
       aria-hidden
     >
       {cards.map((c) => (
-        <img key={c.id} src={imageUrls.thumb(c.assetId, c.contentHash).split("#")[0]} alt="" className="h-20 w-20 rounded-sm object-cover" />
+        <Thumb key={c.id} src={cardImage(c, 0)} alt="" className="h-20 w-20 rounded-sm" />
       ))}
     </motion.div>
   );

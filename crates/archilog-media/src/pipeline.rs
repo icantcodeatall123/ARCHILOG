@@ -45,6 +45,8 @@ pub struct AnalyzeOptions {
     pub preview_long_edge: u32,
     /// JPEG quality for cache images (1..=100).
     pub jpeg_quality: u8,
+    /// Look for the piece in the photo (art only, D-169).
+    pub find_piece: bool,
 }
 
 impl Default for AnalyzeOptions {
@@ -53,6 +55,7 @@ impl Default for AnalyzeOptions {
             thumb_long_edge: 512,
             preview_long_edge: 2560,
             jpeg_quality: 82,
+            find_piece: false,
         }
     }
 }
@@ -76,6 +79,8 @@ pub struct Analysis {
     /// None when the oriented image is not larger than the preview size (serve the thumb or
     /// the original instead).
     pub preview: Option<Encoded>,
+    /// Where the piece is, when it was looked for and the photo plainly shows more than it.
+    pub piece: Option<NormRect>,
 }
 
 pub fn probe(bytes: &[u8], ext: &str) -> MediaResult<ImageInfo> {

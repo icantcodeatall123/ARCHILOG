@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Art has its own half of the library. A switch in the top bar shows Art, Architecture, or Both on every screen. A work of art has a medium, dimensions and the museum that holds it, and Medium, Subject and Movements are new lists for it (D-168).
+- New art is cropped to the piece: the wall and the room around it are left out wherever the image is shown. In the viewer, Whole photo (P) shows the room and Crop (C) sets the frame by hand. The photo itself is not changed (D-169).
 
 ## 0.3.0 (2026-12-30)
 - Types has a Signs and billboards group for works that are themselves signs: Sign, with Storefront, Roadside, Rooftop and Gateway sign and Marquee, and Billboard, with Digital billboard (D-167).

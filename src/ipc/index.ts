@@ -71,6 +71,7 @@ export const api = {
   checkQuery: (query: string) => unwrap(commands.checkQuery(query)),
   cards: (kinds: string, ids: string[]) => unwrap(commands.cards(kinds, ids)),
   viewerItem: (assetId: string) => unwrap(commands.viewerItem(assetId)),
+  cropToPiece: (assetIds: string[]) => unwrap(commands.cropToPiece(assetIds)),
   facets: () => unwrap(commands.facets()),
   tags: (facetId: string | null = null) => unwrap(commands.tags(facetId)),
   people: () => unwrap(commands.people()),

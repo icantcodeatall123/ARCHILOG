@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use archilog_core::command::{
-    AssetPatch, Command, CreditInput, ItemRef, PersonInput, ProjectInput, Target,
+    AssetPatch, Command, CreditInput, ItemRef, PersonInput, PieceFrame, ProjectInput, Target,
 };
 use archilog_core::geometry::NormRect;
 use archilog_core::model::{CollectionKind, Domain};
@@ -763,8 +763,10 @@ impl Store {
             }
             if not_framed && (img.crop.is_some() || img.crop_by_hand) {
                 self.run(Command::SetCrop {
-                    asset_id: aid.clone(),
-                    rect: img.crop,
+                    frames: vec![PieceFrame {
+                        asset_id: aid.clone(),
+                        rect: img.crop,
+                    }],
                     by_hand: img.crop_by_hand,
                 })
                 .await?;

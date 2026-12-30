@@ -1,6 +1,6 @@
 import { generatedName, itemName } from "@/lib/names";
 import { keys } from "@/ipc/keys";
-import { contextFrame } from "@/lib/snipFrame";
+import { contextFrame, pieceRect, type Rect } from "@/lib/snipFrame";
 import { useQueryClient } from "@tanstack/react-query";
 import { isTauri } from "@/lib/platform";
 import { WindowControls } from "@/components/shell/WindowControls";
@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { imageUrls } from "@/ipc/images";
 import { useExecute, usePrefetchViewer, useViewerItem } from "@/ipc/queries";
 import type { RegionView, ViewerItem } from "@/ipc/types";
-import { copyFilePath, copyImage, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
+import { copyFilePath, copyImage, cropToPiece, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
@@ -17,9 +17,11 @@ import { strings } from "@/strings";
 import { isWhole } from "@/lib/snips";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
-import { IconChevron, IconClose, IconFolder, IconInfo, IconStar } from "@/components/icons";
+import { IconChevron, IconClose, IconCrop, IconFolder, IconImage, IconInfo, IconStar } from "@/components/icons";
 import { BoxOverlay } from "./BoxOverlay";
 import { InfoPanel } from "./InfoPanel";
+import { CropBar, CropEditor, nudged, type CropPointer } from "./CropEditor";
+import { StageBar, StageBarButton, StageBarHint, StageBarLine } from "./StageBar";
 import { useZoomPan } from "./useZoomPan";
 import { Annotator, isSpaceHeld, setPanLocked, type AnnotatorKeys, type AnnotatorPointer } from "@/components/annotate/Annotator";
 import { typing } from "@/lib/shortcuts";
@@ -117,6 +119,17 @@ function ViewerOverlay({ assetId, regionId, from }: { assetId: string; regionId:
   );
 }
 
+/** A mode of the bar that only art has: its name where there is room, its icon in a narrow window. */
+const BAR_MODE = "@max-[820px]:w-8 @max-[820px]:px-0";
+function BarModeLabel({ icon, children }: { icon: React.ReactNode; children: string }) {
+  return (
+    <>
+      <span className="@max-[820px]:hidden">{children}</span>
+      <span className="hidden @max-[820px]:inline">{icon}</span>
+    </>
+  );
+}
+
 /** A snip in focus takes about half the stage, so the photo around it stays in view. */
 const FOCUS_MARGIN = 0.55;
 
@@ -126,58 +139,30 @@ function snipName(r: RegionView, item: ViewerItem): string {
   return generatedName(subjects, item.buildings[0]?.name, true);
 }
 
-/**
- * The draw bar, under the image. Commands that act on a snip wait for one to be selected;
- * secondary items step aside when the bar is narrow (they keep their keys, and the shortcut
- * sheet lists everything).
- */
+/** The draw bar. Commands that act on a snip wait for one to be selected. */
 function DrawBar({ count, selected, panning, onPan, onKey, onDone }: { count: number; selected: boolean; panning: boolean; onPan: () => void; onKey: (key: string, ctrl?: boolean) => void; onDone: () => void }) {
   const a = strings.annotate;
-  const item = "inline-flex h-8 items-center gap-1.5 rounded-md px-2";
-  // The same shape as the buttons of the bar under it.
-  const button = cn(item, "border border-viewer-line bg-viewer-hover px-3 text-viewer-ink transition-colors duration-[var(--al-dur-fast)] hover:bg-viewer-press aria-disabled:opacity-40 aria-disabled:hover:bg-viewer-hover");
-  const secondary = "hidden @[920px]:inline-flex";
-  // Focus stays on the image, so the keys keep working after a click on the bar.
-  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
-  const command = (label: string, keys: string, run: () => void, opts: { needsSnip?: boolean; secondary?: boolean; pressed?: boolean } = {}) => {
-    // Disabled by aria, not the attribute, so hovering it can still show its key and why it waits.
-    const off = !!opts.needsSnip && !selected;
-    return (
-      <Tooltip key={label} label={off ? a.needsSnip : label} shortcut={keys} side="top">
-        <button
-          type="button"
-          aria-disabled={off || undefined}
-          aria-pressed={opts.pressed}
-          aria-keyshortcuts={keys.replace("Ctrl+", "Control+").replace("Del", "Delete").replace("Esc", "Escape")}
-          onMouseDown={keepFocus}
-          onClick={() => !off && run()}
-          className={cn(button, opts.secondary && secondary, opts.pressed && "border-viewer-ink bg-viewer-ink text-viewer hover:bg-viewer-ink")}
-        >
-          {label}
-        </button>
-      </Tooltip>
-    );
-  };
+  const waits = !selected && a.needsSnip;
   return (
-    <div role="toolbar" aria-label={a.mode} className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome">
-      <div className="flex h-12 flex-nowrap items-center justify-center gap-x-1.5 overflow-hidden px-4 text-sm whitespace-nowrap text-viewer-ink-2">
-        <span aria-hidden className="mr-2 text-sm font-medium text-viewer-ink">{a.mode}</span>
-        <span className="tabular mr-2">{a.boxCount(count)}</span>
-        <span className={item}>{a.dragToDraw}</span>
-        <span className={item}>{a.clickToSelect}</span>
-        <span aria-hidden className="mx-2 h-4 w-px bg-viewer-line" />
-        {command(a.hintTag, "Enter", () => onKey("Enter"), { needsSnip: true })}
-        {command(a.hintDelete, "Del", () => onKey("Delete"), { needsSnip: true })}
-        {command(a.hintDuplicate, "Ctrl+D", () => onKey("d", true), { needsSnip: true, secondary: true })}
-        {command(a.hintBack, "[", () => onKey("["), { needsSnip: true, secondary: true })}
-        {command(a.hintFront, "]", () => onKey("]"), { needsSnip: true, secondary: true })}
-        {command(a.hintPan, "Space", onPan, { secondary: true, pressed: panning })}
-        <span aria-hidden className="mx-2 h-4 w-px bg-viewer-line" />
-        {command(a.hintDone, "Esc", onDone)}
-      </div>
-    </div>
+    <StageBar label={a.mode}>
+      <span className="tabular mr-2">{a.boxCount(count)}</span>
+      <StageBarHint>{a.dragToDraw}</StageBarHint>
+      <StageBarHint>{a.clickToSelect}</StageBarHint>
+      <StageBarLine />
+      <StageBarButton label={a.hintTag} keys="Enter" waits={waits} onClick={() => onKey("Enter")} />
+      <StageBarButton label={a.hintDelete} keys="Del" waits={waits} onClick={() => onKey("Delete")} />
+      <StageBarButton label={a.hintDuplicate} keys="Ctrl+D" waits={waits} secondary onClick={() => onKey("d", true)} />
+      <StageBarButton label={a.hintBack} keys="[" waits={waits} secondary onClick={() => onKey("[")} />
+      <StageBarButton label={a.hintFront} keys="]" waits={waits} secondary onClick={() => onKey("]")} />
+      <StageBarButton label={a.hintPan} keys="Space" secondary pressed={panning} onClick={onPan} />
+      <StageBarLine />
+      <StageBarButton label={a.hintDone} keys="Esc" onClick={onDone} />
+    </StageBar>
   );
 }
+
+/** Only this part of the image shows; null shows all of it, with room for what overhangs its edges. */
+const cutTo = (r: Rect | null) => (r ? `inset(${r.y * 100}% ${(1 - r.x - r.w) * 100}% ${(1 - r.y - r.h) * 100}% ${r.x * 100}%)` : "inset(-10% -10% -10% -10%)");
 
 function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }: { item: ViewerItem; regionId: string | null; from: "grid" | "snip" | "step"; onClose: () => void; onStep: (d: number) => void; index: number; total: number; infoOpen: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -187,20 +172,30 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   const reduce = useReduceMotion();
   const m = motionTokens();
   const execute = useExecute();
+  const client = useQueryClient();
   const W = Math.max(1, item.width);
   const H = Math.max(1, item.height);
+  const [selectedBox, setSelectedBox] = useState<string | null>(regionId);
+  // Art shows as the piece alone (D-169). Snips are places in the photo, so drawing them or
+  // looking at one brings the whole photo back, and so does setting the frame.
+  const piece = pieceRect(item.crop);
+  const [whole, setWhole] = useState(false);
+  const [cropping, setCropping] = useState<Rect | null>(null);
+  const framed = whole || annotate || cropping || selectedBox ? null : piece;
+  const shown = framed ? { x: framed.x * W, y: framed.y * H, w: framed.w * W, h: framed.h * H } : { x: 0, y: 0, w: W, h: H };
   // In annotate mode a drag draws; hold Space to pan.
-  const zp = useZoomPan(stageRef, { w: W, h: H }, {
+  const zp = useZoomPan(stageRef, shown, {
     panEnabled: () => {
       const st = useUiStore.getState();
       return st.annotate ? isSpaceHeld() : true;
     },
     reduce,
   });
+  const cropPointer = useRef<CropPointer | null>(null);
+  const canCrop = item.domain === "art" || !!piece;
   const annotKeys = useRef<AnnotatorKeys | null>(null);
   const annotPointer = useRef<AnnotatorPointer | null>(null);
   const [hoveredBox, setHoveredBox] = useState<string | null>(null);
-  const [selectedBox, setSelectedBox] = useState<string | null>(regionId);
   const [original, setOriginal] = useState(false);
   const fullOpacity = useMotionValue(from === "snip" && regionId ? 0 : 1);
   const region = item.regions.find((r) => r.id === regionId) ?? null;
@@ -230,8 +225,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
         const s0 = rel.w / Math.max(1, f.w * W);
         zp.setInstant({ x: rel.x - f.x * W * s0, y: rel.y - f.y * H * s0, s: s0 });
       } else {
-        const s0 = Math.min(rel.w / W, rel.h / H);
-        zp.setInstant({ x: rel.x + (rel.w - W * s0) / 2, y: rel.y + (rel.h - H * s0) / 2, s: s0 });
+        const s0 = Math.min(rel.w / shown.w, rel.h / shown.h);
+        zp.setInstant({ x: rel.x + (rel.w - shown.w * s0) / 2 - shown.x * s0, y: rel.y + (rel.h - shown.h * s0) / 2 - shown.y * s0, s: s0 });
       }
       requestAnimationFrame(target);
     } else {
@@ -245,6 +240,37 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Between the piece and the whole photo: the view fits what shows now, unless it is on its way
+  // to a snip.
+  const frameKey = framed ? cutTo(framed) : "";
+  const lastFrame = useRef(frameKey);
+  useLayoutEffect(() => {
+    if (lastFrame.current === frameKey) return;
+    lastFrame.current = frameKey;
+    if (!selectedBox) zp.fit();
+  }, [frameKey, selectedBox, zp]);
+
+  const startCrop = useCallback(() => {
+    set({ annotate: false });
+    setSelectedBox(null);
+    setCropping(pieceRect(item.crop) ?? { x: 0, y: 0, w: 1, h: 1 });
+  }, [item.crop, set, setCropping]);
+  const saveCrop = useCallback(
+    (rect: Rect | null) => {
+      setCropping(null);
+      setWhole(false);
+      const full = !rect || (rect.w >= 1 && rect.h >= 1);
+      execute.mutate({ type: "setCrop", frames: [{ assetId: item.id, rect: full ? null : rect }], byHand: true });
+    },
+    [execute, item.id, setCropping, setWhole],
+  );
+  const findPiece = async () => {
+    if (await cropToPiece(client, [item.id])) {
+      setCropping(null);
+      setWhole(false);
+    }
+  };
 
   // Back to the whole photo, with every snip outlined so another one can be picked.
   const showFull = useCallback(() => {
@@ -295,6 +321,15 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
         e.stopPropagation();
         return;
       }
+      if (cropping && !e.ctrlKey && !["+", "=", "-", "0"].includes(k)) {
+        const to = nudged(cropping, e, zp.s.get(), W, H);
+        if (to) setCropping(to);
+        else if (k === "Enter") saveCrop(cropping);
+        else if (k === "Escape") setCropping(null);
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (k === "Escape") {
         if (st.annotate) set({ annotate: false });
         else if (st.infoEditing) set({ infoEditing: false, editSection: null });
@@ -306,6 +341,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       else if ((k === "b" || k === "B") && !e.ctrlKey) set({ infoOpen: true, infoEditing: true, editSection: "work" });
       else if ((k === "o" || k === "O") && !e.ctrlKey) set({ overlayOn: !st.overlayOn });
       else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true });
+      else if ((k === "p" || k === "P") && !e.ctrlKey && pieceRect(item.crop)) setWhole((w) => !w);
+      else if ((k === "c" || k === "C") && !e.ctrlKey && canCrop) startCrop();
       else if (k === "0") showFull();
       else if (k === "1") zp.actual();
       else if (k === "+" || k === "=") zp.zoomBy(1.25, undefined, false);
@@ -328,7 +365,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [item, onClose, onStep, set, zp, execute, selectedBox, showFull]);
+  }, [item, onClose, onStep, set, zp, execute, selectedBox, showFull, cropping, canCrop, startCrop, saveCrop, W, H]);
 
   // The snip in focus (opened from a snip card, or picked in the image or the info panel).
   const focused = annotate ? null : (item.regions.find((r) => r.id === selectedBox) ?? null);
@@ -346,47 +383,51 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       <div className="relative flex min-w-0 flex-1 flex-col">
         <div
           ref={stageRef}
-          className={cn("@container relative flex-1 overflow-hidden", annotate && !panning ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+          className={cn("@container relative flex-1 overflow-hidden", (annotate && !panning) || cropping ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
           onPointerDown={(e) => {
             // Presses in portals (the tag popover) bubble here through React: not ours.
             if (!e.currentTarget.contains(e.target as Node)) return;
+            if (cropping) return cropPointer.current?.(e);
             // In annotate mode a press beside the image starts a box at its edge.
             if (annotate && !isSpaceHeld() && annotPointer.current) annotPointer.current(e);
             else zp.onPointerDown(e);
           }}
-          onDoubleClick={(e) => !annotate && zp.onDoubleClick(e)}
+          onDoubleClick={(e) => !annotate && !cropping && zp.onDoubleClick(e)}
           onClick={() => !annotate && setSelectedBox(null)}
         >
           <motion.div className="absolute top-0 left-0" style={{ x: zp.x, y: zp.y, scale: zp.s, width: W, height: H, transformOrigin: "0 0" }}>
-            {/* The snip's own pixels stay visible while the rest of the image fades in. */}
-            {region && from === "snip" && (
-              <img src={preview} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ clipPath: `inset(${(region.rect.y ?? 0) * 100}% ${(1 - (region.rect.x ?? 0) - (region.rect.w ?? 0)) * 100}% ${(1 - (region.rect.y ?? 0) - (region.rect.h ?? 0)) * 100}% ${(region.rect.x ?? 0) * 100}%)` }} />
-            )}
-            <motion.img src={preview} alt={itemName(item)} draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
-            {original && <img src={full} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}
-            {overlayOn && !annotate && (
-              <BoxOverlay
-                regions={item.regions.filter((r) => !isWhole(r.rect))}
-                width={W}
-                height={H}
-                scale={zp.s}
-                hovered={hoveredBox}
-                selected={selectedBox}
-                onHover={setHoveredBox}
-                onSelect={(id) => {
-                  const r = item.regions.find((x) => x.id === id);
-                  if (r) focusOn(r);
-                }}
-              />
-            )}
+            <motion.div className="absolute inset-0" initial={false} animate={{ clipPath: cutTo(framed) }} transition={reduce ? { duration: 0 } : m.glideMove}>
+              {/* The snip's own pixels stay visible while the rest of the image fades in. */}
+              {region && from === "snip" && (
+                <img src={preview} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ clipPath: `inset(${(region.rect.y ?? 0) * 100}% ${(1 - (region.rect.x ?? 0) - (region.rect.w ?? 0)) * 100}% ${(1 - (region.rect.y ?? 0) - (region.rect.h ?? 0)) * 100}% ${(region.rect.x ?? 0) * 100}%)` }} />
+              )}
+              <motion.img src={preview} alt={itemName(item)} draggable={false} className="absolute inset-0 h-full w-full select-none" style={{ opacity: fullOpacity }} />
+              {original && <img src={full} alt="" draggable={false} className="absolute inset-0 h-full w-full select-none" />}
+              {overlayOn && !annotate && !cropping && (
+                <BoxOverlay
+                  regions={item.regions.filter((r) => !isWhole(r.rect))}
+                  width={W}
+                  height={H}
+                  scale={zp.s}
+                  hovered={hoveredBox}
+                  selected={selectedBox}
+                  onHover={setHoveredBox}
+                  onSelect={(id) => {
+                    const r = item.regions.find((x) => x.id === id);
+                    if (r) focusOn(r);
+                  }}
+                />
+              )}
+            </motion.div>
+            {cropping && <CropEditor rect={cropping} onChange={setCropping} width={W} height={H} scale={zp.s} pointerRef={cropPointer} />}
             {annotate && <Annotator item={item} scale={zp.s} selected={selectedBox} onSelect={setSelectedBox} keyRef={annotKeys} pointerRef={annotPointer} onReveal={zp.reveal} />}
           </motion.div>
-          {index > 0 && !annotate && (
+          {index > 0 && !annotate && !cropping && (
             <button type="button" aria-label={v.previous} onClick={(e) => { e.stopPropagation(); onStep(-1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 left-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="left" />
             </button>
           )}
-          {index >= 0 && index < total - 1 && !annotate && (
+          {index >= 0 && index < total - 1 && !annotate && !cropping && (
             <button type="button" aria-label={v.next} onClick={(e) => { e.stopPropagation(); onStep(1); }} onPointerDown={(e) => e.stopPropagation()} className="absolute top-1/2 right-4 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-viewer-ink-2 opacity-70 transition-[opacity,background-color] duration-[var(--al-dur-fast)] hover:bg-viewer-hover hover:opacity-100">
               <IconChevron dir="right" />
             </button>
@@ -404,51 +445,73 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             onDone={() => set({ annotate: false })}
           />
         )}
-        <div role="toolbar" aria-label={v.bar} className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-t border-viewer-line bg-viewer-chrome px-4 text-viewer-ink">
-          <Tooltip label={v.close} shortcut="Esc" side="top">
-            <Button variant="viewerBar" size="icon" aria-label={v.close} onClick={onClose}>
-              <IconClose />
-            </Button>
-          </Tooltip>
-          <span className="ml-2 min-w-0 truncate text-base text-viewer-ink">{focused ? snipName(focused, item) : itemName(item)}</span>
-          {total > 0 && index >= 0 && <span className="tabular ml-2 shrink-0 text-sm text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
-          <div className="flex-1" />
-          <Tooltip label={focused ? v.showFullHint : v.fit} shortcut="0" side="top">
-            <Button variant="viewerBar" size="md" onClick={showFull}>
-              {focused ? v.showFull : v.fit}
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.actual} shortcut="1" side="top">
-            <Button variant="viewerBar" size="md" onClick={() => zp.actual()}>
-              {v.actual}
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.overlay} shortcut="O" side="top">
-            <Button variant="viewerBar" size="md" aria-pressed={overlayOn} onClick={() => set({ overlayOn: !overlayOn })}>
-              {v.overlay}
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.annotate} shortcut="A" side="top">
-            <Button variant="viewerBar" size="md" aria-pressed={annotate} onClick={() => set({ annotate: !annotate, overlayOn: true })}>
-              {v.annotate}
-            </Button>
-          </Tooltip>
-          <span aria-hidden className="mx-1 h-5 w-px bg-viewer-line" />
-          <Tooltip label={item.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" side="top">
-            <Button variant="viewerBar" size="icon" aria-label={strings.grid.favorite} aria-pressed={item.favorite} className="aria-pressed:border-viewer-line aria-pressed:bg-viewer-hover aria-pressed:text-[var(--al-accent)]" onClick={() => execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite })}>
-              <IconStar filled={item.favorite} />
-            </Button>
-          </Tooltip>
-          <Tooltip label={strings.grid.showInExplorer} shortcut="E" side="top">
-            <Button variant="viewerBar" size="icon" aria-label={strings.grid.showInExplorer} onClick={() => void revealInExplorer(item.id)}>
-              <IconFolder />
-            </Button>
-          </Tooltip>
-          <Tooltip label={v.info} shortcut="I" side="top">
-            <Button variant="viewerBar" size="icon" aria-label={v.info} aria-pressed={infoOpen} onClick={() => set({ infoOpen: !infoOpen })}>
-              <IconInfo />
-            </Button>
-          </Tooltip>
+        {cropping && <CropBar whole={cropping.w >= 1 && cropping.h >= 1} onFind={() => void findPiece()} onWhole={() => saveCrop(null)} onCancel={() => setCropping(null)} onDone={() => saveCrop(cropping)} />}
+        <div role="toolbar" aria-label={v.bar} className="@container relative z-10 shrink-0 border-t border-viewer-line bg-viewer-chrome text-viewer-ink">
+          <div className="flex h-14 items-center gap-2 px-4 @max-[820px]:gap-1 [&>button]:shrink-0">
+            <Tooltip label={v.close} shortcut="Esc" side="top">
+              <Button variant="viewerBar" size="icon" aria-label={v.close} onClick={onClose}>
+                <IconClose />
+              </Button>
+            </Tooltip>
+            <span className="ml-2 min-w-0 truncate text-base text-viewer-ink">{focused ? snipName(focused, item) : itemName(item)}</span>
+            {total > 0 && index >= 0 && <span className="tabular ml-2 shrink-0 text-sm text-viewer-ink-2">{index + 1} / {total.toLocaleString()}</span>}
+            <div className="flex-1" />
+            <Tooltip label={focused ? v.showFullHint : v.fit} shortcut="0" side="top">
+              <Button variant="viewerBar" size="md" onClick={showFull}>
+                {focused ? v.showFull : v.fit}
+              </Button>
+            </Tooltip>
+            <Tooltip label={v.actual} shortcut="1" side="top">
+              <Button variant="viewerBar" size="md" onClick={() => zp.actual()}>
+                {v.actual}
+              </Button>
+            </Tooltip>
+            {piece && (
+              <Tooltip label={whole ? v.showPiece : v.showPhoto} shortcut="P" side="top">
+                <Button variant="viewerBar" size="md" className={BAR_MODE} aria-label={v.wholePhoto} aria-pressed={whole} onClick={() => setWhole(!whole)}>
+                  <BarModeLabel icon={<IconImage />}>{v.wholePhoto}</BarModeLabel>
+                </Button>
+              </Tooltip>
+            )}
+            {canCrop && (
+              <Tooltip label={strings.crop.mode} shortcut="C" side="top">
+                <Button variant="viewerBar" size="md" className={BAR_MODE} aria-label={strings.crop.action} aria-pressed={!!cropping} onClick={() => (cropping ? setCropping(null) : startCrop())}>
+                  <BarModeLabel icon={<IconCrop />}>{strings.crop.action}</BarModeLabel>
+                </Button>
+              </Tooltip>
+            )}
+            <Tooltip label={v.overlay} shortcut="O" side="top">
+              <Button variant="viewerBar" size="md" aria-pressed={overlayOn} onClick={() => set({ overlayOn: !overlayOn })}>
+                {v.overlay}
+              </Button>
+            </Tooltip>
+            <Tooltip label={v.annotate} shortcut="A" side="top">
+              <Button variant="viewerBar" size="md" aria-pressed={annotate}
+                onClick={() => {
+                  setCropping(null);
+                  set({ annotate: !annotate, overlayOn: true });
+                }}
+              >
+                {v.annotate}
+              </Button>
+            </Tooltip>
+            <span aria-hidden className="mx-1 h-5 w-px bg-viewer-line" />
+            <Tooltip label={item.favorite ? strings.grid.unfavorite : strings.grid.favorite} shortcut="F" side="top">
+              <Button variant="viewerBar" size="icon" aria-label={strings.grid.favorite} aria-pressed={item.favorite} className="aria-pressed:border-viewer-line aria-pressed:bg-viewer-hover aria-pressed:text-[var(--al-accent)]" onClick={() => execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite })}>
+                <IconStar filled={item.favorite} />
+              </Button>
+            </Tooltip>
+            <Tooltip label={strings.grid.showInExplorer} shortcut="E" side="top">
+              <Button variant="viewerBar" size="icon" aria-label={strings.grid.showInExplorer} onClick={() => void revealInExplorer(item.id)}>
+                <IconFolder />
+              </Button>
+            </Tooltip>
+            <Tooltip label={v.info} shortcut="I" side="top">
+              <Button variant="viewerBar" size="icon" aria-label={v.info} aria-pressed={infoOpen} onClick={() => set({ infoOpen: !infoOpen })}>
+                <IconInfo />
+              </Button>
+            </Tooltip>
+          </div>
         </div>
       </div>
       <AnimatePresence initial={false}>

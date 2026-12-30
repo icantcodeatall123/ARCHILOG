@@ -32,7 +32,7 @@ const s = strings.collections;
 function coverUrl(c: CollectionInfo, padding: number): string | null {
   if (!c.cover) return null;
   if (c.cover.regionId) return imageUrls.crop(c.cover.regionId, c.cover.regionVersion ?? 1, 512, padding);
-  return imageUrls.thumb(c.cover.assetId, c.cover.contentHash, 512);
+  return imageUrls.piece(c.cover.assetId, c.cover.contentHash, c.cover.cropVersion, 512);
 }
 
 /** The chosen cover, the first item, or for a smart collection its first result. */

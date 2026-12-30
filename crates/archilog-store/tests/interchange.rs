@@ -1,7 +1,9 @@
 //! Phase 7: JSON export and import carry tags, buildings, people, boxes, and collections to
 //! another library, matched by content hash; importing twice adds nothing new.
 
-use archilog_core::command::{Command, CreditInput, ItemRef, PersonInput, ProjectInput, Target};
+use archilog_core::command::{
+    Command, CreditInput, ItemRef, PersonInput, PieceFrame, ProjectInput, Target,
+};
 use archilog_core::geometry::NormRect;
 use archilog_core::model::{CollectionKind, CreditRole, Domain};
 use archilog_store::Store;
@@ -272,8 +274,10 @@ async fn art_its_label_and_its_frame_travel() {
     run(
         &a,
         Command::SetCrop {
-            asset_id: night,
-            rect: Some(piece),
+            frames: vec![PieceFrame {
+                asset_id: night,
+                rect: Some(piece),
+            }],
             by_hand: true,
         },
     )

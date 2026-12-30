@@ -2,8 +2,8 @@
 //! with facets and inheritance, and undo and redo all of it.
 
 use archilog_core::command::{
-    Command, CreditInput, DeleteTagMode, ItemRef, PersonInput, ProjectInput, RegionPatch, TagPatch,
-    Target,
+    Command, CreditInput, DeleteTagMode, ItemRef, PersonInput, PieceFrame, ProjectInput,
+    RegionPatch, TagPatch, Target,
 };
 use archilog_core::geometry::NormRect;
 use archilog_core::identify::{Creator, FoundWork, Identification};
@@ -685,13 +685,15 @@ async fn every_command_undoes_and_redoes() {
             domain: Domain::Art,
         },
         Command::SetCrop {
-            asset_id: a1.clone(),
-            rect: Some(NormRect {
-                x: 0.1,
-                y: 0.1,
-                w: 0.5,
-                h: 0.6,
-            }),
+            frames: vec![PieceFrame {
+                asset_id: a1.clone(),
+                rect: Some(NormRect {
+                    x: 0.1,
+                    y: 0.1,
+                    w: 0.5,
+                    h: 0.6,
+                }),
+            }],
             by_hand: true,
         },
         Command::ApplyIdentification {

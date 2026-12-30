@@ -1,7 +1,7 @@
 //! Art next to architecture (D-168), the frame around the piece (D-169), and applying what the
 //! user's Claude found (D-170).
 
-use archilog_core::command::{Command, ProjectInput};
+use archilog_core::command::{Command, PieceFrame, ProjectInput};
 use archilog_core::geometry::NormRect;
 use archilog_core::identify::{Confidence, Creator, FoundWork, Identification};
 use archilog_core::model::{CreditRole, Domain};
@@ -241,13 +241,15 @@ async fn a_frame_shapes_the_card_and_never_replaces_one_by_hand() {
     let l = lib(1).await;
     let a = &l.assets[0];
     let crop = |x: f64, by_hand: bool, on: bool| Command::SetCrop {
-        asset_id: a.clone(),
-        rect: on.then_some(NormRect {
-            x,
-            y: 0.0,
-            w: 0.3,
-            h: 0.8,
-        }),
+        frames: vec![PieceFrame {
+            asset_id: a.clone(),
+            rect: on.then_some(NormRect {
+                x,
+                y: 0.0,
+                w: 0.3,
+                h: 0.8,
+            }),
+        }],
         by_hand,
     };
     let frame = async || l.s.viewer_item(a).await.unwrap().crop.map(|r| r.x);

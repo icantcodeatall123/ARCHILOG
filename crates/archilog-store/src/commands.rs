@@ -7,7 +7,7 @@ use archilog_core::command::{
     Target,
 };
 use archilog_core::geometry::NormRect;
-use archilog_core::identify::{FoundWork, Identification, useful_piece};
+use archilog_core::identify::{FoundWork, Identification, is_whole_photo, useful_piece};
 use archilog_core::ids::{new_id, now_iso};
 use archilog_core::model::{
     AppliesTo, CollectionKind, CreditRole, Domain, PersonKind, Profession, work_kind, work_kind_in,
@@ -704,8 +704,11 @@ async fn apply_identification(
             }
         }
     }
-    if let Some(piece) = found.piece.and_then(useful_piece) {
-        set_crop(conn, asset_id, Some(piece), false).await?;
+    if let Some(piece) = found.piece {
+        let frame = useful_piece(piece);
+        if frame.is_some() || is_whole_photo(piece) {
+            set_crop(conn, asset_id, frame, false).await?;
+        }
     }
     Ok(())
 }
@@ -1203,13 +1206,11 @@ async fn run(
                 .await?;
             }
         }
-        Command::SetCrop {
-            asset_id,
-            rect,
-            by_hand,
-        } => {
-            require(conn, "assets", "image", asset_id).await?;
-            set_crop(conn, asset_id, *rect, *by_hand).await?;
+        Command::SetCrop { frames, by_hand } => {
+            for f in frames {
+                require(conn, "assets", "image", &f.asset_id).await?;
+                set_crop(conn, &f.asset_id, f.rect, *by_hand).await?;
+            }
         }
         Command::ApplyIdentification { asset_id, found } => {
             require(conn, "assets", "image", asset_id).await?;

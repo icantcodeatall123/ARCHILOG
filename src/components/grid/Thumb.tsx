@@ -29,9 +29,14 @@ export function Thumb({ src, alt, fit = "cover", className, onError, skeleton = 
   const loaded = loadedUrl === url;
   const failed = failedUrl === url;
   const reduce = useReduceMotion();
-  const style: React.CSSProperties = rect
-    ? { position: "absolute", width: `${100 / rect.w}%`, height: `${100 / rect.h}%`, left: `${(-rect.x / rect.w) * 100}%`, top: `${(-rect.y / rect.h) * 100}%`, maxWidth: "none" }
-    : { width: "100%", height: "100%", objectFit: fit };
+  const pct = (v: number) => `${v * 100}%`;
+  const style = {
+    width: "100%",
+    height: "100%",
+    objectFit: fit,
+    // The part of the image that `fit` then works with, as if the file held nothing else.
+    ...(rect && { objectViewBox: `inset(${pct(rect.y)} ${pct(1 - rect.x - rect.w)} ${pct(1 - rect.y - rect.h)} ${pct(rect.x)})` }),
+  } as React.CSSProperties;
   return (
     <div className={cn("relative overflow-hidden", skeleton && "bg-skeleton", className)}>
       {skeleton && !loaded && !failed && <Skeleton className="absolute inset-0" />}

@@ -96,6 +96,14 @@ pub struct CreditInput {
     pub role: CreditRole,
 }
 
+/// Where the piece is in an image; None for the whole photo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PieceFrame {
+    pub asset_id: String,
+    pub rect: Option<NormRect>,
+}
+
 /// Optional field update: `None` = leave alone, `Some(None)` = clear, `Some(Some(v))` = set.
 /// Over JSON: a missing field leaves alone, `null` clears, a value sets (see `double_option`).
 pub type Patch<T> = Option<Option<T>>;
@@ -338,11 +346,10 @@ pub enum Command {
         asset_ids: Vec<String>,
         domain: Domain,
     },
-    /// Frame an image to the piece it shows (D-169), or show the whole photo again. The file is
+    /// Frame images to the piece each shows (D-169), or show the whole photo again. The files are
     /// not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
     SetCrop {
-        asset_id: String,
-        rect: Option<NormRect>,
+        frames: Vec<PieceFrame>,
         by_hand: bool,
     },
     /// Set the work an identification found, in one undoable step: the people, the work and the
@@ -494,8 +501,10 @@ impl Command {
                 domain: Domain::Architecture,
                 ..
             } => "Move to architecture",
-            Self::SetCrop { rect: Some(_), .. } => "Crop to the piece",
-            Self::SetCrop { rect: None, .. } => "Remove the crop",
+            Self::SetCrop { frames, .. } if frames.iter().all(|f| f.rect.is_none()) => {
+                "Show the whole photo"
+            }
+            Self::SetCrop { .. } => "Crop to the piece",
             Self::ApplyIdentification { .. } => "Set work",
             Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",
             Self::SetDrawingScale { scale: None, .. } => "Remove scale",

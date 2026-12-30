@@ -78,7 +78,7 @@ export function TriageScreen() {
         </span>
       </div>
       <div className="relative min-h-0 flex-1 bg-viewer">
-        {it && <img key={it.id} src={imageUrls.preview(it.id, it.contentHash).split("#")[0]} alt={itemName(it)} className="absolute inset-0 h-full w-full object-contain p-4" />}
+        {it && <img key={it.id} src={imageUrls.piece(it.id, it.contentHash, it.cropVersion, 1600).split("#")[0]} alt={itemName(it)} className="absolute inset-0 h-full w-full object-contain p-4" />}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-1 gap-y-2 border-t border-line px-4 py-2.5">
         {actions &&

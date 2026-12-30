@@ -569,6 +569,42 @@ impl Store {
         )
     }
 
+    /// The frame around the piece of an image, if it has one.
+    pub async fn piece_of(
+        &self,
+        asset_id: &str,
+    ) -> StoreResult<Option<archilog_core::geometry::NormRect>> {
+        let json: Option<Option<String>> =
+            sqlx::query_scalar("SELECT crop FROM assets WHERE id = ?")
+                .bind(asset_id)
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(crate::read::crop_rect(json.flatten().as_deref()))
+    }
+
+    /// Of these images, the art nobody has framed yet, by hand or otherwise.
+    pub async fn unframed_art(&self, asset_ids: &[String]) -> StoreResult<Vec<String>> {
+        Ok(sqlx::query_scalar(
+            "SELECT id FROM assets WHERE id IN (SELECT value FROM json_each(?))
+             AND domain = 'art' AND crop IS NULL AND crop_by_hand = 0 AND width > 0",
+        )
+        .bind(serde_json::to_string(asset_ids)?)
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// See [`crate::assets::frame_piece`].
+    pub async fn frame_piece(
+        &self,
+        asset_id: &str,
+        rect: archilog_core::geometry::NormRect,
+    ) -> StoreResult<()> {
+        let mut tx = self.write().await?;
+        crate::assets::frame_piece(&mut tx, asset_id, rect).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
     /// Region crop inputs: (asset id, rect, version).
     pub async fn region_for_crop(
         &self,

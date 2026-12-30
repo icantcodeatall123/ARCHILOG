@@ -90,6 +90,9 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     updateStatus: () => c.update,
     restartToUpdate: () => rec("restartToUpdate", null, () => null),
     execute: ({ command }) => rec("execute", command, () => c.engine.execute(command)),
+    cropToPiece: ({ assetIds }) =>
+      // Browser mode has no detector: a frame in the middle stands for what it finds.
+      rec("cropToPiece", assetIds, () => c.engine.execute({ type: "setCrop", frames: assetIds.map((assetId) => ({ assetId, rect: { x: 0.25, y: 0.14, w: 0.5, h: 0.58 } })), byHand: true })),
     undo: () => rec("undo", null, () => c.engine.undo()),
     redo: () => rec("redo", null, () => c.engine.redo()),
     search: ({ request }) => rec("search", request, () => c.engine.search(request)),

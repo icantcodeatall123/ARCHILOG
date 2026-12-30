@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -20,6 +21,7 @@ use tauri_specta::Event;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::events::{JobProgress, JobsEvent, emit_changed};
+use crate::settings::AppSettings;
 
 /// How often polling roots and offline roots are checked.
 const POLL_EVERY: Duration = Duration::from_secs(60);
@@ -79,7 +81,7 @@ impl IndexService {
         app: AppHandle,
         store: Store,
         cache_dir: PathBuf,
-        cache_limit_gb: f32,
+        settings: &AppSettings,
     ) -> Arc<Self> {
         let cache = Arc::new(DiskCache::new(cache_dir));
         let pool = Arc::new(archilog_index::build_pool());
@@ -96,13 +98,21 @@ impl IndexService {
             lane: tokio::sync::Mutex::new(()),
             pending: Mutex::new((ChangeSet::default(), Instant::now())),
             last_jobs_emit: Mutex::new(Instant::now() - JOB_EMIT_EVERY),
-            cache_limit_bytes: Mutex::new(
-                (f64::from(cache_limit_gb.max(0.25)) * 1_073_741_824.0) as u64,
-            ),
+            cache_limit_bytes: Mutex::new(0),
         });
+        svc.settings_changed(settings);
         let s = svc.clone();
         tauri::async_runtime::spawn(async move { s.boot(rx).await });
         svc
+    }
+
+    /// Take over what the settings say about indexing.
+    pub fn settings_changed(&self, settings: &AppSettings) {
+        *self.cache_limit_bytes.lock() =
+            (f64::from(settings.cache_limit_gb.max(0.25)) * 1_073_741_824.0) as u64;
+        self.indexer
+            .frame_art
+            .store(settings.crop_new_art, Ordering::Relaxed);
     }
 
     async fn boot(self: Arc<Self>, rx: UnboundedReceiver<WatchMessage>) {
@@ -224,6 +234,31 @@ impl IndexService {
                 self.push_changes(cs);
             }
             other => tracing::error!(root = %root.path, "scan failed: {other}"),
+        }
+    }
+
+    // ---- what follows from a change ---------------------------------------------------------
+
+    /// After an edit of the user's: images that just became art are framed to their piece.
+    pub fn edited(self: Arc<Self>, command: &Command) {
+        let moved = match command {
+            Command::SetDomain {
+                asset_ids,
+                domain: Domain::Art,
+            }
+            | Command::SetBuilding {
+                asset_ids,
+                project_id: Some(_),
+            } => asset_ids.clone(),
+            _ => return,
+        };
+        tauri::async_runtime::spawn(async move { self.frame_new(&moved).await });
+    }
+
+    async fn frame_new(&self, asset_ids: &[String]) {
+        if self.indexer.frame_art.load(Ordering::Relaxed) {
+            self.push_changes(crate::pieces::frame_new(self, asset_ids).await);
+            self.flush_changes(true);
         }
     }
 
@@ -363,6 +398,10 @@ impl IndexService {
                 && !apply.is_empty()
             {
                 self.apply_intake(&root, paths, apply).await;
+                // The scan has looked at what it added to a folder of art.
+                if root.domain != Domain::Art {
+                    self.frame_new(&report.added).await;
+                }
             }
             if status == "done" {
                 tracing::info!(root = %root.path, found = report.found, analyzed = report.new + report.changed, files_per_second = report.files_per_second, elapsed_ms = report.elapsed_ms, "scan finished");
