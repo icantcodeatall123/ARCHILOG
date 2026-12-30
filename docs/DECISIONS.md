@@ -1011,3 +1011,12 @@ One entry per decision: context, decision, reason. Newest last.
 - The release workflow already built an installer (NSIS, per user, no administrator rights), but under a name that changes with each version, and the README pointed at a local build folder. The workflow now also publishes it as `Archilog-Setup.exe`, so `releases/latest/download/Archilog-Setup.exe` always gives the newest one. The versioned file stays: `latest.json` names it for updates.
 - The README opens with download, open, start; commands are under Develop, for working on the code. The release page starts with the same steps, and the notes shown inside the app do not.
 - Not done: code signing. Windows SmartScreen warns the first time until the installer is signed with a paid certificate; the README says what to press.
+
+## D-166 Building is an element
+- Asked for: "add Element>Building for those buildings not prominent enough to name and assign architect to". Building sits directly under Elements, with no tags under it, so "Set as an element" offers it like any other. Seed version 8.
+
+## D-167 Signs and billboards are a type
+- Asked for: "add a category type for signs billboards, etc". Types gets the group Signs and billboards, as Transportation was added in D-133: Sign (Storefront, Roadside, Rooftop and Gateway sign, Marquee) and Billboard (Digital billboard).
+- **Type or element.** The type is for a work that is itself a sign, such as a landmark sign. The Elements group Signs and street art (D-164) stays for a sign that is one thing in an image and can be boxed. Billboard is in both on purpose; how a sign is made (Neon sign, Ghost sign, Hand-painted sign) stays an element only.
+- Sign is a tag and not only the group, because the work lookup suggests tags and leaves groups out: Wikidata's "neon sign" suggests Sign.
+- Seed version 9. Only additions, so nothing already tagged changes.
