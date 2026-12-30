@@ -3,7 +3,7 @@
 
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::{backup, cache, commands, events, export, extension, files, identify, pieces};
+use crate::{backup, cache, commands, events, export, extension, files, identify, import, pieces};
 
 pub const BINDINGS_PATH: &str = "src/ipc/bindings.ts";
 
@@ -89,6 +89,12 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             files::relink,
             files::intake_preview,
             files::intake_add,
+            import::list_cards,
+            import::card_photos,
+            import::import_folders,
+            import::import_photos,
+            import::file_imported,
+            import::name_example,
         ])
         .events(collect_events![events::ChangedEvent, events::JobsEvent])
         // Every i64 that crosses IPC is a count, sort order, z-index, or version: far below

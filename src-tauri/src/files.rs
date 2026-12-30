@@ -49,25 +49,9 @@ pub async fn add_root(
         archilog_index::roots::add_folder(&state.store, Path::new(&path), &settings.file_types)
             .await
             .map_err(root_err)?;
-    let s = svc(&state)?;
-    let mut cs = ChangeSet::default();
-    // Roots of picked photos inside the new folder were merged into it.
-    for old in &added.absorbed {
-        s.removed_root(old).await;
-        cs.add(EntityKind::Root, old.clone());
-    }
-    let id = added.id;
-    let root = state.store.root(&id).await?;
-    if added.widened {
-        s.widened_root(&root);
-    }
-    s.added_root(id.clone()).await;
-    cs.add(EntityKind::Root, id);
-    if !added.absorbed.is_empty() {
-        cs.kind(EntityKind::File);
-    }
-    emit_changed(&app, cs);
-    Ok(root)
+    let changes = svc(&state)?.take_over(&added).await;
+    emit_changed(&app, changes);
+    Ok(state.store.root(&added.id).await?)
 }
 
 /// Remove a folder from the library (index only; files are untouched).
@@ -529,7 +513,7 @@ pub struct IntakePreview {
     pub skipped: u32,
 }
 
-fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<String> {
+pub(crate) fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<String> {
     if settings.file_types.is_empty() {
         archilog_media::DEFAULT_EXTENSIONS
             .iter()
@@ -761,11 +745,6 @@ pub async fn intake_add(
                 continue;
             }
         };
-        for old in &added.absorbed {
-            s.removed_root(old).await;
-            cs.add(EntityKind::Root, old.clone());
-            cs.kind(EntityKind::File);
-        }
         if let Some(domain) = apply.domain {
             state.store.set_root_domain(&added.id, domain).await?;
         }
@@ -797,13 +776,7 @@ pub async fn intake_add(
                 cs.merge(applied.changes);
             }
         }
-        if added.widened
-            && let Ok(root) = state.store.root(&added.id).await
-        {
-            s.widened_root(&root);
-        }
-        s.clone().added_root(added.id.clone()).await;
-        cs.add(EntityKind::Root, added.id);
+        cs.merge(s.take_over(&added).await);
         out.folders += 1;
     }
 

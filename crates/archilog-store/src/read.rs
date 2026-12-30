@@ -638,7 +638,7 @@ async fn load_projects(
 }
 
 /// A stored domain; anything unknown reads as architecture, what everything was before art.
-fn domain(v: &str) -> Domain {
+pub(crate) fn domain(v: &str) -> Domain {
     Domain::parse(v).unwrap_or(Domain::Architecture)
 }
 
@@ -655,7 +655,7 @@ fn split_path(rel: &str) -> (String, String) {
 }
 
 /// Who a work is by (`CreditRole::AUTHORS`): architects, artists, designers.
-const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer','artist','designer')";
+pub(crate) const ARCHITECT_ROLES: &str = "('architect','design_architect','associate_architect','project_architect','landscape_architect','interior_designer','artist','designer')";
 
 /// How many tags name an image or a snip.
 const SUBJECTS: usize = 2;

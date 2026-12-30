@@ -1,6 +1,10 @@
 //! Archilog index: roots, scanning, watching, file identity, relink.
-//! Reads library roots through [`source`] and never writes them.
+//! Reads library roots through [`source`]. Only [`filing`] writes in them, and only for photos
+//! Archilog brought in itself (D-172).
 
+pub mod cards;
+pub mod filing;
+pub mod homes;
 pub mod jobs;
 pub mod priority;
 pub mod relink;

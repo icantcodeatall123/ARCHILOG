@@ -13,6 +13,7 @@ import { TriageScreen } from "@/screens/TriageScreen";
 import { TagManagerScreen } from "@/screens/TagManagerScreen";
 import { RulesScreen } from "@/screens/RulesScreen";
 import { strings } from "@/strings";
+import { ImportScreen } from "@/screens/ImportScreen";
 import { InboxScreen } from "@/screens/InboxScreen";
 import { CollectionScreen, CollectionsScreen } from "@/screens/CollectionsScreen";
 import { DuplicatesScreen } from "@/screens/DuplicatesScreen";
@@ -47,6 +48,7 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   if (pathname === "/inbox") return <InboxScreen />;
   if (pathname === "/missing") return <MissingScreen />;
   if (pathname === "/collections") return <CollectionsScreen />;
+  if (pathname === "/import") return <ImportScreen />;
   if (pathname === "/settings") return <SettingsScreen />;
   if (pathname === "/duplicates") return <DuplicatesScreen assetId={q || undefined} />;
   const coll = pathname.match(/^\/collection\/([^/]+)$/);

@@ -131,6 +131,7 @@ export function Providers({ client, children }: { client: QueryClient; children:
         {children}
         <Toaster
           position="bottom-left"
+          offset={{ bottom: "calc(24px + var(--al-bar-height, 0px))" }}
           gap={8}
           toastOptions={{
             unstyled: true,

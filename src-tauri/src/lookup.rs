@@ -1,4 +1,5 @@
-//! The work lookup: the one place Archilog reaches the internet (CLAUDE.md rule 8, D-082).
+//! The work lookup, one of the few places where Archilog reaches the internet (CLAUDE.md rule 8,
+//! D-082).
 //!
 //! It runs only when the user presses Look up, it talks only to Wikidata (the search API and the
 //! query service), and it sends the name that was typed. The place typed in the same form is used

@@ -16,6 +16,7 @@ pub mod collections;
 pub mod commands;
 pub mod fts;
 pub mod identify;
+pub mod imported;
 pub mod index_db;
 pub mod interchange;
 pub mod read;

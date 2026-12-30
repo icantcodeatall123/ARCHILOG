@@ -8,7 +8,17 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+D-168 to D-172 (art, framing, the linked Claude, importing) were built and tested on Linux, not on Windows. The web tests, typecheck, lint, fmt, clippy and the Rust tests ran there, and the Windows build was type-checked (`cargo check --target x86_64-pc-windows-gnu`). They change the schema (migration 0010), the scan and data safety (`filing.rs`, `read_only.rs`), so run `pnpm check` before the next release.
+
+Only Windows can show these:
+
+- **Memory cards** (`cards.rs`): a real card shows up within three seconds with its name and letter, and goes when it is taken out; an empty reader gives no error box; a camera or a USB stick with a DCIM folder; a card with thousands of photos.
+- **Filing** (`filing.rs`): move and copy from a FAT or exFAT card; a write-protected card; a card pulled out halfway; a photo open in Photoshop when its work is set; the import folder on another drive and in OneDrive; a name over 260 characters with its folders.
+- **The API key** (`keychain.rs`): saved in and removed from Credential Manager, still there after a restart, gone after Unlink.
+- **A real answer** from the Claude API with a real key: the cost question, a painting, a building, a photo that shows no work, a key without credit. Only a stand-in server was used so far.
+- **The Claude app**: Add to Claude opens the install question; the tools list and save; `archilog.exe mcp` shows no window; an update still installs while the extension is on.
+- **The import screen** on a slow card: thumbnails while scrolling, a range over hundreds of photos.
+- An existing library after migration 0010 and seed version 10: everything is in Architecture, and nothing else changed.
 
 ## Tests worth writing
 

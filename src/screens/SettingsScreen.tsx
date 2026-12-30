@@ -174,12 +174,9 @@ function Folders() {
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center gap-3">
-        <Button variant="primary" onClick={() => openAdd()}>
-          {s.addFolder}
-        </Button>
-        <span className="text-sm text-ink-3">{s.readOnlyNote}</span>
-      </div>
+      <Button variant="primary" className="mt-4" onClick={() => openAdd()}>
+        {s.addFolder}
+      </Button>
       <Dialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} title={s.removeTitle} description={removing ? s.removeBody(removing.path) : undefined}>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setRemoving(null)}>

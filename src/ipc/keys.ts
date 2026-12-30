@@ -32,6 +32,11 @@ export const keys = {
   ruleSuggestions: ["ruleSuggestions"] as const,
   rulePreview: (rootId: string, glob: string) => ["rulePreview", rootId, glob] as const,
   intakePreview: (paths: readonly string[]) => ["intakePreview", paths] as const,
+  memoryCards: ["memoryCards"] as const,
+  cardPhotos: (path: string) => ["cardPhotos", path] as const,
+  /** Asked again when a chosen folder changes. */
+  importFolders: (art: string | null, architecture: string | null) => ["importFolders", art, architecture] as const,
+  nameExample: (domain: Domain, folder: string, file: string) => ["nameExample", domain, folder, file] as const,
 };
 
 /** Query key prefixes affected by a change of each entity kind. */

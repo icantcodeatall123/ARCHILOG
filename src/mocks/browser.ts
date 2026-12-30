@@ -22,6 +22,7 @@ export function installBrowserMocks(partial?: Partial<MockContext>): MockContext
       const r = ctx.engine.db.regions.find((x) => x.id === regionId);
       return r ? `${fileFor(r.assetId)}#crop=${r.rect.x},${r.rect.y},${r.rect.w},${r.rect.h}` : "";
     },
+    card: (id) => ctx.engine.db.assets[Number(id.split("-").pop()) % ctx.engine.db.assets.length]?.file ?? "",
     piece: (id) => {
       const c = ctx.engine.db.assets.find((a) => a.id === id)?.crop;
       return c ? `${fileFor(id)}#crop=${c.x},${c.y},${c.w},${c.h}` : fileFor(id);

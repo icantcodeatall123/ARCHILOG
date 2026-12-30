@@ -1,4 +1,4 @@
-//! The ONLY module that opens files inside library roots. Read operations only.
+//! The ONLY module that reads files inside library roots. Read operations only (`filing` writes).
 //!
 //! - Files are opened with share flags for read, write, and delete, so other apps can open,
 //!   save, rename, or delete them while Archilog reads. Handles close as soon as a read ends.
@@ -60,6 +60,20 @@ pub fn read_all(path: &Path, allow_cloud: bool) -> std::io::Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// Open a file for reading, for one too large to hold in memory.
+pub fn open(path: &Path) -> std::io::Result<std::fs::File> {
+    platform::open_read(path)
+}
+
+/// The library keeps Windows paths. Other systems only run the tests and development.
+pub fn here(path: &Path) -> PathBuf {
+    if cfg!(windows) {
+        path.to_owned()
+    } else {
+        PathBuf::from(path.to_string_lossy().replace('\\', "/"))
+    }
+}
+
 /// Stat a path without opening it.
 pub fn stat(path: &Path) -> std::io::Result<Stat> {
     platform::stat_no_open(path)
@@ -100,6 +114,9 @@ pub fn exists(path: &Path) -> bool {
 }
 
 #[cfg(windows)]
+pub(crate) use platform::verbatim;
+
+#[cfg(windows)]
 mod platform {
     use std::fs::{File, Metadata, OpenOptions};
     use std::os::windows::ffi::OsStrExt;
@@ -128,7 +145,7 @@ mod platform {
     }
 
     /// `\\?\` form for Win32 calls so paths over 260 characters work.
-    fn verbatim(path: &Path) -> Vec<u16> {
+    pub fn verbatim(path: &Path) -> Vec<u16> {
         let s = path.as_os_str();
         let mut w: Vec<u16> = s.encode_wide().collect();
         let prefixed = w.starts_with(&[b'\\' as u16, b'\\' as u16, b'?' as u16, b'\\' as u16]);
@@ -228,14 +245,9 @@ mod platform {
 #[cfg(not(windows))]
 mod platform {
     use std::fs::{File, Metadata};
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
-    use super::{FileIdentity, Stat};
-
-    /// The library keeps Windows paths. Other systems only run the tests and development.
-    fn here(path: &Path) -> PathBuf {
-        PathBuf::from(path.to_string_lossy().replace('\\', "/"))
-    }
+    use super::{FileIdentity, Stat, here};
 
     pub fn open_read(path: &Path) -> std::io::Result<File> {
         File::open(here(path))

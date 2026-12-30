@@ -253,7 +253,7 @@ impl AppLink {
                 )));
             }
         };
-        let (w, h) = (item.width.max(1) as u32, item.height.max(1) as u32);
+        let (w, h) = (item.width.max(1), item.height.max(1));
         // The size it was shown at, which the box is measured in.
         let scale = f64::from(ask::long_edge(w, h, ask::TOKENS_ANY)) / f64::from(w.max(h));
         let shown = |n: u32| (f64::from(n) * scale).round().max(1.0) as u32;

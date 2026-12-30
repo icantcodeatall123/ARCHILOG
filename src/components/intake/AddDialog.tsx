@@ -149,7 +149,17 @@ function AddForm({ paths }: { paths: string[] }) {
         </fieldset>
       )}
 
-      <div className="mt-7 flex items-center justify-end gap-2">
+      <div className="mt-7 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="ghost"
+          className="mr-auto -ml-3.5"
+          onClick={() => {
+            set({ add: null, viewer: null, indexOpen: false });
+            void navigate({ to: "/import" });
+          }}
+        >
+          {strings.importing.open}
+        </Button>
         <Button variant="ghost" onClick={() => set({ add: null })}>
           {s.cancel}
         </Button>

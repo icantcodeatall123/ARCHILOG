@@ -90,6 +90,9 @@ export function CommandPalette() {
             <Command.Item className={item} onSelect={() => { close(); set({ add: [] }); }}>
               {strings.add.openHint} <Kbd keys="Ctrl+O" />
             </Command.Item>
+            <Command.Item className={item} onSelect={() => go("/import")}>
+              {strings.importing.palette}
+            </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); openClaude(); }}>
               {strings.claude.palette}
             </Command.Item>

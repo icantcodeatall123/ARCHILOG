@@ -12,6 +12,7 @@ pub mod export;
 pub mod extension;
 pub mod files;
 pub mod identify;
+pub mod import;
 pub mod indexing;
 pub mod ipc;
 pub mod keychain;
@@ -128,6 +129,7 @@ async fn open_library(paths: paths::AppPaths) -> Result<AppState, Box<dyn std::e
         dev_latency_ms: AtomicU32::new(settings.dev_latency_ms),
         health,
         index: Default::default(),
+        cards: Default::default(),
     })
 }
 

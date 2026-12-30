@@ -19,6 +19,8 @@ use crate::state::AppState;
 
 pub const SCHEME: &str = "archilog";
 const JPEG_Q: u8 = 85;
+/// Twice the size of a tile in the import grid, for screens with small pixels.
+const CARD_SIZE: u32 = 360;
 
 pub fn handle<R: Runtime>(
     ctx: UriSchemeContext<'_, R>,
@@ -261,6 +263,12 @@ async fn serve(state: &AppState, uri: &tauri::http::Uri) -> Served {
                 .clamp(64, 4096);
             piece(state, &cache, id, size).await
         }
+        // A photo on a memory card, by the id it was listed with (D-172).
+        "card" => match state.cards.thumb(id, CARD_SIZE).await {
+            Some(Ok(e)) => Ok(image(e.bytes, e.mime)),
+            Some(Err(e)) => Err((StatusCode::UNPROCESSABLE_ENTITY, e)),
+            None => Err((StatusCode::NOT_FOUND, "not on the card".into())),
+        },
         _ => Err((StatusCode::NOT_FOUND, "unknown kind".into())),
     }
 }

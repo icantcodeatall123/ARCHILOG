@@ -117,8 +117,14 @@ export const api = {
   exportSnip: (regionId: string, padding: number, name: string | null) => unwrap(commands.exportSnip(regionId, padding, name)),
   intakePreview: (paths: string[]) => unwrap(commands.intakePreview(paths)),
   intakeAdd: (folders: string[], files: string[], filing: Parameters<typeof commands.intakeAdd>[2]) => unwrap(commands.intakeAdd(folders, files, filing)),
+  listCards: () => unwrap(commands.listCards()),
+  cardPhotos: (path: string) => unwrap(commands.cardPhotos(path)),
+  importFolders: () => unwrap(commands.importFolders()),
+  importPhotos: (ids: string[], domain: Domain, takeOff: boolean) => unwrap(commands.importPhotos(ids, domain, takeOff)),
+  fileImported: () => unwrap(commands.fileImported()),
+  nameExample: (domain: Domain, folder: string, file: string) => commands.nameExample(domain, folder, file),
   editState: (assetIds: string[]) => unwrap(commands.editState(assetIds)),
-  /** The one call that goes online: Wikidata, by name (D-082). */
+  /** Goes online: Wikidata, by name (D-082). */
   lookupWork: (query: string, near: Parameters<typeof commands.lookupWork>[1] = null) => unwrap(commands.lookupWork(query, near)),
   folderRules: () => unwrap(commands.folderRules()),
   previewRule: (rootId: string, glob: string) => unwrap(commands.previewRule(rootId, glob)),

@@ -122,7 +122,7 @@ async fn an_image_is_where_its_work_is() {
     assert_eq!(find(&l.s, "", Some(Domain::Art)).await.len(), 2);
     assert_eq!(
         find(&l.s, "", Some(Domain::Architecture)).await.ids,
-        [c.clone()]
+        [c.as_str()]
     );
     assert_eq!(find(&l.s, "", None).await.len(), 3);
     assert_eq!(find(&l.s, "is:art", None).await.len(), 2);

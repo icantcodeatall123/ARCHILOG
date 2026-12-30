@@ -178,6 +178,17 @@ export const commands = {
 	 *  too; for photos once they have been read.
 	 */
 	intakeAdd: (folders: string[], files: string[], filing: IntakeFiling_Deserialize, options?: InvokeOptions) => typedError<IntakeResult, AppError>(__TAURI_INVOKE("intake_add", { folders, files, filing }, options)),
+	/**  The cards in this computer now. */
+	listCards: (options?: InvokeOptions) => typedError<CardInfo_Serialize[], AppError>(__TAURI_INVOKE("list_cards", undefined, options)),
+	/**  The photos on a card, or in any other folder. Nothing is opened yet, only listed. */
+	cardPhotos: (path: string, options?: InvokeOptions) => typedError<CardPhotos, AppError>(__TAURI_INVOKE("card_photos", { path }, options)),
+	importFolders: (options?: InvokeOptions) => typedError<ImportFolders, AppError>(__TAURI_INVOKE("import_folders", undefined, options)),
+	/**  Copy photos into the import folder, or move them there. Returns the id of the job. */
+	importPhotos: (ids: string[], domain: Domain, takeOff: boolean, options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("import_photos", { ids, domain, takeOff }, options)),
+	/**  Give every imported file the name and folder that the settings say now. */
+	fileImported: (options?: InvokeOptions) => typedError<FiledCount, AppError>(__TAURI_INVOKE("file_imported", undefined, options)),
+	/**  Show what these patterns make of a well-known work. */
+	nameExample: (domain: Domain, folder: string, file: string, options?: InvokeOptions) => __TAURI_INVOKE<NameExample_Serialize>("name_example", { domain, folder, file }, options),
 };
 
 /** Events */
@@ -375,6 +386,38 @@ export type CacheInfo = {
 	entries: number,
 	limitGb: number | null,
 	folder: string,
+};
+
+export type CardInfo = CardInfo_Serialize | CardInfo_Deserialize;
+
+export type CardInfo_Deserialize = {
+	path: string,
+	label?: string | null,
+};
+
+export type CardInfo_Serialize = {
+	path: string,
+	label: string | null,
+};
+
+export type CardPhotoInfo = {
+	id: string,
+	name: string,
+	/**  Milliseconds since 1970: the date of the file, which a camera sets when it takes the photo. */
+	taken: number,
+	/**  With what comes along. */
+	size: number,
+	/**  How many files come along: a raw file, a sidecar. */
+	beside: number,
+	/**  The library has it. */
+	known: boolean,
+};
+
+export type CardPhotos = {
+	/**  The newest first. */
+	photos: CardPhotoInfo[],
+	/**  Films, and raw files without a photo beside them. */
+	other: number,
 };
 
 /**  A grid card: an image or a snip. */
@@ -953,6 +996,12 @@ export type FileLocation = {
 	isPrimary: boolean,
 };
 
+export type FiledCount = {
+	moved: number,
+	/**  Open in another program, or in a folder that can't be written. */
+	stuck: number,
+};
+
 export type FolderRuleInfo = FolderRuleInfo_Serialize | FolderRuleInfo_Deserialize;
 
 export type FolderRuleInfo_Deserialize = {
@@ -1113,6 +1162,11 @@ export type IdentifyCounts = {
 	applied: number,
 	unknown: number,
 	failed: number,
+};
+
+export type ImportFolders = {
+	art: string,
+	architecture: string,
 };
 
 export type ImportReport = {
@@ -1315,6 +1369,27 @@ export type MissingFile_Serialize = {
 	assetId: string | null,
 	rootLabel: string,
 	path: string,
+};
+
+/**  How a pattern comes out, or why it can't be used. */
+export type NameExample = NameExample_Serialize | NameExample_Deserialize;
+
+/**  How a pattern comes out, or why it can't be used. */
+export type NameExample_Deserialize = {
+	folder?: string | null,
+	folderProblem?: string | null,
+	/**  The first two photos of the work. */
+	files: string[],
+	fileProblem?: string | null,
+};
+
+/**  How a pattern comes out, or why it can't be used. */
+export type NameExample_Serialize = {
+	folder: string | null,
+	folderProblem: string | null,
+	/**  The first two photos of the work. */
+	files: string[],
+	fileProblem: string | null,
 };
 
 export type NameRef = {
@@ -2268,6 +2343,12 @@ export type MockCommandHandlers = {
     relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
     intakePreview: (args: { paths: string[] }) => IntakePreview_Serialize | Promise<IntakePreview_Serialize>,
     intakeAdd: (args: { folders: string[]; files: string[]; filing: IntakeFiling_Deserialize }) => IntakeResult | Promise<IntakeResult>,
+    listCards: () => CardInfo_Serialize[] | Promise<CardInfo_Serialize[]>,
+    cardPhotos: (args: { path: string }) => CardPhotos | Promise<CardPhotos>,
+    importFolders: () => ImportFolders | Promise<ImportFolders>,
+    importPhotos: (args: { ids: string[]; domain: Domain; takeOff: boolean }) => string | Promise<string>,
+    fileImported: () => FiledCount | Promise<FiledCount>,
+    nameExample: (args: { domain: Domain; folder: string; file: string }) => NameExample_Serialize | Promise<NameExample_Serialize>,
 };
 
 /**
@@ -2372,6 +2453,12 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);
             case "intake_preview": return mockCommandHandler(mockHandlers.intakePreview, "intake_preview", args);
             case "intake_add": return mockCommandHandler(mockHandlers.intakeAdd, "intake_add", args);
+            case "list_cards": return mockCommandHandler(mockHandlers.listCards, "list_cards", args);
+            case "card_photos": return mockCommandHandler(mockHandlers.cardPhotos, "card_photos", args);
+            case "import_folders": return mockCommandHandler(mockHandlers.importFolders, "import_folders", args);
+            case "import_photos": return mockCommandHandler(mockHandlers.importPhotos, "import_photos", args);
+            case "file_imported": return mockCommandHandler(mockHandlers.fileImported, "file_imported", args);
+            case "name_example": return mockCommandHandler(mockHandlers.nameExample, "name_example", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);
         }
     }, { shouldMockEvents: true });

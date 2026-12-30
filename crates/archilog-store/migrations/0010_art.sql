@@ -17,11 +17,13 @@ CREATE INDEX idx_projects_held_at ON projects(held_at_fold);
 ALTER TABLE assets ADD COLUMN crop TEXT;
 ALTER TABLE assets ADD COLUMN crop_by_hand INTEGER NOT NULL DEFAULT 0;
 
--- A file Archilog brought in itself (D-172): the name it had on the card, and the import folder
--- it is filed in, relative to the root ('' for the root itself). Only files with a name here are
--- ever renamed or moved.
+-- A file Archilog brought in itself (D-172): the name it had on the card, the import folder it
+-- belongs to (relative to the root), and the place Archilog gave it last. Only such a file is
+-- ever renamed or moved, and only while it is still in that place: one the user moved is theirs.
 ALTER TABLE files ADD COLUMN imported_name TEXT;
 ALTER TABLE files ADD COLUMN import_base TEXT;
+ALTER TABLE files ADD COLUMN filed_as TEXT;
+CREATE INDEX idx_files_imported ON files(asset_id) WHERE imported_name IS NOT NULL;
 
 -- What the user's own Claude made of an image (D-170). One row for each image that was asked
 -- about; state of the app, not metadata, so it is not on the undo stack.

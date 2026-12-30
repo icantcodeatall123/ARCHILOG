@@ -152,7 +152,10 @@ pub async fn identify(
         match reply.parsed_output {
             Ok(answer) => return Ok((answer, reply.message.model.as_ref().to_owned())),
             Err(BetaOutputError::Refusal(_)) => return Err(Trouble::Image(NoAnswer::Refused)),
-            Err(BetaOutputError::Stopped { reason, .. }) if reason == BetaStopReason::MaxTokens => {
+            Err(BetaOutputError::Stopped {
+                reason: BetaStopReason::MaxTokens,
+                ..
+            }) => {
                 return Err(Trouble::Image(NoAnswer::Garbled));
             }
             Err(_) if last => return Err(Trouble::Image(NoAnswer::Garbled)),

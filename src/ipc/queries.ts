@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { toast } from "sonner";
 import { api, errorMessage } from "./index";
 import { invalidateFor, keys } from "./keys";
-import type { AppSettings, Command, Domain, SearchRequest } from "./types";
+import type { AppSettings, Command, Domain, JobProgress, SearchRequest } from "./types";
 import { useScope } from "@/lib/scope";
 import { strings } from "@/strings";
 
@@ -14,7 +14,20 @@ export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: ap
 /** Whether a Claude is linked, and what it is doing (D-170). */
 export const useClaude = () => useQuery({ queryKey: keys.claude, queryFn: api.claudeState });
 export const useRoots = () => useQuery({ queryKey: keys.roots, queryFn: api.roots });
-export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: api.jobs, staleTime: 0 });
+export const useJobs = () =>
+  useQuery({
+    queryKey: keys.jobs,
+    // Events carry the list too. One that came in while this was asked is newer than the answer,
+    // and may be the last one of a short job.
+    queryFn: async ({ client }) => {
+      const heard = () => client.getQueryState<JobProgress[]>(keys.jobs);
+      const before = heard()?.dataUpdateCount;
+      const jobs = await api.jobs();
+      const now = heard();
+      return now?.data && now.dataUpdateCount !== before ? now.data : jobs;
+    },
+    staleTime: 0,
+  });
 export const useFacets = () => useQuery({ queryKey: keys.facets, queryFn: api.facets });
 export const useTags = () => useQuery({ queryKey: keys.tags, queryFn: () => api.tags(null) });
 export const usePeople = () => useQuery({ queryKey: keys.people, queryFn: api.people });
@@ -59,6 +72,12 @@ export function useFacetCounts(query: string, enabled = true, domain?: Domain | 
 export function useFacetCountsAll(query: string, enabled = true) {
   const d = useScope();
   return useQuery({ queryKey: keys.facetCountsAll(query, d), queryFn: () => api.facetCounts(query, d, 0), enabled: enabled && !!query.trim(), placeholderData: keepPreviousData });
+}
+
+/** Where imported photos go: the user's own folders, or Art and Architecture in Documents. */
+export function useImportFolders() {
+  const settings = useSettings().data;
+  return useQuery({ queryKey: keys.importFolders(settings?.artFolder ?? null, settings?.architectureFolder ?? null), queryFn: api.importFolders, enabled: !!settings, placeholderData: keepPreviousData });
 }
 
 export function useViewerItem(assetId: string | null) {

@@ -9,6 +9,7 @@ type Resolver = {
   original: (assetId: string) => string;
   crop: (regionId: string, version: number, size: number, padding: number) => string;
   piece: (assetId: string, version: number, size: number) => string;
+  card: (id: string) => string;
 };
 
 const BASE = "http://archilog.localhost";
@@ -19,6 +20,7 @@ let resolver: Resolver = {
   original: (id) => `${BASE}/original/${id}`,
   crop: (id, v, size, padding) => `${BASE}/crop/${id}?v=${v}&s=${size}&p=${Math.round(padding * 100)}`,
   piece: (id, v, size) => `${BASE}/piece/${id}?v=${v}&s=${size}`,
+  card: (id) => `${BASE}/card/${id}`,
 };
 
 /** Browser mode installs a resolver backed by fixtures. */
@@ -41,4 +43,6 @@ export const imageUrls = {
   /** An image framed to its piece (D-169), or the whole image when it has no frame. */
   piece: (assetId: string, hash: string, version: number | null, size: 512 | 1600) =>
     withHash(version !== null ? resolver.piece(assetId, version, size) : size === 512 ? resolver.thumb(assetId, 512) : resolver.preview(assetId), hash),
+  /** A photo on a memory card. Its id stands for the file as it is now. */
+  card: (id: string) => resolver.card(id),
 };

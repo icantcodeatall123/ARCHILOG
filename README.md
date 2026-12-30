@@ -1,6 +1,6 @@
 # Archilog
 
-A local Windows app for architecture images. It reads your folders (and never changes them), lets you tag images with elements, the work they show (a building, a folly, an installation, a sculpture) and who it is by, materials, and drawing types, add single photos by dropping them in, draw boxes around details, and browse everything through a typographic index, a map of buildings, and an insights page. No accounts and no telemetry. It goes online for two things only: checking GitHub for a new version when it starts, and asking Wikidata about a name when you press Look up. The map's basemap ships with the app.
+A local Windows app for images of architecture and art. It reads your folders (and leaves your files as they are), brings in photos from a memory card and files them by the work they show, frames a photo of art on the piece, lets you tag images with elements, the work they show (a building, a folly, an installation, a sculpture) and who it is by, materials, and drawing types, add single photos by dropping them in, draw boxes around details, and browse everything through a typographic index, a map of buildings, and an insights page. No accounts and no telemetry. You can link your own Claude, with an API key or through the Claude app, and it says which work a photo shows. It goes online for three things only: checking GitHub for a new version when it starts, asking Wikidata about a name when you press Look up, and asking your Claude if you linked one. The map's basemap ships with the app.
 
 ## Install
 
@@ -12,7 +12,7 @@ Archilog runs on 64-bit Windows. The installer isn't code-signed yet, so Windows
 
 You install it once. When there is a new version, Archilog downloads it and shows **Update ready**; press **Restart to update**. Every version is on the [releases page](https://github.com/icantcodeatall123/ARCHILOG/releases).
 
-To remove it, use Settings > Apps in Windows. Your image folders are never changed.
+To remove it, use Settings > Apps in Windows. Your images stay where they are.
 
 ## Develop
 
@@ -46,7 +46,7 @@ Read `CLAUDE.md` for the rules. These docs cover the rest:
 
 - `docs/PLAN.md`: the phases
 - `docs/ARCHITECTURE.md`: how it's built
-- `docs/DATA_SAFETY.md`: why your files are never touched
+- `docs/DATA_SAFETY.md`: what Archilog does with files, and what it never does
 - `docs/DECISIONS.md`: decisions and the reasons for them
 - `docs/PROGRESS.md`: what's done and the known gaps
 - `docs/DESIGN_HANDOFF.md`: the design system

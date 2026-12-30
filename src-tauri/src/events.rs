@@ -4,7 +4,10 @@
 use archilog_core::command::ChangeSet;
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use tauri::Manager;
 use tauri_specta::Event;
+
+use crate::state::AppState;
 
 /// Emitted after every committed change (commands, undo, redo, scans, jobs).
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
@@ -42,6 +45,10 @@ pub struct JobProgress {
 pub fn emit_changed(app: &tauri::AppHandle, changes: ChangeSet) {
     if changes.is_empty() {
         return;
+    }
+    // Every change passes here, undone ones too, so here is where imported files follow (D-172).
+    if let Some(service) = app.try_state::<AppState>().and_then(|s| s.index.get()) {
+        service.follow(&changes);
     }
     if let Err(e) = (ChangedEvent { changes }).emit(app) {
         tracing::warn!("emit changed: {e}");

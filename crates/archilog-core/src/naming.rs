@@ -285,8 +285,10 @@ pub fn folder_for(pattern: &str, facts: &NameFacts) -> Result<String, String> {
 pub fn stem_for(pattern: &str, facts: &NameFacts, n: u32) -> Result<String, String> {
     check_pattern(pattern, false)?;
     let parts = pieces(pattern)?;
-    let numbered = parts.contains(&Piece::Token("n".into()));
-    let stem = finish(&fill(&parts, facts, n));
+    let named = |n| finish(&fill(&parts, facts, n));
+    let stem = named(n);
+    // A very long title can push the number past the end of the name, where it is cut off.
+    let numbered = stem != named(n + 1);
     Ok(if numbered || n <= 1 {
         stem
     } else {
@@ -422,6 +424,20 @@ mod tests {
         assert!(check_pattern("{artist}\\{title}", false).is_err());
         assert!(check_pattern("{artist}\\{title}", true).is_ok());
         assert!(check_pattern("{title} {n}", true).is_err());
+    }
+
+    #[test]
+    fn a_long_title_never_hides_the_number() {
+        let f = NameFacts {
+            title: "a".repeat(400),
+            ..Default::default()
+        };
+        for pattern in ["{title}", "{title} {n}"] {
+            let names: std::collections::HashSet<_> = (1..=12)
+                .map(|n| stem_for(pattern, &f, n).unwrap())
+                .collect();
+            assert_eq!(names.len(), 12, "{pattern}");
+        }
     }
 
     #[test]
