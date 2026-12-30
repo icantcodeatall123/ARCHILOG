@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (2026-12-30)
+- Types has a Signs and billboards group for works that are themselves signs: Sign, with Storefront, Roadside, Rooftop and Gateway sign and Marquee, and Billboard, with Digital billboard (D-167).
+- Building is an element, for buildings not prominent enough to name (D-166).
+
 ## 0.2.0 (2026-12-21)
 - Archilog is installed by downloading and opening `Archilog-Setup.exe` from the GitHub releases page (D-165). Installed copies update themselves from there (D-160).
 - New tags for street photos, wear, planting, building parts and photo conditions (D-162). Graffiti, Advertisement and signs are in a new Elements group, Signs and street art (D-164).
