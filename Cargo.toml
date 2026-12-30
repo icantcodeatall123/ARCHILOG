@@ -98,3 +98,8 @@ opt-level = 3
 codegen-units = 1
 lto = "thin"
 strip = "debuginfo"
+
+# Commands and start-up only, so its speed hardly matters, and one unit took 2 of the release
+# build's minutes. Image and data work is in the other crates, which keep one unit (D-168).
+[profile.release.package.archilog-app]
+codegen-units = 16
