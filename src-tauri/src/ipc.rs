@@ -3,7 +3,7 @@
 
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::{backup, cache, commands, events, export, files, pieces};
+use crate::{backup, cache, commands, events, export, files, identify, pieces};
 
 pub const BINDINGS_PATH: &str = "src/ipc/bindings.ts";
 
@@ -31,6 +31,16 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::cards,
             commands::viewer_item,
             pieces::crop_to_piece,
+            identify::claude_state,
+            identify::link_claude,
+            identify::unlink_claude,
+            identify::open_console,
+            identify::identify,
+            identify::answer_identify_offer,
+            identify::retry_identify,
+            identify::identifications,
+            identify::use_identification,
+            identify::reject_identification,
             commands::facets,
             commands::tags,
             commands::people,

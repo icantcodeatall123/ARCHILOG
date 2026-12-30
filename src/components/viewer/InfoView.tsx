@@ -13,6 +13,7 @@ import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { FileSection } from "@/components/edit/EditPanel";
 import { Chip } from "@/components/edit/shared";
+import { Suggestion } from "@/components/edit/Suggestion";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { groupColor } from "./BoxOverlay";
 import { isWhole } from "@/lib/snips";
@@ -254,6 +255,7 @@ export function InfoView({
   return (
     <div className="flex min-h-full flex-col pb-10 text-ink">
       <WorkPart item={item} snip={selected} />
+      <Suggestion item={item} className="border-t-0 pt-0" />
       <Part title={v.tags}>
         {!tagged && <p className="text-sm text-ink-3">{v.noTags}</p>}
         {item.directTags.length > 0 && <TagGroups tags={item.directTags} onOpen={openTag} />}

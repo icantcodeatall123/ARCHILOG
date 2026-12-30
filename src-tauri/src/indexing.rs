@@ -21,12 +21,15 @@ use tauri_specta::Event;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::events::{JobProgress, JobsEvent, emit_changed};
+use crate::identify::{Identifier, Notice};
 use crate::settings::AppSettings;
 
 /// How often polling roots and offline roots are checked.
 const POLL_EVERY: Duration = Duration::from_secs(60);
 const JOB_EMIT_EVERY: Duration = Duration::from_millis(250);
 const CHANGE_EMIT_EVERY: Duration = Duration::from_millis(600);
+/// How long a finished job stays in the jobs panel.
+const KEEP_FINISHED: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
 pub struct IndexHandle {
@@ -74,6 +77,8 @@ pub struct IndexService {
     pending: Mutex<(ChangeSet, Instant)>,
     last_jobs_emit: Mutex<Instant>,
     pub cache_limit_bytes: Mutex<u64>,
+    /// Set right after the start; it reports through this service (D-170).
+    identifier: OnceLock<Arc<Identifier>>,
 }
 
 impl IndexService {
@@ -99,8 +104,22 @@ impl IndexService {
             pending: Mutex::new((ChangeSet::default(), Instant::now())),
             last_jobs_emit: Mutex::new(Instant::now() - JOB_EMIT_EVERY),
             cache_limit_bytes: Mutex::new(0),
+            identifier: OnceLock::new(),
         });
         svc.settings_changed(settings);
+        let s = svc.clone();
+        let identifier = Identifier::start(
+            svc.store.clone(),
+            settings,
+            Box::new(move |notice| match notice {
+                Notice::Changed(cs) => {
+                    s.push_changes(cs);
+                    s.flush_changes(true);
+                }
+                Notice::Job(p) => s.clone().show_job(p),
+            }),
+        );
+        let _ = svc.identifier.set(identifier);
         let s = svc.clone();
         tauri::async_runtime::spawn(async move { s.boot(rx).await });
         svc
@@ -113,6 +132,20 @@ impl IndexService {
         self.indexer
             .frame_art
             .store(settings.crop_new_art, Ordering::Relaxed);
+        if let Some(i) = self.identifier.get() {
+            i.settings_changed(settings);
+        }
+    }
+
+    pub fn identifier(&self) -> Option<Arc<Identifier>> {
+        self.identifier.get().cloned()
+    }
+
+    /// New images are in, and set to what was chosen for them: ask the user's Claude about them.
+    fn arrived(self: &Arc<Self>, asset_ids: Vec<String>) {
+        if let Some(i) = self.identifier() {
+            tauri::async_runtime::spawn(async move { i.arrived(&asset_ids).await });
+        }
     }
 
     async fn boot(self: Arc<Self>, rx: UnboundedReceiver<WatchMessage>) {
@@ -187,8 +220,9 @@ impl IndexService {
                             |_, cs| self.push_changes(cs),
                         )
                         .await;
-                    if let Err(e) = res {
-                        self.handle_scan_error(&root, e);
+                    match res {
+                        Ok(report) => self.arrived(report.added),
+                        Err(e) => self.handle_scan_error(&root, e),
                     }
                     self.flush_changes(true);
                 }
@@ -239,8 +273,24 @@ impl IndexService {
 
     // ---- what follows from a change ---------------------------------------------------------
 
-    /// After an edit of the user's: images that just became art are framed to their piece.
+    /// After an edit of the user's: images that just became art are framed to their piece, and
+    /// what they sorted themselves is not a question for Claude any more.
     pub fn edited(self: Arc<Self>, command: &Command) {
+        if let Command::SetBuilding { asset_ids, .. } | Command::SetAnonymous { asset_ids, .. } =
+            command
+        {
+            let (s, ids) = (self.clone(), asset_ids.clone());
+            tauri::async_runtime::spawn(async move {
+                if s.store.sorted_by_hand(&ids).await.unwrap_or_default() {
+                    let mut cs = ChangeSet::default();
+                    for id in ids {
+                        cs.add(EntityKind::Identification, id);
+                    }
+                    s.push_changes(cs);
+                    s.flush_changes(true);
+                }
+            });
+        }
         let moved = match command {
             Command::SetDomain {
                 asset_ids,
@@ -304,6 +354,33 @@ impl IndexService {
             .values()
             .map(|j| j.progress.clone())
             .collect()
+    }
+
+    /// A job run elsewhere, for the jobs panel.
+    fn show_job(self: Arc<Self>, progress: JobProgress) {
+        let id = progress.id.clone();
+        let over = matches!(progress.status.as_str(), "done" | "cancelled" | "failed");
+        self.jobs.lock().insert(
+            id.clone(),
+            LiveJob {
+                control: JobControl::default(),
+                progress: progress.clone(),
+            },
+        );
+        self.emit_jobs(true);
+        if over {
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(KEEP_FINISHED).await;
+                {
+                    let mut jobs = self.jobs.lock();
+                    // It may have started again in the meantime.
+                    if jobs.get(&id).is_some_and(|j| j.progress == progress) {
+                        jobs.remove(&id);
+                    }
+                }
+                self.emit_jobs(true);
+            });
+        }
     }
 
     // ---- scan jobs --------------------------------------------------------------------------
@@ -403,6 +480,9 @@ impl IndexService {
                     self.frame_new(&report.added).await;
                 }
             }
+            if !report.added.is_empty() {
+                self.arrived(report.added.clone());
+            }
             if status == "done" {
                 tracing::info!(root = %root.path, found = report.found, analyzed = report.new + report.changed, files_per_second = report.files_per_second, elapsed_ms = report.elapsed_ms, "scan finished");
                 self.start_watcher(&self.store.root(&root_id).await.unwrap_or(root.clone()));
@@ -440,11 +520,10 @@ impl IndexService {
             self.emit_jobs(true);
             let _ = jobs::prune_jobs(&self.store, 50).await;
             self.evict_cache().await;
-            // Finished jobs stay visible for a while in the jobs panel.
             let s = self.clone();
             let id = job_id.clone();
             tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(Duration::from_secs(30)).await;
+                tokio::time::sleep(KEEP_FINISHED).await;
                 s.jobs.lock().remove(&id);
                 s.emit_jobs(true);
             });

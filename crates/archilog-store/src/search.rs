@@ -810,14 +810,21 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
             HasWhat::Note => "(a.note IS NOT NULL AND a.note <> '')",
             HasWhat::Gps => "(a.gps_lat IS NOT NULL AND a.gps_lon IS NOT NULL)",
         }),
+        // An element is sorted once it says which one (D-163). A suggestion of Claude's waits
+        // here for a yes or a no, also on an image that has tags (D-170).
+        RKind::Is(IsWhat::Untagged) => Sql::raw(format!(
+            "((NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id) AND (NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) OR (a.anonymous = 1 AND NOT EXISTS (SELECT 1 FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id WHERE x.asset_id = a.id AND f.key = 'elements')))) OR {})",
+            crate::identify::SUGGESTED
+        )),
         RKind::Is(w) => Sql::raw(match w {
             IsWhat::Favorite => "a.favorite = 1",
             IsWhat::Art => "a.domain = 'art'",
             IsWhat::Architecture => "a.domain = 'architecture'",
-            // An element is sorted once it says which one (D-163).
-            IsWhat::Untagged => {
-                "(NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id) AND (NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) OR (a.anonymous = 1 AND NOT EXISTS (SELECT 1 FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id WHERE x.asset_id = a.id AND f.key = 'elements'))))"
+            IsWhat::Suggested => crate::identify::SUGGESTED,
+            IsWhat::Identified => {
+                "EXISTS (SELECT 1 FROM identifications i JOIN asset_projects ap ON ap.asset_id = i.asset_id WHERE i.asset_id = a.id AND i.status = 'applied')"
             }
+            IsWhat::Untagged => unreachable!("handled above"),
             IsWhat::Missing => {
                 "(EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id) AND NOT EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id AND f.status <> 'missing'))"
             }

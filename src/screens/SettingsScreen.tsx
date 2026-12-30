@@ -26,6 +26,7 @@ import { DomainChoice } from "@/components/edit/ArtFields";
 import { openAdd } from "@/components/intake/AddDialog";
 import { restartToUpdate } from "@/components/shell/UpdateButton";
 import { PeopleManager, WorksManager } from "./settings/Manage";
+import { ClaudeSettings } from "./settings/Claude";
 import { NewImages } from "./settings/NewImages";
 import { Row, Section, useSave } from "./settings/parts";
 import { QuickTagsSettings } from "./settings/QuickTags";
@@ -35,6 +36,7 @@ const s = strings.settings;
 const SECTIONS = [
   { id: "folders", label: s.sections.folders },
   { id: "new", label: s.sections.new },
+  { id: "claude", label: s.sections.claude },
   { id: "works", label: s.sections.works },
   { id: "people", label: s.sections.people },
   { id: "tags", label: s.sections.tags },
@@ -51,6 +53,7 @@ const SECTIONS = [
 const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
   folders: () => <Folders />,
   new: () => <NewImages />,
+  claude: () => <ClaudeSettings />,
   works: () => (
     <Section id="works" title={s.sections.works}>
       <WorksManager />
@@ -75,7 +78,8 @@ const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
 /** Each section is a page of its own, picked in the rail (D-158). */
 export function SettingsScreen() {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("folders");
+  const page = useUiStore((st) => st.settingsPage);
+  const active = SECTIONS.find((sec) => sec.id === page)?.id ?? "folders";
   return (
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
@@ -88,7 +92,7 @@ export function SettingsScreen() {
             type="button"
             aria-current={active === sec.id ? "page" : undefined}
             onClick={() => {
-              setActive(sec.id);
+              useUiStore.getState().set({ settingsPage: sec.id });
               if (scrollRef.current) scrollRef.current.scrollTop = 0;
             }}
             className={railItem(active === sec.id, "mx-2 w-[calc(100%-1rem)]")}

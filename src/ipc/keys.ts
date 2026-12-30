@@ -6,6 +6,7 @@ export const keys = {
   appInfo: ["appInfo"] as const,
   update: ["update"] as const,
   settings: ["settings"] as const,
+  claude: ["claude"] as const,
   search: (req: SearchRequest) => ["search", req] as const,
   facetCounts: (query: string, domain: Domain | null) => ["facetCounts", query, domain] as const,
   facetCountsAll: (query: string, domain: Domain | null) => ["facetCounts", query, domain, "all"] as const,
@@ -48,6 +49,8 @@ const AFFECTS: Record<EntityKind, readonly QueryKey[]> = {
   // Keyword mappings report as settings; the cache limit lives in settings.
   setting: [["settings"], ["keywordMappings"], ["cacheInfo"]],
   job: [["jobs"]],
+  // Suggestions wait in the Inbox, so its search and count follow them.
+  identification: [["claude"], ["viewer"], ["search"], ["libraryStats"], ["indexCounts"]],
 };
 
 /** Invalidate only the query keys a change touches. */

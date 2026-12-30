@@ -32,6 +32,7 @@ pub struct IdentificationInfo {
 pub struct IdentifyCounts {
     pub waiting: u32,
     pub review: u32,
+    pub applied: u32,
     pub unknown: u32,
     pub failed: u32,
 }
@@ -47,7 +48,12 @@ type Row = (
     Option<String>,
 );
 
-const COLS: &str = "asset_id, status, source, result, error, model, requested_at, finished_at";
+/// An answer that was used counts as a suggestion again when the image has no work: the user
+/// undid it, and undo only knows the metadata.
+const STATUS: &str = "CASE WHEN status = 'applied' AND NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = identifications.asset_id) THEN 'review' ELSE status END";
+/// The same, as a condition on an image `a`: it has a suggestion nobody decided on.
+pub(crate) const SUGGESTED: &str = "EXISTS (SELECT 1 FROM identifications i WHERE i.asset_id = a.id AND (i.status = 'review' OR (i.status = 'applied' AND NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id))))";
+const COLS: &str = "source, result, error, model, requested_at, finished_at";
 
 fn info(r: Row) -> IdentificationInfo {
     IdentificationInfo {
@@ -67,7 +73,7 @@ pub(crate) async fn load(
     asset_id: &str,
 ) -> StoreResult<Option<IdentificationInfo>> {
     let row: Option<Row> = sqlx::query_as(sqlf!(
-        "SELECT {COLS} FROM identifications WHERE asset_id = ?"
+        "SELECT asset_id, {STATUS}, {COLS} FROM identifications WHERE asset_id = ?"
     ))
     .bind(asset_id)
     .fetch_optional(&mut *conn)
@@ -127,6 +133,38 @@ impl Store {
         Ok(())
     }
 
+    /// Note that an image is being looked at now, by a Claude the queue did not ask. What an
+    /// answer adds is told from what was there by this time (see `reject_identification`).
+    pub async fn begin_identify(&self, asset_id: &str, source: &str) -> StoreResult<()> {
+        sqlx::query(
+            "INSERT INTO identifications (asset_id, status, source, requested_at)
+             SELECT id, 'running', ?, ? FROM assets WHERE id = ? ON CONFLICT (asset_id) DO NOTHING",
+        )
+        .bind(source)
+        .bind(now_iso())
+        .bind(asset_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// The user sorted these images themselves: no need to ask, and no suggestion to show.
+    /// Returns whether that changed anything.
+    pub async fn sorted_by_hand(&self, asset_ids: &[String]) -> StoreResult<bool> {
+        let mut n = 0;
+        for id in asset_ids {
+            n += sqlx::query(
+                "UPDATE identifications SET status = 'dismissed'
+                 WHERE asset_id = ? AND status NOT IN ('running', 'dismissed')",
+            )
+            .bind(id)
+            .execute(&self.pool)
+            .await?
+            .rows_affected();
+        }
+        Ok(n > 0)
+    }
+
     pub async fn finish_identify(
         &self,
         asset_id: &str,
@@ -179,7 +217,7 @@ impl Store {
     /// Images in one of these states, the newest answer first.
     pub async fn identifications(&self, statuses: &[&str]) -> StoreResult<Vec<IdentificationInfo>> {
         let sql = format!(
-            "SELECT {COLS} FROM identifications WHERE status IN ({}) ORDER BY coalesce(finished_at, requested_at) DESC, asset_id",
+            "SELECT asset_id, {STATUS}, {COLS} FROM identifications WHERE {STATUS} IN ({}) ORDER BY coalesce(finished_at, requested_at) DESC, asset_id",
             placeholders(statuses.len())
         );
         let mut q = sqlx::query_as::<_, Row>(::sqlx::AssertSqlSafe(sql));
@@ -194,16 +232,18 @@ impl Store {
     }
 
     pub async fn identify_counts(&self) -> StoreResult<IdentifyCounts> {
-        let rows: Vec<(String, i64)> =
-            sqlx::query_as("SELECT status, COUNT(*) FROM identifications GROUP BY status")
-                .fetch_all(&self.pool)
-                .await?;
+        let rows: Vec<(String, i64)> = sqlx::query_as(sqlf!(
+            "SELECT {STATUS}, COUNT(*) FROM identifications GROUP BY 1"
+        ))
+        .fetch_all(&self.pool)
+        .await?;
         let mut c = IdentifyCounts::default();
         for (status, n) in rows {
             let n = n as u32;
             match status.as_str() {
                 "waiting" | "running" => c.waiting += n,
                 "review" => c.review += n,
+                "applied" => c.applied += n,
                 "unknown" => c.unknown += n,
                 "failed" => c.failed += n,
                 _ => {}
@@ -230,6 +270,14 @@ impl Store {
         .bind(i64::from(limit))
         .fetch_all(&self.pool)
         .await?)
+    }
+
+    pub async fn asset_domain(&self, asset_id: &str) -> StoreResult<Option<Domain>> {
+        let d: Option<String> = sqlx::query_scalar("SELECT domain FROM assets WHERE id = ?")
+            .bind(asset_id)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(d.as_deref().and_then(Domain::parse))
     }
 
     /// Of these images, the ones in no work: what an automatic run asks about.

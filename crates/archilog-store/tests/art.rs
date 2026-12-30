@@ -447,3 +447,113 @@ async fn the_queue_goes_from_waiting_to_an_answer() {
     .await;
     assert_eq!(l.s.identify_counts().await.unwrap(), Default::default());
 }
+
+#[tokio::test]
+async fn a_wrong_answer_takes_back_what_it_added_and_nothing_else() {
+    let l = lib(3).await;
+    let id = &l.assets[0];
+    let apply = |id: &String, found: Identification| Command::ApplyIdentification {
+        asset_id: id.clone(),
+        found,
+    };
+    let works = || async {
+        let mut names: Vec<String> =
+            l.s.projects()
+                .await
+                .unwrap()
+                .into_iter()
+                .filter(|p| !p.is_starter)
+                .map(|p| p.name)
+                .collect();
+        names.sort();
+        names
+    };
+    // A work the user made before keeps its place, with no image left in it.
+    work(&l.s, "The Starry Night", Domain::Art).await;
+    l.s.queue_identify(&l.assets).await.unwrap();
+    run(&l.s, apply(id, sure(starry()))).await;
+    let reject = |id: &String| Command::RejectIdentification {
+        asset_id: id.clone(),
+    };
+    run(&l.s, reject(id)).await;
+    assert_eq!(works().await, ["The Starry Night"]);
+
+    // One that the answer added goes with it, and so does its maker, unless another image is in it.
+    let bird = FoundWork {
+        title: "Bird in Space".into(),
+        creators: vec![Creator {
+            name: "Constantin Brancusi".into(),
+            role: CreditRole::Artist,
+        }],
+        ..starry()
+    };
+    for id in &l.assets[1..] {
+        run(&l.s, apply(id, sure(bird.clone()))).await;
+    }
+    run(&l.s, reject(&l.assets[1])).await;
+    assert_eq!(works().await, ["Bird in Space", "The Starry Night"]);
+    let (_, rows) = run(&l.s, reject(&l.assets[2])).await;
+    assert_eq!(works().await, ["The Starry Night"]);
+    let brancusi = || async {
+        let people = l.s.people().await.unwrap();
+        people.iter().any(|p| p.name == "Constantin Brancusi")
+    };
+    assert!(!brancusi().await);
+    l.s.undo(&rows).await.unwrap();
+    assert_eq!(works().await, ["Bird in Space", "The Starry Night"]);
+    assert!(brancusi().await);
+}
+
+#[tokio::test]
+async fn a_suggestion_waits_in_the_inbox_and_comes_back_when_its_use_is_undone() {
+    let l = lib(2).await;
+    let id = l.assets[0].clone();
+    let count = async |q: &str| find(&l.s, q, None).await.ids.len();
+    // Tagged on the way in, so only the suggestion keeps it in the Inbox.
+    let tag =
+        l.s.tags(None)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|t| t.facet_key == "styles");
+    run(
+        &l.s,
+        Command::AddTags {
+            targets: vec![archilog_core::command::Target::Asset(id.clone())],
+            tag_ids: vec![tag.unwrap().id],
+        },
+    )
+    .await;
+    assert_eq!(count("is:untagged").await, 1);
+    let found = sure(starry());
+    l.s.finish_identify(&id, "review", "api", Some(&found), None, None)
+        .await
+        .unwrap();
+    assert_eq!(
+        (count("is:untagged").await, count("is:suggested").await),
+        (2, 1)
+    );
+
+    let (_, rows) = run(
+        &l.s,
+        Command::ApplyIdentification {
+            asset_id: id.clone(),
+            found,
+        },
+    )
+    .await;
+    l.s.set_identify_status(std::slice::from_ref(&id), "applied")
+        .await
+        .unwrap();
+    assert_eq!(
+        (count("is:suggested").await, count("is:identified").await),
+        (0, 1)
+    );
+    assert_eq!(l.s.identify_counts().await.unwrap().applied, 1);
+    l.s.undo(&rows).await.unwrap();
+    assert_eq!(
+        (count("is:suggested").await, count("is:identified").await),
+        (1, 0)
+    );
+    assert_eq!(l.s.identify_counts().await.unwrap().review, 1);
+}

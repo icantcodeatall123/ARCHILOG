@@ -228,16 +228,21 @@ mod platform {
 #[cfg(not(windows))]
 mod platform {
     use std::fs::{File, Metadata};
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use super::{FileIdentity, Stat};
 
+    /// The library keeps Windows paths. Other systems only run the tests and development.
+    fn here(path: &Path) -> PathBuf {
+        PathBuf::from(path.to_string_lossy().replace('\\', "/"))
+    }
+
     pub fn open_read(path: &Path) -> std::io::Result<File> {
-        File::open(path)
+        File::open(here(path))
     }
 
     pub fn stat_no_open(path: &Path) -> std::io::Result<Stat> {
-        Ok(stat_from_metadata(&std::fs::metadata(path)?))
+        Ok(stat_from_metadata(&std::fs::metadata(here(path))?))
     }
 
     pub fn stat_from_metadata(m: &Metadata) -> Stat {
@@ -257,7 +262,7 @@ mod platform {
 
     pub fn identity(path: &Path) -> std::io::Result<FileIdentity> {
         use std::os::unix::fs::MetadataExt;
-        let m = std::fs::metadata(path)?;
+        let m = std::fs::metadata(here(path))?;
         Ok(FileIdentity {
             volume_serial: m.dev(),
             file_id: format!("{:032x}", m.ino()),

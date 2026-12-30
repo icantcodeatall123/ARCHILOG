@@ -1,8 +1,8 @@
 import { itemName } from "@/lib/names";
 import { titleCase } from "@/lib/titleCase";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { imageUrls } from "@/ipc/images";
-import { useExecute, useSearch, useViewerItem } from "@/ipc/queries";
+import { useAnswerSuggestion, useExecute, useSearch, useViewerItem } from "@/ipc/queries";
 import { typing } from "@/lib/shortcuts";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
@@ -23,10 +23,13 @@ export function TriageScreen() {
   const id = ids?.[i] ?? null;
   const item = useViewerItem(id);
   const execute = useExecute();
+  const answer = useAnswerSuggestion();
   const s = strings.triage;
 
   // Every action is a button and a key; both run the same function.
   const favorite = item.data?.favorite;
+  const suggested = item.data?.identification?.status === "review";
+  const next = useCallback(() => setI((x) => Math.min((ids?.length ?? 1) - 1, x + 1)), [ids]);
   const actions = useMemo(() => {
     if (!ids || !id) return null;
     const set = useUiStore.getState().set;
@@ -36,13 +39,14 @@ export function TriageScreen() {
       annotate: () => set({ viewer: { assetId: id, regionId: null, from: "grid" }, annotate: true }),
       favorite: () => execute.mutate({ type: "setFavorite", assetIds: [id], favorite: !favorite }),
       previous: () => setI((x) => Math.max(0, x - 1)),
-      next: () => setI((x) => Math.min(ids.length - 1, x + 1)),
+      next,
+      use: () => suggested && answer.mutate({ assetId: id, use: true }, { onSuccess: next }),
       remove: () => {
         execute.mutate({ type: "removeFromLibrary", assetIds: [id] });
         setIds((list) => list?.filter((x) => x !== id) ?? null);
       },
     };
-  }, [ids, id, execute, favorite]);
+  }, [ids, id, execute, favorite, next, suggested, answer]);
   useEffect(() => {
     if (!actions) return;
     const onKey = (e: KeyboardEvent) => {
@@ -54,6 +58,7 @@ export function TriageScreen() {
       else if (k === "t") actions.tag();
       else if (k === "a") actions.annotate();
       else if (k === "f") actions.favorite();
+      else if (k === "u") actions.use();
       else if (k === "x") actions.remove();
       else return;
       e.preventDefault();
@@ -123,6 +128,8 @@ export function TriageScreen() {
           <EditPanel
             assetIds={panelIds}
             item={it}
+            suggestionKey="U"
+            onSuggestionUsed={next}
             onRemoved={() => setIds((list) => list?.filter((x) => x !== it.id) ?? null)}
           />
         )}

@@ -48,6 +48,29 @@ export const commands = {
 	 *  for, so it can be undone. None when no piece stood clear in any of them.
 	 */
 	cropToPiece: (assetIds: string[], options?: InvokeOptions) => typedError<CommandResult_Serialize | null, AppError>(__TAURI_INVOKE("crop_to_piece", { assetIds }, options)),
+	/**  Whether a Claude is linked, and what it is doing. */
+	claudeState: (options?: InvokeOptions) => typedError<ClaudeState_Serialize, AppError>(__TAURI_INVOKE("claude_state", undefined, options)),
+	/**  Link the user's own Claude with their API key. The key is checked first, which is free. */
+	linkClaude: (key: string, options?: InvokeOptions) => typedError<ClaudeProblem | null, AppError>(__TAURI_INVOKE("link_claude", { key }, options)),
+	/**  Forget the key. Answers that are here stay. */
+	unlinkClaude: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("unlink_claude", undefined, options)),
+	/**  The page of the Claude Console where the user makes a key, in their browser. */
+	openConsole: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("open_console", undefined, options)),
+	/**  Ask Claude about these images, whatever they are set to now. Returns how many are queued. */
+	identify: (assetIds: string[], options?: InvokeOptions) => typedError<number, AppError>(__TAURI_INVOKE("identify", { assetIds }, options)),
+	/**  Yes or no to asking about a large number of new images. */
+	answerIdentifyOffer: (accept: boolean, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("answer_identify_offer", { accept }, options)),
+	/**  Try again after a problem was solved: credit was added, or the network is back. */
+	retryIdentify: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("retry_identify", undefined, options)),
+	/**  Images with an answer in one of these states, the newest first. */
+	identifications: (statuses: string[], options?: InvokeOptions) => typedError<IdentificationInfo_Serialize[], AppError>(__TAURI_INVOKE("identifications", { statuses }, options)),
+	/**  Use a suggestion. An edit of the user's: it can be undone. */
+	useIdentification: (assetId: string, options?: InvokeOptions) => typedError<CommandResult_Serialize, AppError>(__TAURI_INVOKE("use_identification", { assetId }, options)),
+	/**
+	 *  The answer is wrong. A suggestion is set aside; a work that was already set is taken back,
+	 *  with what was only added for it.
+	 */
+	rejectIdentification: (assetId: string, options?: InvokeOptions) => typedError<CommandResult_Serialize | null, AppError>(__TAURI_INVOKE("reject_identification", { assetId }, options)),
 	facets: (options?: InvokeOptions) => typedError<FacetInfo_Serialize[], AppError>(__TAURI_INVOKE("facets", undefined, options)),
 	tags: (facetId: string | null, options?: InvokeOptions) => typedError<TagInfo_Serialize[], AppError>(__TAURI_INVOKE("tags", { facetId }, options)),
 	people: (options?: InvokeOptions) => typedError<PersonInfo_Serialize[], AppError>(__TAURI_INVOKE("people", undefined, options)),
@@ -83,7 +106,7 @@ export const commands = {
 	remapRoot: (id: string, path: string, options?: InvokeOptions) => typedError<RootInfo_Serialize, AppError>(__TAURI_INVOKE("remap_root", { id, path }, options)),
 	jobs: (options?: InvokeOptions) => __TAURI_INVOKE<JobProgress_Serialize[]>("jobs", undefined, options),
 	/**  "pause", "resume", or "cancel". */
-	controlJob: (id: string, action: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("control_job", { id, action }, options),
+	controlJob: (id: string, action: string, options?: InvokeOptions) => typedError<boolean, AppError>(__TAURI_INVOKE("control_job", { id, action }, options)),
 	/**  Open Explorer with the file selected. If the file is gone, open its nearest existing parent. */
 	revealInExplorer: (assetId: string, fileId: string | null, options?: InvokeOptions) => typedError<RevealResult_Serialize, AppError>(__TAURI_INVOKE("reveal_in_explorer", { assetId, fileId }, options)),
 	openWithDefaultApp: (assetId: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("open_with_default_app", { assetId }, options)),
@@ -450,6 +473,43 @@ export type ChangedEvent = {
 	changes: ChangeSet,
 };
 
+/**  Why nothing can be identified right now. The queue waits until it is solved. */
+export type ClaudeProblem = 
+/**  The key is wrong, or was deleted in the Console. */
+"key" | 
+/**  The key may not use this model. */
+"access" | 
+/**  No credit, or a spend limit was reached. */
+"credit" | 
+/**  No connection to Claude. */
+"offline" | 
+/**  Claude is overloaded, or the key's rate limit was reached. */
+"busy";
+
+export type ClaudeState = ClaudeState_Serialize | ClaudeState_Deserialize;
+
+export type ClaudeState_Deserialize = {
+	/**  The end of the linked key, or None when no key is linked. */
+	keyEnds?: string | null,
+	problem?: ClaudeProblem | null,
+	counts: IdentifyCounts,
+	/**  New images that wait for a yes, because there are many. */
+	offered: number,
+	/**  The Claude app can reach the library right now. */
+	appLink: boolean,
+};
+
+export type ClaudeState_Serialize = {
+	/**  The end of the linked key, or None when no key is linked. */
+	keyEnds: string | null,
+	problem: ClaudeProblem | null,
+	counts: IdentifyCounts,
+	/**  New images that wait for a yes, because there are many. */
+	offered: number,
+	/**  The Claude app can reach the library right now. */
+	appLink: boolean,
+};
+
 export type CollectionCover = CollectionCover_Serialize | CollectionCover_Deserialize;
 
 export type CollectionCover_Deserialize = {
@@ -573,6 +633,11 @@ tagId?: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPa
  *  frame that are missing are added, the tags the library knows are set (D-170).
  */
 { type: "applyIdentification"; assetId: string; found: Identification_Deserialize } | 
+/**
+ *  The work an identification set is wrong: take the image out of it, and take back the work
+ *  and the people that were only added for it.
+ */
+{ type: "rejectIdentification"; assetId: string } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale?: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label?: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Deserialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query?: string | null } | { type: "updateCollection"; collectionId: string; name?: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId?: string | null } | { type: "setCollectionItemNote"; itemId: string; note?: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Deserialize } | { type: "updateFolderRule"; ruleId: string; pathGlob?: string | null; actions?: RuleActions_Deserialize | null; enabled?: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
@@ -606,6 +671,11 @@ tagId: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPat
  *  frame that are missing are added, the tags the library knows are set (D-170).
  */
 { type: "applyIdentification"; assetId: string; found: Identification_Serialize } | 
+/**
+ *  The work an identification set is wrong: take the image out of it, and take back the work
+ *  and the people that were only added for it.
+ */
+{ type: "rejectIdentification"; assetId: string } | 
 /**  Set or clear the scale a drawing is measured with (D-142). */
 { type: "setDrawingScale"; assetId: string; scale: DrawingScale | null } | { type: "createRegion"; assetId: string; rect: NormRect; tagIds: string[]; label: string | null } | { type: "updateRegion"; regionId: string; patch: RegionPatch_Serialize } | { type: "duplicateRegion"; regionId: string } | { type: "deleteRegions"; regionIds: string[] } | { type: "createCollection"; name: string; kind: CollectionKind; query: string | null } | { type: "updateCollection"; collectionId: string; name: string | null; note?: string | null; query?: string | null } | { type: "deleteCollection"; collectionId: string } | { type: "addToCollection"; collectionId: string; items: ItemRef[] } | { type: "removeFromCollection"; collectionId: string; itemIds: string[] } | { type: "moveCollectionItem"; itemId: string; beforeItemId: string | null } | { type: "setCollectionItemNote"; itemId: string; note: string | null } | { type: "createFolderRule"; rootId: string; pathGlob: string; actions: RuleActions_Serialize } | { type: "updateFolderRule"; ruleId: string; pathGlob: string | null; actions: RuleActions_Serialize | null; enabled: boolean | null } | { type: "deleteFolderRule"; ruleId: string } | 
 /**  Apply a rule to every image it matches now (it also applies to new images on scan). */
@@ -768,7 +838,7 @@ export type EntityChange = {
 };
 
 /**  Entity kinds the frontend caches; used in change events to invalidate queries. */
-export type EntityKind = "asset" | "file" | "root" | "region" | "tag" | "facet" | "person" | "project" | "collection" | "folderRule" | "setting" | "job";
+export type EntityKind = "asset" | "file" | "root" | "region" | "tag" | "facet" | "person" | "project" | "collection" | "folderRule" | "setting" | "job" | "identification";
 
 export type ExportReport = {
 	folder: string,
@@ -1024,6 +1094,14 @@ export type Identification_Serialize = {
 	confidence: Confidence,
 	/**  One line on how it was recognized, shown with the suggestion. */
 	reason: string | null,
+};
+
+export type IdentifyCounts = {
+	waiting: number,
+	review: number,
+	applied: number,
+	unknown: number,
+	failed: number,
 };
 
 export type ImportReport = {
@@ -2121,6 +2199,16 @@ export type MockCommandHandlers = {
     cards: (args: { kinds: string; ids: string[] }) => CardView_Serialize[] | Promise<CardView_Serialize[]>,
     viewerItem: (args: { assetId: string }) => ViewerItem_Serialize | Promise<ViewerItem_Serialize>,
     cropToPiece: (args: { assetIds: string[] }) => CommandResult_Serialize | null | Promise<CommandResult_Serialize | null>,
+    claudeState: () => ClaudeState_Serialize | Promise<ClaudeState_Serialize>,
+    linkClaude: (args: { key: string }) => ClaudeProblem | null | Promise<ClaudeProblem | null>,
+    unlinkClaude: () => null | Promise<null>,
+    openConsole: () => null | Promise<null>,
+    identify: (args: { assetIds: string[] }) => number | Promise<number>,
+    answerIdentifyOffer: (args: { accept: boolean }) => null | Promise<null>,
+    retryIdentify: () => null | Promise<null>,
+    identifications: (args: { statuses: string[] }) => IdentificationInfo_Serialize[] | Promise<IdentificationInfo_Serialize[]>,
+    useIdentification: (args: { assetId: string }) => CommandResult_Serialize | Promise<CommandResult_Serialize>,
+    rejectIdentification: (args: { assetId: string }) => CommandResult_Serialize | null | Promise<CommandResult_Serialize | null>,
     facets: () => FacetInfo_Serialize[] | Promise<FacetInfo_Serialize[]>,
     tags: (args: { facetId: string | null }) => TagInfo_Serialize[] | Promise<TagInfo_Serialize[]>,
     people: () => PersonInfo_Serialize[] | Promise<PersonInfo_Serialize[]>,
@@ -2212,6 +2300,16 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "cards": return mockCommandHandler(mockHandlers.cards, "cards", args);
             case "viewer_item": return mockCommandHandler(mockHandlers.viewerItem, "viewer_item", args);
             case "crop_to_piece": return mockCommandHandler(mockHandlers.cropToPiece, "crop_to_piece", args);
+            case "claude_state": return mockCommandHandler(mockHandlers.claudeState, "claude_state", args);
+            case "link_claude": return mockCommandHandler(mockHandlers.linkClaude, "link_claude", args);
+            case "unlink_claude": return mockCommandHandler(mockHandlers.unlinkClaude, "unlink_claude", args);
+            case "open_console": return mockCommandHandler(mockHandlers.openConsole, "open_console", args);
+            case "identify": return mockCommandHandler(mockHandlers.identify, "identify", args);
+            case "answer_identify_offer": return mockCommandHandler(mockHandlers.answerIdentifyOffer, "answer_identify_offer", args);
+            case "retry_identify": return mockCommandHandler(mockHandlers.retryIdentify, "retry_identify", args);
+            case "identifications": return mockCommandHandler(mockHandlers.identifications, "identifications", args);
+            case "use_identification": return mockCommandHandler(mockHandlers.useIdentification, "use_identification", args);
+            case "reject_identification": return mockCommandHandler(mockHandlers.rejectIdentification, "reject_identification", args);
             case "facets": return mockCommandHandler(mockHandlers.facets, "facets", args);
             case "tags": return mockCommandHandler(mockHandlers.tags, "tags", args);
             case "people": return mockCommandHandler(mockHandlers.people, "people", args);

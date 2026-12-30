@@ -14,9 +14,11 @@ import type {
   Command,
   CommandResult,
   Domain,
+  ClaudeState,
   FacetCounts,
   FacetInfo,
   FacetValueCount,
+  Identification,
   PersonInfo,
   ProjectInfo,
   RegionView,
@@ -57,6 +59,15 @@ const FACET_DOMAIN: Record<string, Domain> = {
   medium: "art", subjects: "art", movements: "art", museums: "art",
 };
 const domainOf = (x: { domain?: Domain } | null | undefined): Domain => x?.domain ?? "architecture";
+/** A filed answer whose work was taken off again is a suggestion once more, as in the store. */
+const identifyStatus = (a: MockAsset) => (a.identification?.status === "applied" && !a.projectId ? "review" : (a.identification?.status ?? null));
+const SAMPLE_ANSWER: Identification = {
+  work: {
+    domain: "art", title: "Water Lilies", creators: [{ name: "Claude Monet", role: "artist" }], kind: "painting", yearStart: null, yearEnd: 1906,
+    medium: "Oil on canvas", dimensions: "89.9 × 94.1 cm", heldAt: "Art Institute of Chicago", city: "Chicago", region: "Illinois", country: "United States", tags: ["Oil", "Landscape"],
+  },
+  piece: null, confidence: "likely", reason: "The pond without a horizon and the signature at the lower right match the 1906 canvas.",
+};
 /** A number for a frame, as Rust makes one: another frame never has the same picture (D-169). */
 const frameVersion = (r: Rect | null | undefined) => {
   if (!r) return null;
@@ -220,8 +231,10 @@ export class MockEngine {
         : v === "prominent" || v === "famous" ? !!p?.prominent
         : v === "art" || v === "architecture" ? domainOf(a) === v
         : v === "element" || v === "anonymous" ? !!a.anonymous
-        : v === "untagged" ? !a.projectId && (a.tagIds.length === 0 || (!!a.anonymous && !this.elementTag(a.tagIds)))
+        : v === "untagged" ? identifyStatus(a) === "review" || !a.projectId && (a.tagIds.length === 0 || (!!a.anonymous && !this.elementTag(a.tagIds)))
         : v === "missing" ? a.status === "missing"
+        : v === "suggested" ? identifyStatus(a) === "review"
+        : v === "identified" ? identifyStatus(a) === "applied"
         : false;
     } else if (field === "has") {
       const v = c.values[0];
@@ -582,7 +595,7 @@ export class MockEngine {
       });
     return {
       id: a.id, contentHash: `mock${a.id}`, domain: domainOf(a), crop: a.crop ? { ...a.crop } : null, cropVersion: frameVersion(a.crop), cropByHand: !!a.cropByHand,
-      identification: a.identification ?? null, width: a.width, height: a.height, orientation: 1, format: "png", takenAt: null,
+      identification: a.identification ? { ...a.identification, status: identifyStatus(a) ?? "" } : null, width: a.width, height: a.height, orientation: 1, format: "png", takenAt: null,
       camera: null, lens: null, gpsLat: null, gpsLon: null, title: a.title, note: a.note, favorite: a.favorite, anonymous: !!a.anonymous, sourceUrl: null,
       sourceNote: null, licenseNote: null, needsReview: false, addedAt: a.addedAt, fileName: a.fileName, subjects: this.subjectsOf(a.tagIds),
       locations: [{ fileId: `f-${a.id}`, rootId: "root-1", rootLabel: "Refs", rootStatus: "online", path: `D:\\${a.folder}\\${a.fileName}`, relPath: `${a.folder.replace(/^Refs\\/, "")}\\${a.fileName}`, size: 245_000, status: a.status, isPrimary: true }],
@@ -706,6 +719,30 @@ export class MockEngine {
     if (found.piece && !a.cropByHand) a.crop = finiteRect(found.piece);
   }
 
+  /** Browser mode has no Claude: every photo is taken for the same famous painting. */
+  identify(assetIds: string[]) {
+    const now = new Date().toISOString();
+    for (const a of this.db.assets.filter((x) => assetIds.includes(x.id))) {
+      a.identification = { assetId: a.id, status: "review", source: "api", found: SAMPLE_ANSWER, error: null, model: "claude-opus-5-6", requestedAt: now, finishedAt: now };
+    }
+  }
+
+  identifyCounts(): ClaudeState["counts"] {
+    const n = (status: string) => this.db.assets.filter((a) => identifyStatus(a) === status).length;
+    return { waiting: n("waiting") + n("running"), review: n("review"), applied: n("applied"), unknown: n("unknown"), failed: n("failed") };
+  }
+
+  answerIdentification(assetId: string, use: boolean): CommandResult | null {
+    const a = this.db.assets.find((x) => x.id === assetId);
+    const info = a?.identification;
+    if (!a || !info?.found) appError({ kind: "notFound", entity: "suggestion", id: assetId });
+    const applied = identifyStatus(a) === "applied";
+    const r = use ? this.execute({ type: "applyIdentification", assetId, found: { ...info.found, piece: null } }) : applied ? this.execute({ type: "rejectIdentification", assetId }) : null;
+    // Undo puts back a copy of the images, so the mark goes on the image as it is now.
+    this.db.assets.find((x) => x.id === assetId)!.identification = { ...info, status: use ? "applied" : "dismissed" };
+    return r;
+  }
+
   private nextId(prefix: string) {
     this.seq += 1;
     return `${prefix}-${this.seq}`;
@@ -791,6 +828,12 @@ export class MockEngine {
         touch("project");
         touch("person");
         touch("tag");
+        break;
+      case "rejectIdentification":
+        label = "Not this work";
+        asset(cmd.assetId).projectId = null;
+        touch("asset", cmd.assetId);
+        touch("project");
         break;
       case "setBuilding":
         label = "Set work";

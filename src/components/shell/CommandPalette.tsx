@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePeople, useProjects, useTags, redo, undo } from "@/ipc/queries";
 import { useUiStore } from "@/state/ui";
+import { useOpenClaudeSettings } from "@/lib/identify";
 import { setScope } from "@/lib/scope";
 import { toggleTheme, useIsDark } from "@/lib/theme";
 import { strings } from "@/strings";
@@ -23,6 +24,7 @@ export function CommandPalette() {
   const tags = useTags();
   const isDark = useIsDark();
   const close = () => set({ paletteOpen: false });
+  const openClaude = useOpenClaudeSettings();
   const go = (to: string, search?: Record<string, string>) => {
     close();
     set({ viewer: null, indexOpen: false });
@@ -87,6 +89,9 @@ export function CommandPalette() {
             </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); set({ add: [] }); }}>
               {strings.add.openHint} <Kbd keys="Ctrl+O" />
+            </Command.Item>
+            <Command.Item className={item} onSelect={() => { close(); openClaude(); }}>
+              {strings.claude.palette}
             </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); toggleTheme(); }}>
               {isDark ? strings.shell.toLight : strings.shell.toDark} <Kbd keys="Ctrl+Shift+L" />

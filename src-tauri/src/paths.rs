@@ -66,3 +66,26 @@ impl AppPaths {
         Ok(())
     }
 }
+
+/// Write one of Archilog's own small files whole, for this user's eyes: the address and token of
+/// the Claude app link, and the key file of development builds.
+pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write as _;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.mode(0o600);
+    }
+    let mut f = options.open(path)?;
+    f.write_all(bytes)
+}
+
+/// Remove one of those files. It is fine when it is not there.
+pub fn remove_own(path: &std::path::Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}

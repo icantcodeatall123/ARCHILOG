@@ -59,9 +59,15 @@ tauri-plugin-single-instance.workspace = true
 tauri-plugin-clipboard-manager.workspace = true
 tauri-plugin-updater.workspace = true
 reqwest.workspace = true
+anthropic.workspace = true
+schemars.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Credentials"] }
 
 [dev-dependencies]
 tempfile.workspace = true
+anthropic = { workspace = true, features = ["test-util"] }
 
 [features]
 # Tauri uses this feature to switch between the dev server and the embedded frontend.

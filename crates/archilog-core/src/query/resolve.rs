@@ -52,6 +52,8 @@ const IS: &[(&str, IsWhat)] = &[
     ("anonymous", IsWhat::Anonymous),
     ("art", IsWhat::Art),
     ("architecture", IsWhat::Architecture),
+    ("suggested", IsWhat::Suggested),
+    ("identified", IsWhat::Identified),
 ];
 
 const NEEDS: &[(&str, ())] = &[("review", ())];

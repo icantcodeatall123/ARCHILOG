@@ -5,6 +5,7 @@ import type { CardView, ProjectInfo } from "@/ipc/types";
 import { keys } from "@/ipc/keys";
 import { useExecute } from "@/ipc/queries";
 import { copyFilePath, copyImage, cropToPiece, exportSnip, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
+import { useIdentify } from "@/lib/identify";
 import { selectedAssetIds, useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { ContextMenu, type MenuItem } from "@/components/ui/menu";
@@ -23,6 +24,7 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
   const navigate = useNavigate();
   const client = useQueryClient();
   const execute = useExecute();
+  const identify = useIdentify();
   const items = (): MenuItem[] => {
     const s = strings.menu;
     const ui = useUiStore.getState;
@@ -76,6 +78,7 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
       { label: targets.length > 1 ? s.editMany(targets.length) : s.edit, shortcut: "T", onSelect: () => openEditor(targets) },
       { label: s.annotate, shortcut: "A", onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" }, annotate: true }) },
       ...(compare ? [{ label: strings.compare.action, shortcut: "C", onSelect: () => ui().set({ compare }) }] : []),
+      { label: targets.length > 1 ? strings.claude.identifyMany(targets.length) : strings.claude.identify, onSelect: () => void identify(targets) },
       ...title,
       ...crop,
       ...(card ? [move] : []),

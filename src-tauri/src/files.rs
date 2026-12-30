@@ -176,11 +176,18 @@ pub fn jobs(state: State<'_, AppState>) -> Vec<JobProgress> {
 /// "pause", "resume", or "cancel".
 #[tauri::command]
 #[specta::specta]
-pub fn control_job(state: State<'_, AppState>, id: String, action: String) -> bool {
-    state
-        .index
-        .get()
-        .is_some_and(|s| s.control_job(&id, &action))
+pub async fn control_job(
+    state: State<'_, AppState>,
+    id: String,
+    action: String,
+) -> AppResult<bool> {
+    let Some(svc) = state.index.get() else {
+        return Ok(false);
+    };
+    Ok(match svc.identifier() {
+        Some(i) if id == crate::identify::JOB_ID => i.control(&action).await,
+        _ => svc.control_job(&id, &action),
+    })
 }
 
 // ---- File actions ---------------------------------------------------------------------------

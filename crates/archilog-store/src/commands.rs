@@ -713,6 +713,55 @@ async fn apply_identification(
     Ok(())
 }
 
+async fn reject_identification(conn: &mut SqliteConnection, asset_id: &str) -> StoreResult<()> {
+    let asked: Option<String> =
+        sqlx::query_scalar("SELECT requested_at FROM identifications WHERE asset_id = ?")
+            .bind(asset_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let works: Vec<String> =
+        sqlx::query_scalar("SELECT project_id FROM asset_projects WHERE asset_id = ?")
+            .bind(asset_id)
+            .fetch_all(&mut *conn)
+            .await?;
+    set_work(conn, asset_id, None).await?;
+    // Only what came after the question can have come from the answer. A work or a person that
+    // was there before is the user's, even with nothing left in it.
+    let Some(asked) = asked else { return Ok(()) };
+    for work in works {
+        let makers: Vec<String> =
+            sqlx::query_scalar("SELECT person_id FROM project_credits WHERE project_id = ?")
+                .bind(&work)
+                .fetch_all(&mut *conn)
+                .await?;
+        let gone = sqlx::query(
+            "DELETE FROM projects WHERE id = ?1 AND created_at >= ?2
+             AND NOT EXISTS (SELECT 1 FROM asset_projects WHERE project_id = ?1)",
+        )
+        .bind(&work)
+        .bind(&asked)
+        .execute(&mut *conn)
+        .await?
+        .rows_affected();
+        if gone == 0 {
+            continue;
+        }
+        for person in makers {
+            sqlx::query(
+                "DELETE FROM people WHERE id = ?1 AND created_at >= ?2
+                 AND NOT EXISTS (SELECT 1 FROM project_credits WHERE person_id = ?1)
+                 AND NOT EXISTS (SELECT 1 FROM asset_credits WHERE person_id = ?1)
+                 AND NOT EXISTS (SELECT 1 FROM firm_members WHERE person_id = ?1 OR firm_id = ?1)",
+            )
+            .bind(&person)
+            .bind(&asked)
+            .execute(&mut *conn)
+            .await?;
+        }
+    }
+    Ok(())
+}
+
 async fn next_position(conn: &mut SqliteConnection, collection_id: &str) -> StoreResult<f64> {
     Ok(sqlx::query_scalar(
         "SELECT coalesce(max(position), 0.0) + 1.0 FROM collection_items WHERE collection_id = ?",
@@ -1215,6 +1264,10 @@ async fn run(
         Command::ApplyIdentification { asset_id, found } => {
             require(conn, "assets", "image", asset_id).await?;
             apply_identification(conn, asset_id, found, created).await?;
+        }
+        Command::RejectIdentification { asset_id } => {
+            require(conn, "assets", "image", asset_id).await?;
+            reject_identification(conn, asset_id).await?;
         }
         Command::SetAnonymous {
             asset_ids,

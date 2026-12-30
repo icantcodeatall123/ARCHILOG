@@ -11,6 +11,8 @@ export const useAppInfo = () => useQuery({ queryKey: keys.appInfo, queryFn: api.
 /** Whether an update is staged. The backend reads one small local file, so asking often is cheap. */
 export const useUpdateStatus = () => useQuery({ queryKey: keys.update, queryFn: api.updateStatus, staleTime: 0, refetchInterval: 15_000, refetchOnWindowFocus: true });
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.getSettings });
+/** Whether a Claude is linked, and what it is doing (D-170). */
+export const useClaude = () => useQuery({ queryKey: keys.claude, queryFn: api.claudeState });
 export const useRoots = () => useQuery({ queryKey: keys.roots, queryFn: api.roots });
 export const useJobs = () => useQuery({ queryKey: keys.jobs, queryFn: api.jobs, staleTime: 0 });
 export const useFacets = () => useQuery({ queryKey: keys.facets, queryFn: api.facets });
@@ -102,6 +104,16 @@ export function useExecute() {
         });
       }
     },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+}
+
+/** Use what Claude suggests for an image, or say that it is wrong (D-170). */
+export function useAnswerSuggestion() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ assetId, use }: { assetId: string; use: boolean }) => (use ? api.useIdentification(assetId) : api.rejectIdentification(assetId)),
+    onSuccess: (r, { assetId }) => invalidateFor(client, { entities: [...(r?.changes.entities ?? []), { kind: "identification", ids: [assetId] }] }),
     onError: (e) => toast.error(errorMessage(e)),
   });
 }

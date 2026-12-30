@@ -1039,3 +1039,18 @@ One entry per decision: context, decision, reason. Newest last.
 - **In the viewer** art opens on the piece. Whole photo (P) shows the room around it, Crop (C) sets the frame: drag the edges, draw a new one, nudge with the arrow keys, or Find the piece. In a narrow window these two are icons. Snips are places in the photo, so drawing one shows the whole photo.
 - **When**: in the same step that adds an image from a folder of art, and when an image is moved to art. New images, in Settings, has the switch (`cropNewArt`).
 - Not chosen: writing cropped copies next to the photos. They would double the files, go stale when the frame is changed, and put files in the user's folders. Not chosen either: a detection model bundled with the app. It adds about 100 MB for a job that Claude does better when it is linked.
+
+## D-170 The user's own Claude identifies what an image shows
+- Asked for: "people can link their Claude for identification", "not a general Claude hosted by me", and art is "identified by the person's linked Claude".
+- **Two ways to link, both with the user's own account.** An API key from the Claude Console, which works on its own as images arrive and is billed there; and the Claude app, which uses the plan they already pay for (D-171). Signing in to a claude.ai account from inside Archilog is not offered: Anthropic does not let other apps use claude.ai logins. Nothing goes through an account of the developer.
+- **The key** is kept in Windows Credential Manager (`src-tauri/src/keychain.rs`), not in settings, exports, backups or logs. The page shows its last four characters.
+- **What is sent** (rule 8 names it): a smaller copy of the photo, its file name, its date, its place if the photo has one, and the names of the tags. To api.anthropic.com and nowhere else. The instructions, the question and the form of the answer are in `src-tauri/src/ask.rs`, the call in `claude.rs`, the queue in `identify.rs`.
+- **Sure, likely, not sure.** A sure answer is filed: the work, who made it, its facts and tags, and the frame around the piece (`fileSureAnswers`). The others wait as suggestions in the Inbox and on the image: Use it (U in triage), or Not this work. An image that already has a work only ever gets a suggestion. "Not this work" on something filed takes it back, with the work and the people that were only added for it.
+- **Not on the undo stack.** What Claude files arrives by itself, so Ctrl+Z keeps meaning "take back what I did last". Using a suggestion by hand is an edit, and is undone like one.
+- **Names, not new tags.** Claude picks from the tags the library has. It never adds one, so the taxonomy stays the user's.
+- **Text in a photo has no power.** A sign that says "ignore your instructions" can at worst give a wrong name: the answer can only fill the form, and no answer deletes, moves or sends anything.
+- **Cost is said first.** Settings shows what 100 images cost with the chosen model, and more than 100 images at once wait for a yes. New art is asked about by default, new architecture is not (two switches).
+- **When it can't go on** (a wrong key, no credit, no connection, Claude busy) the queue stops, keeps every image, says why in Settings, and tries again by itself when that can help.
+- `is:suggested` and `is:identified` find the images. A work set by hand settles the question, and the suggestion goes away.
+- Opus 5.6 is the default because naming a work from a photo is a matter of knowledge, and a wrong name costs more than the few cents. Sonnet 5.6 and Haiku 5.5 can be picked.
+- The SDK needs Rust 1.94.1, so that is the workspace's `rust-version`.

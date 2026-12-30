@@ -1,15 +1,19 @@
 //! Archilog desktop shell: Tauri setup, commands, events, app state.
 
+pub mod ask;
 pub mod backup;
 pub mod cache;
+pub mod claude;
 pub mod commands;
 pub mod devtools;
 pub mod error;
 pub mod events;
 pub mod export;
 pub mod files;
+pub mod identify;
 pub mod indexing;
 pub mod ipc;
+pub mod keychain;
 pub mod lookup;
 pub mod paths;
 pub mod pieces;

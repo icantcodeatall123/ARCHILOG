@@ -209,6 +209,10 @@ pub enum IsWhat {
     /// Fine art, or architecture (D-168).
     Art,
     Architecture,
+    /// The user's Claude suggested a work that nobody has looked at yet (D-170).
+    Suggested,
+    /// The image is in the work the user's Claude found.
+    Identified,
 }
 
 /// What the resolver needs to know about the library's facets.

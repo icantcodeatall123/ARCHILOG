@@ -43,6 +43,10 @@ type UiState = {
   tourOpen: boolean;
   /** The facet open in the tag manager (null: the first one). */
   tagFacet: string | null;
+  /** The page open in Settings. */
+  settingsPage: string;
+  /** Images the user wants identified, waiting for a yes to the cost, or null. */
+  identifyAsk: string[] | null;
   /** The Add dialog: the paths staged in it, or null when it is closed. */
   add: string[] | null;
   /** The details panel beside an open image. */
@@ -101,6 +105,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   tourOpen: false,
   add: null,
   tagFacet: null,
+  settingsPage: "folders",
+  identifyAsk: null,
   infoOpen: true,
   infoEditing: false,
   editSection: null,

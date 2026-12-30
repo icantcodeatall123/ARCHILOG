@@ -358,6 +358,11 @@ pub enum Command {
         asset_id: String,
         found: Identification,
     },
+    /// The work an identification set is wrong: take the image out of it, and take back the work
+    /// and the people that were only added for it.
+    RejectIdentification {
+        asset_id: String,
+    },
     /// Set or clear the scale a drawing is measured with (D-142).
     SetDrawingScale {
         asset_id: String,
@@ -506,6 +511,7 @@ impl Command {
             }
             Self::SetCrop { .. } => "Crop to the piece",
             Self::ApplyIdentification { .. } => "Set work",
+            Self::RejectIdentification { .. } => "Not this work",
             Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",
             Self::SetDrawingScale { scale: None, .. } => "Remove scale",
             Self::CreateRegion { .. } => "Draw snip",
@@ -565,6 +571,7 @@ pub enum EntityKind {
     FolderRule,
     Setting,
     Job,
+    Identification,
 }
 
 /// Entities changed by a command or a job, grouped by kind.

@@ -6,6 +6,7 @@ import type { AssetCreditRole, Domain, EditState, TagRef, ViewerItem } from "@/i
 import { useEditState, useExecute, useIndexCounts } from "@/ipc/queries";
 import { revealInExplorer } from "@/lib/actions";
 import { scoreAll } from "@/lib/fuzzy";
+import { useIdentify } from "@/lib/identify";
 import { generatedName, itemName } from "@/lib/names";
 import { cn, formatBytes } from "@/lib/utils";
 import { useUiStore, type EditSection } from "@/state/ui";
@@ -18,6 +19,7 @@ import { TagPicker } from "@/components/tagging/TagPicker";
 import { DomainChoice } from "./ArtFields";
 import { PersonField } from "./PersonField";
 import { AddButton, Chip, Inline, Section } from "./shared";
+import { Suggestion } from "./Suggestion";
 import { WorkSection } from "./WorkSection";
 
 const e = strings.edit;
@@ -404,11 +406,12 @@ export function FileSection({ item }: { item: ViewerItem }) {
  * `item` is the one open image (its title, note, source, and file). `lead` sits under the
  * title and `children` after the notes: the viewer puts the image's snips there.
  */
-export function EditPanel({ assetIds, item, lead, children, onRemoved }: { assetIds: string[]; item?: ViewerItem; lead?: React.ReactNode; children?: React.ReactNode; onRemoved?: () => void }) {
+export function EditPanel({ assetIds, item, lead, children, onRemoved, suggestionKey, onSuggestionUsed }: { assetIds: string[]; item?: ViewerItem; lead?: React.ReactNode; children?: React.ReactNode; onRemoved?: () => void; suggestionKey?: string; onSuggestionUsed?: () => void }) {
   const state = useEditState(assetIds).data;
   const execute = useExecute();
   // One picker is open at a time, and it is kept in the store so a shortcut can ask for one
   // (T for tags, B for the work). It stays open from one image to the next, for tagging a run.
+  const identify = useIdentify();
   const open = useUiStore((s) => s.editSection);
   const set = useUiStore((s) => s.set);
   const toggle = (section: EditSection) => (on: boolean) => set({ editSection: on ? section : null });
@@ -430,8 +433,14 @@ export function EditPanel({ assetIds, item, lead, children, onRemoved }: { asset
             <DomainChoice value={half} onChange={(domain) => execute.mutate({ type: "setDomain", assetIds, domain })} />
           </div>
         )}
+        {many && (
+          <button type="button" className="mt-2 h-7 text-sm text-ink-2 hover:text-ink" onClick={() => void identify(assetIds)}>
+            {strings.claude.identify}
+          </button>
+        )}
       </div>
       {lead}
+      {item && <Suggestion item={item} shortcut={suggestionKey} onUsed={onSuggestionUsed} />}
       <WorkSection assetIds={assetIds} state={state} open={open === "work"} onOpen={toggle("work")} />
       <TagsSection assetIds={assetIds} state={state} inherited={item?.inheritedTags ?? []} open={open === "tags"} onOpen={toggle("tags")} navigable={!many} />
       <ColorsSection assetIds={assetIds} state={state} />
