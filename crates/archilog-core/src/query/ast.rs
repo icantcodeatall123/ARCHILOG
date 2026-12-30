@@ -206,10 +206,10 @@ pub enum IsWhat {
     Prominent,
     /// The image is of no named work (D-154).
     Anonymous,
-    /// Fine art, or architecture (D-168).
+    /// Fine art, or architecture (D-169).
     Art,
     Architecture,
-    /// The user's Claude suggested a work that nobody has looked at yet (D-170).
+    /// The user's Claude suggested a work that nobody has looked at yet (D-171).
     Suggested,
     /// The image is in the work the user's Claude found.
     Identified,

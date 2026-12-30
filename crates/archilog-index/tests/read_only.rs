@@ -35,7 +35,7 @@ const WRITE_CALLS: &[&str] = &[
 
 /// Modules allowed to write, and where they write. Changing this list needs a DECISIONS.md entry.
 const ALLOWLIST: &[&str] = &[
-    // Photos Archilog brought in itself: copied off a card, and named after their work (D-172).
+    // Photos Archilog brought in itself: copied off a card, and named after their work (D-173).
     // It never overwrites, and deletes a file only once a copy was read back and is the same.
     "crates/archilog-index/src/filing.rs",
     // Database backups and restore: %APPDATA%\Archilog\backups

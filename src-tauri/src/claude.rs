@@ -1,4 +1,4 @@
-//! The user's own Claude, reached with their own API key (D-170). One of the places Archilog goes
+//! The user's own Claude, reached with their own API key (D-171). One of the places Archilog goes
 //! online (CLAUDE.md rule 8): only after the user linked a key, and only with the photos that are
 //! to be identified. It talks to api.anthropic.com and nowhere else.
 

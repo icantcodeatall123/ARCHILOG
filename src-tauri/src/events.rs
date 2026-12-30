@@ -46,7 +46,7 @@ pub fn emit_changed(app: &tauri::AppHandle, changes: ChangeSet) {
     if changes.is_empty() {
         return;
     }
-    // Every change passes here, undone ones too, so here is where imported files follow (D-172).
+    // Every change passes here, undone ones too, so here is where imported files follow (D-173).
     if let Some(service) = app.try_state::<AppState>().and_then(|s| s.index.get()) {
         service.follow(&changes);
     }

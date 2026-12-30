@@ -41,19 +41,19 @@ pub struct AppSettings {
     pub dev_latency_ms: u32,
     /// The getting-started walkthrough was finished or skipped (it opens once on first run).
     pub tour_done: bool,
-    /// What the library shows: "both", "art", or "architecture" (D-168).
+    /// What the library shows: "both", "art", or "architecture" (D-169).
     pub library_domain: String,
-    /// Frame new art to the piece when the photo shows more than the piece (D-169).
+    /// Frame new art to the piece when the photo shows more than the piece (D-170).
     pub crop_new_art: bool,
-    /// The model the user's own Claude key is used with (D-170).
+    /// The model the user's own Claude key is used with (D-171).
     pub claude_model: String,
     pub identify_new_art: bool,
     pub identify_new_architecture: bool,
     /// Set the work without asking when Claude is sure of it.
     pub file_sure_answers: bool,
-    /// Let the Claude app on this computer reach the running app (D-171).
+    /// Let the Claude app on this computer reach the running app (D-172).
     pub claude_app_link: bool,
-    /// Where imported photos go (D-172). None: Art and Architecture in the Documents folder.
+    /// Where imported photos go (D-173). None: Art and Architecture in the Documents folder.
     pub art_folder: Option<String>,
     pub architecture_folder: Option<String>,
     /// Take photos off the card once their copy is checked, instead of leaving them on it.
@@ -66,7 +66,7 @@ pub struct AppSettings {
     pub architecture_file_pattern: String,
 }
 
-/// The folder and file name of a work, until the user sets their own (D-172).
+/// The folder and file name of a work, until the user sets their own (D-173).
 pub const DEFAULT_PATTERN: &str = "{artist} - {title} ({year})";
 pub const DEFAULT_BUILDING_PATTERN: &str = "{architect} - {title} ({year})";
 pub const DEFAULT_MODEL: &str = "claude-opus-5-6";
@@ -115,7 +115,7 @@ impl Default for AppSettings {
 
 const APP_SEEN: &str = "claude_app_seen";
 
-/// Whether a Claude app has ever called (D-171). Kept apart from the user's own settings, which
+/// Whether a Claude app has ever called (D-172). Kept apart from the user's own settings, which
 /// the window saves as a whole and would write over.
 pub async fn app_seen(store: &Store) -> bool {
     sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM settings WHERE key = ?")

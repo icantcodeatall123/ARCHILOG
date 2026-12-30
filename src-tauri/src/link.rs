@@ -1,4 +1,4 @@
-//! The link to the user's Claude app (D-171): the side in the running app. While the switch in
+//! The link to the user's Claude app (D-172): the side in the running app. While the switch in
 //! Settings is on, it listens on this PC only, on a port of its own. The process the Claude app
 //! starts (`mcp.rs`) finds the port and a token in a file that only this user can read, and hands
 //! over the tool calls. Three things can be asked: which images have no work, one photo, and to

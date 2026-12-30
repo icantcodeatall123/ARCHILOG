@@ -263,7 +263,7 @@ async fn serve(state: &AppState, uri: &tauri::http::Uri) -> Served {
                 .clamp(64, 4096);
             piece(state, &cache, id, size).await
         }
-        // A photo on a memory card, by the id it was listed with (D-172).
+        // A photo on a memory card, by the id it was listed with (D-173).
         "card" => match state.cards.thumb(id, CARD_SIZE).await {
             Some(Ok(e)) => Ok(image(e.bytes, e.mime)),
             Some(Err(e)) => Err((StatusCode::UNPROCESSABLE_ENTITY, e)),
@@ -410,7 +410,7 @@ async fn crop(
     cut_out(state, cache, cut, size).await
 }
 
-/// An image framed to its piece (D-169); the whole image when it has no frame (any more).
+/// An image framed to its piece (D-170); the whole image when it has no frame (any more).
 async fn piece(state: &AppState, cache: &Arc<DiskCache>, asset_id: &str, size: u32) -> Served {
     let Some(rect) = state.store.piece_of(asset_id).await.map_err(internal)? else {
         return resized(state, cache, "thumb", asset_id, size).await;

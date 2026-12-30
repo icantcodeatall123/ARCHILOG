@@ -1,4 +1,4 @@
-//! Where imported photos live (D-172): one folder for art and one for architecture. A photo waits
+//! Where imported photos live (D-173): one folder for art and one for architecture. A photo waits
 //! in it under the name it had on the card, and moves to its work's folder, under its work's name,
 //! once the work is known. When the work changes, or is taken back, the file follows.
 

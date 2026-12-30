@@ -417,7 +417,7 @@ name = "Photo conditions"
 key = "light-and-weather"
 tags = ["Golden hour", "Night lights", "Long shadows", "Fog", "Rain", "Snow", "Reflections in glass", "Puddle reflections"]
 
-# The three facets of art (D-168). A work of art's own label ("Oil on canvas") is a field of the
+# The three facets of art (D-169). A work of art's own label ("Oil on canvas") is a field of the
 # work; the medium tags group the works for browsing.
 [[facet]]
 key = "medium"

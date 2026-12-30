@@ -1,4 +1,4 @@
-// Art, architecture, or both (D-168): the switch in the top bar that says which half of the
+// Art, architecture, or both (D-169): the switch in the top bar that says which half of the
 // library shows, on every screen.
 import { motion } from "motion/react";
 import { motionTokens, useReduceMotion } from "@/lib/motion";

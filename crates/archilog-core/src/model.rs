@@ -31,7 +31,7 @@ macro_rules! text_enum {
 }
 
 text_enum!(
-    /// Which half of the library something belongs to (D-168). An image in a work always has its
+    /// Which half of the library something belongs to (D-169). An image in a work always has its
     /// work's domain, so filters only look at the image.
     Domain { Architecture => "architecture", Art => "art" }
 );

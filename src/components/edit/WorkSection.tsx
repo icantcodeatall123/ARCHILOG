@@ -253,7 +253,7 @@ export function WorkPicker({ assetIds, domain, onDone }: { assetIds: string[]; d
   const rows = useMemo(() => {
     const all = projects.data ?? [];
     if (!q.trim()) {
-      // Before anything is typed: works of the images' own half first (D-168).
+      // Before anything is typed: works of the images' own half first (D-169).
       const ids = recent.buildings;
       const rec = ids.map((id) => all.find((p) => p.id === id)).filter((p) => !!p);
       const rest = all.filter((p) => !ids.includes(p.id));

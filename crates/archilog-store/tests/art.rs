@@ -1,5 +1,5 @@
-//! Art next to architecture (D-168), the frame around the piece (D-169), and applying what the
-//! user's Claude found (D-170).
+//! Art next to architecture (D-169), the frame around the piece (D-170), and applying what the
+//! user's Claude found (D-171).
 
 use archilog_core::command::{Command, PieceFrame, ProjectInput};
 use archilog_core::geometry::NormRect;

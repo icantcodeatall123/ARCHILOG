@@ -82,7 +82,7 @@ pub struct SearchRequest {
     /// snip alone) to 1 (the whole image). See `NormRect::context`.
     #[serde(default)]
     pub padding: f64,
-    /// Only the art or only the architecture (D-168); None is both.
+    /// Only the art or only the architecture (D-169); None is both.
     #[serde(default)]
     pub domain: Option<Domain>,
 }
@@ -811,7 +811,7 @@ fn clause_sql(r: &Resolved, scope: Scope) -> Sql {
             HasWhat::Gps => "(a.gps_lat IS NOT NULL AND a.gps_lon IS NOT NULL)",
         }),
         // An element is sorted once it says which one (D-163). A suggestion of Claude's waits
-        // here for a yes or a no, also on an image that has tags (D-170).
+        // here for a yes or a no, also on an image that has tags (D-171).
         RKind::Is(IsWhat::Untagged) => Sql::raw(format!(
             "((NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id) AND (NOT EXISTS (SELECT 1 FROM asset_tags x WHERE x.asset_id = a.id) OR (a.anonymous = 1 AND NOT EXISTS (SELECT 1 FROM asset_tags x JOIN tags t ON t.id = x.tag_id JOIN facets f ON f.id = t.facet_id WHERE x.asset_id = a.id AND f.key = 'elements')))) OR {})",
             crate::identify::SUGGESTED

@@ -1,4 +1,4 @@
-//! Where the user's API key is kept (D-170): Windows Credential Manager, which encrypts it for
+//! Where the user's API key is kept (D-171): Windows Credential Manager, which encrypts it for
 //! their Windows account. It is never in the library, its backups, the settings or the logs.
 
 #[cfg(windows)]

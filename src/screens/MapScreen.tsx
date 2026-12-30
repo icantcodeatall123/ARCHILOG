@@ -61,7 +61,7 @@ export default function MapScreen({ workId }: { workId?: string }) {
   const handle = useRef<MapHandle | null>(null);
 
   const scope = useScope();
-  // The half of the library that shows (D-168), and always the work the map was opened on.
+  // The half of the library that shows (D-169), and always the work the map was opened on.
   const all = useMemo(() => (projects.data ?? []).filter((p) => !scope || p.domain === scope || p.id === workId), [projects.data, scope, workId]);
   const placed = useMemo(() => all.filter(onMap), [all]);
   const unplaced = useMemo(() => all.filter((p) => !onMap(p)), [all]);

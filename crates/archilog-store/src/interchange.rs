@@ -70,7 +70,7 @@ pub struct BuildingJ {
     /// Marked prominent architecture (D-151); missing in older exports.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub prominent: bool,
-    /// Art or architecture (D-168); missing in older exports, where everything was architecture.
+    /// Art or architecture (D-169); missing in older exports, where everything was architecture.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub domain: Option<Domain>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -111,10 +111,10 @@ pub struct ImageJ {
     /// The scale the image is measured with (D-142).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<archilog_core::model::DrawingScale>,
-    /// Art or architecture (D-168); missing in older exports.
+    /// Art or architecture (D-169); missing in older exports.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub domain: Option<Domain>,
-    /// The piece in the photo (D-169), and whether it was framed by hand.
+    /// The piece in the photo (D-170), and whether it was framed by hand.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub crop: Option<NormRect>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -267,7 +267,7 @@ impl Store {
         .await?
         .into_iter()
         .collect();
-        // The labels of works of art, apart for the same reason (D-168).
+        // The labels of works of art, apart for the same reason (D-169).
         type Label = (
             String,
             String,
@@ -830,7 +830,7 @@ impl Store {
             .bind(&aid)
             .fetch_one(&self.pool)
             .await?;
-            // An image in a work is where the work is (D-168).
+            // An image in a work is where the work is (D-169).
             if !has_building
                 && img.buildings.is_empty()
                 && let Some(domain) = img.domain

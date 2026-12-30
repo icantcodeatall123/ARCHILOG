@@ -45,7 +45,7 @@ pub struct AnalyzeOptions {
     pub preview_long_edge: u32,
     /// JPEG quality for cache images (1..=100).
     pub jpeg_quality: u8,
-    /// Look for the piece in the photo (art only, D-169).
+    /// Look for the piece in the photo (art only, D-170).
     pub find_piece: bool,
 }
 

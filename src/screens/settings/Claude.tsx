@@ -87,7 +87,7 @@ function LinkKey() {
   );
 }
 
-/** Let the Claude app on this computer work on the library, on the plan the user has (D-171). */
+/** Let the Claude app on this computer work on the library, on the plan the user has (D-172). */
 function AppLink({ claude, on }: { claude: ClaudeState; on: boolean }) {
   const client = useQueryClient();
   const { act, busy } = useAct();
@@ -132,7 +132,7 @@ function AppLink({ claude, on }: { claude: ClaudeState; on: boolean }) {
   );
 }
 
-/** Link the user's own Claude, and what it may do by itself (D-170). */
+/** Link the user's own Claude, and what it may do by itself (D-171). */
 export function ClaudeSettings() {
   const claude = useClaude().data;
   const settings = useSettings().data;

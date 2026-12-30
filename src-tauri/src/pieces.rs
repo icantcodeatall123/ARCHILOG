@@ -1,4 +1,4 @@
-//! Framing art to the piece in the photo (D-169). A scan frames what it adds; this is for images
+//! Framing art to the piece in the photo (D-170). A scan frames what it adds; this is for images
 //! that became art afterwards, and for looking again when the user asks.
 
 use std::path::Path;

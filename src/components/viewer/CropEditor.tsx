@@ -13,7 +13,7 @@ const isAll = (r: Rect) => r.w >= 1 && r.h >= 1;
 export type CropPointer = (e: React.PointerEvent) => void;
 
 /**
- * The frame around the piece, while it is being set (D-169): its edges and corners resize it, a
+ * The frame around the piece, while it is being set (D-170): its edges and corners resize it, a
  * drag inside moves it, a drag beside it (or anywhere, while it is the whole photo) draws a new
  * one. Nothing is saved from here; the bar does that.
  */

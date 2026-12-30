@@ -1,4 +1,4 @@
-//! What the user adds to their Claude app so it can reach the library (D-171): an MCP bundle, made
+//! What the user adds to their Claude app so it can reach the library (D-172): an MCP bundle, made
 //! on this PC because it names the program that is installed here.
 
 use std::io::Write as _;

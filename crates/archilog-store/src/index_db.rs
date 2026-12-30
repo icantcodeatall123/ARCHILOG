@@ -26,7 +26,7 @@ pub struct RootInfo {
     /// Photos added one at a time: only these files (names relative to the folder) are in the
     /// library. None means the whole folder.
     pub picks: Option<Vec<String>>,
-    /// What new images of this folder start as (D-168).
+    /// What new images of this folder start as (D-169).
     pub domain: Domain,
     pub file_count: u32,
     pub missing_count: u32,

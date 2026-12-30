@@ -1021,7 +1021,7 @@ One entry per decision: context, decision, reason. Newest last.
 - Sign is a tag and not only the group, because the work lookup suggests tags and leaves groups out: Wikidata's "neon sign" suggests Sign.
 - Seed version 9. Only additions, so nothing already tagged changes.
 
-## D-168 Art beside architecture
+## D-169 Art beside architecture
 - Asked for: "add an art based section. So there is a toggle up top for art vs architecture or both ... So fine art can be stored within the system too".
 - **One library, two halves.** Every image and every work is art or architecture (`assets.domain`, `projects.domain`, migration 0010). An image is where its work is: setting a work moves the image, and moving an image moves its work and the work's other images. A folder has a domain too (`roots.domain`), which is what its new images start as. What was in the library before is architecture.
 - **The switch** is in the top bar on every screen: Art, Architecture, Both. It is a setting (`libraryDomain`), so it is there at the next start. It scopes the library, the index, the Inbox, the map, the timeline and Insights. Collections, the tag manager and the lists in Settings always show everything, because they are about what was put in them and not about what is on screen.
@@ -1031,18 +1031,18 @@ One entry per decision: context, decision, reason. Newest last.
 - **Where the wordmark goes.** The switch needs about 200 px. Below 1360 px the top bar shows the red mark without the name; at the smallest window (1000 px) everything still fits.
 - Not chosen: a separate library or database for art. A person credited in both, collections across both, and one search are worth more than the separation. Not chosen either: a tag for art. A tag can be left off, and the library would then have images that are in neither half.
 
-## D-169 Art is framed on the piece
+## D-170 Art is framed on the piece
 - Asked for: "when art is added it is auto cropped onto the piece".
 - **The frame is data, not a new file.** `assets.crop` holds the rectangle of the piece in the photo, and `crop_by_hand` says whether a person set it. The photo is never changed (rule 3). Everything that shows an image of art shows the piece: the library, covers, the timeline, collections, the presentation and Copy image. Compare and Duplicates keep the whole photo, because they are about files.
-- **Found on this PC** (`archilog-media/src/piece.rs`), without asking anyone: the wall is flooded from the edges of a 224 px copy, and the one shape that stands clear of it is the piece. It says nothing when it is not clear: a painting that fills the photo, two pictures side by side, a busy room. Then the whole photo stays. When a linked Claude identifies the piece it also gives its place in the photo, which replaces the guess (D-170).
+- **Found on this PC** (`archilog-media/src/piece.rs`), without asking anyone: the wall is flooded from the edges of a 224 px copy, and the one shape that stands clear of it is the piece. It says nothing when it is not clear: a painting that fills the photo, two pictures side by side, a busy room. Then the whole photo stays. When a linked Claude identifies the piece it also gives its place in the photo, which replaces the guess (D-171).
 - **What a person sets is kept.** A frame drawn by hand, or "Show the whole photo", is never replaced by the guess or by Claude.
 - **In the viewer** art opens on the piece. Whole photo (P) shows the room around it, Crop (C) sets the frame: drag the edges, draw a new one, nudge with the arrow keys, or Find the piece. In a narrow window these two are icons. Snips are places in the photo, so drawing one shows the whole photo.
 - **When**: in the same step that adds an image from a folder of art, and when an image is moved to art. New images, in Settings, has the switch (`cropNewArt`).
 - Not chosen: writing cropped copies next to the photos. They would double the files, go stale when the frame is changed, and put files in the user's folders. Not chosen either: a detection model bundled with the app. It adds about 100 MB for a job that Claude does better when it is linked.
 
-## D-170 The user's own Claude identifies what an image shows
+## D-171 The user's own Claude identifies what an image shows
 - Asked for: "people can link their Claude for identification", "not a general Claude hosted by me", and art is "identified by the person's linked Claude".
-- **Two ways to link, both with the user's own account.** An API key from the Claude Console, which works on its own as images arrive and is billed there; and the Claude app, which uses the plan they already pay for (D-171). Signing in to a claude.ai account from inside Archilog is not offered: Anthropic does not let other apps use claude.ai logins. Nothing goes through an account of the developer.
+- **Two ways to link, both with the user's own account.** An API key from the Claude Console, which works on its own as images arrive and is billed there; and the Claude app, which uses the plan they already pay for (D-172). Signing in to a claude.ai account from inside Archilog is not offered: Anthropic does not let other apps use claude.ai logins. Nothing goes through an account of the developer.
 - **The key** is kept in Windows Credential Manager (`src-tauri/src/keychain.rs`), not in settings, exports, backups or logs. The page shows its last four characters.
 - **What is sent** (rule 8 names it): a smaller copy of the photo, its file name, its date, its place if the photo has one, and the names of the tags. To api.anthropic.com and nowhere else. The instructions, the question and the form of the answer are in `src-tauri/src/ask.rs`, the call in `claude.rs`, the queue in `identify.rs`.
 - **Sure, likely, not sure.** A sure answer is filed: the work, who made it, its facts and tags, and the frame around the piece (`fileSureAnswers`). The others wait as suggestions in the Inbox and on the image: Use it (U in triage), or Not this work. An image that already has a work only ever gets a suggestion. "Not this work" on something filed takes it back, with the work and the people that were only added for it.
@@ -1055,10 +1055,10 @@ One entry per decision: context, decision, reason. Newest last.
 - Opus 5.6 is the default because naming a work from a photo is a matter of knowledge, and a wrong name costs more than the few cents. Sonnet 5.6 and Haiku 5.5 can be picked.
 - The SDK needs Rust 1.94.1, so that is the workspace's `rust-version`.
 
-## D-171 The user's Claude app reaches the library over MCP
+## D-172 The user's Claude app reaches the library over MCP
 - Asked for: "they add the MCP to it or however. Like how mydash works how it's tied into my individual account."
 - **A local extension, not a hosted connector.** MyDash is a website, so claude.ai can sign in to it. Archilog has no server and the library stays on the PC, so the Claude app starts a small program here instead. The user's own plan does the work, and nothing passes through the developer.
-- **Three tools**: list the images with no work, look at one photo, save which work it is. There is no tool that deletes, moves or reads anything else. An answer goes through the same rules as one from the API (D-170): sure ones are filed, the others wait as suggestions.
+- **Three tools**: list the images with no work, look at one photo, save which work it is. There is no tool that deletes, moves or reads anything else. An answer goes through the same rules as one from the API (D-171): sure ones are filed, the others wait as suggestions.
 - **How it is joined up.** Settings makes an extension file (`%APPDATA%\Archilog\claude\Archilog.mcpb`, `src-tauri/src/extension.rs`) and opens it, and the Claude app asks the user to install it. The extension starts `archilog.exe mcp` (`src-tauri/src/mcp.rs`), which speaks MCP and passes each call to the running app (`src-tauri/src/link.rs`).
 - **Off until switched on** (`claudeAppLink`). While on, the app listens on 127.0.0.1 only, on a new port and with a new random token each start. Both are in `%APPDATA%\Archilog\link.json`, which only this Windows user can read, and which is removed when the switch goes off.
 - **One start per message.** The extension starts the program for one message and lets it exit. A copy that stayed open would keep the updater from replacing `archilog.exe`.
@@ -1066,7 +1066,7 @@ One entry per decision: context, decision, reason. Newest last.
 - Both kinds of MCP client are served: those that open with `initialize` (2025-11-25 and before) and those that send the version with each request (2026-07-28).
 - Some copies of the Claude app on Windows do not open extension files. "Show the file" is there to drag it in by hand, and there is a command for Claude Code.
 
-## D-172 Photos come in from a memory card and are filed by their work
+## D-173 Photos come in from a memory card and are filed by their work
 - Asked for: "a system where I can view SD cards select the items I want and then move the items to general art or architecture folder in documents or wherever it's set to go. And then when the item is identified the file is renamed based off of custom naming that can be set. And things of the same work are in a folder of the same name".
 - **This changes hard rules 1, 4, 5 and 7**, and only as far as it has to. Archilog may write in a library folder in one case: a photo it brought in itself. Your own files are still only read. `archilog-index/src/filing.rs` is the one module that does it, and it is on the allowlist of `tests/read_only.rs`.
 - **What always holds there.** Nothing is overwritten: a name that is taken is an error, also when another program takes it at the same moment (`MoveFileExW` without the replace flag). A file is deleted in one case, when another file was read back and is the same byte for byte; `Checked` is the proof, and nothing else can delete. Two paths that lead to one file are never "a file and its copy". A folder is removed only when it is empty.

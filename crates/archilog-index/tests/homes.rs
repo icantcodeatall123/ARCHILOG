@@ -1,4 +1,4 @@
-//! From a card to a folder named after the work (D-172): photos are copied, checked and taken off
+//! From a card to a folder named after the work (D-173): photos are copied, checked and taken off
 //! the card, and their files follow what the library says about them.
 
 use std::path::{Path, PathBuf};

@@ -1,4 +1,4 @@
-//! What an image was found to show (D-170): the answer of the user's own Claude, through their
+//! What an image was found to show (D-171): the answer of the user's own Claude, through their
 //! API key or through their Claude app. Pure data; the store applies it.
 
 use serde::{Deserialize, Serialize};

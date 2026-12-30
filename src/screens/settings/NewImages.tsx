@@ -28,7 +28,7 @@ const usual = (domain: Domain) => `{${PATTERNS[domain].by}} - {title} ({year})`;
 const FILE_ONLY = ["original", "n"];
 const ART_ONLY = ["medium", "museum"];
 
-/** What Archilog does with an image when it arrives (D-169), and with the files it imports (D-172). */
+/** What Archilog does with an image when it arrives (D-170), and with the files it imports (D-173). */
 export function NewImages() {
   const settings = useSettings().data;
   const save = useSave();

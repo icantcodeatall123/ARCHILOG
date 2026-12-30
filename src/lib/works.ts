@@ -3,7 +3,7 @@
 import type { CreditRole, CreditView, Domain, ProjectInfo, ProjectInput, ProjectStatus } from "@/ipc/types";
 import { strings } from "@/strings";
 
-/** The kinds offered first, in this order, for each half of the library (D-168). */
+/** The kinds offered first, in this order, for each half of the library (D-169). */
 export const WORK_KINDS: Record<Domain, string[]> = {
   architecture: Object.keys(strings.works.kinds),
   art: Object.keys(strings.works.artKinds),
@@ -136,7 +136,7 @@ export const workPlace = (p: ProjectInfo, place: PlaceText): string => (p.domain
 
 /**
  * One line of facts under a work's name, the same wherever one is shown: kind / year / place.
- * Art gives its medium for the kind and its museum for the place, as a label does (D-168).
+ * Art gives its medium for the kind and its museum for the place, as a label does (D-169).
  * The place is written by the caller's usePlaceText, so it reads "City, State" like every other.
  */
 export function workFacts(p: ProjectInfo, place: PlaceText): string {

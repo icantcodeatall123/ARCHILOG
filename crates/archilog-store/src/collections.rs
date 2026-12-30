@@ -17,7 +17,7 @@ pub struct CollectionCover {
     pub content_hash: String,
     pub region_id: Option<String>,
     pub region_version: Option<i64>,
-    /// Version of the frame around the piece, when the image has one (D-169).
+    /// Version of the frame around the piece, when the image has one (D-170).
     pub crop_version: Option<u32>,
 }
 

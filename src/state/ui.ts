@@ -5,7 +5,7 @@ import type { GroupBy, ResultMode, SortKey } from "@/ipc/types";
 export type GridView = "justified" | "uniform" | "list";
 export type ThemePref = "light" | "dark" | "system";
 export type MotionPref = "system" | "reduce" | "full";
-/** Which half of the library shows (the switch in the top bar, D-168). */
+/** Which half of the library shows (the switch in the top bar, D-169). */
 export type LibraryDomain = "art" | "architecture" | "both";
 /** The pickers of the details panel. */
 export type EditSection = "work" | "tags" | "credit" | "collection" | "snip";

@@ -48,7 +48,7 @@ function Suggested({ item, info, work, shortcut, onUsed }: { item: ViewerItem; i
 }
 
 /**
- * What the user's Claude says about an image (D-170): a suggestion to use or set aside, a line on
+ * What the user's Claude says about an image (D-171): a suggestion to use or set aside, a line on
  * a work it filed, or why there is no answer. With nothing asked yet it offers to ask.
  */
 export function Suggestion({ item, shortcut, onUsed, className }: { item: ViewerItem; shortcut?: string; onUsed?: () => void; className?: string }) {

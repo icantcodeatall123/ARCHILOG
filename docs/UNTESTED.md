@@ -8,7 +8,7 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-D-168 to D-172 (art, framing, the linked Claude, importing) were built and tested on Linux, not on Windows. The web tests, typecheck, lint, fmt, clippy and the Rust tests ran there, and the Windows build was type-checked (`cargo check --target x86_64-pc-windows-gnu`). They change the schema (migration 0010), the scan and data safety (`filing.rs`, `read_only.rs`), so run `pnpm check` before the next release.
+D-169 to D-173 (art, framing, the linked Claude, importing) were built and tested on Linux, not on Windows. The web tests, typecheck, lint, fmt, clippy and the Rust tests ran there, and the Windows build was type-checked (`cargo check --target x86_64-pc-windows-gnu`). They change the schema (migration 0010), the scan and data safety (`filing.rs`, `read_only.rs`), so run `pnpm check` before the next release.
 
 Only Windows can show these:
 

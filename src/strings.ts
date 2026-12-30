@@ -129,7 +129,7 @@ export const strings = {
       artwork: "Artwork",
     } as Record<string, string>,
   },
-  // The two halves of the library (D-168), and the switch in the top bar that picks one.
+  // The two halves of the library (D-169), and the switch in the top bar that picks one.
   domain: {
     label: "Art, architecture, or both",
     of: "Part of",
@@ -700,7 +700,7 @@ export const strings = {
     hintDone: "Done",
     needsSnip: "Select a snip first",
   },
-  /** Framing art to the piece in the photo (D-169). */
+  /** Framing art to the piece in the photo (D-170). */
   crop: {
     action: "Crop",
     mode: "Crop to the piece",
@@ -714,8 +714,8 @@ export const strings = {
     noneFound: "No piece stands clear in these photos",
     found: (n: number) => (n === 1 ? "Cropped to the piece" : `Cropped ${plural(n, "photo", "photos")} to the piece`),
   },
-  /** Identifying images with the user's own Claude (D-170). */
-  // Photos from a memory card (D-172).
+  /** Identifying images with the user's own Claude (D-171). */
+  // Photos from a memory card (D-173).
   importing: {
     title: "Import photos",
     palette: "Import photos from a memory card",

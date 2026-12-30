@@ -129,7 +129,7 @@ pub struct ProjectInfo {
     pub hero_asset_id: Option<String>,
     /// The full name, when `name` is a nickname (D-153).
     pub official_name: Option<String>,
-    /// A work of art's label: what it is made of, how large it is, who holds it (D-168).
+    /// A work of art's label: what it is made of, how large it is, who holds it (D-169).
     pub medium: Option<String>,
     pub dimensions: Option<String>,
     pub held_at: Option<String>,
@@ -179,7 +179,7 @@ pub struct CardView {
     pub region_version: Option<i64>,
     pub content_hash: String,
     pub domain: Domain,
-    /// The piece in the photo (D-169): an image's card shows only this part of it.
+    /// The piece in the photo (D-170): an image's card shows only this part of it.
     pub crop: Option<NormRect>,
     /// Names the frame in the address of its picture ([`NormRect::version`]).
     pub crop_version: Option<u32>,
@@ -259,11 +259,11 @@ pub struct ViewerItem {
     /// What the image shows, for its name when it has no title (see [`CardView::subjects`]).
     pub subjects: Vec<String>,
     pub domain: Domain,
-    /// The piece in the photo (D-169), and whether the user framed it.
+    /// The piece in the photo (D-170), and whether the user framed it.
     pub crop: Option<NormRect>,
     pub crop_version: Option<u32>,
     pub crop_by_hand: bool,
-    /// What the user's Claude made of it (D-170), once it was asked.
+    /// What the user's Claude made of it (D-171), once it was asked.
     pub identification: Option<IdentificationInfo>,
 }
 
@@ -1238,7 +1238,7 @@ pub struct EditState {
     pub total: u32,
     /// How many of them are of no named work (D-154).
     pub anonymous: u32,
-    /// How many of them are art (D-168).
+    /// How many of them are art (D-169).
     pub art: u32,
     pub works: Vec<EditWork>,
     /// Tags the images carry themselves (not the ones they get from their work).

@@ -11,7 +11,7 @@ export const useAppInfo = () => useQuery({ queryKey: keys.appInfo, queryFn: api.
 /** Whether an update is staged. The backend reads one small local file, so asking often is cheap. */
 export const useUpdateStatus = () => useQuery({ queryKey: keys.update, queryFn: api.updateStatus, staleTime: 0, refetchInterval: 15_000, refetchOnWindowFocus: true });
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.getSettings });
-/** Whether a Claude is linked, and what it is doing (D-170). */
+/** Whether a Claude is linked, and what it is doing (D-171). */
 export const useClaude = () => useQuery({ queryKey: keys.claude, queryFn: api.claudeState });
 export const useRoots = () => useQuery({ queryKey: keys.roots, queryFn: api.roots });
 export const useJobs = () =>
@@ -35,7 +35,7 @@ export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: ap
 export const useCollections = () => useQuery({ queryKey: keys.collections, queryFn: api.collections });
 export const useCollection = (id: string, padding: number) => useQuery({ queryKey: keys.collection(id, padding), queryFn: () => api.collection(id, padding), placeholderData: keepPreviousData });
 
-// Searches and counts follow the switch in the top bar (D-168): art, architecture, or both. A
+// Searches and counts follow the switch in the top bar (D-169): art, architecture, or both. A
 // caller that is about the whole library, whatever the switch says, passes `domain` itself
 // (null is both).
 function useDomain(asked?: Domain | null): Domain | null {
@@ -127,7 +127,7 @@ export function useExecute() {
   });
 }
 
-/** Use what Claude suggests for an image, or say that it is wrong (D-170). */
+/** Use what Claude suggests for an image, or say that it is wrong (D-171). */
 export function useAnswerSuggestion() {
   const client = useQueryClient();
   return useMutation({

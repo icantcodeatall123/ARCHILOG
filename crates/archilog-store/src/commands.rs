@@ -483,7 +483,7 @@ pub(crate) async fn set_work(
         .bind(asset_id)
         .execute(&mut *conn)
         .await?;
-    // The image is where its work is (D-168).
+    // The image is where its work is (D-169).
     sqlx::query(
         "UPDATE assets SET domain = p.domain, updated_at = ?1 FROM projects p
          WHERE assets.id = ?2 AND p.id = ?3 AND assets.domain <> p.domain",

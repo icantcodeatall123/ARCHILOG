@@ -1,4 +1,4 @@
-//! Identifying images with the user's own Claude (D-170): the queue, what happens with an answer,
+//! Identifying images with the user's own Claude (D-171): the queue, what happens with an answer,
 //! and the commands behind the Claude page in Settings and the suggestions.
 //!
 //! The answers come from two places and are handled the same way: from the API, asked by the

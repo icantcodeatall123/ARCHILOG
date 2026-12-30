@@ -73,7 +73,7 @@ pub struct ProjectInput {
     /// is still found by search. Missing or empty: no nickname.
     #[serde(default)]
     pub nickname: Option<String>,
-    /// Art or architecture (D-168); the work's images follow it. Missing on create: architecture.
+    /// Art or architecture (D-169); the work's images follow it. Missing on create: architecture.
     /// Missing on update: unchanged.
     #[serde(default)]
     pub domain: Option<Domain>,
@@ -340,20 +340,20 @@ pub enum Command {
     RemoveFromLibrary {
         asset_ids: Vec<String>,
     },
-    /// Put images in the art or the architecture half of the library (D-168). An image in a work
+    /// Put images in the art or the architecture half of the library (D-169). An image in a work
     /// takes the work along, and the work its other images.
     SetDomain {
         asset_ids: Vec<String>,
         domain: Domain,
     },
-    /// Frame images to the piece each shows (D-169), or show the whole photo again. The files are
+    /// Frame images to the piece each shows (D-170), or show the whole photo again. The files are
     /// not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
     SetCrop {
         frames: Vec<PieceFrame>,
         by_hand: bool,
     },
     /// Set the work an identification found, in one undoable step: the people, the work and the
-    /// frame that are missing are added, the tags the library knows are set (D-170).
+    /// frame that are missing are added, the tags the library knows are set (D-171).
     ApplyIdentification {
         asset_id: String,
         found: Identification,

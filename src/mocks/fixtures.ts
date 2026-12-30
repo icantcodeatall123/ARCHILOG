@@ -45,9 +45,9 @@ export type MockAsset = {
   status: string;
   /** The scale it is measured with (D-142). */
   scale?: DrawingScale | null;
-  /** Architecture when absent (D-168). */
+  /** Architecture when absent (D-169). */
   domain?: Domain;
-  /** The piece in the photo (D-169), and whether it was framed by hand. */
+  /** The piece in the photo (D-170), and whether it was framed by hand. */
   crop?: Rect | null;
   cropByHand?: boolean;
   identification?: IdentificationInfo | null;
@@ -85,7 +85,7 @@ export type MockProject = {
   officialName?: string | null;
   lat?: number | null;
   lon?: number | null;
-  /** Architecture when absent (D-168). */
+  /** Architecture when absent (D-169). */
   domain?: Domain;
   medium?: string | null;
   dimensions?: string | null;
@@ -218,7 +218,7 @@ const PROJECTS: MockProject[] = [
   { id: "b-sendai", name: "Sendai Mediatheque", yearEnd: 2001, city: "Sendai", country: "Japan", status: "built", architectIds: ["p-ito"], tagIds: [T("types", "Culture", "Library"), T("materiality", "Metal", "Steel")] },
 ];
 
-// Art (D-168), for browser mode and the tests that ask for it.
+// Art (D-169), for browser mode and the tests that ask for it.
 const ART_TAGS: MockTag[] = [
   ...tree("medium", [
     ["Painting", null, ["Oil", "Acrylic", "Watercolor"]],

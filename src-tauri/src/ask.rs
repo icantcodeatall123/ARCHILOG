@@ -1,4 +1,4 @@
-//! What the user's Claude is asked about a photo, and the form its answer has (D-170). Shared by
+//! What the user's Claude is asked about a photo, and the form its answer has (D-171). Shared by
 //! the two ways to reach it: with an API key (`claude.rs`) and from the Claude app (`link.rs`).
 
 use std::fmt::Write as _;

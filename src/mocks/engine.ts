@@ -53,7 +53,7 @@ const FIELD_FACETS: Record<string, string> = {
   color: "colors", colors: "colors", colour: "colors", colours: "colors",
   medium: "medium", mediums: "medium", subject: "subjects", subjects: "subjects", movement: "movements", movements: "movements",
 };
-/** The facets that belong to one half of the library (D-168). */
+/** The facets that belong to one half of the library (D-169). */
 const FACET_DOMAIN: Record<string, Domain> = {
   elements: "architecture", materiality: "architecture", types: "architecture", spaces: "architecture", media: "architecture",
   medium: "art", subjects: "art", movements: "art", museums: "art",
@@ -68,7 +68,7 @@ const SAMPLE_ANSWER: Identification = {
   },
   piece: null, confidence: "likely", reason: "The pond without a horizon and the signature at the lower right match the 1906 canvas.",
 };
-/** A number for a frame, as Rust makes one: another frame never has the same picture (D-169). */
+/** A number for a frame, as Rust makes one: another frame never has the same picture (D-170). */
 const frameVersion = (r: Rect | null | undefined) => {
   if (!r) return null;
   let h = 7;
@@ -678,7 +678,7 @@ export class MockEngine {
     return this.db.projects.map((p) => this.projectInfo(p.id));
   }
 
-  /** A work and its images are in one half of the library (D-168). */
+  /** A work and its images are in one half of the library (D-169). */
   private setWorkDomain(id: string, domain: Domain) {
     const p = this.project(id);
     if (!p) return;

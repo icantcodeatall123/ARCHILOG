@@ -176,7 +176,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
   const W = Math.max(1, item.width);
   const H = Math.max(1, item.height);
   const [selectedBox, setSelectedBox] = useState<string | null>(regionId);
-  // Art shows as the piece alone (D-169). Snips are places in the photo, so drawing them or
+  // Art shows as the piece alone (D-170). Snips are places in the photo, so drawing them or
   // looking at one brings the whole photo back, and so does setting the frame.
   const piece = pieceRect(item.crop);
   const [whole, setWhole] = useState(false);

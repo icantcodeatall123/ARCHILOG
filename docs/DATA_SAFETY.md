@@ -31,8 +31,8 @@ Your folders are the source of truth for image files. Archilog reads them and ne
 | `archilog-media::cache` | thumbnails, previews, crops | `%LOCALAPPDATA%\Archilog\cache` |
 | `src-tauri/src/backup.rs` | backup and restore | `%APPDATA%\Archilog\backups` |
 | `src-tauri/src/export.rs` | exports | a path from a save dialog |
-| `archilog-index/src/filing.rs` | imported photos: copied off a card, named after their work (D-172) | the import folders |
-| `src-tauri/src/paths.rs` | creates Archilog's own folders; writes the files for the Claude app's link (D-171): the extension in `claude\` and `link.json` | `%APPDATA%\Archilog`, `%LOCALAPPDATA%\Archilog` |
+| `archilog-index/src/filing.rs` | imported photos: copied off a card, named after their work (D-173) | the import folders |
+| `src-tauri/src/paths.rs` | creates Archilog's own folders; writes the files for the Claude app's link (D-172): the extension in `claude\` and `link.json` | `%APPDATA%\Archilog`, `%LOCALAPPDATA%\Archilog` |
 | `src-tauri/src/devtools/synthetic.rs` | demo library generator | a temp folder that is never a root |
 | `crates/archilog-media/tests/make_fixtures.rs` (test code) | fixture generator | the crate's own `tests/fixtures` |
 | test code (`tests/`, `#[cfg(test)]`) | fixtures | temp folders |
@@ -96,7 +96,7 @@ The other is made only when the user asks for it: **Look up** in the new-work fo
 
 ## 7. Imported photos
 
-Import photos (D-172) is the one feature that writes in a library folder and the one that can take a file off a card. It touches only photos it brought in itself.
+Import photos (D-173) is the one feature that writes in a library folder and the one that can take a file off a card. It touches only photos it brought in itself.
 
 | You do this | Archilog does this |
 | --- | --- |

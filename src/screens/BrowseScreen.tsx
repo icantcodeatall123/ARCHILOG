@@ -48,7 +48,7 @@ export function BrowseScreen({
   const ui = useUiStore();
   const ownQuery = !!onQueryChange;
   const req = useMemo(
-    // A smart collection holds what its search finds, whichever half of the library shows (D-168).
+    // A smart collection holds what its search finds, whichever half of the library shows (D-169).
     () => ({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext, ...(ownQuery ? { domain: null } : {}) }),
     [ownQuery, query, ui.mode, ui.sort, ui.reverse, ui.group, ui.randomSeed, ui.snipContext],
   );
@@ -197,7 +197,7 @@ function Toolbar({ result, query, title }: { result: { imageCount: number; snipC
   );
 }
 
-/** No results. While only one half of the library shows, that is said first: the other may have them (D-168). */
+/** No results. While only one half of the library shows, that is said first: the other may have them (D-169). */
 function NothingFound({ query, scoped, onClear }: { query: string; scoped: boolean; onClear: () => void }) {
   const shown = useScope();
   const scope = scoped ? shown : null;

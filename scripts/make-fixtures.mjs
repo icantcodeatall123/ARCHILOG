@@ -136,7 +136,7 @@ const specs = [
   ["stair", 3, 2], ["frame", 1, 1], ["vault", 4, 5], ["facade", 5, 4], ["frame", 10, 4], ["plan", 4, 3],
 ];
 
-// Art (D-168): photos of art as a phone takes them, the piece on a gallery wall or on a plinth.
+// Art (D-169): photos of art as a phone takes them, the piece on a gallery wall or on a plinth.
 // `piece` is where it is in the photo, as Archilog frames it. The compositions are made up.
 const INKS = [[196, 58, 44], [236, 188, 60], [48, 86, 150], [34, 44, 60], [238, 232, 218], [92, 132, 112]];
 function drawArt(w, h, kind) {

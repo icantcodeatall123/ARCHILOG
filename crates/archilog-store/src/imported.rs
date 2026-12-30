@@ -1,4 +1,4 @@
-//! Files Archilog brought in itself (D-172): what they were called, where they are filed, and
+//! Files Archilog brought in itself (D-173): what they were called, where they are filed, and
 //! what their work says about their name.
 
 use std::collections::HashMap;

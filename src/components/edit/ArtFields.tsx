@@ -1,4 +1,4 @@
-// What only a work of art has (D-168): the lines of its museum label. Shared by the new-work form
+// What only a work of art has (D-169): the lines of its museum label. Shared by the new-work form
 // and Edit work, with the choice of which half of the library the work is in.
 import { useMemo } from "react";
 import type { Domain } from "@/ipc/types";

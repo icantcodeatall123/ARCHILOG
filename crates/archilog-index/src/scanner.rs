@@ -58,7 +58,7 @@ pub struct Indexer {
     pub analyze: AnalyzeOptions,
     /// Files analyzed per commit batch.
     pub batch: usize,
-    /// Frame new art to the piece as it is added (D-169).
+    /// Frame new art to the piece as it is added (D-170).
     pub frame_art: AtomicBool,
 }
 

@@ -14,7 +14,7 @@ const s = strings.claude;
 const OFFER = "identify-offer";
 
 /**
- * Before many images are identified the user sees what it costs (D-170): a dialog for images they
+ * Before many images are identified the user sees what it costs (D-171): a dialog for images they
  * picked, and a note that waits for an answer for images that arrived on their own.
  */
 export function IdentifyAsk() {

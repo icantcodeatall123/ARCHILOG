@@ -1,4 +1,4 @@
-// The half of the library on screen (D-168): the switch in the top bar.
+// The half of the library on screen (D-169): the switch in the top bar.
 import type { Domain } from "@/ipc/types";
 import { useUiStore, type LibraryDomain } from "@/state/ui";
 

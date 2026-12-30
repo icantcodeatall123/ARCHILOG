@@ -1,5 +1,5 @@
 //! The only code that writes in library folders, and only for photos Archilog brought in itself
-//! (D-172): copying them off a card, and giving them the name and the folder of their work.
+//! (D-173): copying them off a card, and giving them the name and the folder of their work.
 //!
 //! What holds for every call here:
 //! - Nothing is ever overwritten. A name that is taken is an error, also when another program

@@ -252,10 +252,10 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 ## Phase 36: Art, the linked Claude, importing (done, not yet run on Windows)
 
-- Art beside architecture: every image, work and folder is one or the other, with a switch in the top bar that scopes every screen; medium, dimensions and museum for works of art; Medium, Subject and Movements facets; seed version 10 (D-168).
-- Art is framed on the piece: found on this PC when a photo comes in, set by hand in the viewer, or told by Claude. The photo is not changed (D-169).
-- The user's own Claude says which work a photo shows: with an API key as images arrive, or from the Claude app over MCP. Sure answers are filed, the others are suggestions in the Inbox (D-170, D-171).
-- Import photos from a memory card into a folder for art or for architecture; files take the name and the folder of their work, by a pattern the user sets, and follow every edit (D-172).
+- Art beside architecture: every image, work and folder is one or the other, with a switch in the top bar that scopes every screen; medium, dimensions and museum for works of art; Medium, Subject and Movements facets; seed version 10 (D-169).
+- Art is framed on the piece: found on this PC when a photo comes in, set by hand in the viewer, or told by Claude. The photo is not changed (D-170).
+- The user's own Claude says which work a photo shows: with an API key as images arrive, or from the Claude app over MCP. Sure answers are filed, the others are suggestions in the Inbox (D-171, D-172).
+- Import photos from a memory card into a folder for art or for architecture; files take the name and the folder of their work, by a pattern the user sets, and follow every edit (D-173).
 - Checked on Linux: every Rust test but two that need Windows paths, every web test, and the real app in a virtual screen with a folder standing for a card (import, frame, file, undo, rename, a file moved by hand). `docs/UNTESTED.md` lists what only Windows can show.
 
 ## Known gaps

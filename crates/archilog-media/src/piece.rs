@@ -1,4 +1,4 @@
-//! Finds the piece in a photo of art (D-169): the painting on its wall, the sculpture in its room.
+//! Finds the piece in a photo of art (D-170): the painting on its wall, the sculpture in its room.
 //!
 //! Local and quick, so new art is framed the moment it is added. It answers only when the photo
 //! is plain: a wall reaches every edge and one thing stands clear of it. In any other photo it

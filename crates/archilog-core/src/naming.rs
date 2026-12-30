@@ -1,4 +1,4 @@
-//! Names for the files Archilog brought in itself (D-172): a folder for each work and a file name
+//! Names for the files Archilog brought in itself (D-173): a folder for each work and a file name
 //! in it, both from a pattern the user writes, like `{artist} - {title} ({year})`.
 //!
 //! Everything here is text in, text out; `archilog-index::filing` does the moving.

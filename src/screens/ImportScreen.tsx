@@ -45,7 +45,7 @@ export async function chooseFolder(title: string, defaultPath?: string): Promise
 
 /**
  * Photos on a memory card, or in any folder: pick some, say whether they are art or
- * architecture, and move or copy them into the import folder (D-172).
+ * architecture, and move or copy them into the import folder (D-173).
  */
 export function ImportScreen() {
   const cards = useQuery({ queryKey: keys.memoryCards, queryFn: api.listCards, refetchInterval: LOOK_EVERY, staleTime: 0 });

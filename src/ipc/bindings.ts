@@ -253,19 +253,19 @@ export type AppSettings_Deserialize = {
 	devLatencyMs?: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone?: boolean,
-	/**  What the library shows: "both", "art", or "architecture" (D-168). */
+	/**  What the library shows: "both", "art", or "architecture" (D-169). */
 	libraryDomain?: string,
-	/**  Frame new art to the piece when the photo shows more than the piece (D-169). */
+	/**  Frame new art to the piece when the photo shows more than the piece (D-170). */
 	cropNewArt?: boolean,
-	/**  The model the user's own Claude key is used with (D-170). */
+	/**  The model the user's own Claude key is used with (D-171). */
 	claudeModel?: string,
 	identifyNewArt?: boolean,
 	identifyNewArchitecture?: boolean,
 	/**  Set the work without asking when Claude is sure of it. */
 	fileSureAnswers?: boolean,
-	/**  Let the Claude app on this computer reach the running app (D-171). */
+	/**  Let the Claude app on this computer reach the running app (D-172). */
 	claudeAppLink?: boolean,
-	/**  Where imported photos go (D-172). None: Art and Architecture in the Documents folder. */
+	/**  Where imported photos go (D-173). None: Art and Architecture in the Documents folder. */
 	artFolder?: string | null,
 	architectureFolder?: string | null,
 	/**  Take photos off the card once their copy is checked, instead of leaving them on it. */
@@ -313,19 +313,19 @@ export type AppSettings_Serialize = {
 	devLatencyMs: number,
 	/**  The getting-started walkthrough was finished or skipped (it opens once on first run). */
 	tourDone: boolean,
-	/**  What the library shows: "both", "art", or "architecture" (D-168). */
+	/**  What the library shows: "both", "art", or "architecture" (D-169). */
 	libraryDomain: string,
-	/**  Frame new art to the piece when the photo shows more than the piece (D-169). */
+	/**  Frame new art to the piece when the photo shows more than the piece (D-170). */
 	cropNewArt: boolean,
-	/**  The model the user's own Claude key is used with (D-170). */
+	/**  The model the user's own Claude key is used with (D-171). */
 	claudeModel: string,
 	identifyNewArt: boolean,
 	identifyNewArchitecture: boolean,
 	/**  Set the work without asking when Claude is sure of it. */
 	fileSureAnswers: boolean,
-	/**  Let the Claude app on this computer reach the running app (D-171). */
+	/**  Let the Claude app on this computer reach the running app (D-172). */
 	claudeAppLink: boolean,
-	/**  Where imported photos go (D-172). None: Art and Architecture in the Documents folder. */
+	/**  Where imported photos go (D-173). None: Art and Architecture in the Documents folder. */
 	artFolder: string | null,
 	architectureFolder: string | null,
 	/**  Take photos off the card once their copy is checked, instead of leaving them on it. */
@@ -463,7 +463,7 @@ export type CardView_Deserialize = {
 	regionVersion?: number | null,
 	contentHash: string,
 	domain: Domain,
-	/**  The piece in the photo (D-169): an image's card shows only this part of it. */
+	/**  The piece in the photo (D-170): an image's card shows only this part of it. */
 	crop?: NormRect | null,
 	/**  Names the frame in the address of its picture ([`NormRect::version`]). */
 	cropVersion?: number | null,
@@ -509,7 +509,7 @@ export type CardView_Serialize = {
 	regionVersion: number | null,
 	contentHash: string,
 	domain: Domain,
-	/**  The piece in the photo (D-169): an image's card shows only this part of it. */
+	/**  The piece in the photo (D-170): an image's card shows only this part of it. */
 	crop: NormRect | null,
 	/**  Names the frame in the address of its picture ([`NormRect::version`]). */
 	cropVersion: number | null,
@@ -571,7 +571,7 @@ export type CollectionCover_Deserialize = {
 	contentHash: string,
 	regionId?: string | null,
 	regionVersion?: number | null,
-	/**  Version of the frame around the piece, when the image has one (D-169). */
+	/**  Version of the frame around the piece, when the image has one (D-170). */
 	cropVersion?: number | null,
 };
 
@@ -580,7 +580,7 @@ export type CollectionCover_Serialize = {
 	contentHash: string,
 	regionId: string | null,
 	regionVersion: number | null,
-	/**  Version of the frame around the piece, when the image has one (D-169). */
+	/**  Version of the frame around the piece, when the image has one (D-170). */
 	cropVersion: number | null,
 };
 
@@ -673,18 +673,18 @@ export type Command_Deserialize = { type: "addTags"; targets: Target[]; tagIds: 
  */
 tagId?: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Deserialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
 /**
- *  Put images in the art or the architecture half of the library (D-168). An image in a work
+ *  Put images in the art or the architecture half of the library (D-169). An image in a work
  *  takes the work along, and the work its other images.
  */
 { type: "setDomain"; assetIds: string[]; domain: Domain } | 
 /**
- *  Frame images to the piece each shows (D-169), or show the whole photo again. The files are
+ *  Frame images to the piece each shows (D-170), or show the whole photo again. The files are
  *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
  */
 { type: "setCrop"; frames: PieceFrame_Deserialize[]; byHand: boolean } | 
 /**
  *  Set the work an identification found, in one undoable step: the people, the work and the
- *  frame that are missing are added, the tags the library knows are set (D-170).
+ *  frame that are missing are added, the tags the library knows are set (D-171).
  */
 { type: "applyIdentification"; assetId: string; found: Identification_Deserialize } | 
 /**
@@ -711,18 +711,18 @@ export type Command_Serialize = { type: "addTags"; targets: Target[]; tagIds: st
  */
 tagId: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPatch_Serialize } | { type: "removeFromLibrary"; assetIds: string[] } | 
 /**
- *  Put images in the art or the architecture half of the library (D-168). An image in a work
+ *  Put images in the art or the architecture half of the library (D-169). An image in a work
  *  takes the work along, and the work its other images.
  */
 { type: "setDomain"; assetIds: string[]; domain: Domain } | 
 /**
- *  Frame images to the piece each shows (D-169), or show the whole photo again. The files are
+ *  Frame images to the piece each shows (D-170), or show the whole photo again. The files are
  *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
  */
 { type: "setCrop"; frames: PieceFrame_Serialize[]; byHand: boolean } | 
 /**
  *  Set the work an identification found, in one undoable step: the people, the work and the
- *  frame that are missing are added, the tags the library knows are set (D-170).
+ *  frame that are missing are added, the tags the library knows are set (D-171).
  */
 { type: "applyIdentification"; assetId: string; found: Identification_Serialize } | 
 /**
@@ -768,7 +768,7 @@ export type DeleteTagMode =
 { mode: "replaceWith"; tagId: string };
 
 /**
- *  Which half of the library something belongs to (D-168). An image in a work always has its
+ *  Which half of the library something belongs to (D-169). An image in a work always has its
  *  work's domain, so filters only look at the image.
  */
 export type Domain = "architecture" | "art";
@@ -835,7 +835,7 @@ export type EditState_Deserialize = {
 	total: number,
 	/**  How many of them are of no named work (D-154). */
 	anonymous: number,
-	/**  How many of them are art (D-168). */
+	/**  How many of them are art (D-169). */
 	art: number,
 	works: EditWork_Deserialize[],
 	/**  Tags the images carry themselves (not the ones they get from their work). */
@@ -853,7 +853,7 @@ export type EditState_Serialize = {
 	total: number,
 	/**  How many of them are of no named work (D-154). */
 	anonymous: number,
-	/**  How many of them are art (D-168). */
+	/**  How many of them are art (D-169). */
 	art: number,
 	works: EditWork_Serialize[],
 	/**  Tags the images carry themselves (not the ones they get from their work). */
@@ -1528,7 +1528,7 @@ export type ProjectInfo_Deserialize = {
 	heroAssetId?: string | null,
 	/**  The full name, when `name` is a nickname (D-153). */
 	officialName?: string | null,
-	/**  A work of art's label: what it is made of, how large it is, who holds it (D-168). */
+	/**  A work of art's label: what it is made of, how large it is, who holds it (D-169). */
 	medium?: string | null,
 	dimensions?: string | null,
 	heldAt?: string | null,
@@ -1561,7 +1561,7 @@ export type ProjectInfo_Serialize = {
 	heroAssetId: string | null,
 	/**  The full name, when `name` is a nickname (D-153). */
 	officialName: string | null,
-	/**  A work of art's label: what it is made of, how large it is, who holds it (D-168). */
+	/**  A work of art's label: what it is made of, how large it is, who holds it (D-169). */
 	medium: string | null,
 	dimensions: string | null,
 	heldAt: string | null,
@@ -1600,7 +1600,7 @@ export type ProjectInput_Deserialize = {
 	 */
 	nickname?: string | null,
 	/**
-	 *  Art or architecture (D-168); the work's images follow it. Missing on create: architecture.
+	 *  Art or architecture (D-169); the work's images follow it. Missing on create: architecture.
 	 *  Missing on update: unchanged.
 	 */
 	domain?: Domain | null,
@@ -1640,7 +1640,7 @@ export type ProjectInput_Serialize = {
 	 */
 	nickname: string | null,
 	/**
-	 *  Art or architecture (D-168); the work's images follow it. Missing on create: architecture.
+	 *  Art or architecture (D-169); the work's images follow it. Missing on create: architecture.
 	 *  Missing on update: unchanged.
 	 */
 	domain: Domain | null,
@@ -1753,7 +1753,7 @@ export type RootInfo_Deserialize = {
 	 *  library. None means the whole folder.
 	 */
 	picks?: string[] | null,
-	/**  What new images of this folder start as (D-168). */
+	/**  What new images of this folder start as (D-169). */
 	domain: Domain,
 	fileCount: number,
 	missingCount: number,
@@ -1777,7 +1777,7 @@ export type RootInfo_Serialize = {
 	 *  library. None means the whole folder.
 	 */
 	picks: string[] | null,
-	/**  What new images of this folder start as (D-168). */
+	/**  What new images of this folder start as (D-169). */
 	domain: Domain,
 	fileCount: number,
 	missingCount: number,
@@ -1794,7 +1794,7 @@ export type RootPatch_Deserialize = {
 	readCloudOnly?: boolean | null,
 	exclusions?: string[] | null,
 	fileTypes?: string[] | null,
-	/**  What new images in this folder are (D-168). Images already read keep what they are. */
+	/**  What new images in this folder are (D-169). Images already read keep what they are. */
 	domain?: Domain | null,
 };
 
@@ -1805,7 +1805,7 @@ export type RootPatch_Serialize = {
 	readCloudOnly: boolean | null,
 	exclusions: string[] | null,
 	fileTypes: string[] | null,
-	/**  What new images in this folder are (D-168). Images already read keep what they are. */
+	/**  What new images in this folder are (D-169). Images already read keep what they are. */
 	domain: Domain | null,
 };
 
@@ -1879,7 +1879,7 @@ export type SearchRequest_Deserialize = {
 	 *  snip alone) to 1 (the whole image). See `NormRect::context`.
 	 */
 	padding?: number | null,
-	/**  Only the art or only the architecture (D-168); None is both. */
+	/**  Only the art or only the architecture (D-169); None is both. */
 	domain?: Domain | null,
 };
 
@@ -1897,7 +1897,7 @@ export type SearchRequest_Serialize = {
 	 *  snip alone) to 1 (the whole image). See `NormRect::context`.
 	 */
 	padding: number | null,
-	/**  Only the art or only the architecture (D-168); None is both. */
+	/**  Only the art or only the architecture (D-169); None is both. */
 	domain: Domain | null,
 };
 
@@ -2121,11 +2121,11 @@ export type ViewerItem_Deserialize = {
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
 	domain: Domain,
-	/**  The piece in the photo (D-169), and whether the user framed it. */
+	/**  The piece in the photo (D-170), and whether the user framed it. */
 	crop?: NormRect | null,
 	cropVersion?: number | null,
 	cropByHand: boolean,
-	/**  What the user's Claude made of it (D-170), once it was asked. */
+	/**  What the user's Claude made of it (D-171), once it was asked. */
 	identification?: IdentificationInfo_Deserialize | null,
 };
 
@@ -2164,11 +2164,11 @@ export type ViewerItem_Serialize = {
 	/**  What the image shows, for its name when it has no title (see [`CardView::subjects`]). */
 	subjects: string[],
 	domain: Domain,
-	/**  The piece in the photo (D-169), and whether the user framed it. */
+	/**  The piece in the photo (D-170), and whether the user framed it. */
 	crop: NormRect | null,
 	cropVersion: number | null,
 	cropByHand: boolean,
-	/**  What the user's Claude made of it (D-170), once it was asked. */
+	/**  What the user's Claude made of it (D-171), once it was asked. */
 	identification: IdentificationInfo_Serialize | null,
 };
 

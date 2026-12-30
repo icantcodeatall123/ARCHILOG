@@ -1,4 +1,4 @@
-//! `archilog.exe mcp`: what the user's Claude app starts to reach the library (D-171). It speaks
+//! `archilog.exe mcp`: what the user's Claude app starts to reach the library (D-172). It speaks
 //! the Model Context Protocol on stdin and stdout, and passes each tool call on to the running
 //! app (`link.rs`), which holds the library. It opens no file but the address of that app.
 //!

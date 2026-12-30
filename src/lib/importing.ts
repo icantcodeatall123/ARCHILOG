@@ -1,4 +1,4 @@
-// Choosing photos on a memory card (D-172): how they are laid out by day, and what a click selects.
+// Choosing photos on a memory card (D-173): how they are laid out by day, and what a click selects.
 import type { CardPhotoInfo } from "@/ipc/types";
 
 export type Day = { key: string; label: string; photos: CardPhotoInfo[] };

@@ -1,4 +1,4 @@
-//! Photos from a memory card (D-172): the commands that show a card and bring photos in, the job
+//! Photos from a memory card (D-173): the commands that show a card and bring photos in, the job
 //! that does it, and the moment when imported files follow their work. `archilog_index::homes`
 //! and `filing` hold the rules for the files themselves.
 

@@ -26,7 +26,7 @@ pub struct AssetFacts {
     pub phash: Option<String>,
     pub xmp_keywords: Vec<String>,
     pub title: Option<String>,
-    /// Where a new image goes: the half of the library its folder is for (D-168). An image the
+    /// Where a new image goes: the half of the library its folder is for (D-169). An image the
     /// library has already stays where it is.
     #[serde(default)]
     pub domain: Option<Domain>,

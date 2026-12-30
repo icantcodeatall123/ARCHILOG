@@ -6,7 +6,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /** A rect as it comes over IPC, where a number can be null (NaN has no JSON). */
 type LooseRect = { x: number | null; y: number | null; w: number | null; h: number | null };
 
-/** The frame around the piece in a photo of art (D-169); null for the whole photo. */
+/** The frame around the piece in a photo of art (D-170); null for the whole photo. */
 export const pieceRect = (r: LooseRect | null | undefined): Rect | null => (r?.w && r.h ? { x: r.x ?? 0, y: r.y ?? 0, w: r.w, h: r.h } : null);
 
 /** How much of the photo shows around a snip: none, a little, more, the whole image. */

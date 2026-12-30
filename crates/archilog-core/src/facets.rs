@@ -112,7 +112,7 @@ pub fn default_index_order() -> Vec<IndexEntry> {
     ]
 }
 
-/// The domain a facet belongs to, for facets that only make sense in one (D-168). The index of
+/// The domain a facet belongs to, for facets that only make sense in one (D-169). The index of
 /// the other domain leaves such a facet out unless an image there uses it.
 pub fn facet_domain(key: &str) -> Option<Domain> {
     match key {

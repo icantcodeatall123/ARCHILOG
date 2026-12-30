@@ -40,7 +40,7 @@ export const imageUrls = {
   original: (assetId: string, hash: string) => withHash(resolver.original(assetId), hash),
   /** A box's version is in its URL already. */
   crop: (regionId: string, version: number, size: 512 | 1600, padding: number) => resolver.crop(regionId, version, size, padding),
-  /** An image framed to its piece (D-169), or the whole image when it has no frame. */
+  /** An image framed to its piece (D-170), or the whole image when it has no frame. */
   piece: (assetId: string, hash: string, version: number | null, size: 512 | 1600) =>
     withHash(version !== null ? resolver.piece(assetId, version, size) : size === 512 ? resolver.thumb(assetId, 512) : resolver.preview(assetId), hash),
   /** A photo on a memory card. Its id stands for the file as it is now. */

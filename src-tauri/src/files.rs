@@ -87,7 +87,7 @@ pub struct RootPatch {
     pub read_cloud_only: Option<bool>,
     pub exclusions: Option<Vec<String>>,
     pub file_types: Option<Vec<String>>,
-    /// What new images in this folder are (D-168). Images already read keep what they are.
+    /// What new images in this folder are (D-169). Images already read keep what they are.
     pub domain: Option<Domain>,
 }
 

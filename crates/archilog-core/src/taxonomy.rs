@@ -352,7 +352,7 @@ mod tests {
     fn default_seed_flattens() {
         let rows = default_seed();
         assert_eq!(rows.version, 10);
-        // Eight, Color since D-146, and the three of art since D-168.
+        // Eight, Color since D-146, and the three of art since D-169.
         assert_eq!(rows.facets.len(), 12);
         assert!(
             rows.tags

@@ -76,13 +76,13 @@ pub struct IndexService {
     watchers: Mutex<HashMap<String, RootWatcher>>,
     watch_tx: UnboundedSender<WatchMessage>,
     jobs: Mutex<HashMap<String, LiveJob>>,
-    /// One at a time: scans, watcher batches, polling, and what moves files (D-172). A scan in the
+    /// One at a time: scans, watcher batches, polling, and what moves files (D-173). A scan in the
     /// middle of a move would see the file gone.
     pub(crate) lane: tokio::sync::Mutex<()>,
     pending: Mutex<(ChangeSet, Instant)>,
     last_jobs_emit: Mutex<Instant>,
     pub cache_limit_bytes: Mutex<u64>,
-    /// Set right after the start; it reports through this service (D-170).
+    /// Set right after the start; it reports through this service (D-171).
     identifier: OnceLock<Arc<Identifier>>,
     app_link: OnceLock<Arc<AppLink>>,
     pub(crate) follower: Follower,

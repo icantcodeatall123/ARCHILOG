@@ -1,4 +1,4 @@
-//! The queue of images the user's own Claude is asked about, and what it answered (D-170). State
+//! The queue of images the user's own Claude is asked about, and what it answered (D-171). State
 //! of the app, not metadata: applying an answer is a command, and that one can be undone.
 
 use archilog_core::identify::Identification;
