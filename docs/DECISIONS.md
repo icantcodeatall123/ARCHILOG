@@ -1020,3 +1020,10 @@ One entry per decision: context, decision, reason. Newest last.
 - **Type or element.** The type is for a work that is itself a sign, such as a landmark sign. The Elements group Signs and street art (D-164) stays for a sign that is one thing in an image and can be boxed. Billboard is in both on purpose; how a sign is made (Neon sign, Ghost sign, Hand-painted sign) stays an element only.
 - Sign is a tag and not only the group, because the work lookup suggests tags and leaves groups out: Wikidata's "neon sign" suggests Sign.
 - Seed version 9. Only additions, so nothing already tagged changes.
+
+## D-168 Release builds reuse saved dependencies
+- Asked for: "If there is a way to make them faster why haven't you done it?" The release of 0.3.0 took 12 minutes to publish, of which compiling was 10 min 42 s.
+- **Why it was slow.** The release workflow saved its compiled dependencies under its own tag. GitHub lets a tag's run read caches from the default branch or from that same tag only, so every release compiled everything again. `release-cache.yml` now builds and saves them on `main` when a Cargo file changes, and twice a week, since GitHub deletes a cache unread for 7 days and a new Rust version needs a new one. `release.yml` only reads it. With nothing saved, a release still works and takes the old time.
+- **Archilog's own part.** `archilog-app` compiles in 16 units instead of 1, which cut it from 135 s to 57 s. The program file grows from 32.8 to 36.1 MB. The image, data and scan crates keep one unit, so their code is optimized as before.
+- **Measured** on GitHub's Windows machines, with the version changed as a release does: compiling took 8 min 29 s with nothing saved, 4 min 42 s to 6 min 6 s with saved dependencies, 3 min 20 s with both changes. The machines vary from run to run.
+- Rejected: turning off link-time optimization. It would drop optimization between crates, and the app's own crates still took longer to compile that way.
