@@ -7,9 +7,12 @@ on:
 permissions:
   contents: read
 jobs:
-  warm:
+  after:
     runs-on: windows-latest
-    steps: &steps
+    strategy:
+      fail-fast: false
+      matrix: { v: [base, own16, ltooff] }
+    steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -18,27 +21,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: release-build
-          save-if: ${{ github.job == 'warm' }}
+          save-if: false
       - run: pnpm install --frozen-lockfile
       - name: Variant
         shell: bash
         run: |
-          if [ "${{ github.job }}" != warm ]; then sed -i 's/^version = "0.3.0"/version = "0.3.1"/' Cargo.toml; cargo update --workspace --offline || cargo update --workspace; fi
-          if [ "${{ matrix.v }}" = units ]; then
-            sed -i 's/^codegen-units = 1$/codegen-units = 16/' Cargo.toml
-            printf '\n[profile.release.package."*"]\ncodegen-units = 1\n' >> Cargo.toml
+          sed -i 's/^version = "0.3.0"/version = "0.3.1"/' Cargo.toml
+          if [ "${{ matrix.v }}" = own16 ]; then
+            for p in app core store media index; do printf '\n[profile.release.package.archilog-%s]\ncodegen-units = 16\n' $p >> Cargo.toml; done
           fi
+          if [ "${{ matrix.v }}" = ltooff ]; then sed -i 's/^lto = "thin"/lto = "off"/' Cargo.toml; fi
           git diff Cargo.toml
       - name: Build
         env: { ARCHILOG_BUILD_ID: "measure-${{ matrix.v }}" }
-        run: pnpm tauri build --no-bundle --config src-tauri/tauri.release.conf.json
-      - name: Size
+        run: pnpm tauri build --no-bundle --config src-tauri/tauri.release.conf.json -- --timings
+      - name: Report
+        if: always()
         shell: bash
-        run: ls -l target/release/archilog.exe
-  after:
-    needs: warm
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix: { v: [base, units] }
-    steps: *steps
+        run: |
+          echo "SIZE $(stat -c %s target/release/archilog.exe)"
+          node -e '
+            const fs=require("fs"),d="target/cargo-timings/";const f=fs.readdirSync(d).find(x=>x.endsWith(".html"));
+            const h=fs.readFileSync(d+f,"utf8");const a=h.indexOf("const UNIT_DATA = ");const s=h.slice(a+18);const u=JSON.parse(s.slice(0,s.indexOf("];")+1));
+            for(const x of u.sort((a,b)=>b.duration-a.duration).slice(0,12))console.log("UNIT",x.name,x.target,x.mode,"start",x.start,"dur",x.duration,"codegen@",x.rmeta_time,JSON.stringify(x.sections||""));'
