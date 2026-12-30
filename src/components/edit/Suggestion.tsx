@@ -1,6 +1,6 @@
 import type { FoundWork, IdentificationInfo, ViewerItem } from "@/ipc/types";
 import { useAnswerSuggestion, useClaude } from "@/ipc/queries";
-import { useIdentify } from "@/lib/identify";
+import { askClaudeApp, useIdentify } from "@/lib/identify";
 import { placeLine } from "@/lib/places";
 import { titleCase } from "@/lib/titleCase";
 import { cn } from "@/lib/utils";
@@ -65,7 +65,18 @@ export function Suggestion({ item, shortcut, onUsed, className }: { item: Viewer
   if (info?.status === "review" && info.found?.work) {
     body = <Suggested item={item} info={info} work={info.found.work} shortcut={shortcut} onUsed={onUsed} />;
   } else if (info?.status === "waiting" || info?.status === "running") {
-    body = <p className={QUIET}>{info.status === "running" ? s.looking : claude?.problem ? s.problems[claude.problem] : s.waiting}</p>;
+    // Without a key the image waits until the user asks in their Claude app.
+    const byApp = info.status === "waiting" && claude?.appLink && !claude.keyEnds;
+    body = (
+      <>
+        <p className={QUIET}>{info.status === "running" ? s.looking : byApp ? s.waitingApp : claude?.problem ? s.problems[claude.problem] : s.waiting}</p>
+        {byApp && (
+          <button type="button" className={LINK} onClick={() => void askClaudeApp()}>
+            {s.appAsk}
+          </button>
+        )}
+      </>
+    );
   } else if (info?.status === "applied") {
     body = (
       <>

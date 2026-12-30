@@ -39,12 +39,29 @@ export function useOpenClaudeSettings() {
   }, [navigate]);
 }
 
-/** Send images to Claude now. */
-export async function sendToClaude(client: QueryClient, assetIds: string[]) {
+/** Put images in the queue for Claude. Returns how many were not in it yet. */
+async function queue(client: QueryClient, assetIds: string[]) {
   try {
     const n = await api.identify(assetIds);
     invalidateFor(client, { entities: [{ kind: "identification", ids: assetIds }] });
-    if (assetIds.length > 1) toast(strings.claude.asking(n), { duration: 2500 });
+    return n;
+  } catch (e) {
+    toast.error(errorMessage(e));
+    return null;
+  }
+}
+
+/** Send images to Claude now. */
+export async function sendToClaude(client: QueryClient, assetIds: string[]) {
+  const n = await queue(client, assetIds);
+  if (n !== null && assetIds.length > 1) toast(strings.claude.asking(n), { duration: 2500 });
+}
+
+/** Open the Claude app with the question ready. It can only be sent there, by the user. */
+export async function askClaudeApp() {
+  try {
+    await api.askClaudeApp(strings.claude.appPrompt);
+    toast(strings.claude.appAsked, { duration: 4000 });
   } catch (e) {
     toast.error(errorMessage(e));
   }
@@ -57,7 +74,9 @@ export function useIdentify() {
   return useCallback(
     async (assetIds: string[]) => {
       const state = await client.fetchQuery({ queryKey: keys.claude, queryFn: api.claudeState }).catch(() => null);
-      if (!state?.keyEnds) openSettings();
+      if (state && !state.keyEnds && state.appLink && state.appSeen) {
+        if ((await queue(client, assetIds)) !== null) await askClaudeApp();
+      } else if (!state?.keyEnds) openSettings();
       else if (assetIds.length > ASK_ABOVE) useUiStore.getState().set({ identifyAsk: assetIds });
       else await sendToClaude(client, assetIds);
     },

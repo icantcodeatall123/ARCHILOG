@@ -3,9 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
 import { keys } from "@/ipc/keys";
-import { useClaude, useSettings } from "@/ipc/queries";
-import type { ClaudeProblem } from "@/ipc/types";
-import { CLAUDE_MODELS, claudeModel, costText } from "@/lib/identify";
+import { saveSettings, useClaude, useSettings } from "@/ipc/queries";
+import type { ClaudeProblem, ClaudeState } from "@/ipc/types";
+import { CLAUDE_MODELS, askClaudeApp, claudeModel, costText } from "@/lib/identify";
 import { titleCase } from "@/lib/titleCase";
 import { strings } from "@/strings";
 import { QueryLink } from "@/components/Links";
@@ -87,6 +87,51 @@ function LinkKey() {
   );
 }
 
+/** Let the Claude app on this computer work on the library, on the plan the user has (D-171). */
+function AppLink({ claude, on }: { claude: ClaudeState; on: boolean }) {
+  const client = useQueryClient();
+  const { act, busy } = useAct();
+  const copyCommand = async () => {
+    await navigator.clipboard.writeText(await api.claudeCodeCommand());
+    toast(s.appCodeCopied, { duration: 2500 });
+  };
+  return (
+    <>
+      <Row label={s.appLink} hint={s.appLinkHint}>
+        <Switch checked={on} onChange={(v) => void act(() => saveSettings(client, { claudeAppLink: v }))} label={s.appLink} />
+      </Row>
+      {on && (
+        <>
+          <Row label={claude.appSeen ? s.appSeen : s.appUnseen} hint={claude.appSeen ? undefined : s.appUnseenHint}>
+            {claude.appSeen && (
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void act(() => api.addToClaudeApp(false))}>
+                {s.appAddAgain}
+              </Button>
+            )}
+            {claude.appSeen ? (
+              <Button size="sm" onClick={() => void askClaudeApp()}>
+                {s.appAsk}
+              </Button>
+            ) : (
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => void act(() => api.addToClaudeApp(false))}>
+                {s.appAdd}
+              </Button>
+            )}
+          </Row>
+          <div className="-ml-3 flex flex-wrap gap-x-1">
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void act(() => api.addToClaudeApp(true))}>
+              {s.appShow}
+            </Button>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void act(copyCommand)}>
+              {s.appCode}
+            </Button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 /** Link the user's own Claude, and what it may do by itself (D-170). */
 export function ClaudeSettings() {
   const claude = useClaude().data;
@@ -97,7 +142,10 @@ export function ClaudeSettings() {
   const waiting = counts?.waiting ?? 0;
   return (
     <Section id="claude" title={s.title} intro={s.intro}>
-      <h3 className="font-display text-md font-bold text-ink">{titleCase(s.withKey)}</h3>
+      <h3 className="font-display text-md font-bold text-ink">{titleCase(s.withApp)}</h3>
+      <p className="mt-1 max-w-2xl text-sm text-ink-3">{s.withAppHint}</p>
+      <div className="mt-2">{claude && <AppLink claude={claude} on={settings?.claudeAppLink ?? claude.appLink} />}</div>
+      <h3 className="mt-6 border-t border-line pt-5 font-display text-md font-bold text-ink">{titleCase(s.withKey)}</h3>
       <p className="mt-1 max-w-2xl text-sm text-ink-3">{s.withKeyHint}</p>
       <div className="mt-2">
         {claude && !claude.keyEnds && <LinkKey />}
@@ -138,7 +186,7 @@ export function ClaudeSettings() {
           </>
         )}
       </div>
-      {counts && (claude.keyEnds || counts.review + counts.applied > 0) && (
+      {counts && (claude.keyEnds || claude.appLink || counts.review + counts.applied > 0) && (
         <div className="mt-6 border-t border-line pt-5">
           <h3 className="font-display text-md font-bold text-ink">{titleCase(s.answers)}</h3>
           <div className="mt-2">

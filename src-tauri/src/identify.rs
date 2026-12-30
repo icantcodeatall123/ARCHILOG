@@ -26,6 +26,7 @@ use crate::commands::{self, CommandResult};
 use crate::error::{AppError, AppResult};
 use crate::events::JobProgress;
 use crate::keychain;
+use crate::link::AppLink;
 use crate::settings::AppSettings;
 use crate::state::AppState;
 
@@ -92,8 +93,9 @@ pub struct ClaudeState {
     pub counts: IdentifyCounts,
     /// New images that wait for a yes, because there are many.
     pub offered: u32,
-    /// The Claude app can reach the library right now.
+    /// The user's Claude app may reach the library, and has done so.
     pub app_link: bool,
+    pub app_seen: bool,
 }
 
 fn rules(s: &AppSettings) -> Rules {
@@ -200,14 +202,15 @@ impl Identifier {
         self.wake.send_modify(|n| *n += 1);
     }
 
-    async fn state(&self, app_link: bool) -> AppResult<ClaudeState> {
+    async fn state(&self, link: Option<&AppLink>) -> AppResult<ClaudeState> {
         let counts = self.store.identify_counts().await?;
         Ok(ClaudeState {
             key_ends: self.linked.lock().as_ref().map(|l| l.ends.clone()),
             problem: *self.problem.lock(),
             counts,
             offered: self.offered.lock().len() as u32,
-            app_link,
+            app_link: link.is_some_and(AppLink::is_on),
+            app_seen: link.is_some_and(AppLink::is_seen),
         })
     }
 
@@ -422,7 +425,7 @@ impl Identifier {
     // ---- telling the app --------------------------------------------------------------------
 
     /// With no images named: only the state of the link changed.
-    fn changed(&self, asset_ids: &[String]) {
+    pub fn changed(&self, asset_ids: &[String]) {
         (self.notify)(Notice::Changed(if asset_ids.is_empty() {
             about(&[JOB_ID.to_owned()])
         } else {
@@ -431,6 +434,10 @@ impl Identifier {
     }
 
     async fn report(&self, status: &str) {
+        // Without a key nothing here works on the queue: it waits for the Claude app to ask.
+        if self.linked.lock().is_none() {
+            return;
+        }
         let waiting = self
             .store
             .identify_counts()
@@ -502,7 +509,8 @@ fn identifier(state: &AppState) -> AppResult<Arc<Identifier>> {
 #[tauri::command]
 #[specta::specta]
 pub async fn claude_state(state: State<'_, AppState>) -> AppResult<ClaudeState> {
-    identifier(&state)?.state(false).await
+    let link = crate::files::svc(&state)?.app_link();
+    identifier(&state)?.state(link.as_deref()).await
 }
 
 /// Link the user's own Claude with their API key. The key is checked first, which is free.
@@ -547,10 +555,13 @@ pub async fn open_console(app: AppHandle) -> AppResult<()> {
 pub async fn unlink_claude(state: State<'_, AppState>) -> AppResult<()> {
     let me = identifier(&state)?;
     keychain::delete_claude_key()?;
+    me.offered.lock().clear();
+    // First, since the end of the job is only told while a key is linked.
+    me.stop().await?;
     *me.linked.lock() = None;
     *me.problem.lock() = None;
-    me.offered.lock().clear();
-    me.stop().await
+    me.changed(&[]);
+    Ok(())
 }
 
 /// Ask Claude about these images, whatever they are set to now. Returns how many are queued.
@@ -663,23 +674,23 @@ pub async fn reject_identification(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use anthropic::transport::mock::MockHttpClient;
     use archilog_index::{Indexer, Scope};
     use serde_json::json;
 
     use super::*;
 
-    struct Desk {
-        me: Arc<Identifier>,
+    pub(crate) struct Desk {
+        pub me: Arc<Identifier>,
         api: MockHttpClient,
-        images: Vec<String>,
-        store: Store,
-        _dir: tempfile::TempDir,
+        pub images: Vec<String>,
+        pub store: Store,
+        pub dir: tempfile::TempDir,
     }
 
     /// A library with `n` photos of a painting on a wall, and a linked Claude that is a mock.
-    async fn desk(n: u8) -> Desk {
+    pub(crate) async fn desk(n: u8) -> Desk {
         let dir = tempfile::tempdir().unwrap();
         let photos = dir.path().join("Museum");
         std::fs::create_dir_all(&photos).unwrap();
@@ -719,7 +730,7 @@ mod tests {
             api,
             images: report.added,
             store,
-            _dir: dir,
+            dir,
         }
     }
 
@@ -791,7 +802,7 @@ mod tests {
         let many = vec![d.images[0].clone(); ASK_ABOVE + 1];
         d.me.arrived(&many).await;
         assert_eq!(d.store.identify_counts().await.unwrap().waiting, 0);
-        assert_eq!(d.me.state(false).await.unwrap().offered, 1);
+        assert_eq!(d.me.state(None).await.unwrap().offered, 1);
     }
 
     #[tokio::test]
@@ -801,7 +812,7 @@ mod tests {
         let no = json!({ "type": "error", "error": { "type": "authentication_error", "message": "invalid x-api-key" } });
         d.api.push_json(401, no.to_string());
         d.empty_the_queue().await;
-        let s = d.me.state(false).await.unwrap();
+        let s = d.me.state(None).await.unwrap();
         assert_eq!((s.problem, s.counts.waiting), (Some(ClaudeProblem::Key), 2));
         assert_eq!(s.key_ends.as_deref(), Some("wxyz"));
         assert_eq!(d.api.requests().len(), 1);

@@ -113,6 +113,25 @@ impl Default for AppSettings {
     }
 }
 
+const APP_SEEN: &str = "claude_app_seen";
+
+/// Whether a Claude app has ever called (D-171). Kept apart from the user's own settings, which
+/// the window saves as a whole and would write over.
+pub async fn app_seen(store: &Store) -> bool {
+    sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM settings WHERE key = ?")
+        .bind(APP_SEEN)
+        .fetch_one(&store.pool)
+        .await
+        .is_ok_and(|n| n > 0)
+}
+
+pub async fn save_app_seen(store: &Store) {
+    let _ = sqlx::query("INSERT OR IGNORE INTO settings (key, value) VALUES (?, 'true')")
+        .bind(APP_SEEN)
+        .execute(&store.pool)
+        .await;
+}
+
 pub fn default_file_types() -> Vec<String> {
     [
         "jpg", "jpeg", "png", "webp", "tif", "tiff", "gif", "bmp", "heic", "heif", "avif",

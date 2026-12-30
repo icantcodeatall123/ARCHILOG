@@ -430,11 +430,11 @@ async fn the_queue_goes_from_waiting_to_an_answer() {
     assert!(l.s.take_waiting("api").await.unwrap().is_none());
     l.s.requeue_running().await.unwrap();
     assert_eq!(l.s.identify_counts().await.unwrap().waiting, 1);
-    let open = l.s.unidentified(None, 10).await.unwrap();
+    let (open, total) = l.s.unidentified(None, 1).await.unwrap();
     assert_eq!(
-        open.len(),
-        2,
-        "the one waiting and the one never asked about"
+        (open.len(), total),
+        (1, 2),
+        "one waits, one was never asked about"
     );
     assert!(!open.contains(&first));
     // An image removed from the library leaves the queue.

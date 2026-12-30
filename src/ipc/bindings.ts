@@ -150,6 +150,15 @@ export const commands = {
 	trimCache: (options?: InvokeOptions) => typedError<number, AppError>(__TAURI_INVOKE("trim_cache", undefined, options)),
 	/**  Open one of Archilog's own folders in Explorer: "data", "backups", "logs", or "cache". */
 	openAppFolder: (which: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("open_app_folder", { which }, options)),
+	/**
+	 *  Make the bundle and hand it to the Claude app, which asks the user to install it. With `show`
+	 *  it is shown in its folder instead: some copies of the Claude app don't open such files.
+	 */
+	addToClaudeApp: (show: boolean, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("add_to_claude_app", { show }, options)),
+	/**  The line that adds Archilog to Claude Code, for users who work there. */
+	claudeCodeCommand: (options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("claude_code_command", undefined, options)),
+	/**  Open the Claude app with this message ready to send. The user sends it. */
+	askClaudeApp: (message: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("ask_claude_app", { message }, options)),
 	/**  XMP keyword → tag mappings used during scans. */
 	keywordMappings: (options?: InvokeOptions) => typedError<KeywordMapping_Serialize[], AppError>(__TAURI_INVOKE("keyword_mappings", undefined, options)),
 	missingFiles: (options?: InvokeOptions) => typedError<MissingFile_Serialize[], AppError>(__TAURI_INVOKE("missing_files", undefined, options)),
@@ -495,8 +504,9 @@ export type ClaudeState_Deserialize = {
 	counts: IdentifyCounts,
 	/**  New images that wait for a yes, because there are many. */
 	offered: number,
-	/**  The Claude app can reach the library right now. */
+	/**  The user's Claude app may reach the library, and has done so. */
 	appLink: boolean,
+	appSeen: boolean,
 };
 
 export type ClaudeState_Serialize = {
@@ -506,8 +516,9 @@ export type ClaudeState_Serialize = {
 	counts: IdentifyCounts,
 	/**  New images that wait for a yes, because there are many. */
 	offered: number,
-	/**  The Claude app can reach the library right now. */
+	/**  The user's Claude app may reach the library, and has done so. */
 	appLink: boolean,
+	appSeen: boolean,
 };
 
 export type CollectionCover = CollectionCover_Serialize | CollectionCover_Deserialize;
@@ -2249,6 +2260,9 @@ export type MockCommandHandlers = {
     clearCache: () => null | Promise<null>,
     trimCache: () => number | Promise<number>,
     openAppFolder: (args: { which: string }) => null | Promise<null>,
+    addToClaudeApp: (args: { show: boolean }) => null | Promise<null>,
+    claudeCodeCommand: () => string | Promise<string>,
+    askClaudeApp: (args: { message: string }) => null | Promise<null>,
     keywordMappings: () => KeywordMapping_Serialize[] | Promise<KeywordMapping_Serialize[]>,
     missingFiles: () => MissingFile_Serialize[] | Promise<MissingFile_Serialize[]>,
     relink: (args: { mode: string; fileIds: string[]; path: string | null; from: string | null; to: string | null }) => RelinkResult | Promise<RelinkResult>,
@@ -2350,6 +2364,9 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "clear_cache": return mockCommandHandler(mockHandlers.clearCache, "clear_cache", args);
             case "trim_cache": return mockCommandHandler(mockHandlers.trimCache, "trim_cache", args);
             case "open_app_folder": return mockCommandHandler(mockHandlers.openAppFolder, "open_app_folder", args);
+            case "add_to_claude_app": return mockCommandHandler(mockHandlers.addToClaudeApp, "add_to_claude_app", args);
+            case "claude_code_command": return mockCommandHandler(mockHandlers.claudeCodeCommand, "claude_code_command", args);
+            case "ask_claude_app": return mockCommandHandler(mockHandlers.askClaudeApp, "ask_claude_app", args);
             case "keyword_mappings": return mockCommandHandler(mockHandlers.keywordMappings, "keyword_mappings", args);
             case "missing_files": return mockCommandHandler(mockHandlers.missingFiles, "missing_files", args);
             case "relink": return mockCommandHandler(mockHandlers.relink, "relink", args);

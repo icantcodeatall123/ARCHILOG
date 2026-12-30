@@ -67,10 +67,26 @@ impl AppPaths {
     }
 }
 
+/// `AppPaths::data` for a process without the Tauri app: the one the Claude app starts.
+pub fn data_dir_alone() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("ARCHILOG_DATA_DIR") {
+        return Some(PathBuf::from(dir));
+    }
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else {
+        std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share"))
+    };
+    base.map(|b| b.join(APP_NAME))
+}
+
 /// Write one of Archilog's own small files whole, for this user's eyes: the address and token of
-/// the Claude app link, and the key file of development builds.
+/// the Claude app link, the extension for the Claude app, and the key file of development builds.
 pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]

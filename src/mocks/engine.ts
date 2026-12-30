@@ -720,10 +720,12 @@ export class MockEngine {
   }
 
   /** Browser mode has no Claude: every photo is taken for the same famous painting. */
-  identify(assetIds: string[]) {
+  identify(assetIds: string[], byKey = true) {
     const now = new Date().toISOString();
     for (const a of this.db.assets.filter((x) => assetIds.includes(x.id))) {
       a.identification = { assetId: a.id, status: "review", source: "api", found: SAMPLE_ANSWER, error: null, model: "claude-opus-5-6", requestedAt: now, finishedAt: now };
+      // Without a key it waits until the user asks in their Claude app.
+      if (!byKey) Object.assign(a.identification, { status: "waiting", source: null, found: null, model: null, finishedAt: null });
     }
   }
 

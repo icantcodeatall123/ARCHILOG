@@ -253,23 +253,32 @@ impl Store {
     }
 
     /// Images no one has named: in no work, not set as an element, and not asked about before.
-    /// The queue comes first, in its own order, then the newest images.
+    /// The queue comes first, in its own order, then the newest images. Images whose file can't be
+    /// opened are left out, since there is nothing to look at. Also returns how many there are.
     pub async fn unidentified(
         &self,
         domain: Option<Domain>,
         limit: u32,
-    ) -> StoreResult<Vec<String>> {
-        Ok(sqlx::query_scalar(
-            "SELECT a.id FROM assets a LEFT JOIN identifications i ON i.asset_id = a.id
+    ) -> StoreResult<(Vec<String>, u32)> {
+        const OPEN: &str = "FROM assets a LEFT JOIN identifications i ON i.asset_id = a.id
              WHERE (?1 IS NULL OR a.domain = ?1)
                AND (i.status = 'waiting' OR (i.asset_id IS NULL AND a.anonymous = 0
                  AND NOT EXISTS (SELECT 1 FROM asset_projects ap WHERE ap.asset_id = a.id)))
-             ORDER BY i.status IS NULL, i.requested_at, a.added_at DESC, a.id LIMIT ?2",
-        )
-        .bind(domain.map(Domain::as_str))
+               AND EXISTS (SELECT 1 FROM files f WHERE f.asset_id = a.id AND f.status = 'ok')";
+        let domain = domain.map(Domain::as_str);
+        let ids = sqlx::query_scalar(sqlf!(
+            "SELECT a.id {OPEN}
+             ORDER BY i.status IS NULL, i.requested_at, a.added_at DESC, a.id LIMIT ?2"
+        ))
+        .bind(domain)
         .bind(i64::from(limit))
         .fetch_all(&self.pool)
-        .await?)
+        .await?;
+        let total: i64 = sqlx::query_scalar(sqlf!("SELECT COUNT(*) {OPEN}"))
+            .bind(domain)
+            .fetch_one(&self.pool)
+            .await?;
+        Ok((ids, total as u32))
     }
 
     pub async fn asset_domain(&self, asset_id: &str) -> StoreResult<Option<Domain>> {

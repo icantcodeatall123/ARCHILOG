@@ -22,6 +22,8 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::events::{JobProgress, JobsEvent, emit_changed};
 use crate::identify::{Identifier, Notice};
+use crate::link::AppLink;
+use crate::paths::AppPaths;
 use crate::settings::AppSettings;
 
 /// How often polling roots and offline roots are checked.
@@ -79,16 +81,17 @@ pub struct IndexService {
     pub cache_limit_bytes: Mutex<u64>,
     /// Set right after the start; it reports through this service (D-170).
     identifier: OnceLock<Arc<Identifier>>,
+    app_link: OnceLock<Arc<AppLink>>,
 }
 
 impl IndexService {
     pub fn start(
         app: AppHandle,
         store: Store,
-        cache_dir: PathBuf,
+        paths: &AppPaths,
         settings: &AppSettings,
     ) -> Arc<Self> {
-        let cache = Arc::new(DiskCache::new(cache_dir));
+        let cache = Arc::new(DiskCache::new(paths.cache.clone()));
         let pool = Arc::new(archilog_index::build_pool());
         let indexer = Arc::new(Indexer::new(store.clone(), cache.clone(), pool));
         let (tx, rx) = unbounded_channel();
@@ -105,6 +108,7 @@ impl IndexService {
             last_jobs_emit: Mutex::new(Instant::now() - JOB_EMIT_EVERY),
             cache_limit_bytes: Mutex::new(0),
             identifier: OnceLock::new(),
+            app_link: OnceLock::new(),
         });
         svc.settings_changed(settings);
         let s = svc.clone();
@@ -119,6 +123,14 @@ impl IndexService {
                 Notice::Job(p) => s.clone().show_job(p),
             }),
         );
+        let link = Arc::new(AppLink::new(
+            svc.store.clone(),
+            identifier.clone(),
+            &paths.data,
+        ));
+        let _ = svc.app_link.set(link.clone());
+        let on = settings.claude_app_link;
+        tauri::async_runtime::spawn(async move { link.resume(on).await });
         let _ = svc.identifier.set(identifier);
         let s = svc.clone();
         tauri::async_runtime::spawn(async move { s.boot(rx).await });
@@ -135,6 +147,11 @@ impl IndexService {
         if let Some(i) = self.identifier.get() {
             i.settings_changed(settings);
         }
+    }
+
+    /// Set right after the start, before any command can ask.
+    pub fn app_link(&self) -> Option<Arc<AppLink>> {
+        self.app_link.get().cloned()
     }
 
     pub fn identifier(&self) -> Option<Arc<Identifier>> {

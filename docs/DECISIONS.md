@@ -1054,3 +1054,14 @@ One entry per decision: context, decision, reason. Newest last.
 - `is:suggested` and `is:identified` find the images. A work set by hand settles the question, and the suggestion goes away.
 - Opus 5.6 is the default because naming a work from a photo is a matter of knowledge, and a wrong name costs more than the few cents. Sonnet 5.6 and Haiku 5.5 can be picked.
 - The SDK needs Rust 1.94.1, so that is the workspace's `rust-version`.
+
+## D-171 The user's Claude app reaches the library over MCP
+- Asked for: "they add the MCP to it or however. Like how mydash works how it's tied into my individual account."
+- **A local extension, not a hosted connector.** MyDash is a website, so claude.ai can sign in to it. Archilog has no server and the library stays on the PC, so the Claude app starts a small program here instead. The user's own plan does the work, and nothing passes through the developer.
+- **Three tools**: list the images with no work, look at one photo, save which work it is. There is no tool that deletes, moves or reads anything else. An answer goes through the same rules as one from the API (D-170): sure ones are filed, the others wait as suggestions.
+- **How it is joined up.** Settings makes an extension file (`%APPDATA%\Archilog\claude\Archilog.mcpb`, `src-tauri/src/extension.rs`) and opens it, and the Claude app asks the user to install it. The extension starts `archilog.exe mcp` (`src-tauri/src/mcp.rs`), which speaks MCP and passes each call to the running app (`src-tauri/src/link.rs`).
+- **Off until switched on** (`claudeAppLink`). While on, the app listens on 127.0.0.1 only, on a new port and with a new random token each start. Both are in `%APPDATA%\Archilog\link.json`, which only this Windows user can read, and which is removed when the switch goes off.
+- **One start per message.** The extension starts the program for one message and lets it exit. A copy that stayed open would keep the updater from replacing `archilog.exe`.
+- **The user has to ask.** A Claude app does not work by itself, so "Identify with Claude" puts the images first in the list and opens the app with the message ready to send. With an API key linked too, the key is used.
+- Both kinds of MCP client are served: those that open with `initialize` (2025-11-25 and before) and those that send the version with each request (2026-07-28).
+- Some copies of the Claude app on Windows do not open extension files. "Show the file" is there to drag it in by hand, and there is a command for Claude Code.

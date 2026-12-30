@@ -41,8 +41,8 @@ serde_json.workspace = true
 thiserror.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
-uuid.workspace = true
-tokio.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+tokio = { workspace = true, features = ["net", "io-util"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 tracing-appender.workspace = true
@@ -61,6 +61,8 @@ tauri-plugin-updater.workspace = true
 reqwest.workspace = true
 anthropic.workspace = true
 schemars.workspace = true
+zip.workspace = true
+base64.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Credentials"] }

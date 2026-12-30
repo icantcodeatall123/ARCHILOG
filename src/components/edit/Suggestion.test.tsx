@@ -8,7 +8,7 @@ import { createFixtureDb } from "@/mocks/fixtures";
 import { useUiStore } from "@/state/ui";
 
 function start(hash: string, linked = true) {
-  const ctx = installBrowserMocks({ engine: new MockEngine(createFixtureDb({ art: true })), claude: { keyEnds: linked ? "wxyz" : null, problem: null, offered: 0, appLink: false } });
+  const ctx = installBrowserMocks({ engine: new MockEngine(createFixtureDb({ art: true })), claude: { keyEnds: linked ? "wxyz" : null, problem: null, offered: 0, appSeen: false } });
   // One photo in the Inbox, of nothing yet.
   const photo = ctx.engine.db.assets.find((a) => a.domain === "art")!;
   for (const a of ctx.engine.db.assets) if (!a.projectId && a.id !== photo.id) a.tagIds = ["t-stair"];
@@ -57,6 +57,20 @@ describe("identifying with the user's Claude", () => {
     await screen.findByText(/Filed by Claude/);
     await user.click(screen.getByRole("button", { name: "Not this work" }));
     await waitFor(() => expect(photo().projectId).toBeNull());
+  });
+
+  it("queues for the Claude app and opens it, when only that is linked", async () => {
+    const { ctx, photo } = start("#/triage", false);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Identify with Claude" }));
+    await user.click(await screen.findByRole("switch", { name: "Let the Claude app reach Archilog" }));
+    await user.click(await screen.findByRole("button", { name: "Add to Claude" }));
+    expect(await screen.findByText("Your Claude app is connected")).toBeInTheDocument();
+    act(() => void (window.location.hash = "#/triage"));
+    await user.click(await screen.findByRole("button", { name: "Identify with Claude" }));
+    expect(await screen.findByText("Waiting for your Claude app")).toBeInTheDocument();
+    expect(photo().identification?.status).toBe("waiting");
+    expect(ctx.calls.filter((c) => c.cmd === "askClaudeApp")).toHaveLength(1);
   });
 
   it("shows the cost before many images are sent", async () => {

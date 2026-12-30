@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export type MockContext = {
   engine: MockEngine;
   /** The linked Claude: tests link one or give it a problem here. */
-  claude: Pick<ClaudeState, "keyEnds" | "problem" | "offered" | "appLink">;
+  claude: Pick<ClaudeState, "keyEnds" | "problem" | "offered" | "appSeen">;
   settings: AppSettings;
   /** What the updater reports (tests stage an update by setting `ready`). */
   update: UpdateStatus;
@@ -64,7 +64,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     engine: ctx?.engine ?? new MockEngine(createFixtureDb()),
     settings: ctx?.settings ?? { ...DEFAULT_SETTINGS },
     calls: ctx?.calls ?? [],
-    claude: ctx?.claude ?? { keyEnds: null, problem: null, offered: 0, appLink: false },
+    claude: ctx?.claude ?? { keyEnds: null, problem: null, offered: 0, appSeen: false },
     update: ctx?.update ?? { build: "dev", enabled: false, ready: null },
   };
   const delay = async () => {
@@ -96,7 +96,14 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     cropToPiece: ({ assetIds }) =>
       // Browser mode has no detector: a frame in the middle stands for what it finds.
       rec("cropToPiece", assetIds, () => c.engine.execute({ type: "setCrop", frames: assetIds.map((assetId) => ({ assetId, rect: { x: 0.25, y: 0.14, w: 0.5, h: 0.58 } })), byHand: true })),
-    claudeState: () => rec("claudeState", null, () => ({ ...c.claude, counts: c.engine.identifyCounts() })),
+    claudeState: () => rec("claudeState", null, () => ({ ...c.claude, appLink: c.settings.claudeAppLink, counts: c.engine.identifyCounts() })),
+    addToClaudeApp: ({ show }) =>
+      rec("addToClaudeApp", { show }, () => {
+        c.claude = { ...c.claude, appSeen: true };
+        return null;
+      }),
+    claudeCodeCommand: () => rec("claudeCodeCommand", null, () => 'claude mcp add --scope user archilog -- "C:\\Archilog\\archilog.exe" mcp'),
+    askClaudeApp: ({ message }) => rec("askClaudeApp", { message }, () => null),
     // Any key that looks like one is accepted.
     linkClaude: ({ key }) =>
       rec("linkClaude", null, () => {
@@ -112,7 +119,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     openConsole: () => rec("openConsole", null, () => null),
     identify: ({ assetIds }) =>
       rec("identify", assetIds, () => {
-        c.engine.identify(assetIds);
+        c.engine.identify(assetIds, !!c.claude.keyEnds);
         return assetIds.length;
       }),
     answerIdentifyOffer: ({ accept }) =>

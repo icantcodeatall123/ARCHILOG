@@ -406,6 +406,9 @@ pub async fn set_settings(
     crate::settings::save(&state.store, &s).await?;
     if let Some(svc) = state.index.get() {
         svc.settings_changed(&s);
+        if let Some(link) = svc.app_link() {
+            link.set(s.claude_app_link).await?;
+        }
     }
     state.dev_latency_ms.store(ms, Ordering::Relaxed);
     let mut cs = ChangeSet::default();

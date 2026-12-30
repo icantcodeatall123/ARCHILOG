@@ -9,12 +9,15 @@ pub mod devtools;
 pub mod error;
 pub mod events;
 pub mod export;
+pub mod extension;
 pub mod files;
 pub mod identify;
 pub mod indexing;
 pub mod ipc;
 pub mod keychain;
+pub mod link;
 pub mod lookup;
+pub mod mcp;
 pub mod paths;
 pub mod pieces;
 pub mod scheme;
@@ -31,6 +34,10 @@ use crate::state::{AppState, DbHealth};
 
 /// Start the desktop app.
 pub fn run() {
+    // Started by the user's Claude app, not by the user: no window, and no wait for an update.
+    if std::env::args().nth(1).as_deref() == Some(mcp::ARG) {
+        return mcp::serve();
+    }
     let builder = ipc::specta_builder();
     // Started by the program an update replaced: wait for it to exit before anything else.
     update::settle_after_update();
@@ -72,7 +79,7 @@ pub fn run() {
             let svc = indexing::IndexService::start(
                 app.handle().clone(),
                 state.store.clone(),
-                state.paths.cache.clone(),
+                &state.paths,
                 &settings,
             );
             state.index.set(svc);

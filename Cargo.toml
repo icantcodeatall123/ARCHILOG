@@ -34,6 +34,9 @@ too_many_arguments = "allow"
 # The user's own Claude, with their key (src-tauri/src/claude.rs, D-170): Windows TLS, no logging.
 anthropic = { version = "0.5.0", default-features = false, features = ["native-tls", "schemars"] }
 schemars = "1"
+# Stored only: the Claude app bundle is two small files and an icon.
+zip = { version = "9.10.1", default-features = false }
+base64 = "0.22.1"
 # The work lookup only (src-tauri/src/lookup.rs): Windows TLS, no other network use.
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "query", "form"] }
 archilog-core = { path = "crates/archilog-core" }
