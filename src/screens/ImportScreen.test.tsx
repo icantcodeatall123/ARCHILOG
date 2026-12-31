@@ -98,7 +98,8 @@ describe("names of imported files", () => {
     await user.clear(file);
     await user.type(file, "{{title}");
     // A part goes in where the cursor is, and pressing it doesn't save half a pattern.
-    await user.click(screen.getAllByRole("button", { name: "Insert {year}" })[0]!);
+    // The first one belongs to the patterns for architecture.
+    await user.click(screen.getAllByRole("button", { name: "Insert {year}" })[1]!);
     expect(file).toHaveValue("{title}{year}");
     expect(ctx.settings.artFilePattern).toBe("{artist} - {title} ({year})");
     expect(await screen.findByText("The Starry Night1889.jpg")).toBeInTheDocument();

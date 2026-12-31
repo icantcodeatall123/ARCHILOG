@@ -99,7 +99,7 @@ export function CommandPalette() {
             <Command.Item className={item} onSelect={() => { close(); toggleTheme(); }}>
               {isDark ? strings.shell.toLight : strings.shell.toDark} <Kbd keys="Ctrl+Shift+L" />
             </Command.Item>
-            {([["art", strings.domain.showArt], ["architecture", strings.domain.showArchitecture], ["both", strings.domain.showBoth]] as const).map(([d, label]) => (
+            {([["architecture", strings.domain.showArchitecture], ["art", strings.domain.showArt], ["both", strings.domain.showBoth]] as const).map(([d, label]) => (
               <Command.Item key={d} className={item} onSelect={() => { close(); setScope(d); }}>
                 {label}
               </Command.Item>

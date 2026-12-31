@@ -1,4 +1,4 @@
-// Art, architecture, or both (D-169): the switch in the top bar that says which half of the
+// Architecture, art, or both (D-169): the switch in the top bar that says which half of the
 // library shows, on every screen.
 import { motion } from "motion/react";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
@@ -9,8 +9,8 @@ import { strings } from "@/strings";
 
 const s = strings.domain;
 const OPTIONS: { value: LibraryDomain; label: string; title: string }[] = [
-  { value: "art", label: s.art, title: s.showArt },
   { value: "architecture", label: s.architecture, title: s.showArchitecture },
+  { value: "art", label: s.art, title: s.showArt },
   { value: "both", label: s.both, title: s.showBoth },
 ];
 

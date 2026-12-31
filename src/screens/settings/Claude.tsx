@@ -177,11 +177,11 @@ export function ClaudeSettings() {
             <Row label={s.model} hint={s.costHint(costText(settings?.claudeModel, 100))}>
               <Segmented label={s.model} value={claudeModel(settings?.claudeModel).id} onChange={(claudeModel) => void save({ claudeModel })} options={CLAUDE_MODELS.map((m) => ({ value: m.id, label: m.name }))} />
             </Row>
-            <Row label={s.newArt}>
-              <Switch checked={settings?.identifyNewArt ?? true} onChange={(v) => void save({ identifyNewArt: v })} label={s.newArt} />
-            </Row>
             <Row label={s.newArchitecture}>
               <Switch checked={settings?.identifyNewArchitecture ?? false} onChange={(v) => void save({ identifyNewArchitecture: v })} label={s.newArchitecture} />
+            </Row>
+            <Row label={s.newArt}>
+              <Switch checked={settings?.identifyNewArt ?? true} onChange={(v) => void save({ identifyNewArt: v })} label={s.newArt} />
             </Row>
           </>
         )}

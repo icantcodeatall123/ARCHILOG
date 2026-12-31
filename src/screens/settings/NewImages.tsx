@@ -43,15 +43,15 @@ export function NewImages() {
         </Row>
       </Section>
       <Section id="imports" title={s.imports} intro={s.importsIntro}>
-        <ImportFolder domain="art" label={s.importArt} />
         <ImportFolder domain="architecture" label={s.importArchitecture} />
+        <ImportFolder domain="art" label={s.importArt} />
         <Row label={s.fileByWork} hint={s.fileByWorkHint}>
           <Switch checked={byWork} onChange={(v) => void save({ fileByWork: v })} label={s.fileByWork} />
         </Row>
         {settings && byWork && (
           <>
-            <Names domain="art" settings={settings} saving={saving} />
             <Names domain="architecture" settings={settings} saving={saving} />
+            <Names domain="art" settings={settings} saving={saving} />
             <ApplyNames saving={saving} />
           </>
         )}

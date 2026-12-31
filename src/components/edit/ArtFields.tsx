@@ -24,8 +24,8 @@ export function DomainChoice({ value, onChange }: { value: Domain | null; onChan
       value={value}
       onChange={onChange}
       options={[
-        { value: "art", label: d.art },
         { value: "architecture", label: d.architecture },
+        { value: "art", label: d.art },
       ]}
     />
   );

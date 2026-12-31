@@ -14,13 +14,13 @@ const withArt = () => installBrowserMocks({ engine: new MockEngine(createFixture
 beforeEach(() => act(() => useUiStore.getState().set({ group: "none", openGroup: null, libraryDomain: "both" })));
 afterEach(() => act(() => useUiStore.getState().set({ libraryDomain: "both" })));
 
-describe("art, architecture, or both", () => {
+describe("architecture, art, or both", () => {
   it("shows one half of the library on every list, and keeps the choice", async () => {
     const ctx = withArt();
     window.location.hash = "#/";
     render(<App />);
     const user = userEvent.setup();
-    const half = await screen.findByRole("radiogroup", { name: "Art, architecture, or both" });
+    const half = await screen.findByRole("radiogroup", { name: "Architecture, art, or both" });
     await waitFor(() => expect(cardIds().some(isArt) && cardIds().some((id) => !isArt(id))).toBe(true));
 
     await user.click(within(half).getByRole("radio", { name: "Art" }));

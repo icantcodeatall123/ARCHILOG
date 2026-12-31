@@ -131,14 +131,14 @@ export const strings = {
   },
   // The two halves of the library (D-169), and the switch in the top bar that picks one.
   domain: {
-    label: "Art, architecture, or both",
+    label: "Architecture, art, or both",
     of: "Part of",
     art: "Art",
     architecture: "Architecture",
     both: "Both",
     showArt: "Show only art",
     showArchitecture: "Show only architecture",
-    showBoth: "Show art and architecture",
+    showBoth: "Show architecture and art",
     toArt: "File under art",
     toArchitecture: "File under architecture",
     moved: (n: number, to: "art" | "architecture") => `${plural(n, "image", "images")} filed under ${to}`,
@@ -298,7 +298,7 @@ export const strings = {
       {
         short: "Find",
         title: "Find what you're looking for",
-        body: "The switch at the top shows art, architecture or both. Open Elements to pick by element, architect or artist, work, material, style, or place. Search takes the same filters as words:",
+        body: "The switch at the top shows architecture, art or both. Open Elements to pick by element, architect or artist, work, material, style, or place. Search takes the same filters as words:",
       },
       {
         short: "Tag and file",
