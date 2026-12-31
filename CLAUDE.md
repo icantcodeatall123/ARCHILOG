@@ -57,6 +57,6 @@ Commit at the end of each slice. Never commit a library database, caches, thumbn
 
 ## Two-computer rules
 - Run `git pull` before you start work.
-- Work on a branch, not on `main`.
-- Commit and push the branch at the end of each session. Do not change the version number.
-- Merge to `main` and change the version number only when I ask for a release.
+- Work on `main`, not on a branch. If a cloud session can only push its own branch, merge that branch to `main` when the work is done.
+- Commit and push `main` at the end of each session.
+- Change the version number only when I ask for a release.
