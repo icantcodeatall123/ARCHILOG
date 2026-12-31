@@ -85,7 +85,7 @@ Long paths (> 260 chars) use the `\\?\` prefix internally. Unicode names are kep
 
 Archilog makes two kinds of network request.
 
-**The update check** (`src-tauri/src/update.rs`, D-160), once at each start of an installed copy: a GET of `https://github.com/icantcodeatall123/ARCHILOG/releases/latest/download/latest.json` and, when it names a newer version, a download of that release's installer. GitHub sees the address it comes from; nothing about the library, its files, or the user is sent. Offline, the check fails quietly and the app runs on.
+**The update check** (`src-tauri/src/update.rs`, D-160), once at each start of an installed copy: a GET of `https://github.com/icantcodeatall123/archilog-releases/releases/latest/download/latest.json` and, when it names a newer version, a download of that release's installer. GitHub sees the address it comes from; nothing about the library, its files, or the user is sent. Offline, the check fails quietly and the app runs on.
 
 The other is made only when the user asks for it: **Look up** in the new-work form (`src-tauri/src/lookup.rs`, D-082).
 

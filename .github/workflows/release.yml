@@ -1,6 +1,11 @@
 # Build, sign and publish a release when a version tag (v1.2.3) is pushed. Installed copies read
 # the release's latest.json at start-up and update themselves (D-160). Make a tag with
 # `pnpm release <version>`.
+#
+# The release goes to the public repo in RELEASES_REPO, which holds no code, so that this repo can
+# be private and people can still download and update (D-175). This run's own token can't write to
+# another repo: the secret RELEASES_TOKEN is a fine-grained token with Contents read and write on
+# that repo only.
 name: Release
 
 on:
@@ -9,6 +14,10 @@ on:
 
 permissions:
   contents: write
+
+env:
+  RELEASES_OWNER: icantcodeatall123
+  RELEASES_REPO: archilog-releases
 
 concurrency:
   group: release
@@ -31,6 +40,23 @@ jobs:
             exit 1
           fi
 
+      # Before the build, so that an expired token costs seconds and not a whole build.
+      - name: The releases repo can be written to
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The secret RELEASES_TOKEN is missing (see D-175 in docs/DECISIONS.md)"
+            exit 1
+          fi
+          # Drafting notes changes nothing but needs write access. Reading the repo would prove
+          # nothing: it is public.
+          if ! gh api "repos/$RELEASES_OWNER/$RELEASES_REPO/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" -f target_commitish=main --silent; then
+            echo "::error::RELEASES_TOKEN can't write to $RELEASES_OWNER/$RELEASES_REPO, or it has expired"
+            exit 1
+          fi
+
       - name: Release notes from the commit subjects since the last tag
         id: notes
         shell: bash
@@ -39,8 +65,9 @@ jobs:
           range=${prev:+$prev..}$GITHUB_REF_NAME
           {
             echo "body<<NOTES_END"
+            # A PR number would link to nothing in the public repo.
             # sed reads to the end; head would close the pipe early and fail the step (pipefail).
-            git log --no-merges --format='- %s' "$range" | grep -v '^- Release v' | sed -n '1,20p'
+            git log --no-merges --format='- %s' "$range" | grep -v '^- Release v' | sed -E 's/ \(#[0-9]+\)//g' | sed -n '1,20p'
             echo "NOTES_END"
           } >> "$GITHUB_OUTPUT"
 
@@ -60,12 +87,16 @@ jobs:
 
       - uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # The build id the app compares against staged local updates.
           ARCHILOG_BUILD_ID: ${{ github.ref_name }}
         with:
+          owner: ${{ env.RELEASES_OWNER }}
+          repo: ${{ env.RELEASES_REPO }}
+          # The default is this repo's commit, which the public repo doesn't have.
+          releaseCommitish: main
           tagName: ${{ github.ref_name }}
           releaseName: Archilog ${{ github.ref_name }}
           releaseBody: ${{ steps.notes.outputs.body }}
@@ -81,7 +112,8 @@ jobs:
       - name: Installer under a fixed name, and how to install on the release page
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_REPO: ${{ env.RELEASES_OWNER }}/${{ env.RELEASES_REPO }}
           NOTES: ${{ steps.notes.outputs.body }}
         run: |
           version=${GITHUB_REF_NAME#v}
@@ -99,3 +131,18 @@ jobs:
             echo "$NOTES"
           } > release-page.md
           gh release edit "$GITHUB_REF_NAME" --notes-file release-page.md
+
+      # Copies up to 0.4.0 look for updates in this repo. While it is public they find the new
+      # version here, and from that version on they look in the releases repo. The installer that
+      # latest.json names is in the releases repo already.
+      - name: Tell copies that still look here
+        if: ${{ !github.event.repository.private }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o latest.json \
+            "https://github.com/$RELEASES_OWNER/$RELEASES_REPO/releases/download/$GITHUB_REF_NAME/latest.json"
+          gh release create "$GITHUB_REF_NAME" latest.json --title "Archilog $GITHUB_REF_NAME" \
+            --notes "Download Archilog from https://github.com/$RELEASES_OWNER/$RELEASES_REPO/releases"

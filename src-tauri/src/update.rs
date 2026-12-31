@@ -8,8 +8,9 @@
 //! deletes the old one.
 //!
 //! Installed copies also update online (D-160): at start-up the updater plugin reads
-//! `latest.json` from the public GitHub releases, downloads a newer signed installer, and the
-//! same "Restart to update" runs it. A build staged on this PC wins over an online one.
+//! `latest.json` from the public `archilog-releases` repo (D-175), downloads a newer signed
+//! installer, and the same "Restart to update" runs it. A build staged on this PC wins over an
+//! online one.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
