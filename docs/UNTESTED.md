@@ -8,7 +8,7 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-D-169 to D-173 (art, framing, the linked Claude, importing) were built and tested on Linux, not on Windows. The web tests, typecheck, lint, fmt, clippy and the Rust tests ran there, and the Windows build was type-checked (`cargo check --target x86_64-pc-windows-gnu`). They change the schema (migration 0010), the scan and data safety (`filing.rs`, `read_only.rs`), so run `pnpm check` before the next release.
+D-169 to D-173 (art, framing, the linked Claude, importing) were built and tested on Linux: the web tests, typecheck, lint, fmt, clippy, the Rust tests and the real app. On a GitHub Windows machine (2026-12-31) the Rust tests ran and the app started. Two tests failed there, both in `heif.rs`, because the HEIC codec does not start on that machine. A library made by 0.3.0 was opened with the new version and kept all its data. `pnpm check` was not run on a PC.
 
 Only Windows can show these:
 

@@ -250,7 +250,7 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Quick tags on the keys 1 to 9, with a bar under a selection (D-152). Works can have a nickname, shown everywhere, with the full name kept and searchable (D-153). Images can be of no named work: Anonymous, out of the Inbox, grouped apart (D-154).
 
-## Phase 36: Art, the linked Claude, importing (done, not yet run on Windows)
+## Phase 36: Art, the linked Claude, importing (done, not yet tried on a PC)
 
 - Art beside architecture: every image, work and folder is one or the other, with a switch in the top bar that scopes every screen; medium, dimensions and museum for works of art; Medium, Subject and Movements facets; seed version 10 (D-169).
 - Art is framed on the piece: found on this PC when a photo comes in, set by hand in the viewer, or told by Claude. The photo is not changed (D-170).

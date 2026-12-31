@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-31)
 - Art has its own half of the library. A switch in the top bar shows Architecture, Art, or Both on every screen. A work of art has a medium, dimensions and the museum that holds it, and Medium, Subject and Movements are new lists for it (D-169).
 - New art is cropped to the piece: the wall and the room around it are left out wherever the image is shown. In the viewer, Whole photo (P) shows the room and Crop (C) sets the frame by hand. The photo itself is not changed (D-170).
 - Link your own Claude in Settings with an API key, and it says which work a photo shows. Sure answers are filed, the others wait in the Inbox as suggestions (D-171).
