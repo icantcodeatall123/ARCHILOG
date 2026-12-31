@@ -4,13 +4,13 @@ A local Windows app for images of architecture and art. It reads your folders (a
 
 ## Install
 
-1. Download **[Archilog-Setup.exe](https://github.com/icantcodeatall123/ARCHILOG/releases/latest/download/Archilog-Setup.exe)**.
+1. Download **[Archilog-Setup.exe](https://github.com/icantcodeatall123/archilog-releases/releases/latest/download/Archilog-Setup.exe)**.
 2. Open it and follow the installer. It installs for your Windows account only, so it needs no administrator rights.
 3. Open Archilog from the Start menu.
 
 Archilog runs on 64-bit Windows. The installer isn't code-signed yet, so Windows may show "Windows protected your PC" the first time: choose **More info**, then **Run anyway**. It also installs Microsoft's WebView2 if your PC doesn't have it.
 
-You install it once. When there is a new version, Archilog downloads it and shows **Update ready**; press **Restart to update**. Every version is on the [releases page](https://github.com/icantcodeatall123/ARCHILOG/releases).
+You install it once. When there is a new version, Archilog downloads it and shows **Update ready**; press **Restart to update**. Every version is on the [releases page](https://github.com/icantcodeatall123/archilog-releases/releases).
 
 To remove it, use Settings > Apps in Windows. Your images stay where they are.
 
@@ -30,7 +30,7 @@ Requires Rust (stable, MSVC), Node 24, pnpm, and the Visual Studio C++ build too
 | `pnpm tauri build` | Builds the release app and its installer (`target\release\bundle\nsis`) |
 | `pnpm install:app --build` | Builds, then installs that build on this PC (silent, per-user; closes a running copy first) |
 | `pnpm push:update` | Builds, then stages an update for the installed app: it shows "Update ready" and applies it on restart. `--restart` restarts it now |
-| `pnpm release 0.2.0` | Sets the version, commits and tags `v0.2.0`. Pushing the tag publishes a release with the installer; installed copies update themselves (D-160) |
+| `pnpm release 0.2.0` | Sets the version, commits and tags `v0.2.0`. Pushing the tag publishes a release with the installer in the public `archilog-releases` repo; installed copies update themselves (D-160) |
 
 ## Where things are
 
