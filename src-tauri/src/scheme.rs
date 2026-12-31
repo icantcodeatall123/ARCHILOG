@@ -10,6 +10,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use archilog_core::geometry::NormRect;
 use archilog_media::cache::DiskCache;
 use tauri::http::{Request, Response, StatusCode, header};
 use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
@@ -18,6 +19,8 @@ use crate::state::AppState;
 
 pub const SCHEME: &str = "archilog";
 const JPEG_Q: u8 = 85;
+/// Twice the size of a tile in the import grid, for screens with small pixels.
+const CARD_SIZE: u32 = 360;
 
 pub fn handle<R: Runtime>(
     ctx: UriSchemeContext<'_, R>,
@@ -253,6 +256,19 @@ async fn serve(state: &AppState, uri: &tauri::http::Uri) -> Served {
                 .min(50);
             crop(state, &cache, id, size, pad).await
         }
+        "piece" => {
+            let size = param(query, "s")
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(512u32)
+                .clamp(64, 4096);
+            piece(state, &cache, id, size).await
+        }
+        // A photo on a memory card, by the id it was listed with (D-173).
+        "card" => match state.cards.thumb(id, CARD_SIZE).await {
+            Some(Ok(e)) => Ok(image(e.bytes, e.mime)),
+            Some(Err(e)) => Err((StatusCode::UNPROCESSABLE_ENTITY, e)),
+            None => Err((StatusCode::NOT_FOUND, "not on the card".into())),
+        },
         _ => Err((StatusCode::NOT_FOUND, "unknown kind".into())),
     }
 }
@@ -382,15 +398,65 @@ async fn crop(
         .await
         .map_err(internal)?
         .ok_or((StatusCode::NOT_FOUND, "no box".to_string()))?;
+    let cut = Cut {
+        kind: "crop",
+        folder: "crops",
+        owner_id: region_id,
+        asset_id: &asset_id,
+        rect,
+        version,
+        pad_pct,
+    };
+    cut_out(state, cache, cut, size).await
+}
+
+/// An image framed to its piece (D-170); the whole image when it has no frame (any more).
+async fn piece(state: &AppState, cache: &Arc<DiskCache>, asset_id: &str, size: u32) -> Served {
+    let Some(rect) = state.store.piece_of(asset_id).await.map_err(internal)? else {
+        return resized(state, cache, "thumb", asset_id, size).await;
+    };
+    let cut = Cut {
+        kind: "piece",
+        folder: "pieces",
+        owner_id: asset_id,
+        asset_id,
+        rect,
+        version: i64::from(rect.version()),
+        pad_pct: 0,
+    };
+    cut_out(state, cache, cut, size).await
+}
+
+/// A part of an image, as it is kept in the cache.
+struct Cut<'a> {
+    kind: &'static str,
+    folder: &'static str,
+    owner_id: &'a str,
+    asset_id: &'a str,
+    rect: NormRect,
+    version: i64,
+    pad_pct: u32,
+}
+
+async fn cut_out(state: &AppState, cache: &Arc<DiskCache>, cut: Cut<'_>, size: u32) -> Served {
+    let Cut {
+        kind,
+        folder,
+        owner_id,
+        asset_id,
+        rect,
+        version,
+        pad_pct,
+    } = cut;
     let hash = state
         .store
-        .asset_hash(&asset_id)
+        .asset_hash(asset_id)
         .await
         .map_err(internal)?
         .unwrap_or_default();
     if let Some((entry, rel)) = state
         .store
-        .cache_lookup("crop", region_id, size, pad_pct, version, &hash)
+        .cache_lookup(kind, owner_id, size, pad_pct, version, &hash)
         .await
         .map_err(internal)?
         && let Some(bytes) = cache.read(Path::new(&rel))
@@ -403,7 +469,7 @@ async fn crop(
         };
         return Ok(image(bytes, mime));
     }
-    let (bytes, ext, _) = read_original(state, &asset_id).await?;
+    let (bytes, ext, _) = read_original(state, asset_id).await?;
     let padding = f64::from(pad_pct) / 100.0;
     let enc = tokio::task::spawn_blocking(move || {
         archilog_media::render_crop(&bytes, &ext, rect, padding, size, JPEG_Q)
@@ -413,10 +479,10 @@ async fn crop(
     .map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e.to_string()))?;
     let short = &hash[..12.min(hash.len())];
     let rel = DiskCache::relative_path(
-        "crops",
-        region_id,
+        folder,
+        owner_id,
         &format!(
-            "{region_id}-v{version}-{short}-{size}-p{pad_pct}.{}",
+            "{owner_id}-v{version}-{short}-{size}-p{pad_pct}.{}",
             enc.ext
         ),
     );
@@ -424,8 +490,8 @@ async fn crop(
         let _ = state
             .store
             .cache_put(
-                "crop",
-                region_id,
+                kind,
+                owner_id,
                 size,
                 pad_pct,
                 version,

@@ -1,9 +1,11 @@
 //! Phase 7: JSON export and import carry tags, buildings, people, boxes, and collections to
 //! another library, matched by content hash; importing twice adds nothing new.
 
-use archilog_core::command::{Command, CreditInput, ItemRef, PersonInput, ProjectInput, Target};
+use archilog_core::command::{
+    Command, CreditInput, ItemRef, PersonInput, PieceFrame, ProjectInput, Target,
+};
 use archilog_core::geometry::NormRect;
-use archilog_core::model::{CollectionKind, CreditRole};
+use archilog_core::model::{CollectionKind, CreditRole, Domain};
 use archilog_store::Store;
 use archilog_store::assets::{insert_test_asset, insert_test_root};
 use archilog_store::interchange::LibraryJson;
@@ -229,6 +231,80 @@ async fn export_then_import_into_another_library() {
         count(&b, "element:\"ridge beam\"").await,
         count(&a, "element:\"ridge beam\"").await
     );
+}
+
+#[tokio::test]
+async fn art_its_label_and_its_frame_travel() {
+    let (a, _da) = open().await;
+    let mut conn = a.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, "D:\\Art").await.unwrap();
+    let night = insert_test_asset(&mut conn, &root, "night.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    drop(conn);
+    let work = run(
+        &a,
+        Command::CreateProject {
+            input: ProjectInput {
+                name: "The Starry Night".into(),
+                domain: Some(Domain::Art),
+                medium: Some("Oil on canvas".into()),
+                held_at: Some("Museum of Modern Art".into()),
+                ..Default::default()
+            },
+            credits: vec![],
+        },
+    )
+    .await[0]
+        .clone();
+    run(
+        &a,
+        Command::SetBuilding {
+            asset_ids: vec![night.clone()],
+            project_id: Some(work),
+        },
+    )
+    .await;
+    let piece = NormRect {
+        x: 0.25,
+        y: 0.1,
+        w: 0.5,
+        h: 0.75,
+    };
+    run(
+        &a,
+        Command::SetCrop {
+            frames: vec![PieceFrame {
+                asset_id: night,
+                rect: Some(piece),
+            }],
+            by_hand: true,
+        },
+    )
+    .await;
+    let text = serde_json::to_string(&a.export_json().await.unwrap()).unwrap();
+
+    let (b, _db) = open().await;
+    let mut conn = b.pool.acquire().await.unwrap();
+    let root = insert_test_root(&mut conn, "E:\\Elsewhere").await.unwrap();
+    let copy = insert_test_asset(&mut conn, &root, "night.jpg", 3000, 2000)
+        .await
+        .unwrap();
+    drop(conn);
+    b.import_json(&serde_json::from_str(&text).unwrap())
+        .await
+        .unwrap();
+    let view = b.viewer_item(&copy).await.unwrap();
+    assert_eq!(view.domain, Domain::Art);
+    assert_eq!((view.crop, view.crop_by_hand), (Some(piece), true));
+    let projects = b.projects().await.unwrap();
+    let found = projects
+        .iter()
+        .find(|p| p.name == "The Starry Night")
+        .unwrap();
+    assert_eq!(found.domain, Domain::Art);
+    assert_eq!(found.medium.as_deref(), Some("Oil on canvas"));
+    assert_eq!(found.held_at.as_deref(), Some("Museum of Modern Art"));
 }
 
 #[tokio::test]

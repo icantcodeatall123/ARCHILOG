@@ -249,7 +249,7 @@ async fn combination_entries_pair_drawings_with_building_types() {
     )
     .await;
 
-    let combos = s.index_combinations().await.unwrap();
+    let combos = s.index_combinations(None).await.unwrap();
     let entry = combos
         .iter()
         .find(|c| c.label == "Plans of museums")

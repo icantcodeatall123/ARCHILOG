@@ -5,6 +5,8 @@ import type { GroupBy, ResultMode, SortKey } from "@/ipc/types";
 export type GridView = "justified" | "uniform" | "list";
 export type ThemePref = "light" | "dark" | "system";
 export type MotionPref = "system" | "reduce" | "full";
+/** Which half of the library shows (the switch in the top bar, D-169). */
+export type LibraryDomain = "art" | "architecture" | "both";
 /** The pickers of the details panel. */
 export type EditSection = "work" | "tags" | "credit" | "collection" | "snip";
 
@@ -20,6 +22,7 @@ type UiState = {
   snipContext: number;
   /** Interface zoom (0.9–1.25). */
   uiScale: number;
+  libraryDomain: LibraryDomain;
   sort: SortKey;
   reverse: boolean;
   group: GroupBy;
@@ -40,6 +43,10 @@ type UiState = {
   tourOpen: boolean;
   /** The facet open in the tag manager (null: the first one). */
   tagFacet: string | null;
+  /** The page open in Settings. */
+  settingsPage: string;
+  /** Images the user wants identified, waiting for a yes to the cost, or null. */
+  identifyAsk: string[] | null;
   /** The Add dialog: the paths staged in it, or null when it is closed. */
   add: string[] | null;
   /** The details panel beside an open image. */
@@ -81,6 +88,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   cropPadding: 0.05,
   snipContext: 0.5,
   uiScale: 1,
+  libraryDomain: "both",
   sort: "added",
   reverse: false,
   // A work's images sit together, joined in one outline, unless grouping is switched off.
@@ -97,6 +105,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   tourOpen: false,
   add: null,
   tagFacet: null,
+  settingsPage: "folders",
+  identifyAsk: null,
   infoOpen: true,
   infoEditing: false,
   editSection: null,

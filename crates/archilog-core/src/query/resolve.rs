@@ -50,6 +50,10 @@ const IS: &[(&str, IsWhat)] = &[
     ("element", IsWhat::Anonymous),
     // The name before D-161: saved searches may hold it.
     ("anonymous", IsWhat::Anonymous),
+    ("art", IsWhat::Art),
+    ("architecture", IsWhat::Architecture),
+    ("suggested", IsWhat::Suggested),
+    ("identified", IsWhat::Identified),
 ];
 
 const NEEDS: &[(&str, ())] = &[("review", ())];
@@ -183,7 +187,7 @@ fn resolve_field(
                     name,
                     value,
                     IS,
-                    "favorite, untagged, missing, cloud, duplicate, offline, prominent or element",
+                    "favorite, art, architecture, untagged, missing, cloud, duplicate, offline, prominent or element",
                 )?,
             }
         }
@@ -221,6 +225,9 @@ fn builtin_facet(name: &str) -> Option<&'static str> {
         "location" | "locations" => "locations",
         // Colors are set by hand, as tags (D-146).
         "color" | "colors" | "colour" | "colours" => "colors",
+        "medium" | "mediums" => "medium",
+        "subject" | "subjects" => "subjects",
+        "movement" | "movements" => "movements",
         _ => return None,
     })
 }
@@ -236,6 +243,7 @@ fn entity_field(name: &str) -> Option<EntityField> {
         "city" => EntityField::City,
         "state" | "region" => EntityField::State,
         "country" => EntityField::Country,
+        "museum" | "museums" => EntityField::Museum,
         _ => return None,
     })
 }

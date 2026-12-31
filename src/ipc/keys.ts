@@ -1,17 +1,18 @@
 // TanStack Query keys, and which keys each changed entity kind invalidates.
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import type { ChangeSet, EntityKind, SearchRequest } from "./types";
+import type { ChangeSet, Domain, EntityKind, SearchRequest } from "./types";
 
 export const keys = {
   appInfo: ["appInfo"] as const,
   update: ["update"] as const,
   settings: ["settings"] as const,
+  claude: ["claude"] as const,
   search: (req: SearchRequest) => ["search", req] as const,
-  facetCounts: (query: string) => ["facetCounts", query] as const,
-  facetCountsAll: (query: string) => ["facetCounts", query, "all"] as const,
-  indexCounts: ["indexCounts"] as const,
-  libraryStats: ["libraryStats"] as const,
-  indexCombinations: ["indexCombinations"] as const,
+  facetCounts: (query: string, domain: Domain | null) => ["facetCounts", query, domain] as const,
+  facetCountsAll: (query: string, domain: Domain | null) => ["facetCounts", query, domain, "all"] as const,
+  indexCounts: (domain: Domain | null) => ["indexCounts", domain] as const,
+  libraryStats: (domain: Domain | null) => ["libraryStats", domain] as const,
+  indexCombinations: (domain: Domain | null) => ["indexCombinations", domain] as const,
   collections: ["collections"] as const,
   collection: (id: string, padding: number) => ["collection", id, padding] as const,
   duplicates: (threshold: number | null) => ["duplicates", threshold] as const,
@@ -31,6 +32,11 @@ export const keys = {
   ruleSuggestions: ["ruleSuggestions"] as const,
   rulePreview: (rootId: string, glob: string) => ["rulePreview", rootId, glob] as const,
   intakePreview: (paths: readonly string[]) => ["intakePreview", paths] as const,
+  memoryCards: ["memoryCards"] as const,
+  cardPhotos: (path: string) => ["cardPhotos", path] as const,
+  /** Asked again when a chosen folder changes. */
+  importFolders: (art: string | null, architecture: string | null) => ["importFolders", art, architecture] as const,
+  nameExample: (domain: Domain, folder: string, file: string) => ["nameExample", domain, folder, file] as const,
 };
 
 /** Query key prefixes affected by a change of each entity kind. */
@@ -48,6 +54,8 @@ const AFFECTS: Record<EntityKind, readonly QueryKey[]> = {
   // Keyword mappings report as settings; the cache limit lives in settings.
   setting: [["settings"], ["keywordMappings"], ["cacheInfo"]],
   job: [["jobs"]],
+  // Suggestions wait in the Inbox, so its search and count follow them.
+  identification: [["claude"], ["viewer"], ["search"], ["libraryStats"], ["indexCounts"]],
 };
 
 /** Invalidate only the query keys a change touches. */

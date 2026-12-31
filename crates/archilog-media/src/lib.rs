@@ -9,6 +9,7 @@ pub mod decode;
 pub mod encode;
 pub mod exif;
 pub mod hash;
+pub mod piece;
 pub mod pipeline;
 pub mod xmp;
 

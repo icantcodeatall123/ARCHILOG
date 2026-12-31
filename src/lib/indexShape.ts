@@ -7,7 +7,7 @@ export type IndexLink = { key: string; label: string; to: string; query?: string
 export type IndexGroup = { key: string; label: string; facets: string[]; links?: IndexLink[] };
 
 /** Facets whose values nest (groups, tags under tags, country › state › city). */
-export const TREE_FACETS = new Set(["elements", "materiality", "types", "spaces", "media", "places"]);
+export const TREE_FACETS = new Set(["elements", "materiality", "types", "spaces", "media", "places", "medium", "subjects", "movements"]);
 
 /** Facets never listed on their own: they live inside another (Places) or are not for browsing. */
 export const HIDDEN_FACETS = new Set(["cities", "countries", "orientation", "has-boxes", "status", "locations"]);
@@ -23,14 +23,14 @@ export function indexGroups(): IndexGroup[] {
   const g = strings.index.groups;
   return [
     { key: "parts", label: g.parts, facets: ["elements", "spaces", "materiality"], links: [{ key: "atlas", label: strings.atlas.title, to: "/atlas" }] },
-    { key: "what", label: g.what, facets: ["types", "buildings", "kinds"], links: [
+    { key: "what", label: g.what, facets: ["subjects", "types", "medium", "buildings", "kinds"], links: [
         { key: "prominent", label: strings.index.prominent, to: "/browse", query: "is:prominent" },
         { key: "element-images", label: strings.index.elementImages, to: "/browse", query: "is:element" },
       ] },
     { key: "who", label: g.who, facets: ["architects", "photographers"] },
-    { key: "where", label: g.where, facets: ["places"] },
+    { key: "where", label: g.where, facets: ["places", "museums"] },
     { key: "when", label: g.when, facets: ["decade"], links: [{ key: "timeline", label: strings.timeline.title, to: "/timeline" }] },
-    { key: "how", label: g.how, facets: ["styles", "ideas", "media", "colors"] },
+    { key: "how", label: g.how, facets: ["styles", "movements", "ideas", "media", "colors"] },
     {
       key: "yours",
       label: g.yours,
@@ -44,6 +44,9 @@ export function indexGroups(): IndexGroup[] {
     { key: "across", label: g.across, facets: ["general", "combinations"] },
   ];
 }
+
+/** Links that only lead somewhere while a facet is in the index (the atlas is about elements). */
+export const LINK_NEEDS: Record<string, string> = { atlas: "elements", "element-images": "elements" };
 
 /** Every facet key the groups above name. A facet the user made goes under "More". */
 export const GROUPED_FACETS = new Set(indexGroups().flatMap((g) => g.facets));

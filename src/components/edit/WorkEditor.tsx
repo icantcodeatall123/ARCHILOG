@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CreditRole, ProjectInfo, TagInfo, WorkCandidate } from "@/ipc/types";
 import { useExecute, usePeople, useProjects, useTags } from "@/ipc/queries";
-import { authors, workInput } from "@/lib/works";
+import { authors, kindIn, workInput } from "@/lib/works";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Switch } from "@/components/ui/controls";
@@ -11,6 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { TeamEditor } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
 import { KindSelect } from "./WorkSection";
+import { ArtFields, DomainField, artInput, artLabelOf } from "./ArtFields";
 import { AddButton, Chip, Inline } from "./shared";
 import { TagPicker } from "@/components/tagging/TagPicker";
 import { LookupButton, LookupResults, creditsFor, readCandidate, suggestTypes, useWorkLookup } from "./WorkLookup";
@@ -37,6 +38,9 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
   const [name, setName] = useState(work.officialName ?? work.name);
   const [nickname, setNickname] = useState(work.officialName ? work.name : "");
   const [kind, setKind] = useState(work.kind);
+  const [domain, setDomain] = useState(work.domain);
+  const [artLabel, setArtLabel] = useState(() => artLabelOf(work));
+  const art = domain === "art";
   const [start, setStart] = useState(work.yearStart != null && work.yearStart !== work.yearEnd ? String(work.yearStart) : "");
   const [end, setEnd] = useState(String(work.yearEnd ?? work.yearStart ?? ""));
   const [place, setPlace] = useState<Place>(() => placeOf(work));
@@ -54,8 +58,9 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
   const [found, setFound] = useState<{ names: string[]; role: CreditRole } | null>(null);
   const [busy, setBusy] = useState(false);
   const use = (c: WorkCandidate) => {
-    const r = readCandidate(c);
+    const r = readCandidate(c, domain);
     setName(c.name);
+    setDomain(r.domain);
     setKind(r.kind);
     if (c.year) {
       setEnd(String(c.year));
@@ -88,6 +93,7 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
           ...(coords ?? {}),
           website: website.trim() || null,
           note: note.trim() || null,
+          ...artInput(domain, artLabel),
         }),
       });
       if (prominent !== work.prominent) await execute.mutateAsync({ type: "setProminent", projectIds: [work.id], prominent });
@@ -130,6 +136,13 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
             }
           }}
         >
+          <DomainField
+            value={domain}
+            onChange={(d) => {
+              setDomain(d);
+              setKind(kindIn(d, kind));
+            }}
+          />
           <div className="col-span-2 flex items-end gap-2">
             <label className="block min-w-0 flex-1">
               <span className="block text-2xs text-ink-3">{s.name}</span>
@@ -161,25 +174,26 @@ export function WorkEditor({ work: given, open, onOpenChange }: { work: ProjectI
           </label>
           <label className="block min-w-0">
             <span className="block text-2xs text-ink-3">{s.kind}</span>
-            <KindSelect className="mt-1" size="md" label={s.kind} value={kind} onChange={setKind} />
+            <KindSelect className="mt-1" size="md" label={s.kind} domain={domain} value={kind} onChange={setKind} />
           </label>
           {/* Prominent architecture (D-151): set by hand, beside what the work is. */}
           <div className="flex min-w-0 items-end">
-            <label className="flex h-9 w-full items-center gap-2.5 rounded-md border border-line-strong px-3" title={s.prominentHint}>
+            <label className="flex h-9 w-full items-center gap-2.5 rounded-md border border-line-strong px-3" title={art ? s.prominentArtHint : s.prominentHint}>
               <GoldSeal className="size-4" muted={!prominent} />
-              <span className="min-w-0 flex-1 truncate text-base text-ink">{s.prominent}</span>
-              <Switch checked={prominent} onChange={setProminent} label={s.prominent} />
+              <span className="min-w-0 flex-1 truncate text-base text-ink">{art ? s.prominentArt : s.prominent}</span>
+              <Switch checked={prominent} onChange={setProminent} label={art ? s.prominentArt : s.prominent} />
             </label>
           </div>
           <label className="block min-w-0">
-            <span className="block text-2xs text-ink-3">{s.end}</span>
-            <Input className="mt-1" aria-label={s.end} inputMode="numeric" placeholder="2011" value={end} onChange={(ev) => setEnd(ev.target.value)} />
+            <span className="block text-2xs text-ink-3">{art ? s.endArt : s.end}</span>
+            <Input className="mt-1" aria-label={art ? s.endArt : s.end} inputMode="numeric" placeholder={art ? "1889" : "2011"} value={end} onChange={(ev) => setEnd(ev.target.value)} />
           </label>
           <label className="block min-w-0">
             <span className="block text-2xs text-ink-3">{s.start}</span>
             <Input className="mt-1" aria-label={s.start} inputMode="numeric" placeholder={s.startHint} value={start} onChange={(ev) => setStart(ev.target.value)} />
           </label>
           {badRange && <p className="col-span-2 -mt-2 text-sm text-danger">{s.badRange}</p>}
+          {art && <ArtFields value={artLabel} onChange={setArtLabel} />}
           <PlaceFields value={place} onChange={setPlace} />
           <label className="col-span-2 block min-w-0">
             <span className="block text-2xs text-ink-3">{s.website}</span>

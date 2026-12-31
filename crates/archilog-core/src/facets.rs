@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::model::Domain;
+
 /// A facet that is not backed by tags.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -17,6 +19,8 @@ pub enum FixedFacet {
     /// Every place as one tree: country, then state or region, then city.
     Places,
     Collections,
+    /// The museums and collections that hold the works of art.
+    Museums,
     Decade,
     Orientation,
     HasBoxes,
@@ -34,6 +38,7 @@ impl FixedFacet {
             Self::Countries => "countries",
             Self::Places => "places",
             Self::Collections => "collections",
+            Self::Museums => "museums",
             Self::Decade => "decade",
             Self::Orientation => "orientation",
             Self::HasBoxes => "has-boxes",
@@ -51,6 +56,7 @@ impl FixedFacet {
             Self::Countries => "Countries",
             Self::Places => "Places",
             Self::Collections => "Collections",
+            Self::Museums => "Museums",
             Self::Decade => "Decade",
             Self::Orientation => "Orientation",
             Self::HasBoxes => "Snips",
@@ -69,6 +75,7 @@ impl FixedFacet {
             Self::Countries => "country",
             Self::Places => "country",
             Self::Collections => "collection",
+            Self::Museums => "museum",
             Self::Decade => "decade",
             Self::Orientation => "orientation",
             Self::HasBoxes => "has",
@@ -97,8 +104,22 @@ pub fn default_index_order() -> Vec<IndexEntry> {
         IndexEntry::Tags("media".into()),
         IndexEntry::Tags("styles".into()),
         IndexEntry::Tags("ideas".into()),
+        IndexEntry::Tags("medium".into()),
+        IndexEntry::Tags("subjects".into()),
+        IndexEntry::Tags("movements".into()),
+        IndexEntry::Fixed(FixedFacet::Museums),
         IndexEntry::Fixed(FixedFacet::Collections),
     ]
+}
+
+/// The domain a facet belongs to, for facets that only make sense in one (D-169). The index of
+/// the other domain leaves such a facet out unless an image there uses it.
+pub fn facet_domain(key: &str) -> Option<Domain> {
+    match key {
+        "elements" | "materiality" | "types" | "spaces" | "media" => Some(Domain::Architecture),
+        "medium" | "subjects" | "movements" | "museums" => Some(Domain::Art),
+        _ => None,
+    }
 }
 
 /// `decade:1960s` and friends: the decade start for a year.

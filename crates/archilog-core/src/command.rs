@@ -6,9 +6,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::geometry::NormRect;
+use crate::identify::Identification;
 use crate::model::{
-    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, DrawingScale, PersonKind, Profession,
-    ProjectStatus,
+    AppliesTo, AssetCreditRole, CollectionKind, CreditRole, Domain, DrawingScale, PersonKind,
+    Profession, ProjectStatus,
 };
 
 /// Something a tag can be applied to.
@@ -72,6 +73,20 @@ pub struct ProjectInput {
     /// is still found by search. Missing or empty: no nickname.
     #[serde(default)]
     pub nickname: Option<String>,
+    /// Art or architecture (D-169); the work's images follow it. Missing on create: architecture.
+    /// Missing on update: unchanged.
+    #[serde(default)]
+    pub domain: Option<Domain>,
+    /// What a work of art is made of, as a museum label says it ("Oil on canvas"). For this field
+    /// and the two below, missing on update leaves it as it is and an empty text clears it, so an
+    /// edit that knows nothing of art loses nothing.
+    #[serde(default)]
+    pub medium: Option<String>,
+    #[serde(default)]
+    pub dimensions: Option<String>,
+    /// The museum or collection that holds it.
+    #[serde(default)]
+    pub held_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -79,6 +94,14 @@ pub struct ProjectInput {
 pub struct CreditInput {
     pub person_id: String,
     pub role: CreditRole,
+}
+
+/// Where the piece is in an image; None for the whole photo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PieceFrame {
+    pub asset_id: String,
+    pub rect: Option<NormRect>,
 }
 
 /// Optional field update: `None` = leave alone, `Some(None)` = clear, `Some(Some(v))` = set.
@@ -317,6 +340,29 @@ pub enum Command {
     RemoveFromLibrary {
         asset_ids: Vec<String>,
     },
+    /// Put images in the art or the architecture half of the library (D-169). An image in a work
+    /// takes the work along, and the work its other images.
+    SetDomain {
+        asset_ids: Vec<String>,
+        domain: Domain,
+    },
+    /// Frame images to the piece each shows (D-170), or show the whole photo again. The files are
+    /// not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
+    SetCrop {
+        frames: Vec<PieceFrame>,
+        by_hand: bool,
+    },
+    /// Set the work an identification found, in one undoable step: the people, the work and the
+    /// frame that are missing are added, the tags the library knows are set (D-171).
+    ApplyIdentification {
+        asset_id: String,
+        found: Identification,
+    },
+    /// The work an identification set is wrong: take the image out of it, and take back the work
+    /// and the people that were only added for it.
+    RejectIdentification {
+        asset_id: String,
+    },
     /// Set or clear the scale a drawing is measured with (D-142).
     SetDrawingScale {
         asset_id: String,
@@ -452,6 +498,20 @@ impl Command {
             } => "Unset element",
             Self::UpdateAsset { .. } => "Edit image",
             Self::RemoveFromLibrary { .. } => "Remove from library",
+            Self::SetDomain {
+                domain: Domain::Art,
+                ..
+            } => "Move to art",
+            Self::SetDomain {
+                domain: Domain::Architecture,
+                ..
+            } => "Move to architecture",
+            Self::SetCrop { frames, .. } if frames.iter().all(|f| f.rect.is_none()) => {
+                "Show the whole photo"
+            }
+            Self::SetCrop { .. } => "Crop to the piece",
+            Self::ApplyIdentification { .. } => "Set work",
+            Self::RejectIdentification { .. } => "Not this work",
             Self::SetDrawingScale { scale: Some(_), .. } => "Set scale",
             Self::SetDrawingScale { scale: None, .. } => "Remove scale",
             Self::CreateRegion { .. } => "Draw snip",
@@ -511,6 +571,7 @@ pub enum EntityKind {
     FolderRule,
     Setting,
     Job,
+    Identification,
 }
 
 /// Entities changed by a command or a job, grouped by kind.

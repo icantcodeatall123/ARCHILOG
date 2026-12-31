@@ -3,6 +3,7 @@
 use std::sync::atomic::Ordering;
 
 use archilog_core::command::{ChangeSet, Command};
+use archilog_core::model::Domain;
 use archilog_store::read::{
     CardView, EditState, FacetInfo, PersonInfo, ProjectInfo, TagInfo, ViewerItem,
 };
@@ -106,6 +107,11 @@ pub async fn execute(
     command: Command,
 ) -> AppResult<CommandResult> {
     state.dev_delay().await;
+    run(&app, &state, command).await
+}
+
+/// Run a command as an edit of the user's: on the undo stack, and followed by what depends on it.
+pub async fn run(app: &AppHandle, state: &AppState, command: Command) -> AppResult<CommandResult> {
     // Back up before bulk actions (merge tags, apply a folder rule, remove starter data).
     if matches!(
         command,
@@ -128,7 +134,10 @@ pub async fn execute(
         });
         stack.state()
     };
-    emit_changed(&app, out.changes.clone());
+    emit_changed(app, out.changes.clone());
+    if let Some(svc) = state.index.get() {
+        svc.edited(&command);
+    }
     Ok(CommandResult {
         label,
         created: out.created,
@@ -228,17 +237,21 @@ pub async fn search(state: State<'_, AppState>, request: SearchRequest) -> AppRe
 pub async fn facet_counts(
     state: State<'_, AppState>,
     query: String,
+    domain: Option<Domain>,
     limit: u32,
 ) -> AppResult<Vec<FacetCounts>> {
     state.dev_delay().await;
-    Ok(state.store.facet_counts(&query, limit).await?)
+    Ok(state.store.facet_counts(&query, domain, limit).await?)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub async fn index_counts(state: State<'_, AppState>) -> AppResult<Vec<FacetCounts>> {
+pub async fn index_counts(
+    state: State<'_, AppState>,
+    domain: Option<Domain>,
+) -> AppResult<Vec<FacetCounts>> {
     state.dev_delay().await;
-    Ok(state.store.index_counts().await?)
+    Ok(state.store.index_counts(domain).await?)
 }
 
 /// Library-wide figures for the Insights screen.
@@ -246,9 +259,10 @@ pub async fn index_counts(state: State<'_, AppState>) -> AppResult<Vec<FacetCoun
 #[specta::specta]
 pub async fn library_stats(
     state: State<'_, AppState>,
+    domain: Option<Domain>,
 ) -> AppResult<archilog_store::stats::LibraryStats> {
     state.dev_delay().await;
-    Ok(state.store.library_stats().await?)
+    Ok(state.store.library_stats(domain).await?)
 }
 
 /// Parse a query without running it. `None` when it is valid.
@@ -390,6 +404,12 @@ pub async fn set_settings(
     let mut s = settings;
     s.dev_latency_ms = ms;
     crate::settings::save(&state.store, &s).await?;
+    if let Some(svc) = state.index.get() {
+        svc.settings_changed(&s);
+        if let Some(link) = svc.app_link() {
+            link.set(s.claude_app_link).await?;
+        }
+    }
     state.dev_latency_ms.store(ms, Ordering::Relaxed);
     let mut cs = ChangeSet::default();
     cs.kind(archilog_core::command::EntityKind::Setting);
@@ -473,9 +493,10 @@ pub async fn suggest_rules(
 #[specta::specta]
 pub async fn index_combinations(
     state: State<'_, AppState>,
+    domain: Option<Domain>,
 ) -> AppResult<Vec<archilog_store::search::FacetValueCount>> {
     state.dev_delay().await;
-    Ok(state.store.index_combinations().await?)
+    Ok(state.store.index_combinations(domain).await?)
 }
 
 #[tauri::command]

@@ -2,11 +2,11 @@
 // from what it knows. Used by the new-work form and by Edit work.
 import { useState } from "react";
 import { api, errorMessage } from "@/ipc";
-import type { CreditRole, PersonInfo, TagInfo, WorkCandidate } from "@/ipc/types";
+import type { CreditRole, Domain, PersonInfo, TagInfo, WorkCandidate } from "@/ipc/types";
 import { fold } from "@/lib/fuzzy";
 import type { useExecute } from "@/ipc/queries";
 import { US_STATES, isUnitedStates } from "@/lib/places";
-import { defaultRole, kindFromTypes } from "@/lib/works";
+import { defaultRole, isArtType, kindFromTypes } from "@/lib/works";
 import { strings } from "@/strings";
 import { cityLine } from "@/components/Links";
 import { Button } from "@/components/ui/button";
@@ -95,11 +95,13 @@ export function LookupResults({ state, onUse, onClose }: { state: Lookup; onUse:
 }
 
 /** What a found work is, who it is by, and in what role (an architect, or a maker in the kind's role). */
-export function readCandidate(c: WorkCandidate) {
-  const kind = kindFromTypes(c.types);
+export function readCandidate(c: WorkCandidate, asked: Domain) {
+  // A painting is art whatever the form said; a sculpture stays where the form has it.
+  const domain: Domain = isArtType(c.types) ? "art" : asked;
+  const kind = kindFromTypes(c.types, domain);
   const by = c.architects.length ? c.architects : c.makers;
   const role: CreditRole | null = c.architects.length ? (kind === "landscape" ? "landscape_architect" : "architect") : c.makers.length ? (defaultRole(kind) === "architect" ? "designer" : defaultRole(kind)) : null;
-  return { kind, by, role };
+  return { domain, kind, by, role };
 }
 
 /** Credits for these names: a person already in the library is used, anyone else is added. */

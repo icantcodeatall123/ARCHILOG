@@ -2,10 +2,11 @@ import { tagQuery, useBrowse } from "@/components/Links";
 import { titleCase } from "@/lib/titleCase";
 import { Count } from "@/components/ui/count";
 import { useMemo, useState } from "react";
-import type { AssetCreditRole, EditState, TagRef, ViewerItem } from "@/ipc/types";
+import type { AssetCreditRole, Domain, EditState, TagRef, ViewerItem } from "@/ipc/types";
 import { useEditState, useExecute, useIndexCounts } from "@/ipc/queries";
 import { revealInExplorer } from "@/lib/actions";
 import { scoreAll } from "@/lib/fuzzy";
+import { useIdentify } from "@/lib/identify";
 import { generatedName, itemName } from "@/lib/names";
 import { cn, formatBytes } from "@/lib/utils";
 import { useUiStore, type EditSection } from "@/state/ui";
@@ -15,8 +16,10 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Swatch, swatchWord } from "@/components/ui/swatch";
 import { IconEdit, IconFolder } from "@/components/icons";
 import { TagPicker } from "@/components/tagging/TagPicker";
+import { DomainChoice } from "./ArtFields";
 import { PersonField } from "./PersonField";
 import { AddButton, Chip, Inline, Section } from "./shared";
+import { Suggestion } from "./Suggestion";
 import { WorkSection } from "./WorkSection";
 
 const e = strings.edit;
@@ -110,7 +113,7 @@ function TagChips({ tags, total, onRemove, onAddToAll, onOpen }: { tags: { tag: 
  */
 function ColorsSection({ assetIds, state }: { assetIds: string[]; state: EditState | undefined }) {
   const execute = useExecute();
-  const colors = useIndexCounts().data?.find((f) => f.key === COLOR_FACET)?.values ?? [];
+  const colors = useIndexCounts(null).data?.find((f) => f.key === COLOR_FACET)?.values ?? [];
   const total = state?.total ?? assetIds.length;
   const have = new Map((state?.tags ?? []).filter((t) => t.tag.facetKey === COLOR_FACET).map((t) => [t.tag.id, t.count]));
   const targets = assetIds.map((id) => ({ kind: "asset" as const, id }));
@@ -236,7 +239,7 @@ function CreditsSection({ assetIds, state, open, onOpen }: { assetIds: string[];
 
 /** Find a collection by typing, or start one. */
 export function CollectionPicker({ items, onDone }: { items: ({ kind: "asset"; id: string } | { kind: "region"; id: string })[]; onDone: () => void }) {
-  const counts = useIndexCounts();
+  const counts = useIndexCounts(null);
   const execute = useExecute();
   const [q, setQ] = useState("");
   const t = strings.tagging;
@@ -403,15 +406,17 @@ export function FileSection({ item }: { item: ViewerItem }) {
  * `item` is the one open image (its title, note, source, and file). `lead` sits under the
  * title and `children` after the notes: the viewer puts the image's snips there.
  */
-export function EditPanel({ assetIds, item, lead, children, onRemoved }: { assetIds: string[]; item?: ViewerItem; lead?: React.ReactNode; children?: React.ReactNode; onRemoved?: () => void }) {
+export function EditPanel({ assetIds, item, lead, children, onRemoved, suggestionKey, onSuggestionUsed }: { assetIds: string[]; item?: ViewerItem; lead?: React.ReactNode; children?: React.ReactNode; onRemoved?: () => void; suggestionKey?: string; onSuggestionUsed?: () => void }) {
   const state = useEditState(assetIds).data;
   const execute = useExecute();
   // One picker is open at a time, and it is kept in the store so a shortcut can ask for one
   // (T for tags, B for the work). It stays open from one image to the next, for tagging a run.
+  const identify = useIdentify();
   const open = useUiStore((s) => s.editSection);
   const set = useUiStore((s) => s.set);
   const toggle = (section: EditSection) => (on: boolean) => set({ editSection: on ? section : null });
   const many = !item;
+  const half: Domain | null = !state || state.art === 0 ? "architecture" : state.art >= state.total ? "art" : null;
   return (
     <div className="al-scroll h-full text-ink">
       <div className="px-5 pt-5 pb-4">
@@ -423,8 +428,19 @@ export function EditPanel({ assetIds, item, lead, children, onRemoved }: { asset
             <p className="mt-1 text-xs text-ink-3">{e.manyHint}</p>
           </>
         )}
+        {state && (
+          <div className="mt-2">
+            <DomainChoice value={half} onChange={(domain) => execute.mutate({ type: "setDomain", assetIds, domain })} />
+          </div>
+        )}
+        {many && (
+          <button type="button" className="mt-2 h-7 text-sm text-ink-2 hover:text-ink" onClick={() => void identify(assetIds)}>
+            {strings.claude.identify}
+          </button>
+        )}
       </div>
       {lead}
+      {item && <Suggestion item={item} shortcut={suggestionKey} onUsed={onSuggestionUsed} />}
       <WorkSection assetIds={assetIds} state={state} open={open === "work"} onOpen={toggle("work")} />
       <TagsSection assetIds={assetIds} state={state} inherited={item?.inheritedTags ?? []} open={open === "tags"} onOpen={toggle("tags")} navigable={!many} />
       <ColorsSection assetIds={assetIds} state={state} />

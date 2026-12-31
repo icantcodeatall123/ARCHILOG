@@ -32,13 +32,13 @@ const s = strings.collections;
 function coverUrl(c: CollectionInfo, padding: number): string | null {
   if (!c.cover) return null;
   if (c.cover.regionId) return imageUrls.crop(c.cover.regionId, c.cover.regionVersion ?? 1, 512, padding);
-  return imageUrls.thumb(c.cover.assetId, c.cover.contentHash, 512);
+  return imageUrls.piece(c.cover.assetId, c.cover.contentHash, c.cover.cropVersion, 512);
 }
 
 /** The chosen cover, the first item, or for a smart collection its first result. */
 function Cover({ c, padding }: { c: CollectionInfo; padding: number }) {
   const smart = c.kind === "smart" && !c.cover && !!c.query;
-  const first = useSearch({ query: smart ? (c.query ?? "") : "", mode: "fullImages" }, smart);
+  const first = useSearch({ query: smart ? (c.query ?? "") : "", mode: "fullImages", domain: null }, smart);
   const cards = useCards(first.data?.kinds.slice(0, 1) ?? "", smart ? (first.data?.ids.slice(0, 1) ?? []) : []);
   const url = coverUrl(c, padding) ?? (cards[0] ? cardImage(cards[0], padding) : null);
   return url ? <Thumb src={url} alt="" className="h-full w-full" /> : null;
@@ -249,7 +249,7 @@ function SmartCollection({ view }: { view: CollectionView }) {
   const [editing, setEditing] = useState(false);
   const query = info.query ?? "";
   // Same request as the grid below, so the result is shared from the cache.
-  const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext });
+  const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext, domain: null });
   usePresentKey(() => result.data?.ids.length && setPresenting(true));
   return (
     <>

@@ -1,10 +1,10 @@
 # Data safety
 
-Your folders are the source of truth for image files. Archilog reads them and never changes them.
+Your folders are the source of truth for image files. Archilog reads them and never changes them, with one exception you start yourself: photos you import from a memory card (section 7).
 
 ## 1. The read-only rules
 
-1. Archilog never writes, renames, moves, or deletes a file or folder inside a root.
+1. Archilog never writes, renames, moves, or deletes a file or folder inside a root, except a photo it imported itself (section 7).
 2. Everything Archilog creates lives in its own folders:
    - `%APPDATA%\Archilog\library.db` (+ `-wal`, `-shm`): the database
    - `%APPDATA%\Archilog\backups\`: database backups
@@ -12,17 +12,18 @@ Your folders are the source of truth for image files. Archilog reads them and ne
    - `%LOCALAPPDATA%\Archilog\cache\`: thumbnails, previews, crops
 3. Originals are never re-encoded, rotated, or stripped. EXIF orientation is applied in memory when reading or displaying.
 4. "Remove from library" deletes the index rows for that image (its locations, tags, and boxes) and writes an `exclusions` row per path so a rescan does not add it again. The files are untouched, and the action can be undone (D-027).
-5. A file outside Archilog's folders is created only by an export you start, at a target you pick in a save dialog (Export snip as PNG, export a collection, export JSON or CSV).
+5. A file outside Archilog's folders is created only by an export you start, at a target you pick in a save dialog (Export snip as PNG, export a collection, export JSON or CSV), or by an import into your import folders (section 7).
 6. Files in roots are opened for reading with `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`, so Photoshop, Explorer, or a sync client can read, save, rename, or delete them while Archilog has them open. Handles are closed as soon as the read is done.
 7. Cloud placeholders are not downloaded during a scan (section 5).
 
 ## 2. Enforcement in code
 
-- `archilog-index::source` is the only module that opens files inside roots. It exposes read-only functions: `metadata`, `read_header`, `read_all`, `open_read` (a reader with share flags). There is no write function in it.
+- `archilog-index::source` is the only module that reads files inside roots. It exposes read-only functions: `metadata`, `read_header`, `read_all`, `open` (a reader with share flags). There is no write function in it.
+- `archilog-index::filing` is the only module that writes inside roots, and only for imported photos.
 - `crates/archilog-index/tests/read_only.rs` scans every `.rs` file in `crates/` and `src-tauri/src/` for write calls:
   `fs::write`, `File::create`, `OpenOptions` with `.write(true)` / `.append(true)` / `.create(true)`, `fs::rename`, `fs::copy`, `remove_file`, `remove_dir`, `remove_dir_all`, `create_dir`, `create_dir_all`, `set_permissions`, `tokio::fs` equivalents, and `std::fs::OpenOptions::new().write`.
   The test fails if one of them appears in a file outside the allowlist below.
-- Allowlisted modules (each writes only inside Archilog's own folders or to an export target chosen in a save dialog):
+- Allowlisted modules (each writes only inside Archilog's own folders, to an export target chosen in a save dialog, or for an import):
 
 | Module | Why it writes | Where |
 | --- | --- | --- |
@@ -30,7 +31,8 @@ Your folders are the source of truth for image files. Archilog reads them and ne
 | `archilog-media::cache` | thumbnails, previews, crops | `%LOCALAPPDATA%\Archilog\cache` |
 | `src-tauri/src/backup.rs` | backup and restore | `%APPDATA%\Archilog\backups` |
 | `src-tauri/src/export.rs` | exports | a path from a save dialog |
-| `src-tauri/src/paths.rs` | creates Archilog's own folders | `%APPDATA%\Archilog`, `%LOCALAPPDATA%\Archilog` |
+| `archilog-index/src/filing.rs` | imported photos: copied off a card, named after their work (D-173) | the import folders |
+| `src-tauri/src/paths.rs` | creates Archilog's own folders; writes the files for the Claude app's link (D-172): the extension in `claude\` and `link.json` | `%APPDATA%\Archilog`, `%LOCALAPPDATA%\Archilog` |
 | `src-tauri/src/devtools/synthetic.rs` | demo library generator | a temp folder that is never a root |
 | `crates/archilog-media/tests/make_fixtures.rs` (test code) | fixture generator | the crate's own `tests/fixtures` |
 | test code (`tests/`, `#[cfg(test)]`) | fixtures | temp folders |
@@ -91,3 +93,24 @@ The other is made only when the user asks for it: **Look up** in the new-work fo
 - It sends only the name that was typed, with a plain client name (`Archilog/<version>`). Nothing about the library, its files, or the user is sent.
 - Nothing is saved from it on its own: the answers fill the form, and the work is created only when the user presses Create and set.
 - Without a connection the lookup says so, and everything else works as before.
+
+## 7. Imported photos
+
+Import photos (D-173) is the one feature that writes in a library folder and the one that can take a file off a card. It touches only photos it brought in itself.
+
+| You do this | Archilog does this |
+| --- | --- |
+| Move photos off a card | Copies each one, with its raw file and sidecars, to a new name in the import folder. Reads the copy back and compares it. Deletes the original from the card only when they are the same. |
+| Copy photos | The same, and the card stays as it is. |
+| Import a photo the library has | No second copy. With Move, it leaves the card only after a byte by byte comparison with the file in the library. |
+| Import from a folder that is in the library | Nothing: the photos are in the library, and they are not taken away. |
+| Import from a locked card, or a protected photo | The copy is made, the original stays, and the end of the import says so. |
+| Pull the card out, or the disk is full | What was copied and checked is in the library, the rest is on the card. A half-made copy (`.archilog-part`) is removed at the next import. |
+| Set or change a photo's work | The file moves to the work's folder and takes its name, 1.2 seconds after your last edit. |
+| Undo, or say "Not this work" | The file goes back, to its name on the card if it has no work. |
+| Move or rename an imported file in Explorer | It is yours from then on: Archilog follows it like any other file and never moves it again. |
+| Have the file open in another program | It stays, and is tried again with the next edit. |
+
+What the code holds to, in every case: no file is ever overwritten; a photo and its raw file are moved together or not at all; only a file with a checked copy can be deleted; a folder is removed only when it is empty.
+
+`crates/archilog-index/tests/homes.rs` and the tests in `filing.rs` cover these.

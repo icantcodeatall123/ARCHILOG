@@ -16,6 +16,7 @@ import { DropHandler } from "@/components/shell/DropHandler";
 import { Viewer } from "@/components/viewer/Viewer";
 import { QuickLook } from "@/components/grid/QuickLook";
 import { Compare } from "@/components/compare/Compare";
+import { IdentifyAsk } from "@/components/shell/IdentifyAsk";
 import { BulkEdit } from "@/components/edit/BulkEdit";
 import { DragLayer } from "@/components/grid/drag";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ export function RootShell() {
       <StarterPrompt />
       <GettingStarted />
       <AddDialog />
+      <IdentifyAsk />
       <DropHandler />
       <GlobalKeys />
       <DragLayer />

@@ -22,6 +22,7 @@ const inboxRoute = createRoute({ getParentRoute: () => rootRoute, path: "/inbox"
 const missingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/missing", component: Empty });
 const collectionsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/collections", component: Empty });
 const collectionRoute = createRoute({ getParentRoute: () => rootRoute, path: "/collection/$id", component: Empty });
+const importRoute = createRoute({ getParentRoute: () => rootRoute, path: "/import", component: Empty });
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: Empty });
 const mapRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -57,6 +58,7 @@ const routeTree = rootRoute.addChildren([
   missingRoute,
   collectionsRoute,
   collectionRoute,
+  importRoute,
   settingsRoute,
   triageRoute,
   mapRoute,

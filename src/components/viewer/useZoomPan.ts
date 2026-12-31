@@ -4,7 +4,6 @@ import { animate, useMotionValue, type MotionValue } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { motionTokens, project, rubberband } from "@/lib/motion";
 
-export type Size = { w: number; h: number };
 export type Rect = { x: number; y: number; w: number; h: number };
 
 export type ZoomPan = {
@@ -25,13 +24,14 @@ export type ZoomPan = {
   onDoubleClick: (e: React.MouseEvent) => void;
 };
 
-export function useZoomPan(container: React.RefObject<HTMLElement | null>, image: Size, opts: { panEnabled: () => boolean; reduce: boolean }): ZoomPan {
+/** `shown` is the part of the image that counts, in image pixels: all of it, or the piece. */
+export function useZoomPan(container: React.RefObject<HTMLElement | null>, shown: Rect, opts: { panEnabled: () => boolean; reduce: boolean }): ZoomPan {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const s = useMotionValue(1);
-  const imageRef = useRef(image);
+  const shownRef = useRef(shown);
   useLayoutEffect(() => {
-    imageRef.current = image;
+    shownRef.current = shown;
   });
 
   const box = () => {
@@ -40,7 +40,7 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
   };
   const fitScale = useCallback(() => {
     const c = box();
-    const { w, h } = imageRef.current;
+    const { w, h } = shownRef.current;
     // Never enlarge small images past 100% to fit.
     return Math.min(1 / (window.devicePixelRatio || 1), (c.w - 48) / Math.max(1, w), (c.h - 48) / Math.max(1, h));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,12 +51,13 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
   /** Keep the image covering the view where it is larger than the view; center it otherwise. */
   const clampTo = (tx: number, ty: number, ts: number) => {
     const c = box();
-    const { w, h } = imageRef.current;
-    const iw = w * ts;
-    const ih = h * ts;
-    const cx = iw <= c.w ? (c.w - iw) / 2 : Math.min(0, Math.max(c.w - iw, tx));
-    const cy = ih <= c.h ? (c.h - ih) / 2 : Math.min(0, Math.max(c.h - ih, ty));
-    return { x: cx, y: cy };
+    const r = shownRef.current;
+    const along = (view: number, start: number, size: number, t: number) => {
+      const at = t + start * ts;
+      const kept = size * ts <= view ? (view - size * ts) / 2 : Math.min(0, Math.max(view - size * ts, at));
+      return kept - start * ts;
+    };
+    return { x: along(c.w, r.x, r.w, tx), y: along(c.h, r.y, r.h, ty) };
   };
 
   const go = (t: { x: number; y: number; s: number }, animated = true, velocity?: { x: number; y: number }) => {
@@ -77,8 +78,8 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, image
     (animated = true) => {
       const fs = fitScale();
       const c = box();
-      const { w, h } = imageRef.current;
-      go({ x: (c.w - w * fs) / 2, y: (c.h - h * fs) / 2, s: fs }, animated);
+      const r = shownRef.current;
+      go({ x: c.w / 2 - (r.x + r.w / 2) * fs, y: c.h / 2 - (r.y + r.h / 2) * fs, s: fs }, animated);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [fitScale],

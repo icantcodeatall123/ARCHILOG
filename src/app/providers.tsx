@@ -55,7 +55,7 @@ function ChangeEvents() {
 }
 
 /** Preferences the UI changes in place, saved to settings (and loaded from them at start). */
-const SYNCED = ["theme", "reducedMotion", "gridView", "gridSize", "captions", "cropPadding", "snipContext", "uiScale"] as const;
+const SYNCED = ["theme", "reducedMotion", "gridView", "gridSize", "captions", "cropPadding", "snipContext", "uiScale", "libraryDomain"] as const;
 
 function SettingsSync() {
   const client = useQueryClient();
@@ -73,6 +73,7 @@ function SettingsSync() {
         cropPadding: s.cropPadding ?? 0.05,
         snipContext: s.snipContext ?? 0.5,
         uiScale: s.uiScale ?? 1,
+        libraryDomain: (s.libraryDomain as never) ?? "both",
       });
       loaded.current = true;
     }, () => (loaded.current = true));
@@ -130,15 +131,16 @@ export function Providers({ client, children }: { client: QueryClient; children:
         {children}
         <Toaster
           position="bottom-left"
+          offset={{ bottom: "calc(24px + var(--al-bar-height, 0px))" }}
           gap={8}
           toastOptions={{
             unstyled: true,
             classNames: {
               toast: "flex w-[380px] items-center gap-4 rounded-lg border border-line bg-raised px-5 py-4 text-base text-ink shadow-popover",
-              title: "flex-1",
+              content: "min-w-0 flex-1",
               description: "text-sm text-ink-3",
-              actionButton: "text-xs font-medium text-brand hover:text-brand-hover",
-              cancelButton: "text-xs text-ink-3",
+              actionButton: "shrink-0 text-xs font-medium text-brand hover:text-brand-hover",
+              cancelButton: "shrink-0 text-xs text-ink-3",
               error: "border-danger",
             },
           }}

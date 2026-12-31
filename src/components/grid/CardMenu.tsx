@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import type { CardView, ProjectInfo } from "@/ipc/types";
 import { keys } from "@/ipc/keys";
 import { useExecute } from "@/ipc/queries";
-import { copyFilePath, copyImage, exportSnip, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
+import { copyFilePath, copyImage, cropToPiece, exportSnip, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
+import { useIdentify } from "@/lib/identify";
 import { selectedAssetIds, useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { ContextMenu, type MenuItem } from "@/components/ui/menu";
@@ -23,6 +24,7 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
   const navigate = useNavigate();
   const client = useQueryClient();
   const execute = useExecute();
+  const identify = useIdentify();
   const items = (): MenuItem[] => {
     const s = strings.menu;
     const ui = useUiStore.getState;
@@ -58,12 +60,28 @@ export function CardMenu({ card, assetId, id, children }: { card: CardView | und
           },
         ]
       : [];
+    // The other half of the library, for what was filed in the wrong one (D-169).
+    const other = card?.domain === "art" ? "architecture" : "art";
+    const move: MenuItem = {
+      label: other === "art" ? strings.domain.toArt : strings.domain.toArchitecture,
+      onSelect: () => execute.mutate({ type: "setDomain", assetIds: targets, domain: other }, { onSuccess: () => toast(strings.domain.moved(targets.length, other), { duration: 2500 }) }),
+    };
+    const crop: MenuItem[] =
+      card?.domain === "art"
+        ? [
+            { label: strings.crop.mode, onSelect: () => void cropToPiece(client, targets) },
+            ...(card.cropVersion !== null ? [{ label: strings.viewer.showPhoto, onSelect: () => execute.mutate({ type: "setCrop", frames: targets.map((id) => ({ assetId: id, rect: null })), byHand: true }) }] : []),
+          ]
+        : [];
     return [
       { label: s.open, shortcut: "Enter", onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" } }) },
       { label: targets.length > 1 ? s.editMany(targets.length) : s.edit, shortcut: "T", onSelect: () => openEditor(targets) },
       { label: s.annotate, shortcut: "A", onSelect: () => ui().set({ viewer: { assetId, regionId: null, from: "grid" }, annotate: true }) },
       ...(compare ? [{ label: strings.compare.action, shortcut: "C", onSelect: () => ui().set({ compare }) }] : []),
+      { label: targets.length > 1 ? strings.claude.identifyMany(targets.length) : strings.claude.identify, onSelect: () => void identify(targets) },
       ...title,
+      ...crop,
+      ...(card ? [move] : []),
       { type: "separator" },
       { label: s.showInExplorer, shortcut: "E", onSelect: () => void revealInExplorer(assetId) },
       { label: s.openDefault, shortcut: "Ctrl+Enter", onSelect: () => void openWithDefaultApp(assetId) },

@@ -36,7 +36,7 @@ async fn library_stats_count_coverage_and_years() {
         .unwrap();
     drop(conn);
 
-    let fresh = s.library_stats().await.unwrap();
+    let fresh = s.library_stats(None).await.unwrap();
     assert_eq!(
         (
             fresh.images,
@@ -100,7 +100,7 @@ async fn library_stats_count_coverage_and_years() {
     })
     .await;
 
-    let st = s.library_stats().await.unwrap();
+    let st = s.library_stats(None).await.unwrap();
     assert_eq!(
         (
             st.images,

@@ -77,6 +77,8 @@ pub struct ScanReport {
     pub elapsed_ms: u64,
     pub error_list: Vec<(String, String)>,
     pub cancelled: bool,
+    /// Images of the files that were not in the library before. Only in the last report.
+    pub added: Vec<String>,
 }
 
 impl Counters {
@@ -99,6 +101,7 @@ impl Counters {
             elapsed_ms: elapsed.as_millis() as u64,
             error_list: vec![],
             cancelled: false,
+            added: vec![],
         }
     }
 }

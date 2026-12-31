@@ -10,7 +10,6 @@ import type { SearchResult } from "@/ipc/types";
 import { useCards } from "@/components/grid/useCards";
 import { cardImage } from "@/components/grid/Card";
 import { Thumb } from "@/components/grid/Thumb";
-import { imageUrls } from "@/ipc/images";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { typing } from "@/lib/shortcuts";
 import { useUiStore } from "@/state/ui";
@@ -63,10 +62,10 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
   useEffect(() => {
     if (!next) return;
     const im = new Image();
-    im.src = (next.kind === "r" ? cardImage(next, padding, 1600) : imageUrls.preview(next.assetId, next.contentHash)).split("#")[0]!;
+    im.src = cardImage(next, padding, 1600).split("#")[0]!;
   }, [next, padding]);
 
-  const src = card ? (card.kind === "r" ? cardImage(card, padding, 1600) : imageUrls.preview(card.assetId, card.contentHash)) : null;
+  const src = card ? cardImage(card, padding, 1600) : null;
   const caption = notes?.[i] ?? (card ? [card.kind === "r" ? card.element : null, card.building?.name, card.architect?.name].filter(Boolean).join(" / ") : "");
   const aspect = result.aspects[i] ?? 1.5;
   const unreadable = card && (card.width === 0 || failed === card.id);

@@ -1,5 +1,5 @@
 import type { MockCommandHandlers } from "@/ipc/bindings";
-import type { AppSettings, UpdateStatus } from "@/ipc/types";
+import type { AppSettings, CardInfo, CardPhotoInfo, ClaudeState, JobProgress, UpdateStatus } from "@/ipc/types";
 import { createFixtureDb } from "./fixtures";
 import { MockEngine } from "./engine";
 
@@ -25,15 +25,50 @@ export const DEFAULT_SETTINGS: AppSettings = {
   devLatencyMs: 0,
   // Browser mode and tests start past the walkthrough; it opens from Help or the palette.
   tourDone: true,
+  libraryDomain: "both",
+  cropNewArt: true,
+  claudeModel: "claude-opus-5-6",
+  identifyNewArt: true,
+  identifyNewArchitecture: false,
+  fileSureAnswers: true,
+  claudeAppLink: false,
+  artFolder: null,
+  architectureFolder: null,
+  importMoves: true,
+  fileByWork: true,
+  artFolderPattern: "{artist} - {title} ({year})",
+  artFilePattern: "{artist} - {title} ({year})",
+  architectureFolderPattern: "{architect} - {title} ({year})",
+  architectureFilePattern: "{architect} - {title} ({year})",
 };
 
 export type MockContext = {
   engine: MockEngine;
+  /** The linked Claude: tests link one or give it a problem here. */
+  claude: Pick<ClaudeState, "keyEnds" | "problem" | "offered" | "appSeen">;
   settings: AppSettings;
+  /** Memory cards in this computer, and what is on them. */
+  cards: (CardInfo & { photos: CardPhotoInfo[]; other: number })[];
+  jobs: JobProgress[];
   /** What the updater reports (tests stage an update by setting `ready`). */
   update: UpdateStatus;
   /** Calls recorded for tests (command name and arguments). */
   calls: { cmd: string; args: unknown }[];
+};
+
+/** A card with two days on it. The library has the last three photos. */
+export function createCard(): MockContext["cards"][number] {
+  const photos = Array.from({ length: 38 }, (_, i): CardPhotoInfo => {
+    const taken = new Date(i < 23 ? "2026-12-28T16:40:00" : "2026-12-26T11:05:00").getTime() - i * 95_000;
+    return { id: `card-${i}`, name: `DSCF${4138 - i}.JPG`, taken, size: 9_400_000 + ((i * 7919) % 5_000_000) + (i % 4 === 0 ? 48_000_000 : 0), beside: i % 4 === 0 ? 1 : 0, known: i > 34 };
+  });
+  return { path: "E:\\", label: "FUJI X-T5", photos, other: 2 };
+}
+
+/** What the patterns make of the backend's own example. */
+const SAMPLE: Record<"art" | "architecture", Record<string, string>> = {
+  art: { artist: "Vincent van Gogh", title: "The Starry Night", year: "1889", kind: "Painting", medium: "Oil on canvas", museum: "Museum of Modern Art", city: "New York", country: "United States", date: "2026-05-14", original: "DSCF0231" },
+  architecture: { artist: "Louis Kahn", title: "Salk Institute", year: "1965", city: "San Diego", country: "United States", date: "2026-05-14", original: "DSCF0231" },
 };
 
 const LOOKUP_SAMPLES = [
@@ -47,6 +82,9 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     engine: ctx?.engine ?? new MockEngine(createFixtureDb()),
     settings: ctx?.settings ?? { ...DEFAULT_SETTINGS },
     calls: ctx?.calls ?? [],
+    claude: ctx?.claude ?? { keyEnds: null, problem: null, offered: 0, appSeen: false },
+    cards: ctx?.cards ?? [createCard()],
+    jobs: ctx?.jobs ?? [],
     update: ctx?.update ?? { build: "dev", enabled: false, ready: null },
   };
   const delay = async () => {
@@ -75,13 +113,54 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     updateStatus: () => c.update,
     restartToUpdate: () => rec("restartToUpdate", null, () => null),
     execute: ({ command }) => rec("execute", command, () => c.engine.execute(command)),
+    cropToPiece: ({ assetIds }) =>
+      // Browser mode has no detector: a frame in the middle stands for what it finds.
+      rec("cropToPiece", assetIds, () => c.engine.execute({ type: "setCrop", frames: assetIds.map((assetId) => ({ assetId, rect: { x: 0.25, y: 0.14, w: 0.5, h: 0.58 } })), byHand: true })),
+    claudeState: () => rec("claudeState", null, () => ({ ...c.claude, appLink: c.settings.claudeAppLink, counts: c.engine.identifyCounts() })),
+    addToClaudeApp: ({ show }) =>
+      rec("addToClaudeApp", { show }, () => {
+        c.claude = { ...c.claude, appSeen: true };
+        return null;
+      }),
+    claudeCodeCommand: () => rec("claudeCodeCommand", null, () => 'claude mcp add --scope user archilog -- "C:\\Archilog\\archilog.exe" mcp'),
+    askClaudeApp: ({ message }) => rec("askClaudeApp", { message }, () => null),
+    // Any key that looks like one is accepted.
+    linkClaude: ({ key }) =>
+      rec("linkClaude", null, () => {
+        if (!key.trim().startsWith("sk-ant-")) return "key";
+        c.claude = { ...c.claude, keyEnds: key.trim().slice(-4), problem: null };
+        return null;
+      }),
+    unlinkClaude: () =>
+      rec("unlinkClaude", null, () => {
+        c.claude = { ...c.claude, keyEnds: null, problem: null, offered: 0 };
+        return null;
+      }),
+    openConsole: () => rec("openConsole", null, () => null),
+    identify: ({ assetIds }) =>
+      rec("identify", assetIds, () => {
+        c.engine.identify(assetIds, !!c.claude.keyEnds);
+        return assetIds.length;
+      }),
+    answerIdentifyOffer: ({ accept }) =>
+      rec("answerIdentifyOffer", accept, () => {
+        c.claude = { ...c.claude, offered: 0 };
+        return null;
+      }),
+    retryIdentify: () =>
+      rec("retryIdentify", null, () => {
+        c.claude = { ...c.claude, problem: null };
+        return null;
+      }),
+    useIdentification: ({ assetId }) => rec("useIdentification", assetId, () => c.engine.answerIdentification(assetId, true)!),
+    rejectIdentification: ({ assetId }) => rec("rejectIdentification", assetId, () => c.engine.answerIdentification(assetId, false)),
     undo: () => rec("undo", null, () => c.engine.undo()),
     redo: () => rec("redo", null, () => c.engine.redo()),
     search: ({ request }) => rec("search", request, () => c.engine.search(request)),
-    facetCounts: ({ query }) => rec("facetCounts", query, () => c.engine.facetCounts(query)),
-    indexCounts: () => rec("indexCounts", null, () => c.engine.indexCounts()),
-    libraryStats: () => rec("libraryStats", null, () => c.engine.libraryStats()),
-    indexCombinations: () => rec("indexCombinations", null, () => c.engine.indexCombinations()),
+    facetCounts: ({ query, domain }) => rec("facetCounts", query, () => c.engine.facetCounts(query, domain)),
+    indexCounts: ({ domain }) => rec("indexCounts", domain, () => c.engine.indexCounts(domain)),
+    libraryStats: ({ domain }) => rec("libraryStats", domain, () => c.engine.libraryStats(domain)),
+    indexCombinations: ({ domain }) => rec("indexCombinations", domain, () => c.engine.indexCombinations(domain)),
     collections: () => rec("collections", null, () => c.engine.collections()),
     collection: ({ id, padding }) => rec("collection", id, () => c.engine.collection(id, padding ?? 0)),
     duplicates: () => rec("duplicates", null, () => c.engine.duplicates()),
@@ -118,6 +197,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
           volumeSerial: null,
           status: "online",
           watchMode: "events",
+          domain: "architecture",
           readCloudOnly: false,
           exclusions: [],
           fileTypes: [],
@@ -132,7 +212,37 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     addRoot: ({ path }) => rec("addRoot", path, () => { throw { kind: "invalid", message: `Browser mode can't add ${path}` }; }),
     removeRoot: ({ id }) => rec("removeRoot", id, () => null),
     rescanRoot: ({ id }) => rec("rescanRoot", id, () => null),
-    jobs: () => [],
+    jobs: () => c.jobs,
+    listCards: () => rec("listCards", null, () => c.cards.map(({ path, label }) => ({ path, label }))),
+    cardPhotos: ({ path }) =>
+      rec("cardPhotos", path, () => {
+        const card = c.cards.find((x) => x.path === path);
+        if (!card) throw { kind: "io", message: "The device is not ready" };
+        return { photos: [...card.photos], other: card.other };
+      }),
+    importFolders: () => rec("importFolders", null, () => ({ art: c.settings.artFolder ?? "C:\\Users\\demo\\Documents\\Art", architecture: c.settings.architectureFolder ?? "C:\\Users\\demo\\Documents\\Architecture" })),
+    importPhotos: ({ ids, domain, takeOff }) =>
+      rec("importPhotos", { ids, domain, takeOff }, () => {
+        for (const card of c.cards) card.photos = takeOff ? card.photos.filter((p) => !ids.includes(p.id)) : card.photos.map((p) => (ids.includes(p.id) ? { ...p, known: true } : p));
+        const id = `import-${c.jobs.length}`;
+        c.jobs = [...c.jobs, { id, kind: "import", status: "done", label: `Importing ${ids.length} photos`, rootId: null, total: ids.length, done: ids.length, errors: 0, cloudOnly: 0, unsupported: 0, filesPerSecond: 0, message: `${ids.length} ${ids.length === 1 ? "photo" : "photos"} imported` }];
+        return id;
+      }),
+    fileImported: () => rec("fileImported", null, () => ({ moved: 12, stuck: 0 })),
+    nameExample: ({ domain, folder, file }) => {
+      const problem = (p: string) => {
+        const bad = [...p.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]!).find((t) => !["architect", "by", "n"].includes(t) && !(t in SAMPLE.art));
+        return bad !== undefined ? `There is no {${bad}}` : p.split("{").length !== p.split("}").length ? "A { has no } after it" : null;
+      };
+      const fill = (p: string, n: number) => p.replace(/\{([^}]*)\}/g, (_, t: string) => (t === "n" ? String(n).padStart(2, "0") : (SAMPLE[domain][t === "architect" || t === "by" ? "artist" : t] ?? ""))).replaceAll("/", "\\");
+      const [folderProblem, fileProblem] = [problem(folder), problem(file)];
+      return rec("nameExample", { domain, folder, file }, () => ({
+        folder: folderProblem ? null : fill(folder, 1),
+        folderProblem,
+        files: fileProblem ? [] : [1, 2].map((n) => `${fill(file, n)}${n > 1 && !file.includes("{n}") ? ` ${n}` : ""}.jpg`),
+        fileProblem,
+      }));
+    },
     controlJob: () => true,
     revealInExplorer: ({ assetId }) => rec("revealInExplorer", assetId, () => ({ revealed: true, openedFolder: null, path: assetId })),
     openWithDefaultApp: ({ assetId }) => rec("openWithDefaultApp", assetId, () => null),

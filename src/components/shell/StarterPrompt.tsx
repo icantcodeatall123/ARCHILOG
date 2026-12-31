@@ -26,7 +26,7 @@ export function StarterPrompt() {
       void client.invalidateQueries({ queryKey: keys.appInfo });
       void client.invalidateQueries({ queryKey: keys.projects });
       void client.invalidateQueries({ queryKey: keys.people });
-      void client.invalidateQueries({ queryKey: keys.indexCounts });
+      void client.invalidateQueries({ queryKey: ["indexCounts"] });
     }
   };
   return (

@@ -14,7 +14,7 @@ use image_hasher::{HashAlg, HasherConfig};
 
 use crate::pipeline::{Analysis, AnalyzeOptions, Encoded, ImageInfo};
 use crate::resize::{LANCZOS, fit_long_edge, oriented_resize, resize};
-use crate::{MediaError, MediaResult, encode, exif, hash, xmp};
+use crate::{MediaError, MediaResult, encode, exif, hash, piece, xmp};
 
 /// Largest decode buffer accepted (bytes). A 16-bit RGB TIFF of ~170 MP still fits.
 const MAX_ALLOC: u64 = 1 << 30;
@@ -295,6 +295,7 @@ pub fn analyze(bytes: &[u8], ext: &str, opts: &AnalyzeOptions) -> MediaResult<An
         drop(decoded);
 
         let phash = perceptual_hash(&thumb);
+        let piece = opts.find_piece.then(|| piece::find(&thumb)).flatten();
         let thumb = encode::encode(&thumb, opts.jpeg_quality)?;
         let preview = preview
             .map(|p| encode::encode(&p, opts.jpeg_quality))
@@ -312,6 +313,7 @@ pub fn analyze(bytes: &[u8], ext: &str, opts: &AnalyzeOptions) -> MediaResult<An
             phash,
             thumb,
             preview,
+            piece,
         })
     })
 }

@@ -17,6 +17,8 @@ pub struct CollectionCover {
     pub content_hash: String,
     pub region_id: Option<String>,
     pub region_version: Option<i64>,
+    /// Version of the frame around the piece, when the image has one (D-170).
+    pub crop_version: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Type, PartialEq)]
@@ -86,6 +88,7 @@ type CollRow = (
     Option<String>,
     Option<i64>,
     String,
+    Option<String>,
 );
 
 const COLL_SELECT: &str = "SELECT c.id, c.name, c.kind, c.query, c.note,
@@ -94,7 +97,8 @@ const COLL_SELECT: &str = "SELECT c.id, c.name, c.kind, c.query, c.note,
        coalesce(ca.content_hash, cra.content_hash, fa.content_hash, fra.content_hash),
        coalesce(c.cover_region_id, CASE WHEN c.cover_asset_id IS NULL AND fa.id IS NULL THEN fr.id END),
        coalesce(cr.version, CASE WHEN c.cover_asset_id IS NULL AND fa.id IS NULL THEN fr.version END),
-       c.updated_at
+       c.updated_at,
+       CASE WHEN c.cover_asset_id IS NULL THEN fa.crop ELSE ca.crop END
 FROM collections c
 LEFT JOIN assets ca ON ca.id = c.cover_asset_id
 LEFT JOIN regions cr ON cr.id = c.cover_region_id
@@ -111,6 +115,7 @@ fn info(r: CollRow) -> CollectionInfo {
             content_hash,
             region_id: r.8,
             region_version: r.9,
+            crop_version: crate::read::crop_rect(r.11.as_deref()).map(NormRect::version),
         }),
         _ => None,
     };
@@ -144,10 +149,10 @@ impl Store {
             entity: "collection",
             id: id.to_string(),
         })?);
-        let items: Vec<(String, Option<String>, Option<String>, Option<String>, i64, i64, Option<f64>, Option<f64>, Option<f64>, Option<f64>, Option<String>)> =
+        let items: Vec<(String, Option<String>, Option<String>, Option<String>, i64, i64, Option<f64>, Option<f64>, Option<f64>, Option<f64>, Option<String>, Option<String>)> =
             sqlx::query_as(
                 "SELECT i.id, i.asset_id, i.region_id, coalesce(i.asset_id, r.asset_id), coalesce(a.width, ra.width, 0), coalesce(a.height, ra.height, 0),
-                        r.x, r.y, r.w, r.h, i.note
+                        r.x, r.y, r.w, r.h, i.note, a.crop
                  FROM collection_items i
                  LEFT JOIN assets a ON a.id = i.asset_id
                  LEFT JOIN regions r ON r.id = i.region_id
@@ -165,7 +170,7 @@ impl Store {
         let mut result = SearchResult::default();
         let mut item_ids = Vec::with_capacity(items.len());
         let mut notes = Vec::with_capacity(items.len());
-        for (item_id, asset_id, region_id, parent, aw, ah, rx, ry, rw, rh, note) in items {
+        for (item_id, asset_id, region_id, parent, aw, ah, rx, ry, rw, rh, note, crop) in items {
             let Some(parent) = parent else { continue };
             let (w, h) = (aw.max(1) as u32, ah.max(1) as u32);
             let aspect = match (&region_id, rx, ry, rw, rh) {
@@ -182,7 +187,8 @@ impl Store {
                     if aw <= 0 || ah <= 0 {
                         1.5
                     } else {
-                        aw as f64 / ah as f64
+                        crate::read::crop_rect(crop.as_deref())
+                            .map_or(aw as f64 / ah as f64, |piece| piece.aspect(w, h))
                     }
                 }
             };

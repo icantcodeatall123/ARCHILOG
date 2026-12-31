@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use archilog_core::command::{ChangeSet, Command, EntityKind, RuleActions};
+use archilog_core::model::Domain;
 use archilog_store::index_db::RootInfo;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -16,7 +17,7 @@ use crate::events::{JobProgress, emit_changed};
 use crate::indexing::IntakeApply;
 use crate::state::AppState;
 
-fn svc(state: &AppState) -> AppResult<std::sync::Arc<crate::indexing::IndexService>> {
+pub(crate) fn svc(state: &AppState) -> AppResult<std::sync::Arc<crate::indexing::IndexService>> {
     state.index.get().ok_or(AppError::Internal {
         message: "indexer is starting".into(),
     })
@@ -48,25 +49,9 @@ pub async fn add_root(
         archilog_index::roots::add_folder(&state.store, Path::new(&path), &settings.file_types)
             .await
             .map_err(root_err)?;
-    let s = svc(&state)?;
-    let mut cs = ChangeSet::default();
-    // Roots of picked photos inside the new folder were merged into it.
-    for old in &added.absorbed {
-        s.removed_root(old).await;
-        cs.add(EntityKind::Root, old.clone());
-    }
-    let id = added.id;
-    let root = state.store.root(&id).await?;
-    if added.widened {
-        s.widened_root(&root);
-    }
-    s.added_root(id.clone()).await;
-    cs.add(EntityKind::Root, id);
-    if !added.absorbed.is_empty() {
-        cs.kind(EntityKind::File);
-    }
-    emit_changed(&app, cs);
-    Ok(root)
+    let changes = svc(&state)?.take_over(&added).await;
+    emit_changed(&app, changes);
+    Ok(state.store.root(&added.id).await?)
 }
 
 /// Remove a folder from the library (index only; files are untouched).
@@ -102,6 +87,8 @@ pub struct RootPatch {
     pub read_cloud_only: Option<bool>,
     pub exclusions: Option<Vec<String>>,
     pub file_types: Option<Vec<String>>,
+    /// What new images in this folder are (D-169). Images already read keep what they are.
+    pub domain: Option<Domain>,
 }
 
 #[tauri::command]
@@ -131,6 +118,9 @@ pub async fn update_root(
             patch.label.as_deref(),
         )
         .await?;
+    if let Some(domain) = patch.domain {
+        state.store.set_root_domain(&id, domain).await?;
+    }
     let root = state.store.root(&id).await?;
     svc(&state)?.restart_watcher(&root);
     let mut cs = ChangeSet::default();
@@ -170,11 +160,18 @@ pub fn jobs(state: State<'_, AppState>) -> Vec<JobProgress> {
 /// "pause", "resume", or "cancel".
 #[tauri::command]
 #[specta::specta]
-pub fn control_job(state: State<'_, AppState>, id: String, action: String) -> bool {
-    state
-        .index
-        .get()
-        .is_some_and(|s| s.control_job(&id, &action))
+pub async fn control_job(
+    state: State<'_, AppState>,
+    id: String,
+    action: String,
+) -> AppResult<bool> {
+    let Some(svc) = state.index.get() else {
+        return Ok(false);
+    };
+    Ok(match svc.identifier() {
+        Some(i) if id == crate::identify::JOB_ID => i.control(&action).await,
+        _ => svc.control_job(&id, &action),
+    })
 }
 
 // ---- File actions ---------------------------------------------------------------------------
@@ -338,7 +335,8 @@ pub async fn copy_image(
                 })?
                 .1,
         ),
-        None => None,
+        // What the library shows of the image: the piece, when it is framed to one.
+        None => state.store.piece_of(&asset_id).await?,
     };
     let path = pf.path.clone();
     let ext = pf.ext.clone();
@@ -515,7 +513,7 @@ pub struct IntakePreview {
     pub skipped: u32,
 }
 
-fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<String> {
+pub(crate) fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<String> {
     if settings.file_types.is_empty() {
         archilog_media::DEFAULT_EXTENSIONS
             .iter()
@@ -695,6 +693,9 @@ pub struct IntakeFiling {
     pub project_id: Option<String>,
     #[serde(default)]
     pub tag_ids: Vec<String>,
+    /// Art or architecture; None leaves it to the folder.
+    #[serde(default)]
+    pub domain: Option<Domain>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Type)]
@@ -725,6 +726,7 @@ pub async fn intake_add(
     let apply = IntakeApply {
         project_id: filing.project_id,
         tag_ids: filing.tag_ids,
+        domain: filing.domain,
     };
     let mut out = IntakeResult::default();
     let mut cs = ChangeSet::default();
@@ -743,12 +745,10 @@ pub async fn intake_add(
                 continue;
             }
         };
-        for old in &added.absorbed {
-            s.removed_root(old).await;
-            cs.add(EntityKind::Root, old.clone());
-            cs.kind(EntityKind::File);
+        if let Some(domain) = apply.domain {
+            state.store.set_root_domain(&added.id, domain).await?;
         }
-        if !apply.is_empty() {
+        if apply.project_id.is_some() || !apply.tag_ids.is_empty() {
             // The rule goes in before the scan starts, so the first images already get it.
             let rule = state
                 .store
@@ -776,13 +776,7 @@ pub async fn intake_add(
                 cs.merge(applied.changes);
             }
         }
-        if added.widened
-            && let Ok(root) = state.store.root(&added.id).await
-        {
-            s.widened_root(&root);
-        }
-        s.clone().added_root(added.id.clone()).await;
-        cs.add(EntityKind::Root, added.id);
+        cs.merge(s.take_over(&added).await);
         out.folders += 1;
     }
 

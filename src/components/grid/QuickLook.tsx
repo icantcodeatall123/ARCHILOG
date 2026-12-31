@@ -4,7 +4,6 @@ import { useCards } from "./useCards";
 import { cardImage } from "./Card";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
 import { useUiStore } from "@/state/ui";
-import { imageUrls } from "@/ipc/images";
 
 /** Space: a large preview of the focused item over the grid. Space or Esc closes it. */
 export function QuickLook() {
@@ -16,7 +15,7 @@ export function QuickLook() {
   const card = cards[0];
   const reduce = useReduceMotion();
   const m = motionTokens();
-  const src = card ? (card.kind === "r" ? cardImage(card, useUiStore.getState().cropPadding, 1600) : imageUrls.preview(card.assetId, card.contentHash)) : null;
+  const src = card ? cardImage(card, useUiStore.getState().cropPadding, 1600) : null;
   return (
     <AnimatePresence>
       {card && src && (

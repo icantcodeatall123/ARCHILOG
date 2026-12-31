@@ -1,6 +1,8 @@
 // File actions shared by cards, menus, the viewer, and shortcuts.
 import { toast } from "sonner";
+import type { QueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "@/ipc";
+import { invalidateFor } from "@/ipc/keys";
 import { strings } from "@/strings";
 
 export async function revealInExplorer(assetId: string, fileId: string | null = null) {
@@ -37,6 +39,23 @@ export async function exportSnip(regionId: string, padding: number, name: string
     if (path) toast(strings.menu.exported(path), { duration: 4000 });
   } catch (e) {
     toast.error(errorMessage(e));
+  }
+}
+
+/** Frame photos of art to the piece in each. False when no piece stands clear in any. */
+export async function cropToPiece(client: QueryClient, assetIds: string[]): Promise<boolean> {
+  try {
+    const r = await api.cropToPiece(assetIds);
+    if (!r) {
+      toast(assetIds.length === 1 ? strings.crop.notFound : strings.crop.noneFound, { duration: 4000 });
+      return false;
+    }
+    invalidateFor(client, r.changes);
+    toast(strings.crop.found(r.changes.entities.find((e) => e.kind === "asset")?.ids.length ?? assetIds.length), { duration: 2500 });
+    return true;
+  } catch (e) {
+    toast.error(errorMessage(e));
+    return false;
   }
 }
 

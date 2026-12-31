@@ -68,6 +68,7 @@ pub struct AppState {
     pub dev_latency_ms: AtomicU32,
     pub health: DbHealth,
     pub index: crate::indexing::IndexHandle,
+    pub cards: crate::import::CardDesk,
 }
 
 impl AppState {

@@ -8,10 +8,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ProjectInfo, ProjectInput } from "@/ipc/types";
 import { useExecute, useProjects, useSearch } from "@/ipc/queries";
-import { imageUrls } from "@/ipc/images";
+import { cardImage } from "@/components/grid/Card";
+import { Thumb } from "@/components/grid/Thumb";
 import { useCards } from "@/components/grid/useCards";
 import { scoreAll } from "@/lib/fuzzy";
-import { workInput } from "@/lib/works";
+import { workInput, workPlace } from "@/lib/works";
+import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -35,7 +37,7 @@ export function withCoordinates(p: ProjectInfo, lat: number | null, lon: number 
 /** The line under a work's name: who it is by, its year, its place. */
 function useFacts() {
   const place = usePlaceText();
-  return (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, place(p.city, p.region, p.country)].filter(Boolean).join(" / ");
+  return (p: ProjectInfo) => [leadArchitects(p.credits)[0]?.name, p.yearEnd ?? p.yearStart, workPlace(p, place)].filter(Boolean).join(" / ");
 }
 const onMap = (p: ProjectInfo) => p.lat != null && p.lon != null;
 
@@ -58,7 +60,9 @@ export default function MapScreen({ workId }: { workId?: string }) {
   const [q, setQ] = useState("");
   const handle = useRef<MapHandle | null>(null);
 
-  const all = useMemo(() => projects.data ?? [], [projects.data]);
+  const scope = useScope();
+  // The half of the library that shows (D-169), and always the work the map was opened on.
+  const all = useMemo(() => (projects.data ?? []).filter((p) => !scope || p.domain === scope || p.id === workId), [projects.data, scope, workId]);
   const placed = useMemo(() => all.filter(onMap), [all]);
   const unplaced = useMemo(() => all.filter((p) => !onMap(p)), [all]);
   // Start on the list that has something in it.
@@ -88,7 +92,7 @@ export default function MapScreen({ workId }: { workId?: string }) {
   }, [placed, firsts.data]);
   const covers = useCards("a".repeat(coverIds.length), coverIds.map((c) => c.assetId));
   const thumbFor = useMemo(() => {
-    const byAsset = new Map(covers.filter((c) => c.width > 0).map((c) => [c.assetId, imageUrls.thumb(c.assetId, c.contentHash, 256)]));
+    const byAsset = new Map(covers.filter((c) => c.width > 0).map((c) => [c.assetId, cardImage(c, 0)]));
     const byWork = new Map(coverIds.map((c) => [c.workId, byAsset.get(c.assetId) ?? null]));
     return byAsset.size ? (workId: string) => byWork.get(workId) ?? null : undefined;
   }, [covers, coverIds]);
@@ -272,12 +276,12 @@ export default function MapScreen({ workId }: { workId?: string }) {
 function SelectedBuilding({ p, onClose, onMove, onRemove }: { p: ProjectInfo; onClose: () => void; onMove: () => void; onRemove: () => void }) {
   const navigate = useNavigate();
   const facts = useFacts();
-  const first = useSearch({ query: `building:${p.id}`, mode: "fullImages" }, !p.heroAssetId);
+  const first = useSearch({ query: `building:${p.id}`, mode: "fullImages", domain: null }, !p.heroAssetId);
   const assetId = p.heroAssetId ?? first.data?.assetIds[0] ?? null;
   const card = useCards(assetId ? "a" : "", assetId ? [assetId] : [])[0];
   return (
     <section aria-label={p.name} className="mx-4 mb-4 overflow-hidden rounded-lg border border-line bg-canvas">
-      {card && <img src={imageUrls.thumb(card.assetId, card.contentHash, 512).split("#")[0]} alt="" className="aspect-[2/1] w-full bg-skeleton object-cover" />}
+      {card && <Thumb src={cardImage(card, 0)} alt="" className="aspect-[2/1] w-full" />}
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-display text-md leading-[var(--al-leading-snug)] font-bold text-ink">{p.name}</h2>

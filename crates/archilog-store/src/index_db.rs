@@ -2,6 +2,7 @@
 //! entries, jobs. These writes come from scans, not user commands, so they are not undoable.
 
 use archilog_core::ids::{new_id, now_iso};
+use archilog_core::model::Domain;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use sqlx::SqliteConnection;
@@ -25,6 +26,8 @@ pub struct RootInfo {
     /// Photos added one at a time: only these files (names relative to the folder) are in the
     /// library. None means the whole folder.
     pub picks: Option<Vec<String>>,
+    /// What new images of this folder start as (D-169).
+    pub domain: Domain,
     pub file_count: u32,
     pub missing_count: u32,
     pub cloud_count: u32,
@@ -94,6 +97,7 @@ impl Store {
             i64,
             i64,
             Option<String>,
+            String,
         );
         let rows: Vec<R> = sqlx::query_as(
             "SELECT r.id, r.path, r.label, r.volume_serial, r.status, r.watch_mode, r.read_cloud_only, r.exclusions, r.file_types, r.last_scan_at,
@@ -101,7 +105,7 @@ impl Store {
                (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id AND f.status = 'missing'),
                (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id AND f.status = 'cloud_only'),
                (SELECT COUNT(*) FROM files f WHERE f.root_id = r.id AND f.status IN ('error', 'unsupported')),
-               r.picks
+               r.picks, r.domain
              FROM roots r ORDER BY r.label",
         )
         .fetch_all(&self.pool)
@@ -120,6 +124,7 @@ impl Store {
                 file_types: parse_json_list(&r.8),
                 last_scan_at: r.9,
                 picks: r.14.as_deref().map(parse_json_list),
+                domain: Domain::parse(&r.15).unwrap_or(Domain::Architecture),
                 file_count: r.10 as u32,
                 missing_count: r.11 as u32,
                 cloud_count: r.12 as u32,
@@ -310,6 +315,17 @@ impl Store {
                 .execute(&self.pool)
                 .await?;
         }
+        Ok(())
+    }
+
+    /// What new images of a folder start as. The images it already has stay where they are.
+    pub async fn set_root_domain(&self, id: &str, domain: Domain) -> StoreResult<()> {
+        sqlx::query("UPDATE roots SET domain = ?, updated_at = ? WHERE id = ?")
+            .bind(domain.as_str())
+            .bind(now_iso())
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 
@@ -551,6 +567,42 @@ impl Store {
                 .fetch_optional(&self.pool)
                 .await?,
         )
+    }
+
+    /// The frame around the piece of an image, if it has one.
+    pub async fn piece_of(
+        &self,
+        asset_id: &str,
+    ) -> StoreResult<Option<archilog_core::geometry::NormRect>> {
+        let json: Option<Option<String>> =
+            sqlx::query_scalar("SELECT crop FROM assets WHERE id = ?")
+                .bind(asset_id)
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(crate::read::crop_rect(json.flatten().as_deref()))
+    }
+
+    /// Of these images, the art nobody has framed yet, by hand or otherwise.
+    pub async fn unframed_art(&self, asset_ids: &[String]) -> StoreResult<Vec<String>> {
+        Ok(sqlx::query_scalar(
+            "SELECT id FROM assets WHERE id IN (SELECT value FROM json_each(?))
+             AND domain = 'art' AND crop IS NULL AND crop_by_hand = 0 AND width > 0",
+        )
+        .bind(serde_json::to_string(asset_ids)?)
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// See [`crate::assets::frame_piece`].
+    pub async fn frame_piece(
+        &self,
+        asset_id: &str,
+        rect: archilog_core::geometry::NormRect,
+    ) -> StoreResult<()> {
+        let mut tx = self.write().await?;
+        crate::assets::frame_piece(&mut tx, asset_id, rect).await?;
+        tx.commit().await?;
+        Ok(())
     }
 
     /// Region crop inputs: (asset id, rect, version).

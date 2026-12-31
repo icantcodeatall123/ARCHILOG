@@ -8,7 +8,19 @@ Changes are committed and installed right after each edit without a test run (D-
 
 ## Since the last full pass
 
-Nothing yet.
+D-169 to D-173 (art, framing, the linked Claude, importing) were built and tested on Linux: the web tests, typecheck, lint, fmt, clippy, the Rust tests and the real app. On a GitHub Windows machine (2026-12-31) the Rust tests ran and the app started. Two tests failed there, both in `heif.rs`, because the HEIC codec does not start on that machine. A library made by 0.3.0 was opened with the new version and kept all its data. `pnpm check` was not run on a PC.
+
+Only Windows can show these:
+
+- **Memory cards** (`cards.rs`): a real card shows up within three seconds with its name and letter, and goes when it is taken out; an empty reader gives no error box; a camera or a USB stick with a DCIM folder; a card with thousands of photos.
+- **Filing** (`filing.rs`): move and copy from a FAT or exFAT card; a write-protected card; a card pulled out halfway; a photo open in Photoshop when its work is set; the import folder on another drive and in OneDrive; a name over 260 characters with its folders.
+- **The API key** (`keychain.rs`): saved in and removed from Credential Manager, still there after a restart, gone after Unlink.
+- **A real answer** from the Claude API with a real key: the cost question, a painting, a building, a photo that shows no work, a key without credit. Only a stand-in server was used so far.
+- **The Claude app**: Add to Claude opens the install question; the tools list and save; `archilog.exe mcp` shows no window; an update still installs while the extension is on.
+- **The import screen** on a slow card: thumbnails while scrolling, a range over hundreds of photos.
+- An existing library after migration 0010 and seed version 10: everything is in Architecture, and nothing else changed.
+
+On Linux `identity.rs`'s `new_rename_move_copy_edit_delete` fails now and then (8 of 120 runs), with and without this change.
 
 ## Tests worth writing
 

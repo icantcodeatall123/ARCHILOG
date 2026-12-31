@@ -14,9 +14,11 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use archilog_core::command::{ChangeSet, EntityKind};
+use archilog_core::model::Domain;
 use archilog_media::cache::DiskCache;
 use archilog_media::{Analysis, AnalyzeOptions, MediaError};
 use archilog_store::assets::{self, AssetFacts};
@@ -56,6 +58,8 @@ pub struct Indexer {
     pub analyze: AnalyzeOptions,
     /// Files analyzed per commit batch.
     pub batch: usize,
+    /// Frame new art to the piece as it is added (D-170).
+    pub frame_art: AtomicBool,
 }
 
 /// One file to (re)read.
@@ -174,6 +178,7 @@ impl Indexer {
             pool,
             analyze: AnalyzeOptions::default(),
             batch: 32,
+            frame_art: AtomicBool::new(true),
         }
     }
 
@@ -367,6 +372,7 @@ impl Indexer {
 
         // 3. Read, analyze, and commit in batches.
         let mut analyzed = 0u32;
+        let mut added: Vec<String> = Vec::new();
         let mut moved_rows: HashSet<String> = HashSet::new();
         let read_cloud = root.read_cloud_only;
         let mut cancelled = false;
@@ -378,7 +384,10 @@ impl Indexer {
             }
             let chunk: Vec<Work> = queue.by_ref().take(self.batch).collect();
             let pool = self.pool.clone();
-            let opts = self.analyze;
+            let opts = AnalyzeOptions {
+                find_piece: root.domain == Domain::Art && self.frame_art.load(Ordering::Relaxed),
+                ..self.analyze
+            };
             let outcomes: Vec<Outcome> = tokio::task::spawn_blocking(move || {
                 pool.install(|| {
                     chunk
@@ -401,6 +410,7 @@ impl Indexer {
                     &mut seen_rows,
                     &mut moved_rows,
                     &mut walk_errors,
+                    &mut added,
                 )
                 .await?;
             on_progress(&counters.report(started, analyzed), changes);
@@ -434,6 +444,7 @@ impl Indexer {
         let mut report = counters.report(started, analyzed);
         report.error_list = walk_errors;
         report.cancelled = cancelled;
+        report.added = added;
         Ok(report)
     }
 
@@ -445,6 +456,7 @@ impl Indexer {
         seen_rows: &mut HashSet<String>,
         moved_rows: &mut HashSet<String>,
         errors: &mut Vec<(String, String)>,
+        added: &mut Vec<String>,
     ) -> Result<ChangeSet, ScanError> {
         let mut cs = ChangeSet::default();
         let mut touched_assets: Vec<String> = Vec::new();
@@ -461,6 +473,7 @@ impl Indexer {
                     let facts = AssetFacts {
                         content_hash: hash.clone(),
                         format: Some(ext_of(&found.rel)),
+                        domain: Some(root.domain),
                         ..Default::default()
                     };
                     let df = disk_file(&found, None);
@@ -552,6 +565,7 @@ impl Indexer {
                     let facts = AssetFacts {
                         content_hash: hash.clone(),
                         format: Some(ext_of(&found.rel)),
+                        domain: Some(root.domain),
                         ..Default::default()
                     };
                     let is_new = existing.is_none();
@@ -604,6 +618,7 @@ impl Indexer {
                             .cloned()
                             .collect(),
                         title: a.xmp.title.clone(),
+                        domain: Some(root.domain),
                     };
                     let is_new = existing.is_none();
                     let moved_before = moved_rows.len();
@@ -626,6 +641,9 @@ impl Indexer {
                     if is_new && moved_rows.len() == moved_before {
                         fresh.push((asset.clone(), rel));
                     }
+                    if let Some(rect) = analysis.piece {
+                        assets::frame_piece(&mut tx, &asset, rect).await?;
+                    }
                     apply_keyword_mappings(&mut tx, &asset, &facts.xmp_keywords).await?;
                     cache_writes.push((asset.clone(), analysis));
                     touched_assets.push(asset);
@@ -633,6 +651,7 @@ impl Indexer {
             }
         }
         archilog_store::rules::apply_to_new(&mut tx, &root.id, &fresh).await?;
+        added.extend(fresh.into_iter().map(|(asset, _)| asset));
         touched_assets.sort();
         touched_assets.dedup();
         for a in &touched_assets {

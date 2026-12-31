@@ -3,11 +3,14 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use archilog_core::command::{ChangeSet, Command, EntityKind, Target};
+use archilog_core::model::Domain;
 use archilog_index::jobs::{self, JobControl, ScanReport};
+use archilog_index::roots::AddedRoot;
 use archilog_index::watcher::{self, RootWatcher, WatchMessage};
 use archilog_index::{Indexer, ScanError, Scope};
 use archilog_media::cache::DiskCache;
@@ -19,11 +22,18 @@ use tauri_specta::Event;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::events::{JobProgress, JobsEvent, emit_changed};
+use crate::identify::{Identifier, Notice};
+use crate::import::Follower;
+use crate::link::AppLink;
+use crate::paths::AppPaths;
+use crate::settings::AppSettings;
 
 /// How often polling roots and offline roots are checked.
 const POLL_EVERY: Duration = Duration::from_secs(60);
 const JOB_EMIT_EVERY: Duration = Duration::from_millis(250);
 const CHANGE_EMIT_EVERY: Duration = Duration::from_millis(600);
+/// How long a finished job stays in the jobs panel.
+const KEEP_FINISHED: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
 pub struct IndexHandle {
@@ -44,11 +54,12 @@ impl IndexHandle {
 pub struct IntakeApply {
     pub project_id: Option<String>,
     pub tag_ids: Vec<String>,
+    pub domain: Option<Domain>,
 }
 
 impl IntakeApply {
     pub fn is_empty(&self) -> bool {
-        self.project_id.is_none() && self.tag_ids.is_empty()
+        self.project_id.is_none() && self.tag_ids.is_empty() && self.domain.is_none()
     }
 }
 
@@ -58,28 +69,33 @@ struct LiveJob {
 }
 
 pub struct IndexService {
-    app: AppHandle,
+    pub(crate) app: AppHandle,
     pub store: Store,
     pub cache: Arc<DiskCache>,
     pub indexer: Arc<Indexer>,
     watchers: Mutex<HashMap<String, RootWatcher>>,
     watch_tx: UnboundedSender<WatchMessage>,
     jobs: Mutex<HashMap<String, LiveJob>>,
-    /// One reconcile at a time (scans, watcher batches, polling).
-    lane: tokio::sync::Mutex<()>,
+    /// One at a time: scans, watcher batches, polling, and what moves files (D-173). A scan in the
+    /// middle of a move would see the file gone.
+    pub(crate) lane: tokio::sync::Mutex<()>,
     pending: Mutex<(ChangeSet, Instant)>,
     last_jobs_emit: Mutex<Instant>,
     pub cache_limit_bytes: Mutex<u64>,
+    /// Set right after the start; it reports through this service (D-171).
+    identifier: OnceLock<Arc<Identifier>>,
+    app_link: OnceLock<Arc<AppLink>>,
+    pub(crate) follower: Follower,
 }
 
 impl IndexService {
     pub fn start(
         app: AppHandle,
         store: Store,
-        cache_dir: PathBuf,
-        cache_limit_gb: f32,
+        paths: &AppPaths,
+        settings: &AppSettings,
     ) -> Arc<Self> {
-        let cache = Arc::new(DiskCache::new(cache_dir));
+        let cache = Arc::new(DiskCache::new(paths.cache.clone()));
         let pool = Arc::new(archilog_index::build_pool());
         let indexer = Arc::new(Indexer::new(store.clone(), cache.clone(), pool));
         let (tx, rx) = unbounded_channel();
@@ -94,13 +110,64 @@ impl IndexService {
             lane: tokio::sync::Mutex::new(()),
             pending: Mutex::new((ChangeSet::default(), Instant::now())),
             last_jobs_emit: Mutex::new(Instant::now() - JOB_EMIT_EVERY),
-            cache_limit_bytes: Mutex::new(
-                (f64::from(cache_limit_gb.max(0.25)) * 1_073_741_824.0) as u64,
-            ),
+            cache_limit_bytes: Mutex::new(0),
+            identifier: OnceLock::new(),
+            app_link: OnceLock::new(),
+            follower: Follower::default(),
         });
+        svc.settings_changed(settings);
+        let s = svc.clone();
+        let identifier = Identifier::start(
+            svc.store.clone(),
+            settings,
+            Box::new(move |notice| match notice {
+                Notice::Changed(cs) => {
+                    s.push_changes(cs);
+                    s.flush_changes(true);
+                }
+                Notice::Job(p) => s.clone().show_job(p),
+            }),
+        );
+        let link = Arc::new(AppLink::new(
+            svc.store.clone(),
+            identifier.clone(),
+            &paths.data,
+        ));
+        let _ = svc.app_link.set(link.clone());
+        let on = settings.claude_app_link;
+        tauri::async_runtime::spawn(async move { link.resume(on).await });
+        let _ = svc.identifier.set(identifier);
         let s = svc.clone();
         tauri::async_runtime::spawn(async move { s.boot(rx).await });
         svc
+    }
+
+    /// Take over what the settings say about indexing.
+    pub fn settings_changed(&self, settings: &AppSettings) {
+        *self.cache_limit_bytes.lock() =
+            (f64::from(settings.cache_limit_gb.max(0.25)) * 1_073_741_824.0) as u64;
+        self.indexer
+            .frame_art
+            .store(settings.crop_new_art, Ordering::Relaxed);
+        if let Some(i) = self.identifier.get() {
+            i.settings_changed(settings);
+        }
+    }
+
+    /// Set right after the start, before any command can ask.
+    pub fn app_link(&self) -> Option<Arc<AppLink>> {
+        self.app_link.get().cloned()
+    }
+
+    pub fn identifier(&self) -> Option<Arc<Identifier>> {
+        self.identifier.get().cloned()
+    }
+
+    /// New images are in, and set to what was chosen for them: ask the user's Claude about them.
+    pub(crate) fn arrived(self: &Arc<Self>, asset_ids: Vec<String>) {
+        if let Some(i) = self.identifier() {
+            tauri::async_runtime::spawn(async move { i.arrived(&asset_ids).await });
+        }
     }
 
     async fn boot(self: Arc<Self>, rx: UnboundedReceiver<WatchMessage>) {
@@ -131,7 +198,7 @@ impl IndexService {
         tauri::async_runtime::spawn(async move { s.poll_loop().await });
     }
 
-    fn start_watcher(&self, root: &RootInfo) {
+    pub(crate) fn start_watcher(&self, root: &RootInfo) {
         if root.watch_mode != "events" || root.status != "online" {
             return;
         }
@@ -175,8 +242,9 @@ impl IndexService {
                             |_, cs| self.push_changes(cs),
                         )
                         .await;
-                    if let Err(e) = res {
-                        self.handle_scan_error(&root, e);
+                    match res {
+                        Ok(report) => self.arrived(report.added),
+                        Err(e) => self.handle_scan_error(&root, e),
                     }
                     self.flush_changes(true);
                 }
@@ -225,9 +293,50 @@ impl IndexService {
         }
     }
 
+    // ---- what follows from a change ---------------------------------------------------------
+
+    /// After an edit of the user's: images that just became art are framed to their piece, and
+    /// what they sorted themselves is not a question for Claude any more.
+    pub fn edited(self: Arc<Self>, command: &Command) {
+        if let Command::SetBuilding { asset_ids, .. } | Command::SetAnonymous { asset_ids, .. } =
+            command
+        {
+            let (s, ids) = (self.clone(), asset_ids.clone());
+            tauri::async_runtime::spawn(async move {
+                if s.store.sorted_by_hand(&ids).await.unwrap_or_default() {
+                    let mut cs = ChangeSet::default();
+                    for id in ids {
+                        cs.add(EntityKind::Identification, id);
+                    }
+                    s.push_changes(cs);
+                    s.flush_changes(true);
+                }
+            });
+        }
+        let moved = match command {
+            Command::SetDomain {
+                asset_ids,
+                domain: Domain::Art,
+            }
+            | Command::SetBuilding {
+                asset_ids,
+                project_id: Some(_),
+            } => asset_ids.clone(),
+            _ => return,
+        };
+        tauri::async_runtime::spawn(async move { self.frame_new(&moved).await });
+    }
+
+    pub(crate) async fn frame_new(&self, asset_ids: &[String]) {
+        if self.indexer.frame_art.load(Ordering::Relaxed) {
+            self.push_changes(crate::pieces::frame_new(self, asset_ids).await);
+            self.flush_changes(true);
+        }
+    }
+
     // ---- change events, throttled -----------------------------------------------------------
 
-    fn push_changes(&self, cs: ChangeSet) {
+    pub(crate) fn push_changes(&self, cs: ChangeSet) {
         {
             let mut p = self.pending.lock();
             p.0.merge(cs);
@@ -235,7 +344,7 @@ impl IndexService {
         self.flush_changes(false);
     }
 
-    fn flush_changes(&self, force: bool) {
+    pub(crate) fn flush_changes(&self, force: bool) {
         let cs = {
             let mut p = self.pending.lock();
             if p.0.is_empty() || (!force && p.1.elapsed() < CHANGE_EMIT_EVERY) {
@@ -247,7 +356,7 @@ impl IndexService {
         emit_changed(&self.app, cs);
     }
 
-    fn emit_jobs(&self, force: bool) {
+    pub(crate) fn emit_jobs(&self, force: bool) {
         {
             let mut last = self.last_jobs_emit.lock();
             if !force && last.elapsed() < JOB_EMIT_EVERY {
@@ -267,6 +376,33 @@ impl IndexService {
             .values()
             .map(|j| j.progress.clone())
             .collect()
+    }
+
+    /// A job run elsewhere, for the jobs panel.
+    fn show_job(self: Arc<Self>, progress: JobProgress) {
+        let id = progress.id.clone();
+        let over = matches!(progress.status.as_str(), "done" | "cancelled" | "failed");
+        self.jobs.lock().insert(
+            id.clone(),
+            LiveJob {
+                control: JobControl::default(),
+                progress: progress.clone(),
+            },
+        );
+        self.emit_jobs(true);
+        if over {
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(KEEP_FINISHED).await;
+                {
+                    let mut jobs = self.jobs.lock();
+                    // It may have started again in the meantime.
+                    if jobs.get(&id).is_some_and(|j| j.progress == progress) {
+                        jobs.remove(&id);
+                    }
+                }
+                self.emit_jobs(true);
+            });
+        }
     }
 
     // ---- scan jobs --------------------------------------------------------------------------
@@ -309,35 +445,13 @@ impl IndexService {
                 return;
             }
             let kind = if scope == Scope::All { "scan" } else { "add" };
-            let payload = serde_json::json!({ "rootId": root_id });
-            let Ok(job_id) = jobs::create_job(&self.store, kind, &payload).await else {
+            let label = format!("{label} {}", root.label);
+            let Some((job_id, control)) = self.begin_job(kind, label, Some(root_id.clone())).await
+            else {
                 return;
             };
-            let control = JobControl::default();
-            self.jobs.lock().insert(
-                job_id.clone(),
-                LiveJob {
-                    control: control.clone(),
-                    progress: JobProgress {
-                        id: job_id.clone(),
-                        kind: kind.into(),
-                        status: "queued".into(),
-                        label: format!("{label} {}", root.label),
-                        root_id: Some(root_id.clone()),
-                        total: 0,
-                        done: 0,
-                        errors: 0,
-                        cloud_only: 0,
-                        unsupported: 0,
-                        files_per_second: 0.0,
-                        message: None,
-                    },
-                },
-            );
-            self.emit_jobs(true);
             let _lane = self.lane.lock().await;
-            self.set_progress(&job_id, |p| p.status = "running".into());
-            let _ = jobs::set_job(&self.store, &job_id, "running", 0, 0, 0, None).await;
+            self.run_job(&job_id).await;
             let result = self
                 .indexer
                 .reconcile(&root, scope.clone(), &control, |report, cs| {
@@ -361,6 +475,13 @@ impl IndexService {
                 && !apply.is_empty()
             {
                 self.apply_intake(&root, paths, apply).await;
+                // The scan has looked at what it added to a folder of art.
+                if root.domain != Domain::Art {
+                    self.frame_new(&report.added).await;
+                }
+            }
+            if !report.added.is_empty() {
+                self.arrived(report.added.clone());
             }
             if status == "done" {
                 tracing::info!(root = %root.path, found = report.found, analyzed = report.new + report.changed, files_per_second = report.files_per_second, elapsed_ms = report.elapsed_ms, "scan finished");
@@ -377,41 +498,91 @@ impl IndexService {
                     self.handle_scan_error(&root, ScanError::Offline(root.path.clone()));
                 }
             }
-            let _ = jobs::set_job(
-                &self.store,
-                &job_id,
-                status,
-                report.found,
-                report.done,
-                report.errors,
-                message.as_deref(),
-            )
-            .await;
-            self.set_progress(&job_id, |p| {
-                apply_report(p, &report);
-                p.status = status.into();
-                p.message = message.clone().or_else(|| {
-                    (!report.error_list.is_empty())
-                        .then(|| format!("{} files could not be read", report.error_list.len()))
-                });
+            self.set_progress(&job_id, |p| apply_report(p, &report));
+            let message = message.or_else(|| {
+                (!report.error_list.is_empty())
+                    .then(|| format!("{} files could not be read", report.error_list.len()))
             });
-            self.flush_changes(true);
-            self.emit_jobs(true);
-            let _ = jobs::prune_jobs(&self.store, 50).await;
-            self.evict_cache().await;
-            // Finished jobs stay visible for a while in the jobs panel.
-            let s = self.clone();
-            let id = job_id.clone();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(Duration::from_secs(30)).await;
-                s.jobs.lock().remove(&id);
-                s.emit_jobs(true);
-            });
+            self.end_job(&job_id, status, message).await;
+        });
+    }
+
+    // ---- any job ----------------------------------------------------------------------------
+
+    /// Put a job in the jobs panel, waiting for its turn.
+    pub(crate) async fn begin_job(
+        &self,
+        kind: &str,
+        label: String,
+        root_id: Option<String>,
+    ) -> Option<(String, JobControl)> {
+        let payload = serde_json::json!({ "rootId": root_id });
+        let id = jobs::create_job(&self.store, kind, &payload).await.ok()?;
+        let control = JobControl::default();
+        self.jobs.lock().insert(
+            id.clone(),
+            LiveJob {
+                control: control.clone(),
+                progress: JobProgress {
+                    id: id.clone(),
+                    kind: kind.into(),
+                    status: "queued".into(),
+                    label,
+                    root_id,
+                    total: 0,
+                    done: 0,
+                    errors: 0,
+                    cloud_only: 0,
+                    unsupported: 0,
+                    files_per_second: 0.0,
+                    message: None,
+                },
+            },
+        );
+        self.emit_jobs(true);
+        Some((id, control))
+    }
+
+    pub(crate) async fn run_job(&self, id: &str) {
+        self.set_progress(id, |p| p.status = "running".into());
+        let _ = jobs::set_job(&self.store, id, "running", 0, 0, 0, None).await;
+    }
+
+    /// Close a job with the counts it has. It stays in the panel for a moment.
+    pub(crate) async fn end_job(
+        self: &Arc<Self>,
+        id: &str,
+        status: &'static str,
+        message: Option<String>,
+    ) {
+        let mut counts = (0, 0, 0);
+        self.set_progress(id, |p| {
+            p.status = status.into();
+            p.message = message.clone();
+            counts = (p.total, p.done, p.errors);
+        });
+        let (total, done, errors) = counts;
+        let said = message.as_deref();
+        let _ = jobs::set_job(&self.store, id, status, total, done, errors, said).await;
+        self.flush_changes(true);
+        self.emit_jobs(true);
+        let _ = jobs::prune_jobs(&self.store, 50).await;
+        self.evict_cache().await;
+        let (s, id) = (self.clone(), id.to_owned());
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(KEEP_FINISHED).await;
+            s.jobs.lock().remove(&id);
+            s.emit_jobs(true);
         });
     }
 
     /// Set the chosen building and tags on the photos just added (those that were indexed).
-    async fn apply_intake(&self, root: &RootInfo, paths: &[PathBuf], apply: &IntakeApply) {
+    pub(crate) async fn apply_intake(
+        &self,
+        root: &RootInfo,
+        paths: &[PathBuf],
+        apply: &IntakeApply,
+    ) {
         let base = archilog_store::index_db::normalize_root(&root.path);
         let mut assets = Vec::new();
         for p in paths {
@@ -432,6 +603,13 @@ impl IndexService {
             return;
         }
         let mut commands = Vec::new();
+        if let Some(domain) = apply.domain.filter(|d| *d != root.domain) {
+            commands.push(Command::SetDomain {
+                asset_ids: assets.clone(),
+                domain,
+            });
+        }
+        // After the domain: an image takes the domain of the work it is set to.
         if let Some(p) = &apply.project_id {
             commands.push(Command::SetBuilding {
                 asset_ids: assets.clone(),
@@ -452,7 +630,7 @@ impl IndexService {
         }
     }
 
-    fn set_progress(&self, job_id: &str, f: impl FnOnce(&mut JobProgress)) {
+    pub(crate) fn set_progress(&self, job_id: &str, f: impl FnOnce(&mut JobProgress)) {
         if let Some(j) = self.jobs.lock().get_mut(job_id) {
             f(&mut j.progress);
         }
@@ -488,6 +666,25 @@ impl IndexService {
     pub async fn added_root(self: Arc<Self>, root_id: String) {
         self.refresh_roots().await;
         self.queue_scan(root_id, "Scanning");
+    }
+
+    /// Take over a folder that was just added, and scan it. Returns what changed.
+    pub async fn take_over(self: &Arc<Self>, added: &AddedRoot) -> ChangeSet {
+        let mut cs = ChangeSet::default();
+        // Roots of picked photos inside the new folder were merged into it.
+        for old in &added.absorbed {
+            self.removed_root(old).await;
+            cs.add(EntityKind::Root, old.clone());
+            cs.kind(EntityKind::File);
+        }
+        if added.widened
+            && let Ok(root) = self.store.root(&added.id).await
+        {
+            self.widened_root(&root);
+        }
+        self.clone().added_root(added.id.clone()).await;
+        cs.add(EntityKind::Root, added.id.clone());
+        cs
     }
 
     /// Tell the image cache which folders originals may be read from.

@@ -1,17 +1,26 @@
 //! Archilog desktop shell: Tauri setup, commands, events, app state.
 
+pub mod ask;
 pub mod backup;
 pub mod cache;
+pub mod claude;
 pub mod commands;
 pub mod devtools;
 pub mod error;
 pub mod events;
 pub mod export;
+pub mod extension;
 pub mod files;
+pub mod identify;
+pub mod import;
 pub mod indexing;
 pub mod ipc;
+pub mod keychain;
+pub mod link;
 pub mod lookup;
+pub mod mcp;
 pub mod paths;
+pub mod pieces;
 pub mod scheme;
 pub mod settings;
 pub mod state;
@@ -26,6 +35,10 @@ use crate::state::{AppState, DbHealth};
 
 /// Start the desktop app.
 pub fn run() {
+    // Started by the user's Claude app, not by the user: no window, and no wait for an update.
+    if std::env::args().nth(1).as_deref() == Some(mcp::ARG) {
+        return mcp::serve();
+    }
     let builder = ipc::specta_builder();
     // Started by the program an update replaced: wait for it to exit before anything else.
     update::settle_after_update();
@@ -63,13 +76,12 @@ pub fn run() {
                 smoke::arm_timeout();
             }
             let state = tauri::async_runtime::block_on(open_library(paths))?;
-            let cache_limit =
-                tauri::async_runtime::block_on(settings::load(&state.store)).cache_limit_gb;
+            let settings = tauri::async_runtime::block_on(settings::load(&state.store));
             let svc = indexing::IndexService::start(
                 app.handle().clone(),
                 state.store.clone(),
-                state.paths.cache.clone(),
-                cache_limit,
+                &state.paths,
+                &settings,
             );
             state.index.set(svc);
             app.manage(state);
@@ -117,6 +129,7 @@ async fn open_library(paths: paths::AppPaths) -> Result<AppState, Box<dyn std::e
         dev_latency_ms: AtomicU32::new(settings.dev_latency_ms),
         health,
         index: Default::default(),
+        cards: Default::default(),
     })
 }
 

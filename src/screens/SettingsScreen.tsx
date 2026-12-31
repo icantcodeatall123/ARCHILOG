@@ -10,9 +10,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
-import { saveSettings, useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
+import { useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
 import { keys } from "@/ipc/keys";
-import type { AppSettings, BackupInfo } from "@/ipc/types";
+import type { BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
 import { cn, formatBytes } from "@/lib/utils";
 import { useUiStore, type MotionPref, type ThemePref } from "@/state/ui";
@@ -22,15 +22,21 @@ import { Input, Segmented, Select, Slider, Switch } from "@/components/ui/contro
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { addFolders } from "./WelcomeScreen";
+import { DomainChoice } from "@/components/edit/ArtFields";
 import { openAdd } from "@/components/intake/AddDialog";
 import { restartToUpdate } from "@/components/shell/UpdateButton";
 import { PeopleManager, WorksManager } from "./settings/Manage";
+import { ClaudeSettings } from "./settings/Claude";
+import { NewImages } from "./settings/NewImages";
+import { Row, Section, useSave } from "./settings/parts";
 import { QuickTagsSettings } from "./settings/QuickTags";
 
 const s = strings.settings;
 
 const SECTIONS = [
   { id: "folders", label: s.sections.folders },
+  { id: "new", label: s.sections.new },
+  { id: "claude", label: s.sections.claude },
   { id: "works", label: s.sections.works },
   { id: "people", label: s.sections.people },
   { id: "tags", label: s.sections.tags },
@@ -46,6 +52,8 @@ const SECTIONS = [
 
 const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
   folders: () => <Folders />,
+  new: () => <NewImages />,
+  claude: () => <ClaudeSettings />,
   works: () => (
     <Section id="works" title={s.sections.works}>
       <WorksManager />
@@ -70,7 +78,8 @@ const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
 /** Each section is a page of its own, picked in the rail (D-158). */
 export function SettingsScreen() {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<(typeof SECTIONS)[number]["id"]>("folders");
+  const page = useUiStore((st) => st.settingsPage);
+  const active = SECTIONS.find((sec) => sec.id === page)?.id ?? "folders";
   return (
     <div className="flex h-full min-h-0">
       <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
@@ -83,7 +92,7 @@ export function SettingsScreen() {
             type="button"
             aria-current={active === sec.id ? "page" : undefined}
             onClick={() => {
-              setActive(sec.id);
+              useUiStore.getState().set({ settingsPage: sec.id });
               if (scrollRef.current) scrollRef.current.scrollTop = 0;
             }}
             className={railItem(active === sec.id, "mx-2 w-[calc(100%-1rem)]")}
@@ -100,35 +109,6 @@ export function SettingsScreen() {
       </div>
     </div>
   );
-}
-
-function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
-  return (
-    <section id={`settings-${id}`} className="py-8" aria-labelledby={`settings-${id}-h`}>
-      <h2 id={`settings-${id}-h`} className="font-display text-md font-bold text-ink">
-        {titleCase(title)}
-      </h2>
-      {intro && <p className="mt-1.5 max-w-2xl text-md text-ink-2">{intro}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
-  );
-}
-
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
-      <div className="min-w-[200px] flex-1">
-        <div className="text-base text-ink">{label}</div>
-        {hint && <div className="text-sm text-ink-3">{hint}</div>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">{children}</div>
-    </div>
-  );
-}
-
-function useSave() {
-  const client = useQueryClient();
-  return (patch: Partial<AppSettings>) => saveSettings(client, patch).catch((e) => toast.error(errorMessage(e)));
 }
 
 function Folders() {
@@ -185,17 +165,18 @@ function Folders() {
                 <Switch checked={r.readCloudOnly} onChange={(v) => act(() => api.updateRoot(r.id, { readCloudOnly: v }))} label={`${s.readCloud}: ${r.path}`} />
                 {s.readCloud}
               </label>
+              <div className="flex items-center gap-3 text-sm text-ink-2">
+                <span>{s.rootDomain}</span>
+                <DomainChoice value={r.domain} onChange={(domain) => act(() => api.updateRoot(r.id, { domain }))} />
+              </div>
               {!r.picks && <Exclusions value={r.exclusions} onSave={(ex) => act(() => api.updateRoot(r.id, { exclusions: ex }))} />}
             </div>
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center gap-3">
-        <Button variant="primary" onClick={() => openAdd()}>
-          {s.addFolder}
-        </Button>
-        <span className="text-sm text-ink-3">{s.readOnlyNote}</span>
-      </div>
+      <Button variant="primary" className="mt-4" onClick={() => openAdd()}>
+        {s.addFolder}
+      </Button>
       <Dialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} title={s.removeTitle} description={removing ? s.removeBody(removing.path) : undefined}>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setRemoving(null)}>
@@ -415,7 +396,7 @@ function Keyboard() {
 function Unused() {
   const people = usePeople();
   const projects = useProjects();
-  const counts = useFacetCounts("");
+  const counts = useFacetCounts("", true, null);
   const execute = useExecute();
   const place = usePlaceText();
   const credited = useMemo(() => {

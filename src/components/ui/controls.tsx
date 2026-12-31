@@ -38,7 +38,8 @@ export const Select = forwardRef<HTMLSelectElement, Omit<React.SelectHTMLAttribu
   );
 });
 
-export function Segmented<T extends string>({ value, options, onChange, label, size = "sm" }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; size?: "sm" | "xs" }) {
+/** `value` is null when what it speaks for is mixed: nothing is marked until one is picked. */
+export function Segmented<T extends string>({ value, options, onChange, label, size = "sm" }: { value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string; size?: "sm" | "xs" }) {
   return (
     <div
       role="radiogroup"
@@ -55,7 +56,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
         (e.currentTarget.querySelector(`[data-value="${CSS.escape(next.value)}"]`) as HTMLElement | null)?.focus();
       }}
     >
-      {options.map((o) => {
+      {options.map((o, i) => {
         const active = o.value === value;
         return (
           <button
@@ -64,7 +65,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
             role="radio"
             data-value={o.value}
             aria-checked={active}
-            tabIndex={active ? 0 : -1}
+            tabIndex={active || (value === null && i === 0) ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
               "relative py-1 transition-colors duration-[var(--al-dur-fast)]",

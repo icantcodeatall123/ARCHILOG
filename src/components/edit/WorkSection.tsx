@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { PersonLink, WorkLink } from "@/components/Links";
 import { usePlaceText } from "@/lib/useCityLabel";
-import type { CreditRole, EditState, ProjectInfo, TagInfo, WorkCandidate } from "@/ipc/types";
+import type { CreditRole, Domain, EditState, ProjectInfo, TagInfo, WorkCandidate } from "@/ipc/types";
 import { LookupButton, LookupResults, creditsFor, readCandidate, suggestTypes, useWorkLookup } from "./WorkLookup";
 import { useExecute, usePeople, useProjects, useTags } from "@/ipc/queries";
 import { scoreAll } from "@/lib/fuzzy";
 import { cn } from "@/lib/utils";
-import { AUTHOR_ROLES, WORK_KINDS, authors, defaultRole, foldKind, kindLabel, workFacts } from "@/lib/works";
+import { AUTHOR_ROLES, DEFAULT_KIND, WORK_KINDS, authors, defaultRole, foldKind, kindIn, kindLabel, workFacts, workPlace } from "@/lib/works";
+import { scopeOf } from "@/lib/scope";
+import { useUiStore } from "@/state/ui";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,7 @@ import { GoldSeal } from "@/components/ui/medal";
 import { TagPicker } from "@/components/tagging/TagPicker";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { PlaceFields, placeInput, placeOf, type Place } from "./PlaceFields";
+import { ArtFields, DomainField, artInput, artLabelOf, type ArtLabel } from "./ArtFields";
 import { WorkEditor } from "./WorkEditor";
 import { AddButton, Chip, Inline, Section } from "./shared";
 
@@ -24,20 +27,20 @@ const e = strings.edit;
 const s = strings.tagging;
 
 /** The kinds on offer: the common ones, then any other kind the library already uses. */
-function useKinds(current?: string): string[] {
+function useKinds(domain: Domain, current?: string): string[] {
   const projects = useProjects();
   return useMemo(() => {
-    const used = new Set((projects.data ?? []).map((p) => p.kind));
+    const used = new Set((projects.data ?? []).filter((p) => p.domain === domain).map((p) => p.kind));
     if (current) used.add(current);
-    return [...WORK_KINDS, ...[...used].filter((k) => !WORK_KINDS.includes(k)).sort()];
-  }, [projects.data, current]);
+    return [...WORK_KINDS[domain], ...[...used].filter((k) => !WORK_KINDS[domain].includes(k)).sort()];
+  }, [projects.data, domain, current]);
 }
 
 const OTHER = "__other__";
 
 /** What the work is. The list is a start, not a limit: "Something else" takes any word. */
-export function KindSelect({ value, onChange, label, size = "sm", className }: { value: string; onChange: (kind: string) => void; label: string; size?: "sm" | "md"; className?: string }) {
-  const kinds = useKinds(value);
+export function KindSelect({ value, domain, onChange, label, size = "sm", className }: { value: string; domain: Domain; onChange: (kind: string) => void; label: string; size?: "sm" | "md"; className?: string }) {
+  const kinds = useKinds(domain, value);
   const [custom, setCustom] = useState<string | null>(null);
   if (custom !== null) {
     const commit = () => {
@@ -97,11 +100,14 @@ function AuthorRoleOptions() {
  * A new work. Nothing but the name is needed. Look up asks Wikidata (online) about the name and
  * fills in what it knows.
  */
-function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () => void; onCreated: (projectId: string) => void }) {
+function WorkForm({ name, domain: startsAs, onCancel, onCreated }: { name: string; domain: Domain; onCancel: () => void; onCreated: (projectId: string) => void }) {
   const people = usePeople();
   const execute = useExecute();
   const l = strings.lookup;
-  const [form, setForm] = useState({ name, kind: "building", by: "", year: "" });
+  const [form, setForm] = useState({ name, kind: DEFAULT_KIND[startsAs], by: "", year: "" });
+  const [domain, setDomain] = useState(startsAs);
+  const [artLabel, setArtLabel] = useState<ArtLabel>(artLabelOf());
+  const art = domain === "art";
   const [place, setPlace] = useState<Place>({ country: "", region: "", city: "" });
   // More than one author (a found work can have several); the first is in By.
   const [others, setOthers] = useState<string[]>([]);
@@ -116,7 +122,8 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
   const byRole = role ?? defaultRole(form.kind);
 
   const use = (c: WorkCandidate) => {
-    const { kind, by, role: found } = readCandidate(c);
+    const { domain: half, kind, by, role: found } = readCandidate(c, domain);
+    setDomain(half);
     setForm({ name: c.name, kind, by: by[0] ?? form.by, year: c.year ? String(c.year) : form.year });
     setOthers(by.slice(1, 4));
     setRole(found);
@@ -135,7 +142,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       const credits = await creditsFor([form.by, ...others], byRole, people.data ?? [], execute);
       const r = await execute.mutateAsync({
         type: "createProject",
-        input: { name: title, kind: form.kind, yearEnd: /^\d{1,4}$/.test(form.year.trim()) ? Number(form.year.trim()) : null, ...placeInput(place), lat: coords?.lat ?? null, lon: coords?.lon ?? null },
+        input: { name: title, kind: form.kind, yearEnd: /^\d{1,4}$/.test(form.year.trim()) ? Number(form.year.trim()) : null, ...placeInput(place), lat: coords?.lat ?? null, lon: coords?.lon ?? null, ...artInput(domain, artLabel) },
         credits,
       });
       const id = r.created[0];
@@ -169,9 +176,17 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
         }
       }}
     >
-      <PlaceFields value={place} onChange={setPlace} autoFocus />
+      <DomainField
+        value={domain}
+        onChange={(d) => {
+          setDomain(d);
+          setForm({ ...form, kind: kindIn(d, form.kind) });
+        }}
+      />
+      {/* A building is told from its namesakes by its place, which the lookup uses; art by its maker. */}
+      {!art && <PlaceFields value={place} onChange={setPlace} autoFocus />}
       <div className="col-span-2 flex items-end gap-2">
-        <div className="min-w-0 flex-1">{field("name", s.buildingName, { required: true })}</div>
+        <div className="min-w-0 flex-1">{field("name", s.buildingName, { required: true, autoFocus: art })}</div>
         <LookupButton name={form.name} busy={lookup?.status === "busy"} onClick={() => runLookup(form.name, place)} />
       </div>
       {lookup && <LookupResults state={lookup} onUse={use} onClose={closeLookup} />}
@@ -186,7 +201,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
       )}
       <label className="block min-w-0">
         <span className="text-2xs text-ink-3">{s.kind}</span>
-        <KindSelect size="md" className="mt-1 w-full" label={s.kind} value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
+        <KindSelect size="md" className="mt-1 w-full" label={s.kind} domain={domain} value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
       </label>
       {field("year", s.year, { inputMode: "numeric", pattern: "\\d{1,4}" })}
       <div className="col-span-2">
@@ -211,6 +226,8 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
           <AuthorRoleOptions />
         </Select>
       </label>
+      {art && <ArtFields value={artLabel} onChange={setArtLabel} />}
+      {art && <PlaceFields value={place} onChange={setPlace} />}
       <div className="col-span-2 mt-1 flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
           {s.cancel}
@@ -224,7 +241,7 @@ function WorkForm({ name, onCancel, onCreated }: { name: string; onCancel: () =>
 }
 
 /** Find a work by typing, or make one. Recently used works show before anything is typed. */
-export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: () => void }) {
+export function WorkPicker({ assetIds, domain, onDone }: { assetIds: string[]; domain: Domain; onDone: () => void }) {
   const place = usePlaceText();
   const projects = useProjects();
   const execute = useExecute();
@@ -236,9 +253,12 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
   const rows = useMemo(() => {
     const all = projects.data ?? [];
     if (!q.trim()) {
+      // Before anything is typed: works of the images' own half first (D-169).
       const ids = recent.buildings;
       const rec = ids.map((id) => all.find((p) => p.id === id)).filter((p) => !!p);
-      return [...rec, ...all.filter((p) => !ids.includes(p.id))].slice(0, 30);
+      const rest = all.filter((p) => !ids.includes(p.id));
+      const own = (p: ProjectInfo) => p.domain === domain;
+      return [...rec.filter(own), ...rest.filter(own), ...rec.filter((p) => !own(p)), ...rest.filter((p) => !own(p))].slice(0, 30);
     }
     return all
       .map((p) => ({ p, sc: Math.max(scoreAll(q, p.name, p.aliases), scoreAll(q, p.credits.map((c) => c.name).join(" ")) - 20, scoreAll(q, kindLabel(p.kind)) - 30) }))
@@ -246,14 +266,14 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
       .sort((a, b) => b.sc - a.sc)
       .slice(0, 30)
       .map((x) => x.p);
-  }, [q, projects.data, recent.buildings]);
+  }, [q, projects.data, recent.buildings, domain]);
 
   const set = (projectId: string) => {
     execute.mutate({ type: "setBuilding", assetIds, projectId }, { onSuccess: onDone });
     recent.useBuilding(projectId);
   };
 
-  if (creating !== null) return <WorkForm name={creating} onCancel={() => setCreating(null)} onCreated={set} />;
+  if (creating !== null) return <WorkForm name={creating} domain={domain} onCancel={() => setCreating(null)} onCreated={set} />;
 
   const total = rows.length + 1;
   return (
@@ -316,13 +336,15 @@ export function WorkPicker({ assetIds, onDone }: { assetIds: string[]; onDone: (
 /** The one work all the images show, as it is: it is changed in Edit work (D-132). */
 function WorkCard({ work }: { work: ProjectInfo }) {
   const placeText = usePlaceText();
-  const facts = [work.yearEnd ?? work.yearStart, placeText(work.city, work.region, work.country)].filter(Boolean).join(" / ");
+  const art = work.domain === "art";
+  const facts = [art && work.medium, work.yearEnd ?? work.yearStart, art && work.dimensions, workPlace(work, placeText)].filter(Boolean).join(" / ");
+  const seal = art ? strings.grid.prominentArt : strings.grid.prominent;
   return (
     <div>
       <div className="flex items-start gap-2">
         <WorkLink name={work.name} title={e.openWork(work.name)} className="block min-w-0 max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
         {work.prominent && (
-          <span title={strings.grid.prominent} aria-label={strings.grid.prominent} role="img" className="mt-1 shrink-0">
+          <span title={seal} aria-label={seal} role="img" className="mt-1 shrink-0">
             <GoldSeal className="size-4" />
           </span>
         )}
@@ -380,6 +402,9 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
       />
     </Inline>
   );
+  // A new work starts in the half its images are in; with none known yet, in the one that shows.
+  const shownDomain = useUiStore((st) => st.libraryDomain);
+  const domain: Domain = state ? (state.art * 2 > total ? "art" : "architecture") : (scopeOf(shownDomain) ?? "architecture");
   const setAll = (projectId: string) => execute.mutate({ type: "setBuilding", assetIds, projectId });
   const [editing, setEditing] = useState(false);
   const card = only && !open;
@@ -449,7 +474,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
       )}
       {open ? (
         <Inline>
-          <WorkPicker assetIds={assetIds} onDone={() => onOpen(false)} />
+          <WorkPicker assetIds={assetIds} domain={domain} onDone={() => onOpen(false)} />
         </Inline>
       ) : !only && !allAnonymous && works.length === 0 && naming ? (
         picker
@@ -458,7 +483,7 @@ export function WorkSection({ assetIds, state, open, onOpen }: { assetIds: strin
         !allAnonymous && (
           <div className="flex flex-wrap items-center gap-x-4">
             <AddButton onClick={() => onOpen(true)}>{works.length ? e.pickOther : e.setWork}</AddButton>
-            {works.length === 0 && (
+            {works.length === 0 && domain === "architecture" && (
               <Tooltip label={e.setElementHint} hint={false}>
                 <button type="button" className="h-7 text-sm text-ink-2 hover:text-ink" onClick={() => setNaming(true)}>
                   {e.setElement}

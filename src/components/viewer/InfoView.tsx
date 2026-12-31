@@ -13,6 +13,7 @@ import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { FileSection } from "@/components/edit/EditPanel";
 import { Chip } from "@/components/edit/shared";
+import { Suggestion } from "@/components/edit/Suggestion";
 import { roleLabel } from "@/components/team/TeamEditor";
 import { groupColor } from "./BoxOverlay";
 import { isWhole } from "@/lib/snips";
@@ -116,6 +117,7 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
   const byRole = new Map<string, CreditView[]>();
   for (const c of authors(work.credits)) byRole.set(c.role, [...(byRole.get(c.role) ?? []), c]);
   const place = placeLine(work);
+  const art = work.domain === "art";
   return (
     <Part title={kindLabel(work.kind)} className="border-t-0 pt-5">
       <WorkLink name={work.name} title={strings.edit.openWork(work.name)} className="block max-w-full text-lg leading-[var(--al-leading-snug)] font-medium [overflow-wrap:anywhere]" />
@@ -146,6 +148,19 @@ function WorkPart({ item, snip }: { item: ViewerItem; snip: RegionView | null })
               ))}
             </Row>
           ))}
+        </dl>
+      )}
+      {art && (work.medium || work.dimensions || work.heldAt) && (
+        <dl className="mt-4">
+          {work.medium && <Row label={v.medium}>{work.medium}</Row>}
+          {work.dimensions && <Row label={v.dimensions}>{work.dimensions}</Row>}
+          {work.heldAt && (
+            <Row label={v.heldAt}>
+              <QueryLink query={`museum:${quoteValue(work.heldAt)}`} title={work.heldAt}>
+                {work.heldAt}
+              </QueryLink>
+            </Row>
+          )}
         </dl>
       )}
       <MoreFrom work={work} />
@@ -240,6 +255,7 @@ export function InfoView({
   return (
     <div className="flex min-h-full flex-col pb-10 text-ink">
       <WorkPart item={item} snip={selected} />
+      <Suggestion item={item} className="border-t-0 pt-0" />
       <Part title={v.tags}>
         {!tagged && <p className="text-sm text-ink-3">{v.noTags}</p>}
         {item.directTags.length > 0 && <TagGroups tags={item.directTags} onOpen={openTag} />}

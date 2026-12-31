@@ -170,6 +170,8 @@ pub enum EntityField {
     /// The state or region a work is in (`state:missouri`).
     State,
     Country,
+    /// The museum or collection that holds a work of art (`museum:moma`).
+    Museum,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
@@ -204,6 +206,13 @@ pub enum IsWhat {
     Prominent,
     /// The image is of no named work (D-154).
     Anonymous,
+    /// Fine art, or architecture (D-169).
+    Art,
+    Architecture,
+    /// The user's Claude suggested a work that nobody has looked at yet (D-171).
+    Suggested,
+    /// The image is in the work the user's Claude found.
+    Identified,
 }
 
 /// What the resolver needs to know about the library's facets.

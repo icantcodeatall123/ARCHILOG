@@ -337,6 +337,9 @@ pub fn builtin_tag_facet(field: &str) -> Option<&'static str> {
         "idea" | "ideas" => "ideas",
         "location" | "locations" => "locations",
         "color" | "colors" | "colour" | "colours" => "colors",
+        "medium" | "mediums" => "medium",
+        "subject" | "subjects" => "subjects",
+        "movement" | "movements" => "movements",
         _ => return None,
     })
 }
@@ -348,9 +351,14 @@ mod tests {
     #[test]
     fn default_seed_flattens() {
         let rows = default_seed();
-        assert_eq!(rows.version, 9);
-        // Eight, and Color since D-146.
-        assert_eq!(rows.facets.len(), 9);
+        assert_eq!(rows.version, 10);
+        // Eight, Color since D-146, and the three of art since D-169.
+        assert_eq!(rows.facets.len(), 12);
+        assert!(
+            rows.tags
+                .iter()
+                .any(|t| t.seed_key == "medium.painting.oil")
+        );
         assert!(rows.tags.iter().any(|t| t.seed_key == "colors.red"));
         let beam = rows
             .tags

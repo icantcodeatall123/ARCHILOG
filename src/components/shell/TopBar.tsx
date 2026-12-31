@@ -17,6 +17,7 @@ import { JobsButton } from "./JobsPanel";
 import { UpdateButton } from "./UpdateButton";
 import { WindowControls } from "./WindowControls";
 import { HistoryButtons } from "./HistoryButtons";
+import { DomainSwitch } from "./DomainSwitch";
 
 /** Focus the search field from anywhere (/ or Ctrl+F). */
 export const searchFieldId = "archilog-search";
@@ -107,12 +108,14 @@ export function TopBar() {
     // The window has no system frame: this bar is the title bar. Empty areas drag the window
     // (double-click maximizes); links, buttons, and the search field don't.
     <header className="drag-region relative z-30 flex shrink-0 items-stretch border-b border-line bg-canvas pl-6" style={{ height: "var(--al-topbar-h)" }} data-tauri-drag-region="deep">
-      <Link to="/" className="no-drag display mr-4 flex shrink-0 items-center gap-2.5 self-center min-[1100px]:mr-5 xl:mr-7 text-logo leading-none font-bold tracking-[-0.02em] text-ink" onClick={() => set({ indexOpen: false })}>
+      <Link to="/" aria-label={strings.app.name} className="no-drag display mr-4 flex shrink-0 items-center gap-2.5 self-center min-[1100px]:mr-5 min-[1440px]:mr-7 text-logo leading-none font-bold tracking-[-0.02em] text-ink" onClick={() => set({ indexOpen: false })}>
         <span aria-hidden className="block size-3.5 bg-brand" />
-        {strings.app.name}
+        {/* The mark stands for the name where the bar is too narrow for both the name and the switch. */}
+        <span className="hidden min-[1360px]:inline">{strings.app.name}</span>
       </Link>
       <HistoryButtons />
-      <div className="no-drag relative mr-4 flex h-9 min-w-44 flex-1 items-center self-center min-[1100px]:mr-5 xl:mr-7" style={{ maxWidth: 560 }} data-tauri-drag-region="false">
+      <DomainSwitch className="mr-3 self-center" />
+      <div className="no-drag relative mr-4 flex h-9 min-w-28 flex-1 items-center self-center min-[1100px]:mr-5 min-[1440px]:mr-7" style={{ maxWidth: 560 }} data-tauri-drag-region="false">
         <span className="pointer-events-none absolute left-3 text-ink-3">
           <IconSearch />
         </span>
@@ -219,7 +222,7 @@ export function TopBar() {
           </div>
         ) : null}
       </div>
-      <nav className="no-drag flex shrink-0 items-stretch gap-3 min-[1100px]:gap-4 xl:gap-6" aria-label={strings.shell.nav} data-tauri-drag-region="false">
+      <nav className="no-drag flex shrink-0 items-stretch gap-3 min-[1100px]:gap-4 min-[1440px]:gap-6" aria-label={strings.shell.nav} data-tauri-drag-region="false">
         {/* Marked on the library and on any filter of it. */}
         <Tooltip label={strings.shell.library} shortcut="Ctrl+1">
           <Link to="/" activeOptions={{ exact: true }} className={cn(routeItem, filtered && !indexOpen && "text-ink after:opacity-100")} onClick={() => set({ indexOpen: false })}>
@@ -254,9 +257,9 @@ export function TopBar() {
           </Tooltip>
         )}
       </nav>
-      <div className={cn("ml-auto flex shrink-0 items-stretch pl-3 min-[1100px]:pl-4 xl:pl-6", !native && "pr-6")}>
+      <div className={cn("ml-auto flex shrink-0 items-stretch pl-3 min-[1100px]:pl-4 min-[1440px]:pl-6", !native && "pr-6")}>
         <div className="no-drag flex items-center gap-3 self-center pr-3 min-[1100px]:gap-4 min-[1100px]:pr-4" data-tauri-drag-region="false">
-          {!native && <span className="hidden text-xs text-ink-3 min-[1200px]:inline">{strings.shell.browserMode}</span>}
+          {!native && <span className="hidden text-xs text-ink-3 min-[1440px]:inline">{strings.shell.browserMode}</span>}
           <JobsButton jobs={jobs.data ?? []} />
           <Tooltip label={isDark ? strings.shell.toLight : strings.shell.toDark} shortcut="Ctrl+Shift+L">
             <Button variant="ghost" size="iconSm" aria-label={isDark ? strings.shell.toLight : strings.shell.toDark} onClick={toggleTheme} className="text-ink-2 hover:text-ink" {...{ [themeSwitchAttr]: "" }}>
@@ -276,9 +279,9 @@ export function TopBar() {
           </Tooltip>
           <UpdateButton />
           <Tooltip label={strings.add.openHint} shortcut="Ctrl+O">
-            <Button size="sm" className="gap-1.5 px-2 min-[1100px]:pr-3" aria-label={strings.add.open} onClick={() => set({ add: [], indexOpen: false })}>
+            <Button size="sm" className="gap-1.5 px-2 min-[1200px]:pr-3" aria-label={strings.add.open} onClick={() => set({ add: [], indexOpen: false })}>
               <IconPlus />
-              <span className="hidden min-[1100px]:inline">{strings.add.open}</span>
+              <span className="hidden min-[1200px]:inline">{strings.add.open}</span>
             </Button>
           </Tooltip>
         </div>

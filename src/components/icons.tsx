@@ -76,6 +76,11 @@ export const IconBox = () => (
     <path d="M12 12l2 2" />
   </svg>
 );
+export const IconCrop = () => (
+  <svg {...base}>
+    <path d="M4.5 1.5v10h10M1.5 4.5h10v10" />
+  </svg>
+);
 /** Settings (D-149). */
 export const IconGear = () => (
   <svg {...base}>

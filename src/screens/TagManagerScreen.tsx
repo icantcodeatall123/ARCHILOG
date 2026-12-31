@@ -20,7 +20,7 @@ const GROUP_COLORS = ["structure", "roof", "envelope", "openings", "circulation"
 export function TagManagerScreen() {
   const facets = useFacets();
   const tags = useTags();
-  const counts = useIndexCounts();
+  const counts = useIndexCounts(null);
   // Kept in the UI store so Settings can open the manager on a facet.
   const facetId = useUiStore((st) => st.tagFacet);
   const setFacetId = (id: string | null) => useUiStore.getState().set({ tagFacet: id });

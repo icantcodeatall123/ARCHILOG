@@ -299,13 +299,16 @@ pub async fn bench(store: &Store) -> Result<Vec<(String, f64)>, Box<dyn std::err
         ),
         (
             "facet counts: whole library".to_string(),
-            best_of_3!(store.facet_counts("", 40)),
+            best_of_3!(store.facet_counts("", None, 40)),
         ),
         (
             format!("facet counts: {el}"),
-            best_of_3!(store.facet_counts(&el, 40)),
+            best_of_3!(store.facet_counts(&el, None, 40)),
         ),
-        ("index counts".to_string(), best_of_3!(store.index_counts())),
+        (
+            "index counts".to_string(),
+            best_of_3!(store.index_counts(None)),
+        ),
     ];
     let first = store.search(&all).await?;
     let n = first.ids.len().min(300);

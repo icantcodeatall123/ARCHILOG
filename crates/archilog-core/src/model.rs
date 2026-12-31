@@ -31,6 +31,12 @@ macro_rules! text_enum {
 }
 
 text_enum!(
+    /// Which half of the library something belongs to (D-169). An image in a work always has its
+    /// work's domain, so filters only look at the image.
+    Domain { Architecture => "architecture", Art => "art" }
+);
+
+text_enum!(
     /// Whether a root's drive or share is reachable.
     RootStatus { Online => "online", Offline => "offline" }
 );
@@ -107,6 +113,16 @@ impl CreditRole {
 
 /// The kind a work has when nothing says otherwise.
 pub const DEFAULT_WORK_KIND: &str = "building";
+/// The same for a work of art.
+pub const DEFAULT_ART_KIND: &str = "artwork";
+
+/// [`work_kind`], with the default of the domain the work is in.
+pub fn work_kind_in(domain: Domain, input: Option<&str>) -> String {
+    match (domain, input.map(str::trim).filter(|k| !k.is_empty())) {
+        (Domain::Art, None) => DEFAULT_ART_KIND.to_owned(),
+        (_, kind) => work_kind(kind),
+    }
+}
 
 /// What a work is: a building, or something that is not one (a folly, an installation, a
 /// sculpture). Free text, so any kind can be used; kept lowercase with single spaces so
@@ -166,7 +182,7 @@ text_enum!(
 );
 
 text_enum!(
-    CacheKind { Thumb => "thumb", Preview => "preview", Crop => "crop" }
+    CacheKind { Thumb => "thumb", Preview => "preview", Crop => "crop", Piece => "piece" }
 );
 
 text_enum!(
@@ -176,6 +192,8 @@ text_enum!(
         Hashes => "hashes",
         Relink => "relink",
         Rebuild => "rebuild",
+        Import => "import",
+        Identify => "identify",
     }
 );
 
@@ -259,6 +277,9 @@ mod tests {
         assert_eq!(work_kind(Some("  ")), "building");
         assert_eq!(work_kind(Some("Sculpture ")), "sculpture");
         assert_eq!(work_kind(Some("Land   Art")), "land art");
+        assert_eq!(work_kind_in(Domain::Art, Some(" ")), "artwork");
+        assert_eq!(work_kind_in(Domain::Art, Some("Painting")), "painting");
+        assert_eq!(work_kind_in(Domain::Architecture, None), "building");
     }
 
     #[test]

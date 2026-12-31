@@ -6,11 +6,13 @@ A facet is a dimension you browse by. Three kinds:
 
 | Kind | Facets | Source |
 | --- | --- | --- |
-| Tag facets | ELEMENTS, MATERIALITY, TYPES, SPACES, DRAWINGS AND MEDIA, STYLES, IDEAS, COLOR (set by hand, D-146), LOCATIONS, and your own | `tags` rows (seeded from `seed/taxonomy.toml`) |
-| Entity facets | ARCHITECTS, PHOTOGRAPHERS, BUILDINGS, CITIES, COUNTRIES, COLLECTIONS | `people`, `projects`, `collections` |
+| Tag facets | ELEMENTS, MATERIALITY, TYPES, SPACES, DRAWINGS AND MEDIA, STYLES, IDEAS, COLOR (set by hand, D-146), LOCATIONS, for art MEDIUM, SUBJECT and MOVEMENTS (D-169), and your own | `tags` rows (seeded from `seed/taxonomy.toml`) |
+| Entity facets | ARCHITECTS, PHOTOGRAPHERS, BUILDINGS, CITIES, COUNTRIES, MUSEUMS (where a work of art is held), COLLECTIONS | `people`, `projects`, `collections` |
 | Derived facets | DECADE, ORIENTATION, HAS BOXES, STATUS | calculated at query time, read only |
 
 Facet fields: `key`, `name` (shown uppercase), `sort_order`, `is_system`, `hierarchical`, `applies_to` (`asset`, `region`, `project`, `any`), `show_in_index`, `color` (a token name, used for element groups).
+
+Every image and work is art or architecture (D-169). With the switch in the top bar on one of them, the facets that belong to the other are left out: Medium, Subject, Movements and Museums are for art; Elements, Materiality, Types, Spaces and Drawings and media are for architecture; the rest are for both. A facet of the other half still shows when an image here uses it.
 
 ## Default tags
 

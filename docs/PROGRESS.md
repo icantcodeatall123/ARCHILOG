@@ -250,6 +250,14 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 
 - Quick tags on the keys 1 to 9, with a bar under a selection (D-152). Works can have a nickname, shown everywhere, with the full name kept and searchable (D-153). Images can be of no named work: Anonymous, out of the Inbox, grouped apart (D-154).
 
+## Phase 36: Art, the linked Claude, importing (done, not yet tried on a PC)
+
+- Art beside architecture: every image, work and folder is one or the other, with a switch in the top bar that scopes every screen; medium, dimensions and museum for works of art; Medium, Subject and Movements facets; seed version 10 (D-169).
+- Art is framed on the piece: found on this PC when a photo comes in, set by hand in the viewer, or told by Claude. The photo is not changed (D-170).
+- The user's own Claude says which work a photo shows: with an API key as images arrive, or from the Claude app over MCP. Sure answers are filed, the others are suggestions in the Inbox (D-171, D-172).
+- Import photos from a memory card into a folder for art or for architecture; files take the name and the folder of their work, by a pattern the user sets, and follow every edit (D-173).
+- Checked on Linux: every Rust test but two that need Windows paths, every web test, and the real app in a virtual screen with a folder standing for a card (import, frame, file, undo, rename, a file moved by hand). `docs/UNTESTED.md` lists what only Windows can show.
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -261,7 +269,11 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Bulk edit draws the first 240 images of a selection (the rest are still edited).
 - Exact duplicates show every file but offer no "stop indexing this copy" action yet (remove from library works per image).
 - Only app-wide shortcuts can be rebound; grid, viewer, and annotate keys are fixed.
-- Import never overwrites titles or notes that already exist (by design); there is no merge view.
+- Raw files with no photo beside them, and films, are not shown on a card and are not imported.
+- Finding the piece without Claude works for one piece that stands clear of its wall. A photo of a busy room keeps its whole frame.
+- The Claude app identifies images only when it is asked to; it can't start by itself as images arrive.
+- An imported photo that OneDrive has moved to the cloud keeps its name until it is back on the PC.
+- Import (of a library file) never overwrites titles or notes that already exist (by design); there is no merge view.
 - HEIC and AVIF need the Windows codecs (HEIF/AV1 extensions); without them those files show "codec not installed".
 - The installer is not code-signed, so Windows SmartScreen warns on first run.
 - Performance was measured on the synthetic stress library, not on real 100k photo collections. After a change, the first whole-library search and counts take ~0.3 s and ~0.8 s (previous results stay on screen meanwhile).

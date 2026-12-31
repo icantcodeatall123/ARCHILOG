@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import type { FacetCounts, FacetValueCount } from "@/ipc/types";
 import { useIndexCounts } from "@/ipc/queries";
 import { Swatch } from "@/components/ui/swatch";
-import { GROUPED_FACETS, HIDDEN_FACETS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, blocksOf, byLetter, indexGroups, treeRows, type TreeRow } from "@/lib/indexShape";
+import { GROUPED_FACETS, HIDDEN_FACETS, LINK_NEEDS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, blocksOf, byLetter, indexGroups, treeRows, type TreeRow } from "@/lib/indexShape";
 import { titleCase } from "@/lib/titleCase";
 import { useCityLabel } from "@/lib/useCityLabel";
 import { cn } from "@/lib/utils";
@@ -26,10 +26,10 @@ export default function IndexScreen() {
   const byKey = useMemo(() => new Map((counts.data ?? []).map((f) => [f.key, f])), [counts.data]);
   const groups = useMemo(() => {
     const out = indexGroups()
-      .map((g) => ({ ...g, facets: g.facets.map((k) => byKey.get(k)).filter((f): f is FacetCounts => !!f && f.values.some((v) => v.count > 0)) }))
+      .map((g) => ({ ...g, links: g.links?.filter((l) => !LINK_NEEDS[l.key] || byKey.has(LINK_NEEDS[l.key]!)), facets: g.facets.map((k) => byKey.get(k)).filter((f): f is FacetCounts => !!f && f.values.some((v) => v.count > 0)) }))
       .filter((g) => g.facets.length > 0 || g.links?.length);
     const more = (counts.data ?? []).filter((f) => !GROUPED_FACETS.has(f.key) && !HIDDEN_FACETS.has(f.key) && f.values.some((v) => v.count > 0));
-    if (more.length) out.push({ key: "more", label: s.groups.more, facets: more });
+    if (more.length) out.push({ key: "more", label: s.groups.more, links: undefined, facets: more });
     return out;
   }, [byKey, counts.data]);
 
