@@ -65,9 +65,10 @@ jobs:
           range=${prev:+$prev..}$GITHUB_REF_NAME
           {
             echo "body<<NOTES_END"
+            # The app shows these notes as "what's new", so rules for the code stay out.
             # A PR number would link to nothing in the public repo.
             # sed reads to the end; head would close the pipe early and fail the step (pipefail).
-            git log --no-merges --format='- %s' "$range" | grep -v '^- Release v' | sed -E 's/ \(#[0-9]+\)//g' | sed -n '1,20p'
+            git log --no-merges --format='- %s' "$range" | grep -vE '^- (Release v|CLAUDE\.md)' | sed -E 's/ \(#[0-9]+\)//g' | sed -n '1,20p'
             echo "NOTES_END"
           } >> "$GITHUB_OUTPUT"
 
