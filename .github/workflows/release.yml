@@ -17,7 +17,7 @@ permissions:
 
 env:
   RELEASES_OWNER: icantcodeatall123
-  RELEASES_REPO: archilog-releases
+  RELEASES_REPO: plinth-releases
 
 concurrency:
   group: release

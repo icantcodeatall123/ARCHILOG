@@ -1098,7 +1098,7 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-175 Releases live in a public repo of their own, so the code can be private
 - Asked for: "make this whole apps repository private" and "i want to be able to lock this down and sell it as a product".
-- **Why a second repo.** Installed copies read `latest.json` without signing in (D-160), and GitHub shows the releases of a private repo only to people with access. `icantcodeatall123/archilog-releases` is public and holds the installers, the notes and a README, and no code.
+- **Why a second repo.** Installed copies read `latest.json` without signing in (D-160), and GitHub shows the releases of a private repo only to people with access. `icantcodeatall123/plinth-releases` is public and holds the installers, the notes and a README, and no code. It has the app's new name, Plinth, from the start, because installed copies keep the address they were built with.
 - **How.** `release.yml` still runs here on a version tag, and publishes there with the secret `RELEASES_TOKEN`: a fine-grained token with Contents read and write on that one repo. It is checked before the build, because such a token can expire.
 - **Moving the copies that exist.** Copies up to 0.4.0 look for updates in this repo. While this repo is public, a release also puts its `latest.json` here, so they get the version that looks in the new place. Make this repo private only when the installed copies have that version. A copy that missed it has to be installed again by hand; its library stays.
 - The signing key is the same one, so old copies accept the new releases.
