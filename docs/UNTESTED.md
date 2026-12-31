@@ -10,6 +10,8 @@ Changes are committed and installed right after each edit without a test run (D-
 
 D-169 to D-173 (art, framing, the linked Claude, importing) were built and tested on Linux: the web tests, typecheck, lint, fmt, clippy, the Rust tests and the real app. On a GitHub Windows machine (2026-12-31) the Rust tests ran and the app started. Two tests failed there, both in `heif.rs`, because the HEIC codec does not start on that machine. A library made by 0.3.0 was opened with the new version and kept all its data. `pnpm check` was not run on a PC.
 
+D-174 (a library opens whichever line endings the build had) ran on this PC: the store tests, and the release build on a copy of the real library. `pnpm check` was not run.
+
 Only Windows can show these:
 
 - **Memory cards** (`cards.rs`): a real card shows up within three seconds with its name and letter, and goes when it is taken out; an empty reader gives no error box; a camera or a USB stick with a DCIM folder; a card with thousands of photos.

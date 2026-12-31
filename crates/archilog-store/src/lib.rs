@@ -71,6 +71,59 @@ pub type StoreResult<T> = Result<T, StoreError>;
 
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
+/// Builds before 0.4.1 were made with either line ending in the migration files (CRLF on GitHub,
+/// LF on a PC), and sqlx compares a checksum of the whole text, so a library made by one kind of
+/// build was refused by the other (D-174). Where the line endings are the only difference, record
+/// this build's checksum. Any other difference is left for sqlx to refuse.
+async fn accept_either_line_ending(pool: &SqlitePool) -> StoreResult<()> {
+    let known: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations')",
+    )
+    .fetch_one(pool)
+    .await?;
+    if !known {
+        return Ok(());
+    }
+    let applied: Vec<(i64, Vec<u8>)> =
+        sqlx::query_as("SELECT version, checksum FROM _sqlx_migrations")
+            .fetch_all(pool)
+            .await?;
+    let mut tx = pool.begin().await?;
+    for (version, checksum) in applied {
+        let Some(m) = MIGRATOR.iter().find(|m| m.version == version) else {
+            continue;
+        };
+        if *m.checksum == *checksum {
+            continue;
+        }
+        let lf = m.sql.as_str().replace("\r\n", "\n");
+        let crlf = lf.replace('\n', "\r\n");
+        if [lf, crlf].iter().any(|sql| text_checksum(sql) == checksum) {
+            sqlx::query("UPDATE _sqlx_migrations SET checksum = ? WHERE version = ?")
+                .bind(m.checksum.as_ref())
+                .bind(version)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+/// The checksum sqlx gives a migration with this text.
+fn text_checksum(sql: &str) -> Vec<u8> {
+    use sqlx::SqlSafeStr as _;
+    sqlx::migrate::Migration::new(
+        0,
+        "".into(),
+        sqlx::migrate::MigrationType::Simple,
+        sqlx::AssertSqlSafe(sql.to_string()).into_sql_str(),
+        false,
+    )
+    .checksum
+    .into_owned()
+}
+
 /// Connect options shared by every pool we open.
 pub fn connect_options(db_path: &Path) -> SqliteConnectOptions {
     SqliteConnectOptions::from_str("sqlite://")
@@ -136,6 +189,7 @@ impl Store {
 
     pub async fn open_with(db_path: &Path, opts: OpenOptions) -> StoreResult<Self> {
         let pool = open_pool(db_path).await?;
+        accept_either_line_ending(&pool).await?;
         MIGRATOR.run(&pool).await?;
         let store = Self {
             pool,

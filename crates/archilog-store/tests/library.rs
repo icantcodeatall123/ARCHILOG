@@ -2087,3 +2087,46 @@ async fn unnamed_elements_go_back_to_the_inbox_once() {
     let s = Store::open(&path).await.unwrap();
     assert_eq!(ids_of(&s, "is:element").await.len(), 2);
 }
+
+/// A library made by a build whose migration files had CRLF line endings opens all the same, and
+/// one whose migrations really differ is still refused (D-174).
+#[tokio::test]
+async fn a_library_from_a_build_with_other_line_endings_opens() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("library.db");
+    drop(Store::open(&path).await.unwrap());
+
+    let pool = archilog_store::open_pool(&path).await.unwrap();
+    let mine: Vec<u8> = sums(&pool).await;
+    let text = include_str!("../migrations/0001_init.sql").replace("\r\n", "\n");
+    for other in [text.clone(), text.replace('\n', "\r\n")] {
+        set_sum(&pool, &other).await;
+        drop(Store::open(&path).await.unwrap());
+        assert_eq!(sums(&pool).await, mine);
+    }
+
+    set_sum(&pool, &format!("{text}-- edited\n")).await;
+    assert!(Store::open(&path).await.is_err());
+
+    async fn sums(pool: &sqlx::SqlitePool) -> Vec<u8> {
+        sqlx::query_scalar("SELECT checksum FROM _sqlx_migrations WHERE version = 1")
+            .fetch_one(pool)
+            .await
+            .unwrap()
+    }
+    async fn set_sum(pool: &sqlx::SqlitePool, sql: &str) {
+        use sqlx::SqlSafeStr as _;
+        let m = sqlx::migrate::Migration::new(
+            1,
+            "init".into(),
+            sqlx::migrate::MigrationType::Simple,
+            sqlx::AssertSqlSafe(sql.to_string()).into_sql_str(),
+            false,
+        );
+        sqlx::query("UPDATE _sqlx_migrations SET checksum = ? WHERE version = 1")
+            .bind(m.checksum.into_owned())
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+}

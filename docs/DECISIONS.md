@@ -1087,3 +1087,11 @@ One entry per decision: context, decision, reason. Newest last.
 - **Not on the undo stack**: undo takes back the edit, and the file follows from that.
 - Known photos are found by size and date first and compared byte by byte before anything is taken off the card. Dates allow for the two-second steps of FAT, and for one hour when the clocks change.
 - Not chosen: renaming files that were already in a library folder. They belong to other programs' projects and links, and the promise that Archilog leaves them alone is worth more. Not chosen either: moving straight off the card, which has no second copy to check against if the card fails halfway.
+
+## D-174 A library opens whichever line endings the build had
+- Reported: "archilog now instantly crashing when clicking desktop icon". The installed 0.3.0 stopped with "migration 1 was previously applied but has been modified", before any window and with nothing in the log.
+- **Cause.** sqlx keeps a checksum of each migration's exact text in the library. GitHub's Windows machine checks files out with CRLF, this PC with LF, so the first online update (D-160) over a copy from `pnpm push:update` or `pnpm check` refused the library the other had made. Nothing in the library was wrong or changed.
+- **Fix, for new builds:** `.gitattributes` gives `.sql` files LF everywhere.
+- **Fix, for libraries that exist:** before migrating, `Store::open` compares a checksum that does not match with both line endings of the same text, and records its own when one fits. A migration that really differs is still refused.
+- A library that can't be opened now leaves its reason in the log.
+- Releases 0.2.0 to 0.4.0 were built with CRLF. A library opened by a fixed build is refused by them, as after any newer version.

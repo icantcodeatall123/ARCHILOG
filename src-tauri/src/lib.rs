@@ -75,7 +75,15 @@ pub fn run() {
             if smoke::enabled() {
                 smoke::arm_timeout();
             }
-            let state = tauri::async_runtime::block_on(open_library(paths))?;
+            let state = match tauri::async_runtime::block_on(open_library(paths)) {
+                Ok(state) => state,
+                Err(e) => {
+                    tracing::error!("the library could not be opened: {e}");
+                    // The app ends here: dropping the guard writes the line to the log first.
+                    drop(app.state::<LogGuard>().0.lock().take());
+                    return Err(e);
+                }
+            };
             let settings = tauri::async_runtime::block_on(settings::load(&state.store));
             let svc = indexing::IndexService::start(
                 app.handle().clone(),
