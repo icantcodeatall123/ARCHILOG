@@ -1,0 +1,43 @@
+# Temporary: does the Windows app still build, pass its tests and start. Removed before the merge.
+name: Windows try
+on:
+  push:
+    branches: [claude/project-thread-isbdtb]
+permissions:
+  contents: read
+concurrency:
+  group: win-try-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: win-test, cache-on-failure: true }
+      - run: mkdir dist
+      - run: cargo test --workspace --no-fail-fast
+      - if: ${{ !cancelled() }}
+        run: cargo clippy --workspace --all-targets
+  app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: win-app, cache-on-failure: true }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm tauri build --debug --no-bundle
+      - name: Smoke start
+        shell: pwsh
+        run: |
+          $env:PLINTH_SMOKE = '1'; $env:PLINTH_DATA_DIR = "$env:RUNNER_TEMP\data"; $env:PLINTH_CACHE_DIR = "$env:RUNNER_TEMP\cache"
+          $p = Start-Process target\debug\plinth.exe -Wait -PassThru
+          Get-Content "$env:PLINTH_DATA_DIR\logs\*" -Tail 20
+          "exit $($p.ExitCode)"; exit $p.ExitCode
