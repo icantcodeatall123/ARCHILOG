@@ -1,7 +1,16 @@
 // The keyboard map. Labels and defaults live here; Settings can override keys per action.
+//
+// "Ctrl" stands for ⌘ on a Mac, here and in the saved overrides, so a library keeps its keys on
+// both systems. Only `Kbd` and `ariaKeys` write the key that is really pressed.
+import { command, isMac, modified } from "@/lib/platform";
+import { strings } from "@/strings";
+
 export type ShortcutGroup = "General" | "Grid" | "Viewer" | "Snips";
 
 export type Shortcut = { id: string; keys: string; label: string; group: ShortcutGroup };
+
+/** Both work on both systems; this is the one people know. */
+export const REDO = isMac ? "Ctrl+Shift+Z" : "Ctrl+Y";
 
 export const SHORTCUTS: Shortcut[] = [
   { id: "palette", keys: "Ctrl+K", label: "Command palette", group: "General" },
@@ -17,8 +26,8 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "goInsights", keys: "Ctrl+8", label: "Insights", group: "General" },
   { id: "add", keys: "Ctrl+O", label: "Add folders or photos", group: "General" },
   { id: "undo", keys: "Ctrl+Z", label: "Undo", group: "General" },
-  { id: "redo", keys: "Ctrl+Y", label: "Redo", group: "General" },
-  { id: "redo2", keys: "Ctrl+Shift+Z", label: "Redo", group: "General" },
+  { id: "redo", keys: REDO, label: "Redo", group: "General" },
+  { id: "redo2", keys: isMac ? "Ctrl+Y" : "Ctrl+Shift+Z", label: "Redo", group: "General" },
   { id: "settings", keys: "Ctrl+,", label: "Settings", group: "General" },
   { id: "sheet", keys: "Ctrl+/", label: "Keyboard shortcuts", group: "General" },
   { id: "theme", keys: "Ctrl+Shift+L", label: "Light or dark", group: "General" },
@@ -26,7 +35,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "close", keys: "Esc", label: "Close or go back", group: "Grid" },
   { id: "move", keys: "Arrows", label: "Move in the grid", group: "Grid" },
   { id: "quickLook", keys: "Space", label: "Quick look", group: "Grid" },
-  { id: "reveal", keys: "E", label: "Show in Explorer", group: "Grid" },
+  { id: "reveal", keys: "E", label: strings.grid.showInExplorer, group: "Grid" },
   { id: "openDefault", keys: "Ctrl+Enter", label: "Open with default app", group: "Grid" },
   { id: "copyImage", keys: "Ctrl+C", label: "Copy image or snip", group: "Grid" },
   { id: "copyPath", keys: "Ctrl+Shift+C", label: "Copy file path", group: "Grid" },
@@ -71,8 +80,12 @@ const NOT_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "AltGraph", "CapsLo
 /** Combos the app needs for typing and moving around: never assignable. */
 const RESERVED = new Set(["tab", "shift+tab", "enter", "space", "escape", "arrowleft", "arrowright", "arrowup", "arrowdown", "backspace", "delete", "home", "end", "pageup", "pagedown", "ctrl+v", "ctrl+x", "ctrl+a", "ctrl+c"]);
 
+/** What the menu bar and macOS keep for themselves. */
+const RESERVED_MAC = new Set(["ctrl+q", "ctrl+w", "ctrl+h", "ctrl+alt+h", "ctrl+m"]);
+
 export function isReserved(combo: string): boolean {
-  return RESERVED.has(combo.toLowerCase());
+  const keys = combo.toLowerCase();
+  return RESERVED.has(keys) || (isMac && RESERVED_MAC.has(keys));
 }
 
 /**
@@ -92,9 +105,16 @@ export function toTinykeys(display: string): string {
   return [...mods, key].join("+");
 }
 
+/** The keys as `aria-keyshortcuts` wants them. */
+export function ariaKeys(keys: string): string {
+  return keys.replace("Ctrl+", isMac ? "Meta+" : "Control+").replace("Del", "Delete").replace("Esc", "Escape");
+}
+
 /** A key press as a display combo ("Ctrl+Shift+K"), or null when it cannot be a shortcut. */
 export function comboFromEvent(e: KeyboardEvent): string | null {
   if (NOT_KEYS.has(e.key) || e.isComposing || e.getModifierState?.("AltGraph")) return null;
+  // Ctrl on a Mac and the Windows key give no command of ours: not a shortcut without them.
+  if (modified(e) && !command(e)) return null;
   let key: string;
   if (/^[a-z]$/i.test(e.key)) key = e.key.toUpperCase();
   else if (/^(Digit|Numpad)\d$/.test(e.code)) key = e.code.slice(-1);
@@ -102,6 +122,6 @@ export function comboFromEvent(e: KeyboardEvent): string | null {
   // "+" cannot be written in a combo; other printed characters can.
   else if (e.key === "+") return null;
   else key = e.key;
-  const mods = [e.ctrlKey || e.metaKey ? "Ctrl" : null, e.altKey ? "Alt" : null, e.shiftKey ? "Shift" : null].filter(Boolean);
+  const mods = [command(e) ? "Ctrl" : null, e.altKey ? "Alt" : null, e.shiftKey ? "Shift" : null].filter(Boolean);
   return [...mods, key].join("+");
 }

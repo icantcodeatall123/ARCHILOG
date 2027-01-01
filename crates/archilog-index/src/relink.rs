@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use archilog_core::ids::now_iso;
+use archilog_core::paths;
 use archilog_store::{Store, StoreError};
 
 use crate::source;
@@ -16,17 +17,14 @@ pub struct RelinkReport {
 
 /// Which root contains `abs`, and the path relative to it.
 async fn locate(store: &Store, abs: &Path) -> Result<Option<(String, String)>, StoreError> {
-    let lower = abs.to_string_lossy().to_lowercase().replace('/', "\\");
-    for r in store.roots().await? {
-        let rl = archilog_store::index_db::normalize_root(&r.path);
-        if let Some(rest) = lower.strip_prefix(&format!("{rl}\\")) {
-            let rel_len = rest.len();
-            let s = abs.to_string_lossy().replace('/', "\\");
-            let rel = s[s.len() - rel_len..].to_string();
-            return Ok(Some((r.id, rel)));
-        }
-    }
-    Ok(None)
+    let abs = abs.to_string_lossy();
+    Ok(store
+        .roots()
+        .await?
+        .into_iter()
+        .find_map(|r| Some((paths::below(&r.path, &abs)?, r.id)))
+        .filter(|(rel, _)| !rel.is_empty())
+        .map(|(rel, id)| (id, rel)))
 }
 
 async fn point_file(
@@ -44,7 +42,7 @@ async fn point_file(
     )
     .bind(root_id)
     .bind(rel)
-    .bind(rel.to_lowercase())
+    .bind(paths::key(rel))
     .bind(st.map(|s| s.size as i64))
     .bind(st.map(|s| s.mtime_ms))
     .bind(ident.as_ref().map(|i| i.file_id.clone()))
@@ -145,7 +143,7 @@ pub async fn relink_by_prefix(
     let mut report = RelinkReport::default();
     for row in store.missing_files(u32::MAX).await? {
         let root = store.root(&row.root_id).await?;
-        let abs = archilog_store::read::join_path(&root.path, &row.rel_path);
+        let abs = paths::join(&root.path, &row.rel_path);
         if !abs.to_lowercase().starts_with(&from_l) {
             continue;
         }

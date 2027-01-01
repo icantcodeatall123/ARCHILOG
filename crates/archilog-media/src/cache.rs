@@ -5,6 +5,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use archilog_core::paths::key;
 use parking_lot::RwLock;
 
 #[derive(Debug, thiserror::Error)]
@@ -36,7 +37,7 @@ impl DiskCache {
 
     /// Library roots the cache must never write into (lowercased paths).
     pub fn set_library_roots(&self, roots: Vec<String>) {
-        *self.roots.write() = roots.into_iter().map(|r| normalize(&r)).collect();
+        *self.roots.write() = roots.into_iter().map(|r| key(&r)).collect();
     }
 
     /// Relative cache path for an entry: `<kind>/<2-char shard>/<name>`.
@@ -62,8 +63,8 @@ impl DiskCache {
         {
             return Err(CacheError::OutsideCache(path.display().to_string()));
         }
-        let p = normalize(&path.to_string_lossy());
-        let root = normalize(&self.root.to_string_lossy());
+        let p = key(&path.to_string_lossy());
+        let root = key(&self.root.to_string_lossy());
         if !p.starts_with(&format!("{root}\\")) {
             return Err(CacheError::OutsideCache(path.display().to_string()));
         }
@@ -145,11 +146,6 @@ impl DiskCache {
     }
 }
 
-fn normalize(p: &str) -> String {
-    let p = p.strip_prefix(r"\\?\").unwrap_or(p);
-    p.replace('/', "\\").trim_end_matches('\\').to_lowercase()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -162,7 +158,11 @@ mod tests {
         let p = cache.write(&rel, b"x").unwrap();
         assert!(p.exists());
         assert_eq!(cache.read(&rel).unwrap(), b"x");
-        assert!(cache.write(Path::new("..\\escape.jpg"), b"x").is_err());
+        assert!(
+            cache
+                .write(&Path::new("..").join("escape.jpg"), b"x")
+                .is_err()
+        );
         cache.set_library_roots(vec![
             dir.path()
                 .join("cache")

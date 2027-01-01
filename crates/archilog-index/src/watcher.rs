@@ -35,9 +35,14 @@ pub fn watch_root(
     tx: UnboundedSender<WatchMessage>,
 ) -> notify_debouncer_full::notify::Result<RootWatcher> {
     let id = root_id.to_string();
+    let told = Told::new(root);
     let mut debouncer = new_debouncer(DEBOUNCE, None, move |res: DebounceEventResult| match res {
         Ok(events) => {
-            let paths = paths_of(events.iter().map(|e| (&e.event.kind, &e.event.paths)));
+            let paths: Vec<PathBuf> =
+                paths_of(events.iter().map(|e| (&e.event.kind, &e.event.paths)))
+                    .into_iter()
+                    .map(|p| told.as_root(p))
+                    .collect();
             if !paths.is_empty() {
                 let _ = tx.send(WatchMessage::Paths {
                     root_id: id.clone(),
@@ -64,6 +69,37 @@ pub fn watch_root(
     };
     debouncer.watch(root, mode)?;
     Ok(debouncer)
+}
+
+/// macOS reports a change under the real path of a folder, without the links that lead to it
+/// (`/tmp` is a link to `/private/tmp`), and the library knows the folder by the path it was
+/// added with.
+struct Told {
+    root: PathBuf,
+    real: Option<PathBuf>,
+}
+
+impl Told {
+    fn new(root: &Path) -> Self {
+        let real = cfg!(target_os = "macos")
+            .then(|| root.canonicalize().ok())
+            .flatten()
+            .filter(|real| real != root);
+        Self {
+            root: root.to_owned(),
+            real,
+        }
+    }
+
+    fn as_root(&self, path: PathBuf) -> PathBuf {
+        match &self.real {
+            Some(real) => match path.strip_prefix(real) {
+                Ok(below) => self.root.join(below),
+                Err(_) => path,
+            },
+            None => path,
+        }
+    }
 }
 
 /// Collapse events into a sorted, de-duplicated list of affected paths (both ends of renames).

@@ -11,6 +11,8 @@ use crate::walk::DEFAULT_SKIP_DIRS;
 const DCIM: &str = "DCIM";
 /// Deeper than any camera goes, and an end to a folder that holds itself.
 const DEEPEST: u32 = 12;
+/// For development: a folder that stands for a card.
+const STAND_IN: &str = "ARCHILOG_CARD_DIR";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Card {
@@ -38,7 +40,11 @@ pub struct Contents {
 
 /// The cards that are in this computer now.
 pub fn cards() -> Vec<Card> {
-    platform::cards()
+    let stand_in = std::env::var_os(STAND_IN).map(|d| Card {
+        path: d.into(),
+        label: None,
+    });
+    stand_in.into_iter().chain(platform::cards()).collect()
 }
 
 /// The photos on a card, or in any folder. A card is looked at where cameras put photos.
@@ -164,19 +170,87 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+mod platform {
+    use std::path::Path;
+
+    use objc2_core_foundation::{CFBoolean, CFDictionary, CFRetained, CFString, CFType, CFURL};
+    use objc2_disk_arbitration::{
+        DADisk, DASession, kDADiskDescriptionDeviceProtocolKey,
+        kDADiskDescriptionMediaRemovableKey, kDADiskDescriptionVolumeNameKey,
+        kDADiskDescriptionVolumeNetworkKey,
+    };
+
+    use super::{Card, DCIM};
+    use crate::source;
+
+    /// Where macOS puts every volume but the one it started from, which is a link here.
+    const VOLUMES: &str = "/Volumes";
+    /// What a disk image (an app that was downloaded) is connected with.
+    const DISK_IMAGE: &str = "Virtual Interface";
+
+    pub fn cards() -> Vec<Card> {
+        // SAFETY: a new session, with the default allocator.
+        let Some(session) = (unsafe { DASession::new(None) }) else {
+            return vec![];
+        };
+        source::list_dir(Path::new(VOLUMES))
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|e| e.stat.is_dir && !e.stat.is_hidden_or_system())
+            .filter_map(|e| card(&session, &e.path))
+            .collect()
+    }
+
+    fn card(session: &DASession, path: &Path) -> Option<Card> {
+        let url = CFURL::from_directory_path(path)?;
+        // SAFETY: valid objects, and Disk Arbitration documents the keys as strings and the values
+        // as Core Foundation types.
+        let about = unsafe {
+            CFRetained::cast_unchecked::<CFDictionary<CFString, CFType>>(
+                DADisk::from_volume_path(None, session, &url)?.description()?,
+            )
+        };
+        let yes = |key: &CFString| {
+            about
+                .get(key)
+                .and_then(|v| v.downcast_ref::<CFBoolean>().map(CFBoolean::as_bool))
+                .unwrap_or(false)
+        };
+        let text = |key: &CFString| {
+            about
+                .get(key)
+                .and_then(|v| v.downcast_ref::<CFString>().map(ToString::to_string))
+        };
+        // SAFETY: constants of the framework.
+        let (network, removable, protocol, name) = unsafe {
+            (
+                yes(kDADiskDescriptionVolumeNetworkKey),
+                yes(kDADiskDescriptionMediaRemovableKey),
+                text(kDADiskDescriptionDeviceProtocolKey),
+                text(kDADiskDescriptionVolumeNameKey),
+            )
+        };
+        if network || protocol.as_deref() == Some(DISK_IMAGE) {
+            return None;
+        }
+        // Some readers call themselves a fixed disk. The photo folder gives them away.
+        if !removable && source::stat(&path.join(DCIM)).is_err() {
+            return None;
+        }
+        Some(Card {
+            path: path.to_owned(),
+            label: name.filter(|n| !n.is_empty()),
+        })
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod platform {
     use super::Card;
 
-    /// For development: the folder that stands for a card.
     pub fn cards() -> Vec<Card> {
-        std::env::var_os("ARCHILOG_CARD_DIR")
-            .map(|d| Card {
-                path: d.into(),
-                label: None,
-            })
-            .into_iter()
-            .collect()
+        vec![]
     }
 }
 

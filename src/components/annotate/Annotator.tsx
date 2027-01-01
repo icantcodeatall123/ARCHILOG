@@ -9,6 +9,7 @@ import { useExecute } from "@/ipc/queries";
 import { keys } from "@/ipc/keys";
 import type { RegionView, ViewerItem } from "@/ipc/types";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { command, modified } from "@/lib/platform";
 import { useRecent } from "@/state/recent";
 import { strings } from "@/strings";
 import { isWhole } from "@/lib/snips";
@@ -241,7 +242,7 @@ export function Annotator({
       onSelect(null);
       return true;
     }
-    if (k.startsWith("Arrow") && !e.ctrlKey && !e.altKey) {
+    if (k.startsWith("Arrow") && !modified(e) && !e.altKey) {
       if (nudge.current && nudge.current.id !== sel.id) flushRef.current();
       // One screen pixel (ten with Shift) at the current zoom.
       const step = (e.shiftKey ? 10 : 1) / Math.max(0.0001, scale.get());
@@ -266,7 +267,7 @@ export function Annotator({
         onSelect(null);
       });
     }
-    if ((k === "d" || k === "D") && (e.ctrlKey || e.metaKey)) {
+    if ((k === "d" || k === "D") && command(e)) {
       return once(() => {
         flushRef.current();
         exec.current
@@ -275,14 +276,14 @@ export function Annotator({
           .catch(() => {});
       });
     }
-    if (k === "]" || k === "[") {
+    if ((k === "]" || k === "[") && !modified(e)) {
       return once(() => {
         const zs = regions.map((r) => r.zIndex);
         const z = k === "]" ? Math.max(...zs) + 1 : Math.min(...zs) - 1;
         exec.current.mutate({ type: "updateRegion", regionId: sel.id, patch: { rect: null, zIndex: z } });
       });
     }
-    if (k === "Enter" || ((k === "t" || k === "T") && !e.ctrlKey)) {
+    if (k === "Enter" || ((k === "t" || k === "T") && !modified(e))) {
       return once(() => setTagFor({ id: sel.id, at: anchorFor(rectFor(sel)) }));
     }
     return false;

@@ -8,6 +8,7 @@ import { keys } from "@/ipc/keys";
 import { useExecute, useProjects, useRoots, useTags } from "@/ipc/queries";
 import type { RuleActions } from "@/ipc/bindings";
 import { scoreAll } from "@/lib/fuzzy";
+import { shownPath } from "@/lib/platform";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Switch } from "@/components/ui/controls";
@@ -50,7 +51,7 @@ export function RulesScreen() {
             <li key={r.id} className="flex flex-wrap items-center gap-4 border-b border-line py-3">
               <Switch checked={r.enabled} onChange={(v) => execute.mutate({ type: "updateFolderRule", ruleId: r.id, pathGlob: null, actions: null, enabled: v }, { onSuccess: refresh })} label={s.enabled} />
               <span className="text-2xs text-ink-3">{r.rootLabel}</span>
-              <code className="text-sm">{r.pathGlob}</code>
+              <code className="text-sm">{shownPath(r.pathGlob)}</code>
               <span className="flex-1 text-sm text-ink-2">{summary(r.actions)}</span>
               <RulePreviewCount rootId={r.rootId} glob={r.pathGlob} />
               <Button size="sm" onClick={() => execute.mutate({ type: "applyFolderRule", ruleId: r.id })}>
@@ -71,7 +72,7 @@ export function RulesScreen() {
           {(suggestions.data ?? []).map((sg) => (
             <li key={`${sg.rootId}-${sg.folder}`} className="flex flex-wrap items-center gap-4 border-b border-line py-2.5">
               <span className="text-2xs text-ink-3">{sg.rootLabel}</span>
-              <code className="text-sm">{sg.folder}</code>
+              <code className="text-sm">{shownPath(sg.folder)}</code>
               <span className="flex flex-1 items-center gap-1.5 text-sm text-ink-2">
                 <span className="shrink-0 text-ink-3">
                   <IconArrow />
@@ -83,8 +84,8 @@ export function RulesScreen() {
                 size="sm"
                 onClick={() =>
                   sg.project
-                    ? setDraft({ rootId: sg.rootId, glob: sg.pathGlob, projectId: sg.project.id, tagIds: [] })
-                    : setDraft({ rootId: sg.rootId, glob: sg.pathGlob, projectId: null, tagIds: [] })
+                    ? setDraft({ rootId: sg.rootId, glob: shownPath(sg.pathGlob), projectId: sg.project.id, tagIds: [] })
+                    : setDraft({ rootId: sg.rootId, glob: shownPath(sg.pathGlob), projectId: null, tagIds: [] })
                 }
               >
                 {s.useSuggestion}

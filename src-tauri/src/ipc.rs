@@ -3,7 +3,9 @@
 
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::{backup, cache, commands, events, export, extension, files, identify, import, pieces};
+use crate::{
+    backup, cache, commands, events, export, extension, files, identify, import, mac, pieces,
+};
 
 pub const BINDINGS_PATH: &str = "src/ipc/bindings.ts";
 
@@ -15,6 +17,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::app_ready,
             commands::update_status,
             commands::restart_to_update,
+            mac::place_window_buttons,
             commands::execute,
             commands::undo,
             commands::redo,
@@ -96,7 +99,12 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             import::file_imported,
             import::name_example,
         ])
-        .events(collect_events![events::ChangedEvent, events::JobsEvent])
+        .events(collect_events![
+            events::ChangedEvent,
+            events::JobsEvent,
+            events::MenuEvent,
+            events::FullScreenEvent
+        ])
         // Every i64 that crosses IPC is a count, sort order, z-index, or version: far below
         // 2^53, so `number` is exact (DECISIONS.md D-018).
         .dangerously_cast_bigints_to_number()

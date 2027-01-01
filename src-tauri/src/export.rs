@@ -15,13 +15,11 @@ const SNIP_LONG_EDGE: u32 = 16_384;
 /// Normalized, case-folded path for comparisons (`\\?\` prefix removed, no trailing slash).
 fn norm(p: &Path) -> String {
     let p = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    let s = p.to_string_lossy().replace('/', "\\");
-    let s = s
-        .strip_prefix(r"\\?\UNC\")
-        .map(|r| format!(r"\\{r}"))
-        .unwrap_or(s);
-    let s = s.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(s);
-    s.trim_end_matches('\\').to_lowercase()
+    let s = p.to_string_lossy();
+    match s.strip_prefix(r"\\?\UNC\") {
+        Some(share) => archilog_core::paths::key(&format!(r"\\{share}")),
+        None => archilog_core::paths::key(&s),
+    }
 }
 
 /// True when `target` is a root or inside one.
@@ -165,20 +163,19 @@ mod tests {
 
     #[test]
     fn refuses_targets_in_roots() {
-        let roots = vec![r"C:\Photos\Architecture".to_string()];
-        assert!(inside_any_root(
-            Path::new(r"C:\Photos\Architecture\a.png"),
-            &roots
-        ));
-        assert!(inside_any_root(
-            Path::new(r"c:\photos\architecture\sub\a.png"),
-            &roots
-        ));
-        assert!(!inside_any_root(
-            Path::new(r"C:\Photos\Architecture2\a.png"),
-            &roots
-        ));
-        assert!(!inside_any_root(Path::new(r"C:\Exports\a.png"), &roots));
+        let path = |p: &str| {
+            if cfg!(windows) {
+                format!("C:{}", p.replace('/', "\\"))
+            } else {
+                p.to_string()
+            }
+        };
+        let roots = [path("/Photos/Architecture")];
+        let inside = |p: &str| inside_any_root(Path::new(&path(p)), &roots);
+        assert!(inside("/Photos/Architecture/a.png"));
+        assert!(inside("/photos/architecture/sub/a.png"));
+        assert!(!inside("/Photos/Architecture2/a.png"));
+        assert!(!inside("/Exports/a.png"));
     }
 
     #[test]

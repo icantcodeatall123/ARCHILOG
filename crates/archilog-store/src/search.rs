@@ -476,14 +476,8 @@ async fn resolve_clause(conn: &mut SqliteConnection, c: &Clause) -> StoreResult<
         Predicate::Folder { paths } => RKind::Folder(
             paths
                 .iter()
-                .map(|p| {
-                    let mut p = p.replace('/', "\\").to_lowercase();
-                    while p.ends_with('\\') {
-                        p.pop();
-                    }
-                    // An escaped backslash (the folder separator), then the wildcard.
-                    format!("{}\\\\%", like_escape(&p))
-                })
+                // An escaped backslash (the folder separator), then the wildcard.
+                .map(|p| format!("{}\\\\%", like_escape(&archilog_core::paths::key(p))))
                 .collect(),
         ),
         Predicate::Collection { names: ns } => {

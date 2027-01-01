@@ -6,6 +6,7 @@ import type { AppSettings } from "@/ipc/types";
 import { Toaster } from "sonner";
 import { events } from "@/ipc/bindings";
 import { invalidateFor, keys } from "@/ipc/keys";
+import { systemButtons, useSystemWindow } from "@/components/shell/WindowBar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DEFAULT_GRID_SIZE, useUiStore } from "@/state/ui";
 import { resetMotionTokens } from "@/lib/motion";
@@ -105,8 +106,10 @@ function ThemeSync() {
   }, [motionPref]);
   useEffect(() => {
     // CSS zoom scales the whole interface (WebView2 keeps pointer coordinates consistent).
-    document.documentElement.style.zoom = scale === 1 ? "" : String(scale);
+    // WebKit does not: a Mac zooms the webview (`useSystemWindow`).
+    if (!systemButtons()) document.documentElement.style.zoom = scale === 1 ? "" : String(scale);
   }, [scale]);
+  useSystemWindow(scale);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {

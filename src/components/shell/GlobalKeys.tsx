@@ -3,9 +3,11 @@ import { strings } from "@/strings";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { tinykeys } from "tinykeys";
+import { events, type MenuChoice } from "@/ipc/bindings";
 import { redo, undo, useExecute, useSettings } from "@/ipc/queries";
 import { copyFilePath, copyImage, openWithDefaultApp, revealInExplorer } from "@/lib/actions";
 import { motionTokens } from "@/lib/motion";
+import { isMac, isTauri } from "@/lib/platform";
 import { toggleTheme } from "@/lib/theme";
 import { EDITABLE, effectiveKeys, toTinykeys, typing } from "@/lib/shortcuts";
 import { useUiStore, selectedAssetIds } from "@/state/ui";
@@ -191,14 +193,26 @@ export function GlobalKeys() {
     const bindings: Record<string, (e: KeyboardEvent) => void> = {};
     for (const [id, f] of Object.entries(byId)) bindings[EDITABLE.has(id) ? toTinykeys(effectiveKeys(id, overrides)) : id] = f;
     const off = tinykeys(window, bindings);
-    // Hold Ctrl for a moment: shortcut hints appear on visible actions.
+    // The menu bar of a Mac has some of them too (src-tauri/src/mac.rs).
+    const inField = () => document.activeElement?.matches("input, textarea, [contenteditable]");
+    const byMenu: Record<MenuChoice, () => void> = {
+      settings: () => byId.settings!(new KeyboardEvent("keydown")),
+      add: () => byId.add!(new KeyboardEvent("keydown")),
+      shortcuts: () => byId.sheet!(new KeyboardEvent("keydown")),
+      // In a text field they undo the typing, as the keys do.
+      undo: () => void (inField() ? document.execCommand("undo") : undo(client)),
+      redo: () => void (inField() ? document.execCommand("redo") : redo(client)),
+    };
+    const menu = isMac && isTauri() ? events.archilogMenu.listen((e) => byMenu[e.payload.choice]()) : null;
+    // Hold Ctrl (⌘) for a moment: shortcut hints appear on visible actions.
+    const held = isMac ? "Meta" : "Control";
     let hintTimer: ReturnType<typeof setTimeout> | undefined;
     const down = (e: KeyboardEvent) => {
-      if (e.key === "Control" && !e.repeat) hintTimer = setTimeout(() => set({ hints: true }), motionTokens().hintDelay);
-      else if (e.key !== "Control") clearTimeout(hintTimer);
+      if (e.key === held && !e.repeat) hintTimer = setTimeout(() => set({ hints: true }), motionTokens().hintDelay);
+      else if (e.key !== held) clearTimeout(hintTimer);
     };
     const up = (e: KeyboardEvent) => {
-      if (e.key === "Control") {
+      if (e.key === held) {
         clearTimeout(hintTimer);
         if (st().hints) set({ hints: false });
       }
@@ -214,6 +228,7 @@ export function GlobalKeys() {
     window.addEventListener("blur", blur);
     return () => {
       off();
+      void menu?.then((stop) => stop());
       clearTimeout(hintTimer);
       window.removeEventListener("pointerdown", pointer, true);
       window.removeEventListener("keydown", down);

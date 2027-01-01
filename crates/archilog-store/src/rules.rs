@@ -64,16 +64,10 @@ pub fn matcher(path_glob: &str) -> StoreResult<GlobMatcher> {
 
 /// Strip a leading root path from an absolute glob (`D:\Refs\Zumthor\**` → `Zumthor\**`).
 pub fn relative_glob(root_path: &str, glob: &str) -> String {
-    let r = root_path
-        .trim_end_matches(['\\', '/'])
-        .replace('/', "\\")
-        .to_lowercase();
-    let g = glob.replace('/', "\\");
-    if g.to_lowercase().starts_with(&format!("{r}\\")) {
-        g[r.len() + 1..].to_string()
-    } else {
-        g
-    }
+    // Typed by hand, so either separator stands for a folder.
+    archilog_core::paths::below(root_path, &glob.replace('\\', "/"))
+        .filter(|g| !g.is_empty())
+        .unwrap_or_else(|| glob.replace('/', "\\"))
 }
 
 /// (asset id, rel path) of files under a root that match a glob.

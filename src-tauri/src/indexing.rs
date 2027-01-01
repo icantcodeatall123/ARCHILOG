@@ -583,15 +583,13 @@ impl IndexService {
         paths: &[PathBuf],
         apply: &IntakeApply,
     ) {
-        let base = archilog_store::index_db::normalize_root(&root.path);
         let mut assets = Vec::new();
         for p in paths {
-            let lower = p.to_string_lossy().to_lowercase().replace('/', "\\");
-            let Some(rel) = lower.strip_prefix(&base) else {
+            let Some(rel) = archilog_core::paths::below(&root.path, &p.to_string_lossy()) else {
                 continue;
             };
-            let rel = rel.trim_start_matches('\\');
-            if let Ok(Some(row)) = self.store.file_by_path(&root.id, rel).await
+            let rel = archilog_core::paths::key(&rel);
+            if let Ok(Some(row)) = self.store.file_by_path(&root.id, &rel).await
                 && let Some(a) = row.asset_id
             {
                 assets.push(a);

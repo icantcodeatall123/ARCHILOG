@@ -2,7 +2,16 @@
  * All UI text lives here. Components import from this module and never hard-code copy.
  * Strings are in sentence case and are shown as written: nothing in the UI is set in capitals.
  */
+import { isMac } from "@/lib/platform";
+
 export const APP_NAME = "Archilog";
+
+// What the two systems call the same thing.
+const FILES = isMac ? "Finder" : "Explorer";
+const CTRL = isMac ? "⌘" : "Ctrl";
+const ALT_CLICK = isMac ? "⌥-click" : "Alt+click";
+/** Where imported photos go at first (`folders` in src-tauri/src/import.rs). */
+const USUAL = isMac ? "Pictures" : "Documents";
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
@@ -267,12 +276,12 @@ export const strings = {
     upToDate: "Up to date",
     waiting: "An update is ready. It is applied when Archilog restarts.",
     unavailable: "This copy was not installed, so it does not update itself",
-    how: "Updates arrive in Archilog's own folder on this PC and replace only the program.",
+    how: "Updates arrive in Archilog's own folder on this computer and replace only the program.",
   },
   tour: {
     title: "Getting started",
     open: "Getting started",
-    reopen: "Open this again from the command palette (Ctrl+K) or Settings",
+    reopen: `Open this again from the command palette (${isMac ? "⌘K" : "Ctrl+K"}) or Settings`,
     step: (i: number, n: number) => `Step ${i} of ${n}`,
     back: "Back",
     next: "Next",
@@ -293,7 +302,7 @@ export const strings = {
         short: "Add folders",
         title: "Add the folders that hold your references",
         body: "Archilog scans them in the background and keeps watching for new images",
-        points: ["Photos on a memory card can be moved in: press Add, then Import from a memory card", "OneDrive files that aren't downloaded stay in the cloud unless you allow it for that folder", "Settings lists every folder with its scan status"],
+        points: ["Photos on a memory card can be moved in: press Add, then Import from a memory card", `${isMac ? "iCloud" : "OneDrive"} files that aren't downloaded stay in the cloud unless you allow it for that folder`, "Settings lists every folder with its scan status"],
       },
       {
         short: "Find",
@@ -315,7 +324,7 @@ export const strings = {
         short: "Collect and present",
         title: "Collect, compare, present",
         body: "Gather images into collections with a note on each, compare two to four side by side, and present a collection full screen",
-        points: ["Hold Ctrl to see the shortcuts for what's on screen"],
+        points: [`Hold ${CTRL} to see the shortcuts for what's on screen`],
       },
     ] as { short: string; title: string; body: string; points?: string[] }[],
     keys: {
@@ -422,7 +431,7 @@ export const strings = {
     not: "not",
     filters: "Filters",
     clearAll: "Clear all",
-    pickHint: "Alt+click to exclude",
+    pickHint: `${ALT_CLICK} to exclude`,
     prominent: "Prominent architecture",
     prominentSpoken: "prominent architecture",
     prominentArt: "Famous work",
@@ -446,7 +455,7 @@ export const strings = {
     dragging: (n: number) => (n === 1 ? "1 image" : `${n.toLocaleString()} images`),
     favorite: "Favorite",
     unfavorite: "Remove favorite",
-    showInExplorer: "Show in Explorer",
+    showInExplorer: `Show in ${FILES}`,
     select: "Select",
     missing: "Missing",
     offline: "Offline",
@@ -465,7 +474,7 @@ export const strings = {
   },
   menu: {
     open: "Open",
-    showInExplorer: "Show in Explorer",
+    showInExplorer: `Show in ${FILES}`,
     openDefault: "Open with default app",
     copyImage: "Copy image",
     copyPath: "Copy file path",
@@ -538,8 +547,8 @@ export const strings = {
     importArchitecture: "Folder for architecture",
     changeFolder: "Change",
     changeFolderFor: { art: "Change the folder for art", architecture: "Change the folder for architecture" },
-    usualFolder: "Use Documents",
-    usualFolderFor: { art: "Put art in Documents again", architecture: "Put architecture in Documents again" },
+    usualFolder: `Use ${USUAL}`,
+    usualFolderFor: { art: `Put art in ${USUAL} again`, architecture: `Put architecture in ${USUAL} again` },
     fileByWork: "Name files by their work",
     fileByWorkHint: "Once the work is known, its photos get its name and go in a folder of that name",
     names: { art: "Names for art", architecture: "Names for architecture" },
@@ -574,7 +583,7 @@ export const strings = {
     change: "Change",
     reset: "Reset",
     conflict: (combo: string, other: string) => `${combo} is already used for ${other}`,
-    reserved: (combo: string) => `${combo} is needed for typing and moving around. Try a combination with Ctrl.`,
+    reserved: (combo: string) => `${combo} is needed for typing and moving around. Try a combination with ${CTRL}.`,
     changeFor: (action: string) => `Change keys for ${action}`,
     recordingFor: (action: string) => `Recording keys for ${action}. Press Escape to cancel.`,
     resetFor: (action: string) => `Reset keys for ${action}`,
@@ -766,7 +775,7 @@ export const strings = {
     appPrompt: "Identify the images in my Archilog library that have no work yet. Start with the ones I picked.",
     appAsked: "Send the message in the Claude app to start",
     appCode: "Copy the command for Claude Code",
-    appCodeCopied: "Copied. Run it in a terminal.",
+    appCodeCopied: isMac ? "Copied. Run it in Terminal." : "Copied. Run it in a terminal.",
     withKey: "With an API key",
     withKeyHint: "New images are identified on their own. Each one is billed to your Claude Console account.",
     key: "API key",
@@ -880,7 +889,7 @@ export const strings = {
     inUse: "In use",
     show: "Show these",
     clear: "Clear the picks and show everything",
-    pickHint: "Pick any number, then press ✓. Alt+click leaves a value out.",
+    pickHint: `Pick any number, then press ✓. ${ALT_CLICK} leaves a value out.`,
     pickRule: "In one list, images with any of them; across lists, with all.",
     picked: "Picked",
     pickedIn: (n: number) => `${n.toLocaleString()} picked`,
@@ -1174,7 +1183,7 @@ export const strings = {
     delete: "Delete",
     root: "Folder",
     folder: "Path",
-    globPlaceholder: "Zumthor\\Therme Vals or D:\\Refs\\Zumthor\\**",
+    globPlaceholder: isMac ? "Zumthor/Therme Vals or /Volumes/Refs/Zumthor/**" : "Zumthor\\Therme Vals or D:\\Refs\\Zumthor\\**",
     building: "Work",
     tags: "Tags",
     files: (n: number) => `${n.toLocaleString()} files`,

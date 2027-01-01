@@ -17,7 +17,7 @@ function selectKnown(assetIds: string[]) {
 }
 
 /**
- * Drops from Explorer. Anything new is staged in the Add dialog, which shows what it would add
+ * Drops from Explorer or Finder. Anything new is staged in the Add dialog, which shows what it would add
  * before anything happens; what the library already has is selected in the grid.
  */
 export function DropHandler() {

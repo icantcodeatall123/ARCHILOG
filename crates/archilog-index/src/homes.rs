@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 
 use archilog_core::model::Domain;
 use archilog_core::naming::{folder_for, stem_for};
+use archilog_core::paths;
 use archilog_store::imported::{ImportedFile, Touched};
-use archilog_store::index_db::{RootInfo, normalize_root};
+use archilog_store::index_db::RootInfo;
 use archilog_store::{Store, StoreResult};
 
 use crate::cards::CardPhoto;
@@ -49,27 +50,21 @@ fn join(a: &str, b: &str) -> String {
 
 impl Home {
     pub fn dir(&self) -> PathBuf {
-        PathBuf::from(archilog_store::read::join_path(&self.root.path, &self.base))
+        PathBuf::from(paths::join(&self.root.path, &self.base))
     }
 
     /// The library folder that covers this one.
     pub async fn find(store: &Store, dir: &Path) -> StoreResult<Option<Self>> {
-        let written = dir.to_string_lossy().replace('/', "\\");
-        let written = written
-            .strip_prefix(r"\\?\")
-            .unwrap_or(&written)
-            .trim_end_matches('\\');
-        let lower = normalize_root(written);
-        Ok(store.roots().await?.into_iter().find_map(|root| {
-            let r = normalize_root(&root.path);
-            let inside = lower == r || lower.starts_with(&format!("{r}\\"));
-            // By level and not by length: some letters are longer in lowercase.
-            let below = written.split('\\').skip(r.split('\\').count());
-            (root.picks.is_none() && inside).then(|| Self {
-                base: below.collect::<Vec<_>>().join("\\"),
-                root,
-            })
-        }))
+        let dir = dir.to_string_lossy();
+        Ok(store
+            .roots()
+            .await?
+            .into_iter()
+            .filter(|root| root.picks.is_none())
+            .find_map(|root| {
+                let base = paths::below(&root.path, &dir)?;
+                Some(Self { base, root })
+            }))
     }
 
     /// Make the folder when it isn't there, and add it to the library when it isn't in it. The
@@ -139,7 +134,7 @@ pub fn bring_in(
     let taken = filing::taken(home);
     let stem = (1..)
         .map(|n| numbered(&name, n))
-        .find(|s| !taken.contains(&s.to_lowercase()))
+        .find(|s| !taken.contains(&paths::key(s)))
         .unwrap_or_default();
     let copies = photo.group.renamed(home, &stem);
     let left = clear(filing::copy_group(&copies)?);
@@ -219,13 +214,11 @@ impl Homes {
             Some(facts) => stem_for(&names.file, facts, n as u32),
             None => Ok(numbered(&filing::stem_of(Path::new(&f.name)), n)),
         };
-        let there = PathBuf::from(archilog_store::read::join_path(
-            root_path,
-            &join(base, &folder),
-        ));
+        let there = PathBuf::from(paths::join(root_path, &join(base, &folder)));
         let own = filing::stem_of(Path::new(name));
-        // Windows takes names that differ in capitals for one, so the file is in its own way there.
-        let in_place = stays && join(base, &folder).to_lowercase() == now.to_lowercase();
+        // Windows and macOS take names that differ in capitals for one, so the file is in its own
+        // way there.
+        let in_place = stays && paths::key(&join(base, &folder)) == paths::key(now);
         if in_place {
             // Whatever its number is, it keeps it: the others don't move up when one leaves.
             for n in std::iter::once(1).chain(numbers(&own)) {
@@ -236,7 +229,7 @@ impl Homes {
         }
         let mut taken = filing::taken(&there);
         if in_place {
-            taken.retain(|t| *t != own.to_lowercase());
+            taken.retain(|t| *t != paths::key(&own));
         }
 
         let ext = name.get(own.len()..).unwrap_or_default();
@@ -247,21 +240,18 @@ impl Homes {
             let rel = join(&join(base, &folder), &format!("{s}{ext}"));
             // A file that is missing right now keeps its name for when it is back.
             let held = store
-                .file_by_path(root_id, &rel.to_lowercase())
+                .file_by_path(root_id, &paths::key(&rel))
                 .await
                 .map_err(io::Error::other)?
                 .is_some_and(|r| r.id != f.id);
-            if !held && !taken.contains(&s.to_lowercase()) {
+            if !held && !taken.contains(&paths::key(&s)) {
                 break (s, rel);
             }
         };
 
-        let from = source::here(Path::new(&archilog_store::read::join_path(
-            &f.root_path,
-            &f.rel_path,
-        )));
-        let top = PathBuf::from(archilog_store::read::join_path(&f.root_path, &f.base));
-        let new_top = PathBuf::from(archilog_store::read::join_path(root_path, base));
+        let from = PathBuf::from(paths::join(&f.root_path, &f.rel_path));
+        let top = PathBuf::from(paths::join(&f.root_path, &f.base));
+        let new_top = PathBuf::from(paths::join(root_path, base));
         let new = there.clone();
         let (moves, identity) = tokio::task::spawn_blocking(move || {
             let moves = filing::group_of(&from)?.renamed(&new, &stem);

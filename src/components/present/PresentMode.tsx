@@ -2,6 +2,7 @@
 // A modal: focus stays inside, the screen behind is hidden from keys and screen readers.
 import { cardName } from "@/lib/names";
 import { Tooltip } from "@/components/ui/tooltip";
+import { WindowBar } from "@/components/shell/WindowBar";
 import { Button } from "@/components/ui/button";
 import { Dialog as D } from "radix-ui";
 import { AnimatePresence, motion } from "motion/react";
@@ -84,7 +85,7 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
           }}
         >
           <D.Title className="sr-only">{`${strings.collections.present}: ${title}`}</D.Title>
-          <div className="flex h-11 shrink-0 items-center gap-3 px-4">
+          <WindowBar className="flex h-11 shrink-0 items-center gap-3 pr-4 pl-[max(16px,var(--al-lights-w))]">
             <Tooltip label={strings.viewer.close} shortcut="Esc">
               <D.Close asChild>
                 <Button variant="viewer" size="icon" aria-label={strings.viewer.close}>
@@ -96,7 +97,7 @@ export function PresentMode({ result, notes, start = 0, title, onClose }: { resu
             <span className="tabular ml-auto text-xs text-viewer-ink-2" aria-live="polite">
               {total ? i + 1 : 0} / {total.toLocaleString()}
             </span>
-          </div>
+          </WindowBar>
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-16 pb-4">
             {/* The previous slide stays until the next card is known: no dip to black. */}
             <AnimatePresence initial={false} mode="popLayout">

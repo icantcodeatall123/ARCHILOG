@@ -222,7 +222,7 @@ impl Store {
         for (asset_id, file_id, root, rel, status) in files {
             by_asset.entry(asset_id).or_default().push(DuplicateFile {
                 file_id,
-                path: crate::read::join_path(&root, &rel),
+                path: archilog_core::paths::join(&root, &rel),
                 status,
             });
         }

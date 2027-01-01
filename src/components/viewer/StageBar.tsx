@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ariaKeys } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -33,7 +34,7 @@ export function StageBarButton({ label, keys, onClick, waits, secondary, pressed
         // Disabled by aria, not the attribute, so hovering it can still show its key and why it waits.
         aria-disabled={!!waits || undefined}
         aria-pressed={pressed}
-        aria-keyshortcuts={keys?.replace("Ctrl+", "Control+").replace("Del", "Delete").replace("Esc", "Escape")}
+        aria-keyshortcuts={keys && ariaKeys(keys)}
         // Focus stays on the image, so the keys keep working after a click on the bar.
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => !waits && onClick()}

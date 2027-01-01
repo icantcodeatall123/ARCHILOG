@@ -215,7 +215,7 @@ async fn file_path(
     if root_status == "offline" {
         return Err(AppError::RootOffline { root: label });
     }
-    Ok((archilog_store::read::join_path(&root, &rel), root, label))
+    Ok((archilog_core::paths::join(&root, &rel), root, label))
 }
 
 /// Open Explorer with the file selected. If the file is gone, open its nearest existing parent.
@@ -395,7 +395,7 @@ pub async fn missing_files(state: State<'_, AppState>) -> AppResult<Vec<MissingF
             file_id,
             asset_id,
             root_label,
-            path: archilog_store::read::join_path(&root, &rel),
+            path: archilog_core::paths::join(&root, &rel),
         })
         .collect())
 }
@@ -525,7 +525,7 @@ pub(crate) fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<Stri
 }
 
 fn norm(p: &str) -> String {
-    archilog_store::index_db::normalize_root(p)
+    archilog_core::paths::key(p)
 }
 
 fn name_of(path: &str) -> String {

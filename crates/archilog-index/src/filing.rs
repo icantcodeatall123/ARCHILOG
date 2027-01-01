@@ -6,15 +6,17 @@
 //!   takes it at the same moment.
 //! - A file is deleted in one case: another file was read back and is the same, byte for byte.
 //!   `Checked` is the proof of that, and the only thing that can delete.
-//! - A folder is deleted only when it is empty.
+//! - A folder is deleted only when it is empty. On macOS one with nothing but Finder's `.DS_Store`
+//!   is empty too, and that file goes with it.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
+use archilog_core::paths::key;
 use archilog_media::hash::ContentHasher;
 
-use crate::source::{self, Stat, here};
+use crate::source::{self, Stat};
 
 /// The end of the name of a copy that isn't finished.
 const PART: &str = ".archilog-part";
@@ -62,16 +64,18 @@ pub fn is_beside(name: &str) -> bool {
 
 /// The photo with everything beside it that is there now.
 pub fn group_of(photo: &Path) -> io::Result<Group> {
-    let photo = here(photo);
-    let stem = stem_of(&photo).to_lowercase();
+    let stem = key(&stem_of(photo));
     let folder = photo.parent().unwrap_or(Path::new(""));
     let beside = source::list_dir(folder)?
         .into_iter()
         .filter(|e| !e.stat.is_dir && is_beside(&e.name))
-        .filter(|e| split_name(&e.name).0.to_lowercase() == stem)
+        .filter(|e| key(split_name(&e.name).0) == stem)
         .map(|e| e.path)
         .collect();
-    Ok(Group { photo, beside })
+    Ok(Group {
+        photo: photo.to_owned(),
+        beside,
+    })
 }
 
 impl Group {
@@ -94,12 +98,12 @@ impl Group {
     }
 }
 
-/// The lowercase names, without extension, that are taken in a folder.
+/// The names, without extension, that are taken in a folder, as `paths::key` writes them.
 pub fn taken(folder: &Path) -> Vec<String> {
-    source::list_dir(&here(folder))
+    source::list_dir(folder)
         .unwrap_or_default()
         .iter()
-        .map(|e| split_name(&e.name).0.to_lowercase())
+        .map(|e| key(split_name(&e.name).0))
         .collect()
 }
 
@@ -117,7 +121,7 @@ impl Checked {
             return Err(io::Error::other("the file changed after it was copied"));
         }
         // What "protect" on a camera sets. Newer versions of Rust delete such a file too.
-        if fs::metadata(&self.original)?.permissions().readonly() {
+        if is_protected(&fs::metadata(&self.original)?) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "the photo is protected",
@@ -125,6 +129,15 @@ impl Checked {
         }
         fs::remove_file(&self.original)
     }
+}
+
+fn is_protected(file: &fs::Metadata) -> bool {
+    // macOS shows the mark of the camera as "Locked", and not in the permissions.
+    #[cfg(target_os = "macos")]
+    if std::os::macos::fs::MetadataExt::st_flags(file) & libc::UF_IMMUTABLE != 0 {
+        return true;
+    }
+    file.permissions().readonly()
 }
 
 fn pipe(from: &mut impl Read, mut to: impl Write) -> io::Result<String> {
@@ -142,13 +155,12 @@ fn pipe(from: &mut impl Read, mut to: impl Write) -> io::Result<String> {
 
 /// Copy a file to a name that is free, with its date, and read the copy back.
 pub fn copy(from: &Path, to: &Path) -> io::Result<Checked> {
-    let (from, to) = (here(from), here(to));
-    let mut part = to.clone().into_os_string();
+    let mut part = to.to_owned().into_os_string();
     part.push(PART);
     let part = PathBuf::from(part);
     let made = (|| {
-        let stat = source::stat(&from)?;
-        let mut original = source::open(&from)?;
+        let stat = source::stat(from)?;
+        let mut original = source::open(from)?;
         let mut out = OpenOptions::new()
             .write(true)
             .create(true)
@@ -163,9 +175,9 @@ pub fn copy(from: &Path, to: &Path) -> io::Result<Checked> {
         if pipe(&mut source::open(&part)?, io::sink())? != hash {
             return Err(io::Error::other("the copy is not the same as the file"));
         }
-        platform::rename(&part, &to)?;
+        platform::rename(&part, to)?;
         Ok(Checked {
-            original: from.clone(),
+            original: from.to_owned(),
             stat,
         })
     })();
@@ -183,7 +195,7 @@ pub fn copy_group(copies: &[(PathBuf, PathBuf)]) -> io::Result<Vec<Checked>> {
             Ok(c) => done.push(c),
             Err(e) => {
                 for (_, to) in &copies[..done.len()] {
-                    let _ = fs::remove_file(here(to));
+                    let _ = fs::remove_file(to);
                 }
                 return Err(e);
             }
@@ -196,7 +208,7 @@ pub fn copy_group(copies: &[(PathBuf, PathBuf)]) -> io::Result<Vec<Checked>> {
 /// file may go, and one that is its own copy must not.
 fn is_one_file(a: &Path, b: &Path) -> bool {
     let id = |p: &Path| source::identity(p).ok();
-    let path = |p: &Path| fs::canonicalize(here(p)).ok();
+    let path = |p: &Path| fs::canonicalize(p).ok();
     match (id(a), id(b), path(a), path(b)) {
         (Some(a), Some(b), _, _) => a == b,
         (_, _, Some(a), Some(b)) => a == b,
@@ -206,25 +218,26 @@ fn is_one_file(a: &Path, b: &Path) -> bool {
 
 /// Compare a file with one that is there already. None when they differ, or are one file.
 pub fn same(original: &Path, copy: &Path) -> io::Result<Option<Checked>> {
-    let original = here(original);
-    if is_one_file(&original, copy) {
+    if is_one_file(original, copy) {
         return Ok(None);
     }
-    let stat = source::stat(&original)?;
-    let a = pipe(&mut source::open(&original)?, io::sink())?;
+    let stat = source::stat(original)?;
+    let a = pipe(&mut source::open(original)?, io::sink())?;
     let b = pipe(&mut source::open(copy)?, io::sink())?;
-    Ok((a == b).then_some(Checked { original, stat }))
+    Ok((a == b).then(|| Checked {
+        original: original.to_owned(),
+        stat,
+    }))
 }
 
 /// Give a file a name that is free, also on another drive.
 pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
-    let (from, to) = (here(from), here(to));
-    match platform::rename(&from, &to) {
+    match platform::rename(from, to) {
         Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
-            let done = copy(&from, &to)?.remove_original();
+            let done = copy(from, to)?.remove_original();
             if done.is_err() {
                 // The file could not leave, so it stays the only one.
-                let _ = fs::remove_file(&to);
+                let _ = fs::remove_file(to);
             }
             done
         }
@@ -248,19 +261,18 @@ pub fn move_group(moves: &[(PathBuf, PathBuf)]) -> io::Result<()> {
     Ok(())
 }
 
-/// Make a folder below `top`, with the capitals it is written with. Windows takes "Starry night"
-/// and "Starry Night" for one folder, so the one that is there may have to be renamed.
+/// Make a folder below `top`, with the capitals it is written with. Windows and macOS take "Starry
+/// night" and "Starry Night" for one folder, so the one that is there may have to be renamed.
 pub fn make_folder(folder: &Path, top: &Path) -> io::Result<()> {
-    let (folder, mut at) = (here(folder), here(top));
-    if let (true, Ok(below)) = (cfg!(windows), folder.strip_prefix(&at)) {
+    let mut at = top.to_owned();
+    let one = cfg!(any(windows, target_os = "macos"));
+    if let (true, Ok(below)) = (one, folder.strip_prefix(top)) {
         for level in below.iter() {
             let name = level.to_string_lossy();
             let other = source::list_dir(&at)
                 .unwrap_or_default()
                 .into_iter()
-                .find(|e| {
-                    e.stat.is_dir && e.name != name && e.name.to_lowercase() == name.to_lowercase()
-                });
+                .find(|e| e.stat.is_dir && e.name != name && key(&e.name) == key(&name));
             at.push(level);
             if let Some(e) = other {
                 let _ = platform::rename(&e.path, &at);
@@ -272,17 +284,32 @@ pub fn make_folder(folder: &Path, top: &Path) -> io::Result<()> {
 
 /// Remove a folder that has become empty, and those around it, up to `top` (which stays).
 pub fn drop_empty(folder: &Path, top: &Path) {
-    let (mut folder, top) = (here(folder), here(top));
-    while folder != top && folder.starts_with(&top) && fs::remove_dir(&folder).is_ok() {
-        if !folder.pop() {
+    for f in folder.ancestors() {
+        if f == top || !f.starts_with(top) || !remove_empty(f) {
             return;
         }
     }
 }
 
+fn remove_empty(folder: &Path) -> bool {
+    // Finder leaves this in every folder that was ever open in a window. It has the look of that
+    // window, and no folder that somebody looked at would ever go.
+    const LOOKS: &str = ".DS_Store";
+    if cfg!(target_os = "macos")
+        && let Ok(entries) = fs::read_dir(folder)
+        && entries
+            .map(|e| e.map(|e| e.file_name()))
+            .collect::<io::Result<Vec<_>>>()
+            .is_ok_and(|names| names == [LOOKS])
+    {
+        let _ = fs::remove_file(folder.join(LOOKS));
+    }
+    fs::remove_dir(folder).is_ok()
+}
+
 /// Remove copies that were cut off, when Archilog closed or the power went.
 pub fn sweep(folder: &Path) {
-    for e in source::list_dir(&here(folder)).unwrap_or_default() {
+    for e in source::list_dir(folder).unwrap_or_default() {
         if !e.stat.is_dir && e.name.ends_with(PART) {
             let _ = fs::remove_file(e.path);
         }
@@ -314,13 +341,70 @@ mod platform {
 
 #[cfg(not(windows))]
 mod platform {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::MetadataExt;
     use std::path::Path;
     use std::{fs, io};
 
-    /// A second name fails when it is taken, where a rename would replace the file.
+    /// Not `fs::rename`: that one replaces a file that is there.
     pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
-        fs::hard_link(from, to)?;
-        fs::remove_file(from)
+        match exclusive(from, to) {
+            // Only the capitals or the accents change, and the name that is taken is its own.
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists && is_respelled(from, to) => {
+                fs::rename(from, to)
+            }
+            // Memory cards, USB sticks (exFAT, FAT) and network drives have no such call.
+            Err(e) if matches!(e.raw_os_error(), Some(libc::ENOTSUP | libc::EINVAL)) => {
+                claimed(from, to)
+            }
+            done => done,
+        }
+    }
+
+    fn exclusive(from: &Path, to: &Path) -> io::Result<()> {
+        let from = CString::new(from.as_os_str().as_bytes())?;
+        let to = CString::new(to.as_os_str().as_bytes())?;
+        // SAFETY: both strings end with NUL and outlive the call.
+        #[cfg(target_os = "macos")]
+        let failed = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) };
+        // SAFETY: as above.
+        #[cfg(not(target_os = "macos"))]
+        let failed = unsafe {
+            libc::renameat2(
+                libc::AT_FDCWD,
+                from.as_ptr(),
+                libc::AT_FDCWD,
+                to.as_ptr(),
+                libc::RENAME_NOREPLACE,
+            )
+        };
+        if failed == 0 {
+            Ok(())
+        } else {
+            Err(io::Error::last_os_error())
+        }
+    }
+
+    fn is_respelled(from: &Path, to: &Path) -> bool {
+        let id = |p: &Path| fs::symlink_metadata(p).ok().map(|m| (m.dev(), m.ino()));
+        let name = |p: &Path| super::key(&p.to_string_lossy());
+        name(from) == name(to) && id(from).is_some() && id(from) == id(to)
+    }
+
+    /// Take the name with something empty, which fails when it is taken, and put the file over it.
+    pub(super) fn claimed(from: &Path, to: &Path) -> io::Result<()> {
+        if fs::symlink_metadata(from)?.is_dir() {
+            fs::create_dir(to)?;
+            // Fails when somebody put a file in it since.
+            return fs::rename(from, to).inspect_err(|_| {
+                let _ = fs::remove_dir(to);
+            });
+        }
+        fs::File::create_new(to)?;
+        fs::rename(from, to).inspect_err(|_| {
+            let _ = fs::remove_file(to);
+        })
     }
 }
 
@@ -439,6 +523,40 @@ mod tests {
         assert!(move_group(&g.renamed(&d.join("out"), "b")).is_err());
         assert_eq!(names(&d.join("in")), ["a.jpg", "a.raf"]);
         assert_eq!(names(&d.join("out")), ["b.raf"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_drive_without_the_safe_rename_does_not_overwrite_either() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        write(&d.join("a.jpg"), "photo");
+        write(&d.join("b.jpg"), "another");
+        assert!(platform::claimed(&d.join("a.jpg"), &d.join("b.jpg")).is_err());
+        assert!(platform::claimed(&d.join("gone.jpg"), &d.join("c.jpg")).is_err());
+        platform::claimed(&d.join("a.jpg"), &d.join("c.jpg")).unwrap();
+        assert_eq!(names(d), ["b.jpg", "c.jpg"]);
+        assert_eq!(fs::read(d.join("c.jpg")).unwrap(), b"photo");
+        write(&d.join("One/x.jpg"), "x");
+        write(&d.join("Two/y.jpg"), "y");
+        assert!(platform::claimed(&d.join("One"), &d.join("Two")).is_err());
+        platform::claimed(&d.join("One"), &d.join("Three")).unwrap();
+        assert_eq!(names(&d.join("Three")), ["x.jpg"]);
+        assert_eq!(names(&d.join("Two")), ["y.jpg"]);
+    }
+
+    #[test]
+    fn a_folder_gets_the_capitals_of_the_work() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        write(&d.join("Starry night/a.jpg"), "photo");
+        make_folder(&d.join("Starry Night"), d).unwrap();
+        if cfg!(any(windows, target_os = "macos")) {
+            assert_eq!(names(d), ["Starry Night"]);
+            assert_eq!(names(&d.join("Starry Night")), ["a.jpg"]);
+        } else {
+            assert_eq!(names(d), ["Starry Night", "Starry night"]);
+        }
     }
 
     #[test]

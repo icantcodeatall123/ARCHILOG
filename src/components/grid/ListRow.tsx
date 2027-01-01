@@ -2,6 +2,7 @@ import { cardName } from "@/lib/names";
 import { PersonLink, PlaceLink, WorkLink } from "@/components/Links";
 import { usePlaceText } from "@/lib/useCityLabel";
 import type { CardView } from "@/ipc/types";
+import { shownPath } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
 import { cardImage, ElementName } from "./Card";
@@ -25,8 +26,8 @@ export function ListRow({ card, selected, focused, onPointerDown, onOpen, paddin
       <span className="truncate" title={card ? cardName(card) : undefined}>
         {card ? cardName(card) : ""}
       </span>
-      <span className="truncate text-sm text-ink-3" title={card ? `${card.folder}\\${card.fileName}` : undefined}>
-        {card ? `${card.folder}\\${card.fileName}` : ""}
+      <span className="truncate text-sm text-ink-3" title={card ? shownPath(`${card.folder}\\${card.fileName}`) : undefined}>
+        {card ? shownPath(`${card.folder}\\${card.fileName}`) : ""}
       </span>
       <span className="truncate">{card?.building ? <WorkLink name={card.building.name} /> : card?.anonymous ? <ElementName card={card} /> : <span className="text-ink-4">{strings.grid.noBuilding}</span>}</span>
       <span className="truncate text-ink-2">{card?.architect && <PersonLink name={card.architect.name} />}</span>

@@ -7,6 +7,7 @@ use archilog_core::command::{ChangeSet, EntityKind};
 use archilog_core::ids::now_iso;
 use archilog_core::model::Domain;
 use archilog_core::naming::NameFacts;
+use archilog_core::paths::key;
 
 use crate::read::{ARCHITECT_ROLES, domain};
 use crate::{Store, StoreResult};
@@ -103,7 +104,7 @@ impl Store {
                 .bind(name)
                 .bind(base)
                 .bind(root_id)
-                .bind(rel.to_lowercase())
+                .bind(key(rel))
                 .execute(&mut *tx)
                 .await?;
         }
@@ -222,7 +223,7 @@ impl Store {
         .bind(root_id)
         .bind(base)
         .bind(rel_path)
-        .bind(rel_path.to_lowercase())
+        .bind(key(rel_path))
         .bind(volume)
         .bind(file_id)
         .bind(now_iso())
@@ -232,7 +233,7 @@ impl Store {
         // A photo removed from the library may have had this name before.
         sqlx::query("DELETE FROM exclusions WHERE root_id = ? AND rel_path_lower = ?")
             .bind(root_id)
-            .bind(rel_path.to_lowercase())
+            .bind(key(rel_path))
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -263,7 +264,7 @@ impl Store {
         .await?;
         Ok(rows
             .iter()
-            .map(|(root, rel)| crate::read::join_path(root, rel))
+            .map(|(root, rel)| archilog_core::paths::join(root, rel))
             .collect())
     }
 }

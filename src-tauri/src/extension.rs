@@ -1,5 +1,5 @@
 //! What the user adds to their Claude app so it can reach the library (D-172): an MCP bundle, made
-//! on this PC because it names the program that is installed here.
+//! on this computer because it names the program that is installed here.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -76,7 +76,7 @@ fn files(program: &str) -> Vec<(&'static str, Vec<u8>)> {
             "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] }
         },
         "tools": tools,
-        "compatibility": { "platforms": ["win32"] }
+        "compatibility": { "platforms": [if cfg!(target_os = "macos") { "darwin" } else { "win32" }] }
     });
     let launcher = LAUNCHER.replacen(
         "\nconst GONE",

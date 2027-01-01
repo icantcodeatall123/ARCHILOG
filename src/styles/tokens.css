@@ -205,6 +205,7 @@
   --al-topbar-h: 56px;            /* the top bar is the title bar: it drags the window */
   --al-titlebar-h: 32px;          /* the caption strip over the viewer */
   --al-caption-btn-w: 46px;
+  --al-lights-w: 0px;             /* what a Mac's window buttons take of the bar, with the space around them */
   --al-rail-w: 300px;
   --al-index-row-h: 48px;
   --al-panel-w: 360px;
@@ -241,4 +242,13 @@
   --al-skeleton-min: 300ms;
   --al-hover-intent: 400ms;
   --al-hint-delay: 500ms;
+}
+
+/* The window of a Mac has buttons of its own, over the bar at the top (D-177). In full screen they
+   are gone, and with them the strip over the viewer, which holds nothing else. */
+:root[data-window="buttons"] {
+  --al-lights-w: calc(92px / var(--al-ui-scale, 1));
+}
+:root[data-window="full"] {
+  --al-titlebar-h: 0px;
 }

@@ -18,6 +18,7 @@ pub mod ipc;
 pub mod keychain;
 pub mod link;
 pub mod lookup;
+pub mod mac;
 pub mod mcp;
 pub mod paths;
 pub mod pieces;
@@ -43,61 +44,72 @@ pub fn run() {
     // Started by the program an update replaced: wait for it to exit before anything else.
     update::settle_after_update();
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // A second start with --apply-update asks this copy to restart into a staged update.
-            if args.iter().any(|a| a == update::APPLY_ARG)
-                && update::restart_into_update(app).is_ok()
-            {
-                return;
+    let app = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let app = app.menu(mac::bar);
+    app.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        // A second start with --apply-update asks this copy to restart into a staged update.
+        if args.iter().any(|a| a == update::APPLY_ARG) && update::restart_into_update(app).is_ok() {
+            return;
+        }
+        show_window(app);
+    }))
+    .plugin(tauri_plugin_updater::Builder::new().build())
+    // After the single-instance check, before any window: apply an update staged while closed.
+    .plugin(update::plugin())
+    .plugin(tauri_plugin_window_state::Builder::default().build())
+    .plugin(tauri_plugin_opener::init())
+    .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_clipboard_manager::init())
+    .register_asynchronous_uri_scheme_protocol(scheme::SCHEME, scheme::handle)
+    .invoke_handler(builder.invoke_handler())
+    .setup(move |app| {
+        builder.mount_events(app);
+        let paths = paths::AppPaths::resolve(app.handle())?;
+        paths.ensure()?;
+        let guard = init_logging(&paths);
+        app.manage(LogGuard(parking_lot::Mutex::new(guard)));
+        if smoke::enabled() {
+            smoke::arm_timeout();
+        }
+        let state = match tauri::async_runtime::block_on(open_library(paths)) {
+            Ok(state) => state,
+            Err(e) => {
+                tracing::error!("the library could not be opened: {e}");
+                // The app ends here: dropping the guard writes the line to the log first.
+                drop(app.state::<LogGuard>().0.lock().take());
+                return Err(e);
             }
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
-        }))
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        // After the single-instance check, before any window: apply an update staged while closed.
-        .plugin(update::plugin())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
-        .register_asynchronous_uri_scheme_protocol(scheme::SCHEME, scheme::handle)
-        .invoke_handler(builder.invoke_handler())
-        .setup(move |app| {
-            builder.mount_events(app);
-            let paths = paths::AppPaths::resolve(app.handle())?;
-            paths.ensure()?;
-            let guard = init_logging(&paths);
-            app.manage(LogGuard(parking_lot::Mutex::new(guard)));
-            if smoke::enabled() {
-                smoke::arm_timeout();
-            }
-            let state = match tauri::async_runtime::block_on(open_library(paths)) {
-                Ok(state) => state,
-                Err(e) => {
-                    tracing::error!("the library could not be opened: {e}");
-                    // The app ends here: dropping the guard writes the line to the log first.
-                    drop(app.state::<LogGuard>().0.lock().take());
-                    return Err(e);
-                }
-            };
-            let settings = tauri::async_runtime::block_on(settings::load(&state.store));
-            let svc = indexing::IndexService::start(
-                app.handle().clone(),
-                state.store.clone(),
-                &state.paths,
-                &settings,
-            );
-            state.index.set(svc);
-            app.manage(state);
-            tracing::info!(app = archilog_core::APP_NAME, "started");
-            Ok(())
-        })
-        .run(tauri::generate_context!())
-        .expect("error while running Archilog");
+        };
+        let settings = tauri::async_runtime::block_on(settings::load(&state.store));
+        let svc = indexing::IndexService::start(
+            app.handle().clone(),
+            state.store.clone(),
+            &state.paths,
+            &settings,
+        );
+        state.index.set(svc);
+        app.manage(state);
+        tracing::info!(app = archilog_core::APP_NAME, "started");
+        Ok(())
+    })
+    .build(tauri::generate_context!())
+    .expect("error while running Archilog")
+    .run(|_app, _event| {
+        // A click on the icon in the Dock, with the window minimized into it.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            show_window(_app);
+        }
+    });
+}
+
+fn show_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
 }
 
 /// Open the library: back up (launch and pre-migration), migrate, check integrity, load settings.

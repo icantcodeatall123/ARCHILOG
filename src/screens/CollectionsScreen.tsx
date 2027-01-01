@@ -5,7 +5,7 @@ import { MoveButtons } from "@/components/ui/rail";
 import { Count } from "@/components/ui/count";
 import { useNavigate } from "@tanstack/react-router";
 import { MotionConfig, Reorder } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
 import { useCollection, useCollections, useExecute, useSearch } from "@/ipc/queries";
@@ -14,6 +14,7 @@ import type { CollectionInfo, CollectionView } from "@/ipc/types";
 import { typing } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useReduceMotion } from "@/lib/motion";
+import { modified } from "@/lib/platform";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
@@ -119,7 +120,7 @@ function usePresentKey(onPresent: () => void) {
       const st = useUiStore.getState();
       const overlay = st.viewer || st.indexOpen || st.paletteOpen || st.shortcutsOpen || st.presenting;
       const inPopup = e.target instanceof Element && e.target.closest('[role="dialog"],[role="menu"]');
-      if ((e.key === "p" || e.key === "P") && !e.ctrlKey && !e.metaKey && !e.defaultPrevented && !typing(e) && !overlay && !inPopup) {
+      if ((e.key === "p" || e.key === "P") && !modified(e) && !e.defaultPrevented && !typing(e) && !overlay && !inPopup) {
         e.preventDefault();
         onPresent();
       }
@@ -223,8 +224,17 @@ function NoteEditor({ info }: { info: CollectionInfo }) {
     setDraft(null);
   }
   const value = draft ?? info.note ?? "";
+  const field = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = field.current;
+    // The WebKit of older macOS versions does not know `field-sizing`.
+    if (!el || Reflect.has(el.style, "fieldSizing")) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
   return (
     <textarea
+      ref={field}
       value={value}
       placeholder={s.notePlaceholder}
       aria-label={s.note}
