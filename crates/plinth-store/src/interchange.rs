@@ -631,7 +631,8 @@ impl Store {
     /// Merge an export into this library. Nothing is removed or overwritten: existing titles,
     /// notes, and buildings stay; tags, boxes, and collection items are added.
     pub async fn import_json(&self, data: &LibraryJson) -> StoreResult<ImportReport> {
-        if data.format != FORMAT {
+        let old = format!("{}-library", plinth_core::OLD_NAME.to_lowercase());
+        if data.format != FORMAT && data.format != old {
             return Err(StoreError::Invalid("not a Plinth library export".into()));
         }
         if data.version > VERSION {

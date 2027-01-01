@@ -20,6 +20,7 @@ pub mod link;
 pub mod lookup;
 pub mod mac;
 pub mod mcp;
+pub mod moved;
 pub mod paths;
 pub mod pieces;
 pub mod premium;
@@ -44,6 +45,7 @@ pub fn run() {
     let builder = ipc::specta_builder();
     // Started by the program an update replaced: wait for it to exit before anything else.
     update::settle_after_update();
+    moved::adopt();
 
     let app = tauri::Builder::default();
     #[cfg(target_os = "macos")]

@@ -128,144 +128,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "plinth-app"
-version = "0.4.1"
-dependencies = [
- "anthropic",
- "anyhow",
- "plinth-core",
- "plinth-index",
- "plinth-media",
- "plinth-store",
- "base64 0.22.1",
- "block2",
- "chrono",
- "gethostname",
- "image",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "parking_lot 0.13.0",
- "reqwest",
- "schemars 1.2.3",
- "security-framework",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "specta",
- "specta-typescript",
- "sqlx",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
- "tauri-specta",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "uuid",
- "windows 0.101.0",
- "zip",
-]
-
-[[package]]
-name = "plinth-core"
-version = "0.4.1"
-dependencies = [
- "chrono",
- "deunicode",
- "insta",
- "proptest",
- "serde",
- "serde_json",
- "specta",
- "thiserror 2.0.21",
- "toml 1.2.3+spec-1.1.0",
- "unicode-normalization",
- "uuid",
-]
-
-[[package]]
-name = "plinth-index"
-version = "0.4.1"
-dependencies = [
- "plinth-core",
- "plinth-media",
- "plinth-store",
- "chrono",
- "globset",
- "image",
- "libc",
- "notify",
- "notify-debouncer-full",
- "objc2-core-foundation",
- "objc2-disk-arbitration",
- "parking_lot 0.13.0",
- "rayon",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "uuid",
- "windows 0.101.0",
-]
-
-[[package]]
-name = "plinth-media"
-version = "0.4.1"
-dependencies = [
- "plinth-core",
- "blake3",
- "chrono",
- "fast_image_resize",
- "image",
- "image_hasher",
- "jpeg-encoder",
- "kamadak-exif",
- "objc2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-image-io",
- "parking_lot 0.13.0",
- "proptest",
- "quick-xml 0.42.0",
- "serde",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "windows 0.101.0",
-]
-
-[[package]]
-name = "plinth-store"
-version = "0.4.1"
-dependencies = [
- "plinth-core",
- "chrono",
- "globset",
- "parking_lot 0.13.0",
- "serde",
- "serde_json",
- "specta",
- "sqlx",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3881,6 +3743,144 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "plinth-app"
+version = "0.4.1"
+dependencies = [
+ "anthropic",
+ "anyhow",
+ "base64 0.22.1",
+ "block2",
+ "chrono",
+ "gethostname",
+ "image",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "parking_lot 0.13.0",
+ "plinth-core",
+ "plinth-index",
+ "plinth-media",
+ "plinth-store",
+ "reqwest",
+ "schemars 1.2.3",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "specta-typescript",
+ "sqlx",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+ "tauri-specta",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "uuid",
+ "windows 0.101.0",
+ "zip",
+]
+
+[[package]]
+name = "plinth-core"
+version = "0.4.1"
+dependencies = [
+ "chrono",
+ "deunicode",
+ "insta",
+ "proptest",
+ "serde",
+ "serde_json",
+ "specta",
+ "thiserror 2.0.21",
+ "toml 1.2.3+spec-1.1.0",
+ "unicode-normalization",
+ "uuid",
+]
+
+[[package]]
+name = "plinth-index"
+version = "0.4.1"
+dependencies = [
+ "chrono",
+ "globset",
+ "image",
+ "libc",
+ "notify",
+ "notify-debouncer-full",
+ "objc2-core-foundation",
+ "objc2-disk-arbitration",
+ "parking_lot 0.13.0",
+ "plinth-core",
+ "plinth-media",
+ "plinth-store",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "uuid",
+ "windows 0.101.0",
+]
+
+[[package]]
+name = "plinth-media"
+version = "0.4.1"
+dependencies = [
+ "blake3",
+ "chrono",
+ "fast_image_resize",
+ "image",
+ "image_hasher",
+ "jpeg-encoder",
+ "kamadak-exif",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-image-io",
+ "parking_lot 0.13.0",
+ "plinth-core",
+ "proptest",
+ "quick-xml 0.42.0",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "windows 0.101.0",
+]
+
+[[package]]
+name = "plinth-store"
+version = "0.4.1"
+dependencies = [
+ "chrono",
+ "globset",
+ "parking_lot 0.13.0",
+ "plinth-core",
+ "serde",
+ "serde_json",
+ "specta",
+ "sqlx",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "uuid",
+]
 
 [[package]]
 name = "plist"

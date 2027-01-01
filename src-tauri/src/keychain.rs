@@ -150,6 +150,23 @@ pub fn delete_claude_key() -> std::io::Result<()> {
     store::delete(CLAUDE)
 }
 
+/// A key saved under the app's first name (D-182).
+pub fn adopt_old_key() {
+    adopt(
+        &CLAUDE.replace(plinth_core::APP_NAME, plinth_core::OLD_NAME),
+        CLAUDE,
+    );
+}
+
+/// The old entry goes only once the new one is saved, and never replaces a newer key.
+fn adopt(old: &str, new: &str) {
+    if let (Ok(None), Ok(Some(key))) = (store::read(new), store::read(old))
+        && store::save(new, &key).is_ok()
+    {
+        let _ = store::delete(old);
+    }
+}
+
 /// This computer's link to the member's account, and what it was last told about it (D-181).
 const PREMIUM: &str = "Plinth premium";
 
@@ -166,4 +183,25 @@ pub fn save_premium(link: &str) -> std::io::Result<()> {
 
 pub fn delete_premium() -> std::io::Result<()> {
     store::delete(PREMIUM)
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    /// Names of its own: the real ones may hold the key of whoever runs this.
+    #[test]
+    fn a_key_moves_to_its_new_name_and_never_replaces_one() {
+        let (old, new) = ("Plinth test, old", "Plinth test, new");
+        store::save(old, "first").unwrap();
+        adopt(old, new);
+        assert_eq!(store::read(new).unwrap().as_deref(), Some("first"));
+        assert_eq!(store::read(old).unwrap(), None);
+
+        store::save(old, "second").unwrap();
+        adopt(old, new);
+        assert_eq!(store::read(new).unwrap().as_deref(), Some("first"));
+        store::delete(old).unwrap();
+        store::delete(new).unwrap();
+    }
 }

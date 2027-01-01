@@ -310,7 +310,8 @@ fn remove_empty(folder: &Path) -> bool {
 /// Remove copies that were cut off, when Plinth closed or the power went.
 pub fn sweep(folder: &Path) {
     for e in source::list_dir(folder).unwrap_or_default() {
-        if !e.stat.is_dir && e.name.ends_with(PART) {
+        let old = format!(".{}-part", plinth_core::OLD_NAME.to_lowercase());
+        if !e.stat.is_dir && (e.name.ends_with(PART) || e.name.ends_with(&old)) {
             let _ = fs::remove_file(e.path);
         }
     }

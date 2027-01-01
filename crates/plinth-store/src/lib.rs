@@ -73,9 +73,10 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
 /// Builds before 0.4.1 were made with either line ending in the migration files (CRLF on GitHub,
 /// LF on a PC), and sqlx compares a checksum of the whole text, so a library made by one kind of
-/// build was refused by the other (D-174). Where the line endings are the only difference, record
-/// this build's checksum. Any other difference is left for sqlx to refuse.
-async fn accept_either_line_ending(pool: &SqlitePool) -> StoreResult<()> {
+/// build was refused by the other (D-174). Their comments also named the app by its first name
+/// (D-182). Where these are the only differences, record this build's checksum. Any other
+/// difference is left for sqlx to refuse.
+async fn accept_same_migrations(pool: &SqlitePool) -> StoreResult<()> {
     let known: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations')",
     )
@@ -97,8 +98,15 @@ async fn accept_either_line_ending(pool: &SqlitePool) -> StoreResult<()> {
             continue;
         }
         let lf = m.sql.as_str().replace("\r\n", "\n");
-        let crlf = lf.replace('\n', "\r\n");
-        if [lf, crlf].iter().any(|sql| text_checksum(sql) == checksum) {
+        let (now, then) = (plinth_core::APP_NAME, plinth_core::OLD_NAME);
+        let old = lf
+            .replace(now, then)
+            .replace(&now.to_lowercase(), &then.to_lowercase());
+        let same = [lf, old].iter().any(|sql| {
+            let crlf = sql.replace('\n', "\r\n");
+            [sql, &crlf].iter().any(|t| text_checksum(t) == checksum)
+        });
+        if same {
             sqlx::query("UPDATE _sqlx_migrations SET checksum = ? WHERE version = ?")
                 .bind(m.checksum.as_ref())
                 .bind(version)
@@ -189,7 +197,7 @@ impl Store {
 
     pub async fn open_with(db_path: &Path, opts: OpenOptions) -> StoreResult<Self> {
         let pool = open_pool(db_path).await?;
-        accept_either_line_ending(&pool).await?;
+        accept_same_migrations(&pool).await?;
         MIGRATOR.run(&pool).await?;
         let store = Self {
             pool,

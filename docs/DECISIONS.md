@@ -974,7 +974,7 @@ One entry per decision: context, decision, reason. Newest last.
 - **How.** `tauri-plugin-updater` (2.14, native-tls like `reqwest`) checks `releases/latest/download/latest.json` of the repo once at each start of an installed copy (`update::check_online`, spawned from the update plugin's setup; never in a copy that is not installed, a smoke start or a test). A newer version is downloaded in the background and its minisign signature is checked against the public key in `tauri.conf.json`. The top bar's Update ready shows it like a staged build, with the release notes; Restart to update runs the installer (`/P /UPDATE /R`: a progress bar, then Plinth starts again). Nothing is installed without that press; at the next start the check finds it again.
 - **Two paths, one button.** A build staged on this PC by `pnpm push:update` (D-063) wins over an online one, so testing stays local. Releases carry `PLINTH_BUILD_ID` = the tag.
 - **Releasing.** `pnpm release <version>` sets the version in `tauri.conf.json`, `package.json` and `Cargo.toml`, commits and tags. Pushing the tag runs `.github/workflows/release.yml`: tauri-action on Windows builds the NSIS installer with `createUpdaterArtifacts` (only in `tauri.release.conf.json`, so local builds need no key), signs it with the `TAURI_SIGNING_PRIVATE_KEY` secret, writes `latest.json` and publishes the release. The tag must match the app version or the workflow stops.
-- **The key.** Made on the maintainer's PC in `%USERPROFILE%\.tauri\plinth.key` with its password beside it; never in the repo (`.gitignore` blocks `*.key`). Losing it means installed copies can no longer be updated, so it is backed up by hand.
+- **The key.** Made on the maintainer's PC in `%USERPROFILE%\.tauri` with its password beside it; never in the repo (`.gitignore` blocks `*.key`). Losing it means installed copies can no longer be updated, so it is backed up by hand.
 - **Rule 8 changed.** The update check is the second network use, and the only one that runs without a press.
 - Not chosen: `requireSignedVersion`. The CLI's signature does not visibly carry the version yet, and turning it on would reject every release; revisit when tauri's bundler records it. A periodic re-check while the app runs: one check per start is enough for an app opened daily. A separate releases-only repo: the owner chose a public repo instead.
 
@@ -1158,3 +1158,14 @@ One entry per decision: context, decision, reason. Newest last.
 - **The lock table is empty** (`MEMBERS_ONLY`), and no command asks it yet. The suggested split is in `docs/PREMIUM.md`.
 - The list in Settings can scroll now: at the smallest window its last pages could not be reached.
 - Not chosen: a license key. It is one more thing to keep, and people pass it on. Not chosen either: Stripe's own libraries, for two calls.
+
+## D-182 The app is called Plinth
+
+- Asked for: the new name everywhere, in the code as well as in the app, with no reference to the first name left. Crates, the program file (`plinth.exe`), the bundle identifier (`app.plinth.desktop`), the `plinth://` scheme, the `PLINTH_*` variables, the docs and the older entries here all changed. Git history was not rewritten.
+- **Where the first name still is.** `OLD_NAME` in `plinth-core` and `src-tauri/windows/hooks.nsh`. Copies up to 0.4.1 keep everything under it, so without these an update would open an empty library. Both can go when no such copy is left.
+- **The library moves at the first start** (`src-tauri/src/moved.rs`): `%APPDATA%`'s data folder, the cache, WebView2's storage and the window's place are each renamed, not copied, so a move can't stop halfway. Nothing is moved onto a folder that is there. If Windows refuses because a file is open, the library is opened where it is and the next start tries again. The Claude key moves the same way in Credential Manager.
+- **The migrations' comments changed too**, and sqlx compares a checksum of their text. The step from D-174 now also accepts the text with the first name in it.
+- **The installer.** To NSIS a new product name is a new app, so an update would leave the old one installed beside it. The hooks run the old copy's uninstaller, which leaves the library alone, and replace its shortcuts.
+- Exports made before still import. Half-made copies from an interrupted import are still cleaned up.
+- **What the user does again:** add the app to the Claude app, because that link names the program by its path. Recently used tags start empty.
+- Going back to 0.4.1 would show an empty library, because it looks in the old folder. Rename `%APPDATA%\Plinth` back first.
