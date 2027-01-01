@@ -70,6 +70,11 @@ pub fn run() {
         paths.ensure()?;
         let guard = init_logging(&paths);
         app.manage(LogGuard(parking_lot::Mutex::new(guard)));
+        if let Some(window) = app.get_webview_window("main")
+            && let Err(e) = bring_into_screen(&window)
+        {
+            tracing::warn!("the window could not be fitted to the screen: {e}");
+        }
         if smoke::enabled() {
             smoke::arm_timeout();
         }
@@ -116,6 +121,45 @@ fn show_window(app: &tauri::AppHandle) {
         let _ = window.show();
         let _ = window.set_focus();
     }
+}
+
+/// The first start on a small screen, or a size kept from a larger one: part of the window would
+/// be out of reach, and its buttons with it. A window that fits stays where the user put it.
+fn bring_into_screen(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    if window.is_maximized()? || window.is_fullscreen()? {
+        return Ok(());
+    }
+    let monitor = match window.current_monitor()? {
+        Some(m) => Some(m),
+        None => window.primary_monitor()?,
+    };
+    let Some(monitor) = monitor else {
+        return Ok(());
+    };
+    let area = monitor.work_area();
+    let (at, outer, inner) = (
+        window.outer_position()?,
+        window.outer_size()?,
+        window.inner_size()?,
+    );
+    // Windows counts the shadow as part of a window, so one snapped to an edge is a little larger.
+    let shadow = (16.0 * monitor.scale_factor()) as u32;
+    if outer.width <= area.size.width + shadow && outer.height <= area.size.height + shadow {
+        return Ok(());
+    }
+    let (x, width) = fitted(at.x, outer.width, area.position.x, area.size.width);
+    let (y, height) = fitted(at.y, outer.height, area.position.y, area.size.height);
+    window.set_size(tauri::PhysicalSize::new(
+        width - (outer.width - inner.width),
+        height - (outer.height - inner.height),
+    ))?;
+    window.set_position(tauri::PhysicalPosition::new(x, y))
+}
+
+/// Where a side of `size` that begins at `start` goes in a screen of `room` from `edge`.
+fn fitted(start: i32, size: u32, edge: i32, room: u32) -> (i32, u32) {
+    let size = size.min(room);
+    (start.clamp(edge, edge + (room - size) as i32), size)
 }
 
 /// Open the library: back up (launch and pre-migration), migrate, check integrity, load settings.
@@ -190,5 +234,21 @@ pub(crate) mod smoke {
 
     pub fn enabled() -> bool {
         std::env::var_os("ARCHILOG_SMOKE").is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fitted;
+
+    #[test]
+    fn a_window_larger_than_its_screen_is_brought_into_it() {
+        // 1440 wide and centered on a screen of 1024.
+        assert_eq!(fitted(-208, 1440, 0, 1024), (0, 1024));
+        // The other side fits, and only moves as far as it must.
+        assert_eq!(fitted(100, 600, 25, 700), (100, 600));
+        assert_eq!(fitted(300, 600, 25, 700), (125, 600));
+        // A screen to the left of the first one.
+        assert_eq!(fitted(-1900, 2400, -1920, 1920), (-1920, 1920));
     }
 }

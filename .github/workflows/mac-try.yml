@@ -17,6 +17,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { shared-key: mac-test, cache-on-failure: true }
       - run: mkdir -p dist && cargo test --workspace --no-fail-fast
+      - run: cargo test --workspace --test heif -- --nocapture
   app:
     runs-on: macos-latest
     steps:
@@ -42,7 +43,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/smoke"
           app=$(ls -d target/debug/bundle/macos/*.app)
-          ARCHILOG_SMOKE=1 ARCHILOG_DATA_DIR="$RUNNER_TEMP/smoke/data" ARCHILOG_CACHE_DIR="$RUNNER_TEMP/smoke/cache" "$app"/Contents/MacOS/*
+          ARCHILOG_SMOKE=1 ARCHILOG_DATA_DIR="$RUNNER_TEMP/smoke/data" ARCHILOG_CACHE_DIR="$RUNNER_TEMP/smoke/cache" "$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
       - name: Demo library
         run: cargo run -p archilog-app --features devtools --bin demo -- small
       - name: Look at it
@@ -53,3 +54,38 @@ jobs:
         with:
           name: look
           path: look
+  # What the release builds, with a throwaway key and nothing sent.
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin, x86_64-apple-darwin" }
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: |
+          pnpm tauri signer generate --ci -w "$RUNNER_TEMP/key" > /dev/null
+          TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/key")" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" ARCHILOG_BUILD_ID=try \
+            pnpm tauri build --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
+      - name: What came out
+        run: |
+          cd target/universal-apple-darwin/release/bundle
+          find . -maxdepth 2 | xargs ls -lad
+          app=$(ls -d macos/*.app)
+          ls -la "$app/Contents/MacOS"; lipo -archs "$app"/Contents/MacOS/*
+          codesign --verify --deep --strict "$app" && echo signature ok
+          hdiutil attach dmg/*.dmg -mountpoint "$RUNNER_TEMP/dmg" && ls -la "$RUNNER_TEMP/dmg"
+          open "$RUNNER_TEMP/dmg"; sleep 4; screencapture -x "$RUNNER_TEMP/dmg.png"
+          for arch in arm64 x86_64; do
+            mkdir -p "$RUNNER_TEMP/$arch"
+            softwareupdate --install-rosetta --agree-to-license > /dev/null 2>&1 || true
+            time ARCHILOG_SMOKE=1 ARCHILOG_DATA_DIR="$RUNNER_TEMP/$arch/data" ARCHILOG_CACHE_DIR="$RUNNER_TEMP/$arch/cache" arch -$arch "$app"/Contents/MacOS/*
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: dmg-window
+          path: ${{ runner.temp }}/dmg.png
