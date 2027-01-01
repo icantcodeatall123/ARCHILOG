@@ -41,6 +41,8 @@ export function describeError(e: AppError): string {
       return s.database(e.message);
     case "io":
       return s.io(e.message);
+    case "premium":
+      return strings.premium.problems[e.problem];
     case "internal":
       return s.internal(e.message);
   }
@@ -78,6 +80,13 @@ export const api = {
   askClaudeApp: (message: string) => unwrap(commands.askClaudeApp(message)),
   linkClaude: (key: string) => unwrap(commands.linkClaude(key)),
   unlinkClaude: () => unwrap(commands.unlinkClaude()),
+  premiumState: () => unwrap(commands.premiumState()),
+  refreshPremium: () => unwrap(commands.refreshPremium()),
+  linkGoogle: () => unwrap(commands.linkGoogle()),
+  cancelLinkGoogle: () => unwrap(commands.cancelLinkGoogle()),
+  replaceDevice: (id: string) => unwrap(commands.replaceDevice(id)),
+  unlinkDevice: (id: string) => unwrap(commands.unlinkDevice(id)),
+  buyPremium: () => unwrap(commands.buyPremium()),
   openConsole: () => unwrap(commands.openConsole()),
   identify: (assetIds: string[]) => unwrap(commands.identify(assetIds)),
   answerIdentifyOffer: (accept: boolean) => unwrap(commands.answerIdentifyOffer(accept)),

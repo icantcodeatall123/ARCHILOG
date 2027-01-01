@@ -71,6 +71,19 @@ export const commands = {
 	 *  with what was only added for it.
 	 */
 	rejectIdentification: (assetId: string, options?: InvokeOptions) => typedError<CommandResult_Serialize | null, AppError>(__TAURI_INVOKE("reject_identification", { assetId }, options)),
+	/**  What is known now, without going online. */
+	premiumState: (options?: InvokeOptions) => typedError<PremiumState_Serialize, AppError>(__TAURI_INVOKE("premium_state", undefined, options)),
+	/**  The same, after asking the server. */
+	refreshPremium: (options?: InvokeOptions) => typedError<PremiumState_Serialize, AppError>(__TAURI_INVOKE("refresh_premium", undefined, options)),
+	/**  Link this computer to a Google account. Answers when the browser is back. */
+	linkGoogle: (options?: InvokeOptions) => typedError<LinkAnswer, AppError>(__TAURI_INVOKE("link_google", undefined, options)),
+	/**  Stop waiting for the browser. */
+	cancelLinkGoogle: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("cancel_link_google", undefined, options)),
+	/**  Finish `link_google` by putting this computer in the place of another one. */
+	replaceDevice: (id: string, options?: InvokeOptions) => typedError<LinkAnswer, AppError>(__TAURI_INVOKE("replace_device", { id }, options)),
+	unlinkDevice: (id: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("unlink_device", { id }, options)),
+	/**  Open the page to pay on in the browser. False when the account has premium already. */
+	buyPremium: (options?: InvokeOptions) => typedError<boolean, AppError>(__TAURI_INVOKE("buy_premium", undefined, options)),
 	facets: (options?: InvokeOptions) => typedError<FacetInfo_Serialize[], AppError>(__TAURI_INVOKE("facets", undefined, options)),
 	tags: (facetId: string | null, options?: InvokeOptions) => typedError<TagInfo_Serialize[], AppError>(__TAURI_INVOKE("tags", { facetId }, options)),
 	people: (options?: InvokeOptions) => typedError<PersonInfo_Serialize[], AppError>(__TAURI_INVOKE("people", undefined, options)),
@@ -198,7 +211,7 @@ export const events = {
 };
 
 /* Types */
-export type AppError = { kind: "notFound"; entity: string; id: string } | { kind: "invalid"; message: string } | { kind: "query"; message: string; start: number; end: number } | { kind: "fileMissing"; path: string } | { kind: "rootOffline"; root: string } | { kind: "nothingToUndo" } | { kind: "undoConflict"; message: string } | { kind: "database"; message: string } | { kind: "io"; message: string } | { kind: "internal"; message: string };
+export type AppError = { kind: "notFound"; entity: string; id: string } | { kind: "invalid"; message: string } | { kind: "query"; message: string; start: number; end: number } | { kind: "fileMissing"; path: string } | { kind: "rootOffline"; root: string } | { kind: "nothingToUndo" } | { kind: "undoConflict"; message: string } | { kind: "database"; message: string } | { kind: "io"; message: string } | { kind: "premium"; problem: PremiumProblem } | { kind: "internal"; message: string };
 
 export type AppInfo = {
 	name: string,
@@ -766,6 +779,17 @@ export type DeleteTagMode =
 { mode: "untag" } | 
 /**  Re-tag every item with another tag, then delete. */
 { mode: "replaceWith"; tagId: string };
+
+/**  A computer the account is linked to. */
+export type Device = {
+	id: string,
+	name: string,
+	/**  "windows", "macos", "linux" or "other". */
+	platform: string,
+	linkedAt: number,
+	/**  This one. */
+	current: boolean,
+};
 
 /**
  *  Which half of the library something belongs to (D-169). An image in a work always has its
@@ -1355,6 +1379,10 @@ export type LibraryStats = {
 	takenByYear: YearCount[],
 };
 
+export type LinkAnswer = { status: "linked" } | 
+/**  Both places are taken: one of these has to go first (`replace_device`). */
+{ status: "deviceLimit"; devices: Device[] } | { status: "cancelled" };
+
 export type MissingFile = MissingFile_Serialize | MissingFile_Deserialize;
 
 export type MissingFile_Deserialize = {
@@ -1501,6 +1529,38 @@ export type PlaceHint_Serialize = {
 	city: string | null,
 	state: string | null,
 	country: string | null,
+};
+
+export type PremiumProblem = 
+/**  The membership server can't be reached. */
+"offline" | 
+/**  The server is there, but it can't sell or link yet: a key is missing on it. */
+"notReady" | 
+/**  The server, Google or Stripe failed. */
+"failed" | 
+/**  This computer is not linked, or was unlinked from another one. */
+"unlinked" | 
+/**  The feature is for members. */
+"membersOnly";
+
+export type PremiumState = PremiumState_Serialize | PremiumState_Deserialize;
+
+export type PremiumState_Deserialize = {
+	/**  This build has premium at all. */
+	available: boolean,
+	/**  The linked Google account, or None. */
+	email?: string | null,
+	premium: boolean,
+	devices: Device[],
+};
+
+export type PremiumState_Serialize = {
+	/**  This build has premium at all. */
+	available: boolean,
+	/**  The linked Google account, or None. */
+	email: string | null,
+	premium: boolean,
+	devices: Device[],
 };
 
 export type Profession = "architect" | "photographer";
@@ -2295,6 +2355,13 @@ export type MockCommandHandlers = {
     identifications: (args: { statuses: string[] }) => IdentificationInfo_Serialize[] | Promise<IdentificationInfo_Serialize[]>,
     useIdentification: (args: { assetId: string }) => CommandResult_Serialize | Promise<CommandResult_Serialize>,
     rejectIdentification: (args: { assetId: string }) => CommandResult_Serialize | null | Promise<CommandResult_Serialize | null>,
+    premiumState: () => PremiumState_Serialize | Promise<PremiumState_Serialize>,
+    refreshPremium: () => PremiumState_Serialize | Promise<PremiumState_Serialize>,
+    linkGoogle: () => LinkAnswer | Promise<LinkAnswer>,
+    cancelLinkGoogle: () => null | Promise<null>,
+    replaceDevice: (args: { id: string }) => LinkAnswer | Promise<LinkAnswer>,
+    unlinkDevice: (args: { id: string }) => null | Promise<null>,
+    buyPremium: () => boolean | Promise<boolean>,
     facets: () => FacetInfo_Serialize[] | Promise<FacetInfo_Serialize[]>,
     tags: (args: { facetId: string | null }) => TagInfo_Serialize[] | Promise<TagInfo_Serialize[]>,
     people: () => PersonInfo_Serialize[] | Promise<PersonInfo_Serialize[]>,
@@ -2405,6 +2472,13 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "identifications": return mockCommandHandler(mockHandlers.identifications, "identifications", args);
             case "use_identification": return mockCommandHandler(mockHandlers.useIdentification, "use_identification", args);
             case "reject_identification": return mockCommandHandler(mockHandlers.rejectIdentification, "reject_identification", args);
+            case "premium_state": return mockCommandHandler(mockHandlers.premiumState, "premium_state", args);
+            case "refresh_premium": return mockCommandHandler(mockHandlers.refreshPremium, "refresh_premium", args);
+            case "link_google": return mockCommandHandler(mockHandlers.linkGoogle, "link_google", args);
+            case "cancel_link_google": return mockCommandHandler(mockHandlers.cancelLinkGoogle, "cancel_link_google", args);
+            case "replace_device": return mockCommandHandler(mockHandlers.replaceDevice, "replace_device", args);
+            case "unlink_device": return mockCommandHandler(mockHandlers.unlinkDevice, "unlink_device", args);
+            case "buy_premium": return mockCommandHandler(mockHandlers.buyPremium, "buy_premium", args);
             case "facets": return mockCommandHandler(mockHandlers.facets, "facets", args);
             case "tags": return mockCommandHandler(mockHandlers.tags, "tags", args);
             case "people": return mockCommandHandler(mockHandlers.people, "people", args);

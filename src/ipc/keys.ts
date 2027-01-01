@@ -7,6 +7,8 @@ export const keys = {
   update: ["update"] as const,
   settings: ["settings"] as const,
   claude: ["claude"] as const,
+  premium: ["premium"] as const,
+  premiumCheck: ["premiumCheck"] as const,
   search: (req: SearchRequest) => ["search", req] as const,
   facetCounts: (query: string, domain: Domain | null) => ["facetCounts", query, domain] as const,
   facetCountsAll: (query: string, domain: Domain | null) => ["facetCounts", query, domain, "all"] as const,
