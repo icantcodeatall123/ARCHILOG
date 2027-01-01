@@ -1,6 +1,8 @@
 # Temporary: builds and looks at the Mac app from a branch. Removed before the merge.
 name: Mac try
-on: workflow_dispatch
+on:
+  push:
+    branches: [claude/project-thread-isbdtb]
 permissions:
   contents: read
 concurrency:

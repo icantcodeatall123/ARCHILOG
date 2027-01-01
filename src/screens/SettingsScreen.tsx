@@ -101,7 +101,7 @@ export function SettingsScreen() {
               useUiStore.getState().set({ settingsPage: sec.id });
               if (scrollRef.current) scrollRef.current.scrollTop = 0;
             }}
-            className={railItem(active === sec.id, "mx-2 w-[calc(100%-1rem)]")}
+            className={railItem(active === sec.id, "mx-2 w-[calc(100%-(--spacing(4)))]")}
             style={{ height: "var(--al-index-row-h)" }}
           >
             {titleCase(sec.label)}

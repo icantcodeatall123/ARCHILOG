@@ -1,8 +1,6 @@
 # Temporary: does the Windows app still build, pass its tests and start. Removed before the merge.
 name: Windows try
-on:
-  push:
-    branches: [claude/project-thread-isbdtb]
+on: workflow_dispatch
 permissions:
   contents: read
 concurrency:
