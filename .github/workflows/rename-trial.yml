@@ -1,0 +1,75 @@
+name: Rename trial
+on:
+  push:
+    branches: [claude/project-thread-noma02]
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: cargo test --workspace --no-fail-fast
+  update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: 446cb5c }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: new/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build both installers
+        shell: pwsh
+        env: { CARGO_TARGET_DIR: "${{ github.workspace }}\\target" }
+        run: |
+          foreach ($d in 'old','new') {
+            Push-Location $d
+            $env:ARCHILOG_BUILD_ID = 'v0.4.1'; $env:PLINTH_BUILD_ID = 'trial'
+            pnpm install --frozen-lockfile; if ($LASTEXITCODE) { exit 1 }
+            pnpm tauri build --bundles nsis; if ($LASTEXITCODE) { exit 1 }
+            Pop-Location
+          }
+          Get-ChildItem target\release\bundle\nsis
+      - name: Update 0.4.1 to Plinth
+        shell: pwsh
+        run: |
+          $n = "$env:GITHUB_WORKSPACE\target\release\bundle\nsis"
+          $old = "$env:APPDATA\Archilog"; $new = "$env:APPDATA\Plinth"
+          function Show($t) {
+            "=== $t"
+            Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs","$([Environment]::GetFolderPath('Desktop'))" -Filter *.lnk | ? Name -match 'archilog|plinth' | % { $_.FullName + ' -> ' + (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).TargetPath }
+            Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | ? DisplayName -match 'archilog|plinth' | % { "installed: $($_.DisplayName) $($_.InstallLocation)" }
+            foreach ($p in $old,$new,"$env:LOCALAPPDATA\Archilog","$env:LOCALAPPDATA\Plinth","$env:APPDATA\app.archilog.desktop","$env:APPDATA\app.plinth.desktop","$env:LOCALAPPDATA\app.archilog.desktop","$env:LOCALAPPDATA\app.plinth.desktop") { if (Test-Path $p) { "$p : " + ((Get-ChildItem $p).Name -join ', ') } }
+            "keys: " + (Get-ChildItem HKCU:\Software | ? PSChildName -match '^(archilog|plinth)$').PSChildName
+            "running: " + (Get-Process | ? ProcessName -match '^(archilog|plinth)$').ProcessName
+          }
+          function Id($f) { python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); print(c.execute('select count(*) from _sqlx_migrations').fetchone(), c.execute('select * from meta').fetchall())" $f }
+          Start-Process "$n\Archilog_0.4.1_x64-setup.exe" '/S' -Wait
+          cmdkey /generic:"Archilog Claude API key" /user:"API key" /pass:trial | Out-Null
+          Start-Process "$env:LOCALAPPDATA\Archilog\archilog.exe"; Start-Sleep 25
+          Stop-Process -Name archilog -Force; Start-Sleep 3
+          Set-Content "$old\mine.txt" mine; New-Item -Force -ItemType Directory "$env:LOCALAPPDATA\Archilog\cache" | Out-Null; Set-Content "$env:LOCALAPPDATA\Archilog\cache\thumb.txt" t
+          Show 'before'; $a = Id "$old\library.db"; $a
+          # As the updater plugin runs it.
+          Start-Process "$n\Plinth_0.4.1_x64-setup.exe" '/P','/R','/UPDATE','/ARGS'; Start-Sleep 60
+          Show 'after the update'
+          Stop-Process -Name plinth -Force; Start-Sleep 3
+          $b = Id "$new\library.db"; $b
+          Get-Content "$new\logs\*" -Tail 8
+          cmdkey /list | Select-String 'API key'
+          Start-Process "$n\Plinth_0.4.1_x64-setup.exe" '/P','/UPDATE' -Wait; Show 'updated again'
+          $bad = @()
+          if (Test-Path $old) { $bad += 'old data folder left' }
+          if (Test-Path "$env:LOCALAPPDATA\Archilog") { $bad += 'old install folder left' }
+          if ((Get-Content "$new\mine.txt") -ne 'mine') { $bad += 'library folder not moved' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Plinth\cache\thumb.txt")) { $bad += 'cache not moved' }
+          if ("$a" -ne "$b") { $bad += 'library differs' }
+          if ($bad) { $bad; exit 1 }
