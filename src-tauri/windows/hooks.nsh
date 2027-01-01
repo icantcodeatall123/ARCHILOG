@@ -1,4 +1,4 @@
-; The app's name up to 0.4.1 was Archilog (D-176). To the installer a new product name is a new app,
+; The app's name up to 0.4.1 was Archilog (D-182). To the installer a new product name is a new app,
 ; so without this an update would leave the old copy installed beside the new one.
 
 !define OLD_PRODUCT_KEY "Software\Archilog\Archilog"

@@ -44,7 +44,7 @@ const ALLOWLIST: &[&str] = &[
     "crates/plinth-media/src/cache.rs",
     // Plinth's own folders
     "src-tauri/src/paths.rs",
-    // Moves Plinth's own folders from the app's first name to the new one (D-176)
+    // Moves Plinth's own folders from the app's first name to the new one (D-182)
     "src-tauri/src/moved.rs",
     // Backup and restore commands: %APPDATA%\Plinth\backups
     "src-tauri/src/backup.rs",

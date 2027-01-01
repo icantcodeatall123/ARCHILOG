@@ -16,5 +16,5 @@ pub mod text;
 /// The display name of the app. Every UI string and path that needs the name reads it from here.
 pub const APP_NAME: &str = "Plinth";
 /// The app's name up to 0.4.1. Libraries, exports and saved keys from then are still found by it
-/// (D-176). The only other place it is written is the installer's `windows/hooks.nsh`.
+/// (D-182). The only other place it is written is the installer's `windows/hooks.nsh`.
 pub const OLD_NAME: &str = "Archilog";

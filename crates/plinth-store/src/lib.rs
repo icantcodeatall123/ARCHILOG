@@ -74,7 +74,7 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 /// Builds before 0.4.1 were made with either line ending in the migration files (CRLF on GitHub,
 /// LF on a PC), and sqlx compares a checksum of the whole text, so a library made by one kind of
 /// build was refused by the other (D-174). Their comments also named the app by its first name
-/// (D-176). Where these are the only differences, record this build's checksum. Any other
+/// (D-182). Where these are the only differences, record this build's checksum. Any other
 /// difference is left for sqlx to refuse.
 async fn accept_same_migrations(pool: &SqlitePool) -> StoreResult<()> {
     let known: bool = sqlx::query_scalar(

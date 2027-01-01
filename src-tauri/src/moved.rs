@@ -1,4 +1,4 @@
-//! Brings what the app kept under its first name to the new one (D-176): the library, the cache,
+//! Brings what the app kept under its first name to the new one (D-182): the library, the cache,
 //! WebView2's storage, the window's place and the saved key. Runs before anything opens them.
 
 use std::path::Path;

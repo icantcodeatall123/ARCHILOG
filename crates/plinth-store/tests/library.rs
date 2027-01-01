@@ -2095,7 +2095,7 @@ async fn a_library_from_a_build_with_other_line_endings_opens() {
     let pool = plinth_store::open_pool(&path).await.unwrap();
     let mine: Vec<u8> = sums(&pool).await;
     let text = include_str!("../migrations/0001_init.sql").replace("\r\n", "\n");
-    // As it was while the app had its first name (D-176).
+    // As it was while the app had its first name (D-182).
     let old = text.replace("Plinth", plinth_core::OLD_NAME);
     assert_ne!(old, text);
     for other in [

@@ -1106,7 +1106,7 @@ One entry per decision: context, decision, reason. Newest last.
 - In a private repo, GitHub Actions minutes are limited by the plan, and Windows and macOS minutes count for more than Linux ones.
 - Not chosen: a token inside the app that reads a private repo. Anyone can take it out of the program.
 
-## D-176 The app is called Plinth
+## D-182 The app is called Plinth
 
 - Asked for: the new name everywhere, in the code as well as in the app, with no reference to the first name left. Crates, the program file (`plinth.exe`), the bundle identifier (`app.plinth.desktop`), the `plinth://` scheme, the `PLINTH_*` variables, the docs and the older entries here all changed. Git history was not rewritten.
 - **Where the first name still is.** `OLD_NAME` in `plinth-core` and `src-tauri/windows/hooks.nsh`. Copies up to 0.4.1 keep everything under it, so without these an update would open an empty library. Both can go when no such copy is left.

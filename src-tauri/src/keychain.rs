@@ -115,7 +115,7 @@ pub fn delete_claude_key() -> std::io::Result<()> {
     store::delete(CLAUDE)
 }
 
-/// A key saved under the app's first name (D-176).
+/// A key saved under the app's first name (D-182).
 pub fn adopt_old_key() {
     let old = CLAUDE.replace(plinth_core::APP_NAME, plinth_core::OLD_NAME);
     if let (Ok(None), Ok(Some(key))) = (store::read(CLAUDE), store::read(&old))

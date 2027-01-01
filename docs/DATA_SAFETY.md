@@ -29,7 +29,7 @@ Your folders are the source of truth for image files. Plinth reads them and neve
 | --- | --- | --- |
 | `plinth-store` (`backup.rs`, store setup) | database, backups | `%APPDATA%\Plinth` |
 | `plinth-media::cache` | thumbnails, previews, crops | `%LOCALAPPDATA%\Plinth\cache` |
-| `src-tauri/src/moved.rs` | renames Plinth's own folders from the app's first name, once (D-176); never replaces a folder that is there | the four folders it kept under `%APPDATA%` and `%LOCALAPPDATA%` |
+| `src-tauri/src/moved.rs` | renames Plinth's own folders from the app's first name, once (D-182); never replaces a folder that is there | the four folders it kept under `%APPDATA%` and `%LOCALAPPDATA%` |
 | `src-tauri/src/backup.rs` | backup and restore | `%APPDATA%\Plinth\backups` |
 | `src-tauri/src/export.rs` | exports | a path from a save dialog |
 | `plinth-index/src/filing.rs` | imported photos: copied off a card, named after their work (D-173) | the import folders |
