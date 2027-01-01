@@ -61,6 +61,9 @@ pub struct Indexer {
     pub batch: usize,
     /// Frame new art to the piece as it is added (D-170).
     pub frame_art: AtomicBool,
+    /// How many images the library takes, or None: as many as there are (D-183). Asked during a
+    /// scan, since it can change in the middle of one.
+    pub image_limit: Box<dyn Fn() -> Option<u32> + Send + Sync>,
 }
 
 /// One file to (re)read.
@@ -171,6 +174,28 @@ fn analyze_one(w: Work, read_cloud: bool, opts: &AnalyzeOptions) -> Outcome {
     }
 }
 
+/// The next batch for a full library: files it has, and files that may be one of its images in
+/// another place, which have the same size. The rest is left out without being opened, or every
+/// start would read a large folder again for nothing. Returns how many were left out.
+fn next_known(
+    queue: &mut impl Iterator<Item = Work>,
+    sizes: &HashSet<i64>,
+    batch: usize,
+) -> (Vec<Work>, u32) {
+    let (mut chunk, mut out) = (Vec::new(), 0);
+    for w in queue {
+        if w.existing.is_none() && !sizes.contains(&(w.found.stat.size as i64)) {
+            out += 1;
+            continue;
+        }
+        chunk.push(w);
+        if chunk.len() == batch {
+            break;
+        }
+    }
+    (chunk, out)
+}
+
 impl Indexer {
     pub fn new(store: Store, cache: Arc<DiskCache>, pool: Arc<rayon::ThreadPool>) -> Self {
         Self {
@@ -180,6 +205,7 @@ impl Indexer {
             analyze: AnalyzeOptions::default(),
             batch: 32,
             frame_art: AtomicBool::new(true),
+            image_limit: Box::new(|| None),
         }
     }
 
@@ -382,12 +408,27 @@ impl Indexer {
         let read_cloud = root.read_cloud_only;
         let mut cancelled = false;
         let mut queue = work.into_iter().peekable();
+        let mut known_sizes: Option<HashSet<i64>> = None;
         while queue.peek().is_some() {
             if !control.checkpoint().await {
                 cancelled = true;
                 break;
             }
-            let chunk: Vec<Work> = queue.by_ref().take(self.batch).collect();
+            let chunk = if self
+                .is_full(&mut *self.store.pool.acquire().await.map_err(StoreError::from)?)
+                .await?
+            {
+                let known = match &known_sizes {
+                    Some(k) => k,
+                    None => known_sizes.insert(self.store.file_sizes().await?),
+                };
+                let (chunk, out) = next_known(&mut queue, known, self.batch);
+                inc(&counters.done, out);
+                inc(&counters.left_out, out);
+                chunk
+            } else {
+                queue.by_ref().take(self.batch).collect()
+            };
             let pool = self.pool.clone();
             let opts = AnalyzeOptions {
                 find_piece: root.domain == Domain::Art && self.frame_art.load(Ordering::Relaxed),
@@ -484,7 +525,13 @@ impl Indexer {
                     let df = disk_file(&found, None);
                     let asset_id = match existing.as_ref().and_then(|e| e.asset_id.clone()) {
                         Some(a) => a,
-                        None => assets::upsert_asset(&mut tx, &facts, &found.rel).await?.0,
+                        None => match self.image(&mut tx, &facts, &found.rel).await? {
+                            Some((a, _)) => a,
+                            None => {
+                                inc(&counters.left_out, 1);
+                                continue;
+                            }
+                        },
                     };
                     match existing {
                         Some(row) => {
@@ -576,7 +623,7 @@ impl Indexer {
                     let is_new = existing.is_none();
                     let moved_before = moved_rows.len();
                     let rel = found.rel.clone();
-                    let asset = self
+                    let placed = self
                         .place(
                             &mut tx,
                             root,
@@ -591,6 +638,10 @@ impl Indexer {
                             moved_rows,
                         )
                         .await?;
+                    let Some(asset) = placed else {
+                        inc(&counters.left_out, 1);
+                        continue;
+                    };
                     if is_new && moved_rows.len() == moved_before {
                         fresh.push((asset.clone(), rel));
                     }
@@ -628,7 +679,7 @@ impl Indexer {
                     let is_new = existing.is_none();
                     let moved_before = moved_rows.len();
                     let rel = found.rel.clone();
-                    let asset = self
+                    let placed = self
                         .place(
                             &mut tx,
                             root,
@@ -643,6 +694,10 @@ impl Indexer {
                             moved_rows,
                         )
                         .await?;
+                    let Some(asset) = placed else {
+                        inc(&counters.left_out, 1);
+                        continue;
+                    };
                     if is_new && moved_rows.len() == moved_before {
                         fresh.push((asset.clone(), rel));
                     }
@@ -676,7 +731,33 @@ impl Indexer {
         Ok(cs)
     }
 
-    /// Resolve identity and write the file + asset rows. Returns the asset id.
+    /// Whether the library takes no new image now.
+    async fn is_full(&self, conn: &mut SqliteConnection) -> Result<bool, ScanError> {
+        let Some(limit) = (self.image_limit)() else {
+            return Ok(false);
+        };
+        Ok(assets::count(conn).await? >= i64::from(limit))
+    }
+
+    /// The image with this content: the one the library has, or a new one. None: it is full.
+    async fn image(
+        &self,
+        tx: &mut SqliteConnection,
+        facts: &AssetFacts,
+        rel: &str,
+    ) -> Result<Option<(String, bool)>, ScanError> {
+        if self.is_full(tx).await?
+            && index_db::asset_by_hash(tx, &facts.content_hash)
+                .await?
+                .is_none()
+        {
+            return Ok(None);
+        }
+        Ok(Some(assets::upsert_asset(tx, facts, rel).await?))
+    }
+
+    /// Resolve identity and write the file + asset rows. Returns the asset id, or None when it
+    /// would be a new image and the library is full.
     #[allow(clippy::too_many_arguments)]
     async fn place(
         &self,
@@ -691,7 +772,7 @@ impl Indexer {
         counters: &Counters,
         seen_rows: &mut HashSet<String>,
         moved_rows: &mut HashSet<String>,
-    ) -> Result<String, ScanError> {
+    ) -> Result<Option<String>, ScanError> {
         let df = disk_file(found, identity);
         let hash = facts.content_hash.as_str();
 
@@ -713,7 +794,10 @@ impl Indexer {
                         }
                     }
                 }
-                (None, _) => assets::upsert_asset(tx, facts, &found.rel).await?.0,
+                (None, _) => match self.image(tx, facts, &found.rel).await? {
+                    Some((a, _)) => a,
+                    None => return Ok(None),
+                },
             };
             index_db::update_file(
                 tx,
@@ -727,7 +811,7 @@ impl Indexer {
             )
             .await?;
             inc(&counters.changed, 1);
-            return Ok(asset_id);
+            return Ok(Some(asset_id));
         }
 
         // Rename or move on the same volume: same Windows file ID somewhere else.
@@ -743,7 +827,10 @@ impl Indexer {
                     assets::update_asset_facts(tx, a, facts).await?;
                     a.clone()
                 }
-                None => assets::upsert_asset(tx, facts, &found.rel).await?.0,
+                None => match self.image(tx, facts, &found.rel).await? {
+                    Some((a, _)) => a,
+                    None => return Ok(None),
+                },
             };
             index_db::update_file(
                 tx,
@@ -758,7 +845,7 @@ impl Indexer {
             .await?;
             moved_rows.insert(row.id.clone());
             inc(&counters.moved, 1);
-            return Ok(asset_id);
+            return Ok(Some(asset_id));
         }
 
         // Move across volumes: a file with this hash whose path is gone.
@@ -775,7 +862,10 @@ impl Indexer {
             }
             let asset_id = match asset {
                 Some(a) => a,
-                None => assets::upsert_asset(tx, facts, &found.rel).await?.0,
+                None => match self.image(tx, facts, &found.rel).await? {
+                    Some((a, _)) => a,
+                    None => return Ok(None),
+                },
             };
             index_db::update_file(
                 tx,
@@ -790,11 +880,13 @@ impl Indexer {
             .await?;
             moved_rows.insert(fid);
             inc(&counters.moved, 1);
-            return Ok(asset_id);
+            return Ok(Some(asset_id));
         }
 
         // A copy of a known asset, or a new asset.
-        let (asset_id, created) = assets::upsert_asset(tx, facts, &found.rel).await?;
+        let Some((asset_id, created)) = self.image(tx, facts, &found.rel).await? else {
+            return Ok(None);
+        };
         index_db::insert_file(
             tx,
             &root.id,
@@ -810,7 +902,7 @@ impl Indexer {
         } else {
             inc(&counters.changed, 1);
         }
-        Ok(asset_id)
+        Ok(Some(asset_id))
     }
 
     async fn path_of_row_exists(

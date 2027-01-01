@@ -8,6 +8,7 @@ import type { AppSettings, Domain } from "@/ipc/types";
 import { isTauri } from "@/lib/platform";
 import { titleCase } from "@/lib/titleCase";
 import { cn } from "@/lib/utils";
+import { useLocked, useOpenPremium } from "@/lib/premium";
 import { strings } from "@/strings";
 import { IconFolder, IconImage } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -220,7 +221,10 @@ function Example({ folder, files, old }: { folder: string; files: string[]; old:
 
 function ApplyNames({ saving }: { saving: Saving }) {
   const [busy, setBusy] = useState(false);
+  const locked = useLocked("cardImport");
+  const openPremium = useOpenPremium();
   const apply = async () => {
+    if (locked) return openPremium();
     setBusy(true);
     try {
       await saving.current;

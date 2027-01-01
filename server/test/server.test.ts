@@ -139,6 +139,19 @@ describe("two computers", () => {
   });
 });
 
+describe("a gift", () => {
+  it("is premium for that address alone, however it is written, until it is taken back", async () => {
+    await env.DB.prepare("INSERT INTO gifts (email) VALUES ('Ada@Example.com')").bind().run();
+    const { token } = (await link("HOME")).body;
+    expect((await membership(token)).premiumSince).toBeGreaterThan(Date.now() - 60_000);
+    expect((await call("/v1/checkout", { method: "POST", ...as(token) })).status).toBe(409);
+    person = { sub: "bo-1", email: "bo@example.com" };
+    expect((await link("STUDIO")).body.premiumSince).toBeNull();
+    await env.DB.prepare("DELETE FROM gifts").bind().run();
+    expect((await membership(token)).premiumSince).toBeNull();
+  });
+});
+
 describe("buying", () => {
   it("is one payment, for every computer of the account", async () => {
     const home = await link("HOME");

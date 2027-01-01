@@ -58,6 +58,7 @@ function JobRow({ job }: { job: JobProgress }) {
         <span>{s.progress(job.done, job.total)}</span>
         {job.filesPerSecond != null && job.filesPerSecond > 0 && <span>{s.rate(job.filesPerSecond)}</span>}
         {job.cloudOnly > 0 && <span>{s.cloud(job.cloudOnly)}</span>}
+        {job.leftOut > 0 && <span>{s.leftOut(job.leftOut)}</span>}
         {job.errors > 0 && <span className="text-danger">{s.errors(job.errors)}</span>}
         {job.message && <span>{job.message}</span>}
       </div>

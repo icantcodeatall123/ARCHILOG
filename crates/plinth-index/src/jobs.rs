@@ -58,6 +58,7 @@ pub struct Counters {
     pub moved: AtomicU32,
     pub missing: AtomicU32,
     pub unchanged: AtomicU32,
+    pub left_out: AtomicU32,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -72,6 +73,8 @@ pub struct ScanReport {
     pub moved: u32,
     pub missing: u32,
     pub unchanged: u32,
+    /// Not added, because the library is full (`Indexer::image_limit`).
+    pub left_out: u32,
     /// Files analyzed (decoded) per second.
     pub files_per_second: f32,
     pub elapsed_ms: u64,
@@ -97,6 +100,7 @@ impl Counters {
             moved: g(&self.moved),
             missing: g(&self.missing),
             unchanged: g(&self.unchanged),
+            left_out: g(&self.left_out),
             files_per_second: analyzed as f32 / secs,
             elapsed_ms: elapsed.as_millis() as u64,
             error_list: vec![],

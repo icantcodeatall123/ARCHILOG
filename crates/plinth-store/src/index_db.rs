@@ -349,6 +349,14 @@ impl Store {
         Ok(())
     }
 
+    /// The size of every file the library knows, each once.
+    pub async fn file_sizes(&self) -> StoreResult<std::collections::HashSet<i64>> {
+        let sizes: Vec<i64> = sqlx::query_scalar("SELECT DISTINCT size FROM files")
+            .fetch_all(&self.pool)
+            .await?;
+        Ok(sizes.into_iter().collect())
+    }
+
     /// Files under a root, optionally only under a relative folder prefix.
     pub async fn files_under(
         &self,

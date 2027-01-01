@@ -13,6 +13,7 @@ import { TriageScreen } from "@/screens/TriageScreen";
 import { TagManagerScreen } from "@/screens/TagManagerScreen";
 import { RulesScreen } from "@/screens/RulesScreen";
 import { strings } from "@/strings";
+import { MembersOnly } from "@/components/MembersOnly";
 import { ImportScreen } from "@/screens/ImportScreen";
 import { InboxScreen } from "@/screens/InboxScreen";
 import { CollectionScreen, CollectionsScreen } from "@/screens/CollectionsScreen";
@@ -48,9 +49,19 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
   if (pathname === "/inbox") return <InboxScreen />;
   if (pathname === "/missing") return <MissingScreen />;
   if (pathname === "/collections") return <CollectionsScreen />;
-  if (pathname === "/import") return <ImportScreen />;
+  if (pathname === "/import")
+    return (
+      <MembersOnly feature="cardImport">
+        <ImportScreen />
+      </MembersOnly>
+    );
   if (pathname === "/settings") return <SettingsScreen />;
-  if (pathname === "/duplicates") return <DuplicatesScreen assetId={q || undefined} />;
+  if (pathname === "/duplicates")
+    return (
+      <MembersOnly feature="duplicates">
+        <DuplicatesScreen assetId={q || undefined} />
+      </MembersOnly>
+    );
   const coll = pathname.match(/^\/collection\/([^/]+)$/);
   if (coll) return <CollectionScreen id={decodeURIComponent(coll[1]!)} />;
   if (pathname === "/triage") return <TriageScreen />;
@@ -62,9 +73,11 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
     );
   if (pathname === "/insights")
     return (
-      <Suspense fallback={null}>
-        <InsightsScreen />
-      </Suspense>
+      <MembersOnly feature="insights">
+        <Suspense fallback={null}>
+          <InsightsScreen />
+        </Suspense>
+      </MembersOnly>
     );
   if (pathname === "/index")
     return (
@@ -73,7 +86,12 @@ export function renderScreen(pathname: string, search: Record<string, unknown>):
       </Suspense>
     );
   if (pathname === "/atlas") return <AtlasScreen />;
-  if (pathname === "/timeline") return <TimelineScreen query={q} />;
+  if (pathname === "/timeline")
+    return (
+      <MembersOnly feature="insights">
+        <TimelineScreen query={q} />
+      </MembersOnly>
+    );
   if (pathname === "/tags") return <TagManagerScreen />;
   if (pathname === "/rules") return <RulesScreen />;
   if (pathname === "/dev/ui") return <DevUiScreen />;

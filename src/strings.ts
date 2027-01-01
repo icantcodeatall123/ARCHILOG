@@ -780,6 +780,20 @@ export const strings = {
     no: "Not bought with this account",
     bought: "Premium is yours",
     linkedToast: "This computer is linked",
+    adds: "What premium adds",
+    /** Features of `premium.rs`, by name. */
+    features: {
+      identify: { name: "Identify with Claude", about: "Your own Claude says which work a photo shows, who made it and when." },
+      cardImport: { name: "Import from a memory card", about: "Photos come off the card, get a name and go in a folder for their work." },
+      present: { name: "Present and export collections", about: "Show a collection full screen, or save it as a folder for others." },
+      insights: { name: "Insights and the timeline", about: "Your library in figures, and its works in order of their years." },
+      duplicates: { name: "Duplicates", about: "Find the same photo twice, and photos that are nearly the same." },
+    },
+    partOf: "This is part of premium.",
+    limit: (n: number) => `More than ${n.toLocaleString()} images`,
+    limitHint: "Without premium a library takes no new images above that. What is in it stays.",
+    leftOut: (n: number, limit: number) => `${plural(n, "image was", "images were")} left out. Without premium a library takes ${limit.toLocaleString()} images.`,
+    leftOutHint: "They are untouched in your folder, and come in by themselves with premium.",
     computers: "Computers",
     thisOne: "This computer",
     linkedOn: (date: string) => `Linked ${date}`,
@@ -958,6 +972,7 @@ export const strings = {
     statuses: { queued: "Waiting", running: "Running", paused: "Paused", done: "Done", failed: "Failed", cancelled: "Cancelled" } as Record<string, string>,
     cloud: (n: number) => plural(n, "cloud-only file", "cloud-only files"),
     errors: (n: number) => plural(n, "error", "errors"),
+    leftOut: (n: number) => `${n.toLocaleString()} left out`,
   },
   toast: {
     undo: "Undo",

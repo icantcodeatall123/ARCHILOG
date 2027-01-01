@@ -29,6 +29,7 @@ use tokio::sync::Semaphore;
 use crate::error::{AppError, AppResult};
 use crate::files::{file_types_of, svc};
 use crate::indexing::{IndexService, IntakeApply};
+use crate::premium::{Feature, Premium};
 use crate::settings::AppSettings;
 use crate::state::AppState;
 
@@ -297,10 +298,12 @@ impl Tally {
 pub async fn import_photos(
     app: AppHandle,
     state: State<'_, AppState>,
+    premium: State<'_, Premium>,
     ids: Vec<String>,
     domain: Domain,
     take_off: bool,
 ) -> AppResult<String> {
+    premium.require(Feature::CardImport)?;
     let settings = crate::settings::load(&state.store).await;
     let mut chosen: Vec<Arc<CardPhoto>> = {
         let listed = state.cards.listed.lock();
@@ -579,7 +582,11 @@ impl IndexService {
 /// Give every imported file the name and folder that the settings say now.
 #[tauri::command]
 #[specta::specta]
-pub async fn file_imported(state: State<'_, AppState>) -> AppResult<FiledCount> {
+pub async fn file_imported(
+    state: State<'_, AppState>,
+    premium: State<'_, Premium>,
+) -> AppResult<FiledCount> {
+    premium.require(Feature::CardImport)?;
     let settings = crate::settings::load(&state.store).await;
     let done = svc(&state)?.file(&settings, &Touched::everything()).await;
     Ok(FiledCount {
