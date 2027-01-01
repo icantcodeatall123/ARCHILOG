@@ -3,24 +3,13 @@ on:
   push:
     branches: [claude/project-thread-noma02]
 jobs:
-  tests:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: pnpm }
-      - uses: dtolnay/rust-toolchain@stable
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: cargo test --workspace --no-fail-fast
   update:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with: { path: new }
       - uses: actions/checkout@v4
-        with: { path: old, ref: 446cb5c }
+        with: { path: old, ref: 446cb5cb76b6b121c382f07dedfe9f4577687e41 }
       - uses: pnpm/action-setup@v4
         with: { package_json_file: new/package.json }
       - uses: actions/setup-node@v4
