@@ -1,5 +1,5 @@
 # Builds the release dependencies on main and saves them, so that a release compiles only
-# Archilog's own code (D-168). GitHub lets a tag's run read caches saved on the default branch or
+# Plinth's own code (D-168). GitHub lets a tag's run read caches saved on the default branch or
 # on that same tag, never another tag's, so a release can't leave a cache for the next one.
 name: Release cache
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contextFrame, within } from "./snipFrame";
 
 // The same values as `context_grows_by_the_longer_side_and_stops_at_the_edges` in
-// crates/archilog-core/src/geometry.rs: the two must agree, or snip cards would not fill.
+// crates/plinth-core/src/geometry.rs: the two must agree, or snip cards would not fill.
 describe("snip context frame", () => {
   it("grows by the longer side and stops at the edges", () => {
     const beam = { x: 0.1, y: 0.2, w: 0.8, h: 0.08 };

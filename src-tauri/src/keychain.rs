@@ -63,13 +63,13 @@ mod store {
     }
 }
 
-/// Development on other systems: a file only this user can read, in Archilog's data folder.
+/// Development on other systems: a file only this user can read, in Plinth's data folder.
 #[cfg(not(windows))]
 mod store {
     use std::path::PathBuf;
 
     fn file(name: &str) -> std::io::Result<PathBuf> {
-        let dir = std::env::var_os("ARCHILOG_DATA_DIR").ok_or(std::io::ErrorKind::Unsupported)?;
+        let dir = std::env::var_os("PLINTH_DATA_DIR").ok_or(std::io::ErrorKind::Unsupported)?;
         Ok(PathBuf::from(dir).join(format!("{name}.key")))
     }
 
@@ -98,7 +98,7 @@ mod store {
 }
 
 /// The name Credential Manager shows.
-const CLAUDE: &str = "Archilog Claude API key";
+const CLAUDE: &str = "Plinth Claude API key";
 
 pub fn claude_key() -> Option<String> {
     store::read(CLAUDE)
@@ -113,4 +113,14 @@ pub fn save_claude_key(key: &str) -> std::io::Result<()> {
 
 pub fn delete_claude_key() -> std::io::Result<()> {
     store::delete(CLAUDE)
+}
+
+/// A key saved under the app's first name (D-176).
+pub fn adopt_old_key() {
+    let old = CLAUDE.replace(plinth_core::APP_NAME, plinth_core::OLD_NAME);
+    if let (Ok(None), Ok(Some(key))) = (store::read(CLAUDE), store::read(&old))
+        && store::save(CLAUDE, &key).is_ok()
+    {
+        let _ = store::delete(&old);
+    }
 }

@@ -1,4 +1,4 @@
-// Draws the Archilog app icon: the red square that sits beside the wordmark in the top bar
+// Draws the Plinth app icon: the red square that sits beside the wordmark in the top bar
 // (--al-accent, square corners), as a 1024x1024 PNG with no dependencies.
 // Run: node scripts/make-icon.mjs, then pnpm tauri icon app-icon.png.
 import { writeFileSync } from "node:fs";

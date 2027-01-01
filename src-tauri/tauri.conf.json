@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Archilog",
+  "productName": "Plinth",
   "version": "0.4.1",
-  "identifier": "app.archilog.desktop",
+  "identifier": "app.plinth.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1520",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Archilog",
+        "title": "Plinth",
         "width": 1440,
         "height": 900,
         "minWidth": 1000,
@@ -27,11 +27,11 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "img-src": "'self' data: blob: archilog: http://archilog.localhost",
-        "media-src": "'self' archilog: http://archilog.localhost",
+        "img-src": "'self' data: blob: plinth: http://plinth.localhost",
+        "media-src": "'self' plinth: http://plinth.localhost",
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost archilog: http://archilog.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost plinth: http://plinth.localhost",
         "script-src": "'self'",
         "worker-src": "'self' blob:"
       }
@@ -42,7 +42,7 @@
     "targets": [
       "nsis"
     ],
-    "publisher": "Archilog",
+    "publisher": "Plinth",
     "shortDescription": "A local visual library of architecture images and elements",
     "category": "Graphics and Design",
     "icon": [
@@ -56,7 +56,8 @@
         "type": "embedBootstrapper"
       },
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerHooks": "windows/hooks.nsh"
       }
     },
     "resources": {

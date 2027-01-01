@@ -1,5 +1,5 @@
 // A work is what an image shows: a building, or something that is not one. The backend keeps the
-// kind as a lowercase word (archilog_core::model::work_kind); any word is allowed.
+// kind as a lowercase word (plinth_core::model::work_kind); any word is allowed.
 import type { CreditRole, CreditView, Domain, ProjectInfo, ProjectInput, ProjectStatus } from "@/ipc/types";
 import { strings } from "@/strings";
 
@@ -9,7 +9,7 @@ export const WORK_KINDS: Record<Domain, string[]> = {
   art: Object.keys(strings.works.artKinds),
 };
 
-/** What a new work is until it is said (archilog_core::model::work_kind_in). */
+/** What a new work is until it is said (plinth_core::model::work_kind_in). */
 export const DEFAULT_KIND: Record<Domain, string> = { architecture: "building", art: "artwork" };
 
 /** A kind for a work moved to the other half: kept when that half has it, else that half's default. */

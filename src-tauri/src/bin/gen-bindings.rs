@@ -3,8 +3,8 @@
 fn main() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
-        .join(archilog_app::ipc::BINDINGS_PATH);
-    if let Err(e) = archilog_app::ipc::export_bindings(&path) {
+        .join(plinth_app::ipc::BINDINGS_PATH);
+    if let Err(e) = plinth_app::ipc::export_bindings(&path) {
         eprintln!("failed to export bindings: {e}");
         std::process::exit(1);
     }

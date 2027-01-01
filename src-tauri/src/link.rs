@@ -9,9 +9,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use archilog_core::model::Domain;
-use archilog_store::Store;
 use base64::Engine as _;
+use plinth_core::model::Domain;
+use plinth_store::Store;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -217,7 +217,7 @@ impl AppLink {
     }
 
     /// The id a call names, when there is such an image.
-    async fn image(&self, args: &Value) -> Option<archilog_store::read::ViewerItem> {
+    async fn image(&self, args: &Value) -> Option<plinth_store::read::ViewerItem> {
         let id = args.get("image_id").and_then(Value::as_str)?;
         self.store.viewer_item(id).await.ok()
     }
@@ -262,7 +262,7 @@ impl AppLink {
         let status = self.identifier.settle(&item.id, "app", found, None).await?;
         Ok(Reply::text(match status {
             "applied" => "Filed.",
-            "review" => "Kept as a suggestion. The person looks at it in Archilog.",
+            "review" => "Kept as a suggestion. The person looks at it in Plinth.",
             _ => "Noted that it was not recognized.",
         }))
     }
@@ -304,7 +304,7 @@ mod tests {
     }
 
     fn address(data: &Path) -> Option<Address> {
-        let bytes = archilog_index::source::read_all(&Address::file(data), false).ok()?;
+        let bytes = plinth_index::source::read_all(&Address::file(data), false).ok()?;
         serde_json::from_slice(&bytes).ok()
     }
 

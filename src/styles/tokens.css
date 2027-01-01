@@ -1,5 +1,5 @@
 /*
- * Archilog design tokens. The ONLY place for raw colors, radii, shadows, type, and motion values.
+ * Plinth design tokens. The ONLY place for raw colors, radii, shadows, type, and motion values.
  * Components read these through Tailwind (see app.css) or var(--al-*). No raw values in components.
  *
  * Visual language: Orderful red on white, Space Mono for headings and Plus Jakarta Sans for the

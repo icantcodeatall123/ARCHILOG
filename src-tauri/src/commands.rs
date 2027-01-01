@@ -2,12 +2,12 @@
 
 use std::sync::atomic::Ordering;
 
-use archilog_core::command::{ChangeSet, Command};
-use archilog_core::model::Domain;
-use archilog_store::read::{
+use plinth_core::command::{ChangeSet, Command};
+use plinth_core::model::Domain;
+use plinth_store::read::{
     CardView, EditState, FacetInfo, PersonInfo, ProjectInfo, TagInfo, ViewerItem,
 };
-use archilog_store::search::{FacetCounts, SearchRequest, SearchResult};
+use plinth_store::search::{FacetCounts, SearchRequest, SearchResult};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -57,7 +57,7 @@ pub fn restart_to_update(app: AppHandle) -> AppResult<()> {
 pub async fn app_info(state: State<'_, AppState>) -> AppResult<AppInfo> {
     state.dev_delay().await;
     Ok(AppInfo {
-        name: archilog_core::APP_NAME.to_string(),
+        name: plinth_core::APP_NAME.to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         build: crate::update::BUILD_ID.to_string(),
         data_dir: state.paths.data.display().to_string(),
@@ -118,11 +118,11 @@ pub async fn run(app: &AppHandle, state: &AppState, command: Command) -> AppResu
         Command::MergeTags { .. } | Command::ApplyFolderRule { .. } | Command::RemoveStarterData
     ) {
         if let Err(e) =
-            archilog_store::backup::create(&state.store, &state.paths.backups, "bulk").await
+            plinth_store::backup::create(&state.store, &state.paths.backups, "bulk").await
         {
             tracing::warn!("bulk backup failed: {e}");
         }
-        let _ = archilog_store::backup::prune(&state.paths.backups, "bulk", 30);
+        let _ = plinth_store::backup::prune(&state.paths.backups, "bulk", 30);
     }
     let out = state.store.execute(&command).await?;
     let label = command.label().to_string();
@@ -260,7 +260,7 @@ pub async fn index_counts(
 pub async fn library_stats(
     state: State<'_, AppState>,
     domain: Option<Domain>,
-) -> AppResult<archilog_store::stats::LibraryStats> {
+) -> AppResult<plinth_store::stats::LibraryStats> {
     state.dev_delay().await;
     Ok(state.store.library_stats(domain).await?)
 }
@@ -271,16 +271,16 @@ pub async fn library_stats(
 pub async fn check_query(
     state: State<'_, AppState>,
     query: String,
-) -> AppResult<Option<archilog_core::query::QueryError>> {
+) -> AppResult<Option<plinth_core::query::QueryError>> {
     let mut conn = state
         .store
         .pool
         .acquire()
         .await
-        .map_err(archilog_store::StoreError::from)?;
-    match archilog_store::search::compile_text(&mut conn, &query).await {
+        .map_err(plinth_store::StoreError::from)?;
+    match plinth_store::search::compile_text(&mut conn, &query).await {
         Ok(_) => Ok(None),
-        Err(archilog_store::StoreError::Query(q)) => Ok(Some(q)),
+        Err(plinth_store::StoreError::Query(q)) => Ok(Some(q)),
         Err(e) => Err(e.into()),
     }
 }
@@ -371,12 +371,12 @@ pub async fn starter_catalog(
             buildings: 0,
         });
     }
-    let cat = archilog_core::catalog::default_catalog();
-    let r = archilog_store::catalog::load(&state.store, &cat).await?;
+    let cat = plinth_core::catalog::default_catalog();
+    let r = plinth_store::catalog::load(&state.store, &cat).await?;
     state.store.set_meta("starter_catalog", "loaded").await?;
     let mut cs = ChangeSet::default();
-    cs.kind(archilog_core::command::EntityKind::Person);
-    cs.kind(archilog_core::command::EntityKind::Project);
+    cs.kind(plinth_core::command::EntityKind::Person);
+    cs.kind(plinth_core::command::EntityKind::Project);
     emit_changed(&app, cs);
     Ok(StarterReport {
         people: r.people as u32,
@@ -412,7 +412,7 @@ pub async fn set_settings(
     }
     state.dev_latency_ms.store(ms, Ordering::Relaxed);
     let mut cs = ChangeSet::default();
-    cs.kind(archilog_core::command::EntityKind::Setting);
+    cs.kind(plinth_core::command::EntityKind::Setting);
     emit_changed(&app, cs);
     Ok(s)
 }
@@ -460,7 +460,7 @@ pub async fn edit_state(
 #[specta::specta]
 pub async fn folder_rules(
     state: State<'_, AppState>,
-) -> AppResult<Vec<archilog_store::rules::FolderRuleInfo>> {
+) -> AppResult<Vec<plinth_store::rules::FolderRuleInfo>> {
     Ok(state.store.folder_rules().await?)
 }
 
@@ -471,9 +471,9 @@ pub async fn preview_rule(
     state: State<'_, AppState>,
     root_id: String,
     path_glob: String,
-) -> AppResult<archilog_store::rules::RulePreview> {
+) -> AppResult<plinth_store::rules::RulePreview> {
     let root = state.store.root(&root_id).await?;
-    let glob = archilog_store::rules::relative_glob(&root.path, &path_glob);
+    let glob = plinth_store::rules::relative_glob(&root.path, &path_glob);
     Ok(state.store.preview_rule(&root_id, &glob).await?)
 }
 
@@ -482,7 +482,7 @@ pub async fn preview_rule(
 #[specta::specta]
 pub async fn suggest_rules(
     state: State<'_, AppState>,
-) -> AppResult<Vec<archilog_store::rules::RuleSuggestion>> {
+) -> AppResult<Vec<plinth_store::rules::RuleSuggestion>> {
     Ok(state.store.suggest_rules().await?)
 }
 
@@ -494,7 +494,7 @@ pub async fn suggest_rules(
 pub async fn index_combinations(
     state: State<'_, AppState>,
     domain: Option<Domain>,
-) -> AppResult<Vec<archilog_store::search::FacetValueCount>> {
+) -> AppResult<Vec<plinth_store::search::FacetValueCount>> {
     state.dev_delay().await;
     Ok(state.store.index_combinations(domain).await?)
 }
@@ -503,7 +503,7 @@ pub async fn index_combinations(
 #[specta::specta]
 pub async fn collections(
     state: State<'_, AppState>,
-) -> AppResult<Vec<archilog_store::collections::CollectionInfo>> {
+) -> AppResult<Vec<plinth_store::collections::CollectionInfo>> {
     state.dev_delay().await;
     Ok(state.store.collections().await?)
 }
@@ -515,7 +515,7 @@ pub async fn collection(
     state: State<'_, AppState>,
     id: String,
     padding: f64,
-) -> AppResult<archilog_store::collections::CollectionView> {
+) -> AppResult<plinth_store::collections::CollectionView> {
     state.dev_delay().await;
     Ok(state.store.collection(&id, padding).await?)
 }
@@ -526,7 +526,7 @@ pub async fn collection(
 pub async fn duplicates(
     state: State<'_, AppState>,
     threshold: Option<u32>,
-) -> AppResult<Vec<archilog_store::collections::DuplicateGroup>> {
+) -> AppResult<Vec<plinth_store::collections::DuplicateGroup>> {
     state.dev_delay().await;
     let t = match threshold {
         Some(t) => t,
@@ -539,7 +539,7 @@ pub async fn duplicates(
     Ok(state.store.duplicates(t).await?)
 }
 
-/// Open one of Archilog's own folders in Explorer: "data", "backups", "logs", or "cache".
+/// Open one of Plinth's own folders in Explorer: "data", "backups", "logs", or "cache".
 #[tauri::command]
 #[specta::specta]
 pub async fn open_app_folder(
@@ -583,7 +583,7 @@ pub async fn keyword_mappings(state: State<'_, AppState>) -> AppResult<Vec<Keywo
         sqlx::query_as("SELECT keyword, tag_id FROM keyword_mappings ORDER BY keyword_fold")
             .fetch_all(&state.store.pool)
             .await
-            .map_err(archilog_store::StoreError::from)?;
+            .map_err(plinth_store::StoreError::from)?;
     Ok(rows
         .into_iter()
         .map(|(keyword, tag_id)| KeywordMapping { keyword, tag_id })

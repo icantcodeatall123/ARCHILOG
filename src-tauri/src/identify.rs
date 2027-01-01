@@ -8,13 +8,13 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use archilog_core::command::{ChangeSet, Command, EntityKind};
-use archilog_core::identify::{Confidence, Identification};
-use archilog_core::model::Domain;
-use archilog_index::jobs::JobControl;
-use archilog_store::Store;
-use archilog_store::identify::{IdentificationInfo, IdentifyCounts};
 use parking_lot::Mutex;
+use plinth_core::command::{ChangeSet, Command, EntityKind};
+use plinth_core::identify::{Confidence, Identification};
+use plinth_core::model::Domain;
+use plinth_index::jobs::JobControl;
+use plinth_store::Store;
+use plinth_store::identify::{IdentificationInfo, IdentifyCounts};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -130,17 +130,17 @@ pub async fn picture(
     store: &Store,
     asset_id: &str,
     max_tokens: u32,
-) -> Option<archilog_media::Encoded> {
+) -> Option<plinth_media::Encoded> {
     let file = store.primary_file(asset_id).await.ok()??;
     if file.status != "ok" {
         return None;
     }
     tokio::task::spawn_blocking(move || {
-        let bytes = archilog_index::source::read_all(Path::new(&file.path), false).ok()?;
-        let (w, h) = archilog_media::probe(&bytes, &file.ext)
+        let bytes = plinth_index::source::read_all(Path::new(&file.path), false).ok()?;
+        let (w, h) = plinth_media::probe(&bytes, &file.ext)
             .map(|i| (i.width, i.height))
             .ok()?;
-        archilog_media::render_resized(&bytes, &file.ext, ask::long_edge(w, h, max_tokens), 85).ok()
+        plinth_media::render_resized(&bytes, &file.ext, ask::long_edge(w, h, max_tokens), 85).ok()
     })
     .await
     .ok()?
@@ -676,7 +676,7 @@ pub async fn reject_identification(
 #[cfg(test)]
 pub(crate) mod tests {
     use anthropic::transport::mock::MockHttpClient;
-    use archilog_index::{Indexer, Scope};
+    use plinth_index::{Indexer, Scope};
     use serde_json::json;
 
     use super::*;
@@ -706,16 +706,16 @@ pub(crate) mod tests {
             img.save(photos.join(format!("p{i}.png"))).unwrap();
         }
         let store = Store::open(&dir.path().join("library.db")).await.unwrap();
-        let root = archilog_index::roots::add_root(&store, &photos, &[])
+        let root = plinth_index::roots::add_root(&store, &photos, &[])
             .await
             .unwrap();
         store.set_root_domain(&root, Domain::Art).await.unwrap();
         let indexer = Indexer::new(
             store.clone(),
-            Arc::new(archilog_media::cache::DiskCache::new(
+            Arc::new(plinth_media::cache::DiskCache::new(
                 dir.path().join("cache"),
             )),
-            Arc::new(archilog_index::build_pool()),
+            Arc::new(plinth_index::build_pool()),
         );
         let root = store.root(&root).await.unwrap();
         let report = indexer

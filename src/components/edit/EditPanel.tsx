@@ -366,7 +366,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Where the file is and what it is. Read only: Archilog never changes the file. */
+/** Where the file is and what it is. Read only: Plinth never changes the file. */
 export function FileSection({ item }: { item: ViewerItem }) {
   const v = strings.viewer;
   return (

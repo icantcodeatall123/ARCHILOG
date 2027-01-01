@@ -2,8 +2,8 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use archilog_store::{RowChanges, Store};
 use parking_lot::Mutex;
+use plinth_store::{RowChanges, Store};
 use serde::Serialize;
 use specta::Type;
 

@@ -1,5 +1,5 @@
 //! Photos from a memory card (D-173): the commands that show a card and bring photos in, the job
-//! that does it, and the moment when imported files follow their work. `archilog_index::homes`
+//! that does it, and the moment when imported files follow their work. `plinth_index::homes`
 //! and `filing` hold the rules for the files themselves.
 
 use std::collections::HashMap;
@@ -8,18 +8,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use archilog_core::command::{ChangeSet, EntityKind};
-use archilog_core::model::Domain;
-use archilog_core::naming::{self, NameFacts};
-use archilog_index::cards::{self, CardPhoto};
-use archilog_index::homes::{Brought, Filed, Home, Homes, Pattern, bring_in};
-use archilog_index::jobs::JobControl;
-use archilog_index::{Scope, filing, walk};
-use archilog_media::pipeline::Encoded;
-use archilog_store::Store;
-use archilog_store::imported::Touched;
-use archilog_store::index_db::{RootInfo, normalize_root};
 use parking_lot::Mutex;
+use plinth_core::command::{ChangeSet, EntityKind};
+use plinth_core::model::Domain;
+use plinth_core::naming::{self, NameFacts};
+use plinth_index::cards::{self, CardPhoto};
+use plinth_index::homes::{Brought, Filed, Home, Homes, Pattern, bring_in};
+use plinth_index::jobs::JobControl;
+use plinth_index::{Scope, filing, walk};
+use plinth_media::pipeline::Encoded;
+use plinth_store::Store;
+use plinth_store::imported::Touched;
+use plinth_store::index_db::{RootInfo, normalize_root};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -70,8 +70,8 @@ impl CardDesk {
         let made = tokio::task::spawn_blocking(move || {
             let path = &photo.group.photo;
             let ext = path.extension().unwrap_or_default().to_string_lossy();
-            let bytes = archilog_index::source::read_all(path, false).map_err(|e| e.to_string())?;
-            archilog_media::render_resized(&bytes, &ext.to_lowercase(), size, CARD_THUMB)
+            let bytes = plinth_index::source::read_all(path, false).map_err(|e| e.to_string())?;
+            plinth_media::render_resized(&bytes, &ext.to_lowercase(), size, CARD_THUMB)
                 .map_err(|e| e.to_string())
         });
         Some(made.await.unwrap_or_else(|e| Err(e.to_string())))
@@ -439,7 +439,7 @@ impl IndexService {
         Ok(())
     }
 
-    /// Index photos that were just copied, and remember that they are Archilog's to rename.
+    /// Index photos that were just copied, and remember that they are Plinth's to rename.
     async fn take_in(&self, home: &Home, new: &[(PathBuf, String)], domain: Domain) -> Vec<String> {
         if new.is_empty() {
             return vec![];

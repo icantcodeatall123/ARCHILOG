@@ -1,4 +1,4 @@
-//! Cache housekeeping for %LOCALAPPDATA%\Archilog\cache (allowlisted writer). Thumbnails,
+//! Cache housekeeping for %LOCALAPPDATA%\Plinth\cache (allowlisted writer). Thumbnails,
 //! previews, and crops are rebuilt from the originals when needed, so clearing is always safe.
 
 use std::path::Path;
@@ -32,7 +32,7 @@ pub async fn cache_info(state: State<'_, AppState>) -> AppResult<CacheInfo> {
         sqlx::query_as("SELECT coalesce(sum(bytes), 0), COUNT(*) FROM cache_entries")
             .fetch_one(&state.store.pool)
             .await
-            .map_err(archilog_store::StoreError::from)?;
+            .map_err(plinth_store::StoreError::from)?;
     Ok(CacheInfo {
         bytes: bytes.max(0) as f64,
         entries: entries.max(0) as u32,
@@ -58,7 +58,7 @@ pub async fn clear_cache(state: State<'_, AppState>) -> AppResult<()> {
     sqlx::query("DELETE FROM cache_entries")
         .execute(&state.store.pool)
         .await
-        .map_err(archilog_store::StoreError::from)?;
+        .map_err(plinth_store::StoreError::from)?;
     tracing::info!(target: "cache", "cache cleared");
     Ok(())
 }
@@ -78,7 +78,7 @@ pub async fn trim_cache(state: State<'_, AppState>) -> AppResult<u32> {
         sqlx::query_as("SELECT id, path, bytes FROM cache_entries ORDER BY last_used_at")
             .fetch_all(&state.store.pool)
             .await
-            .map_err(archilog_store::StoreError::from)?;
+            .map_err(plinth_store::StoreError::from)?;
     let mut total: i64 = rows.iter().map(|r| r.2).sum();
     if total <= limit {
         return Ok(0);
@@ -94,7 +94,7 @@ pub async fn trim_cache(state: State<'_, AppState>) -> AppResult<u32> {
                 .bind(&id)
                 .execute(&state.store.pool)
                 .await
-                .map_err(archilog_store::StoreError::from)?;
+                .map_err(plinth_store::StoreError::from)?;
             total -= bytes;
             removed += 1;
         }

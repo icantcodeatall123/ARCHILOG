@@ -74,7 +74,7 @@ function ScreenHost() {
 export function RootShell() {
   useEffect(() => {
     // Tell the backend the first screen rendered (the smoke start in `pnpm check` waits for it).
-    // In smoke mode, first prove that a thumbnail loads through the archilog:// scheme.
+    // In smoke mode, first prove that a thumbnail loads through the plinth:// scheme.
     requestAnimationFrame(() => {
       void api
         .appInfo()

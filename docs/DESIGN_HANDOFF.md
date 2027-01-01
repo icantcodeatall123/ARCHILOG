@@ -1,6 +1,6 @@
 # Design handoff
 
-How Archilog looks and moves, where every value lives, and how to change it. For designers picking up the visual work and engineers changing screens.
+How Plinth looks and moves, where every value lives, and how to change it. For designers picking up the visual work and engineers changing screens.
 
 ## 1. Direction
 

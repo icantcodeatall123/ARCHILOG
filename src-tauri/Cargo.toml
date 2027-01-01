@@ -1,19 +1,19 @@
 [package]
-name = "archilog-app"
-description = "Archilog desktop app (Tauri 2 shell)"
+name = "plinth-app"
+description = "Plinth desktop app (Tauri 2 shell)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-default-run = "archilog"
+default-run = "plinth"
 
 [lib]
-name = "archilog_app"
+name = "plinth_app"
 crate-type = ["rlib"]
 
 [[bin]]
-name = "archilog"
+name = "plinth"
 path = "src/main.rs"
 
 # Developer tools: built only with --features devtools, so the installer ships the app alone.
@@ -31,10 +31,10 @@ required-features = ["devtools"]
 tauri-build.workspace = true
 
 [dependencies]
-archilog-core.workspace = true
-archilog-store.workspace = true
-archilog-media.workspace = true
-archilog-index.workspace = true
+plinth-core.workspace = true
+plinth-store.workspace = true
+plinth-media.workspace = true
+plinth-index.workspace = true
 image.workspace = true
 serde.workspace = true
 serde_json.workspace = true

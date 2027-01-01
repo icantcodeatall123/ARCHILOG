@@ -1,5 +1,5 @@
 // The smoke start's end-to-end check: search the library and load one thumbnail through the
-// archilog:// scheme. Runs only when the backend says it was started in smoke mode.
+// plinth:// scheme. Runs only when the backend says it was started in smoke mode.
 import { api } from "@/ipc";
 import { imageUrls } from "@/ipc/images";
 import { mapBase, pmtilesUrl } from "@/components/map/urls";

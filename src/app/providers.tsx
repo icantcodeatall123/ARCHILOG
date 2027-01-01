@@ -29,14 +29,14 @@ function ChangeEvents() {
   useEffect(() => {
     let off: (() => void) | undefined;
     let cancelled = false;
-    void events.archilogChanged
+    void events.plinthChanged
       .listen((e) => invalidateFor(client, e.payload.changes))
       .then((u) => {
         if (cancelled) u();
         else off = u;
       })
       .catch(() => {});
-    void events.archilogJobs
+    void events.plinthJobs
       .listen((e) => client.setQueryData(keys.jobs, e.payload.jobs))
       .then((u) => {
         const prev = off;

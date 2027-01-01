@@ -46,10 +46,10 @@ impl Profile {
     }
 }
 
-/// Root of all demo data for a profile: `%TEMP%\archilog-demo\<profile>`.
+/// Root of all demo data for a profile: `%TEMP%\plinth-demo\<profile>`.
 pub fn demo_dir(profile: Profile) -> PathBuf {
     std::env::temp_dir()
-        .join("archilog-demo")
+        .join("plinth-demo")
         .join(profile.name())
 }
 

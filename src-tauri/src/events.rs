@@ -1,7 +1,7 @@
 //! Typed events from the backend. The frontend maps entity kinds to query keys and invalidates
 //! only those.
 
-use archilog_core::command::ChangeSet;
+use plinth_core::command::ChangeSet;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::Manager;
@@ -11,7 +11,7 @@ use crate::state::AppState;
 
 /// Emitted after every committed change (commands, undo, redo, scans, jobs).
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
-#[tauri_specta(event_name = "archilog://changed")]
+#[tauri_specta(event_name = "plinth://changed")]
 #[serde(rename_all = "camelCase")]
 pub struct ChangedEvent {
     pub changes: ChangeSet,
@@ -19,7 +19,7 @@ pub struct ChangedEvent {
 
 /// Progress of background jobs (scan, thumbnails, hashes, relink).
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
-#[tauri_specta(event_name = "archilog://jobs")]
+#[tauri_specta(event_name = "plinth://jobs")]
 #[serde(rename_all = "camelCase")]
 pub struct JobsEvent {
     pub jobs: Vec<JobProgress>,

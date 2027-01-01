@@ -63,7 +63,7 @@ describe("identifying with the user's Claude", () => {
     const { ctx, photo } = start("#/triage", false);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Identify with Claude" }));
-    await user.click(await screen.findByRole("switch", { name: "Let the Claude app reach Archilog" }));
+    await user.click(await screen.findByRole("switch", { name: "Let the Claude app reach Plinth" }));
     await user.click(await screen.findByRole("button", { name: "Add to Claude" }));
     expect(await screen.findByText("Your Claude app is connected")).toBeInTheDocument();
     act(() => void (window.location.hash = "#/triage"));
