@@ -24,6 +24,8 @@ Only Windows can show these:
 
 On Linux `identity.rs`'s `new_rename_move_copy_edit_delete` fails now and then (8 of 120 runs), with and without this change.
 
+D-181 (premium, switched off): the server's tests, the page's tests and the Rust tests against the real server code passed on Linux, with stand-ins for Google and Stripe. The server also started on Cloudflare's own runtime with its database. Not tried: a real Google account, a real Stripe payment, the browser coming back on Windows and macOS, and the link in Credential Manager and the Mac's Keychain. It can only be tried once the accounts exist. In this build, check that Settings has no Premium page and that the list in Settings scrolls in a small window.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

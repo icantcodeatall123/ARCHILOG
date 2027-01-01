@@ -29,6 +29,10 @@ pub enum AppError {
     Database { message: String },
     #[error("io error: {message}")]
     Io { message: String },
+    #[error("premium: {problem:?}")]
+    Premium {
+        problem: crate::premium::PremiumProblem,
+    },
     #[error("internal error: {message}")]
     Internal { message: String },
 }

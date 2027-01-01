@@ -21,6 +21,7 @@ pub mod lookup;
 pub mod mcp;
 pub mod paths;
 pub mod pieces;
+pub mod premium;
 pub mod scheme;
 pub mod settings;
 pub mod state;
@@ -93,6 +94,11 @@ pub fn run() {
             );
             state.index.set(svc);
             app.manage(state);
+            app.manage(premium::Premium::start());
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                handle.state::<premium::Premium>().refresh_at_start().await;
+            });
             tracing::info!(app = archilog_core::APP_NAME, "started");
             Ok(())
         })

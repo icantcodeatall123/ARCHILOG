@@ -39,6 +39,10 @@ zip = { version = "9.10.1", default-features = false }
 base64 = "0.22.1"
 # The work lookup only (src-tauri/src/lookup.rs): Windows TLS, no other network use.
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "query", "form"] }
+# Premium (src-tauri/src/premium.rs, D-181): the proof that ties a link to this app, and the name
+# the member sees for this computer.
+sha2 = "0.10.9"
+gethostname = "1.1.0"
 archilog-core = { path = "crates/archilog-core" }
 archilog-store = { path = "crates/archilog-store" }
 archilog-media = { path = "crates/archilog-media" }

@@ -13,6 +13,8 @@ export const useUpdateStatus = () => useQuery({ queryKey: keys.update, queryFn: 
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.getSettings });
 /** Whether a Claude is linked, and what it is doing (D-171). */
 export const useClaude = () => useQuery({ queryKey: keys.claude, queryFn: api.claudeState });
+/** Whether this build has premium, and whether this computer does (D-181). Asks nothing online. */
+export const usePremium = () => useQuery({ queryKey: keys.premium, queryFn: api.premiumState });
 export const useRoots = () => useQuery({ queryKey: keys.roots, queryFn: api.roots });
 export const useJobs = () =>
   useQuery({

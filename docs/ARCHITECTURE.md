@@ -30,7 +30,7 @@
 | `archilog-store` | Schema + embedded migrations, repositories, closure table, FTS5 index maintenance, query execution (AST → SQL), facet counts, inheritance in SQL, command execution in one transaction, backups. | core, sqlx |
 | `archilog-media` | Decode (image crate; WIC for HEIC/HEIF/AVIF), EXIF (kamadak-exif), XMP (quick-xml), orientation, thumbnails/previews/crops (fast_image_resize), BLAKE3, perceptual hash, finding the piece in a photo of art (`piece`, D-170), the disk cache. (No colors are picked from pixels: colors are tags set by hand, D-146.) | core, image, … |
 | `archilog-index` | Roots, scanner, watcher (notify + debouncer, polling fallback), file identity (Windows file IDs, volume serials, attributes), relink, cloud placeholder detection, the job queue, `source` (read-only file access), memory cards (`cards`), and imported photos: `homes` decides where each one lives, `filing` copies and moves (D-173). | core, store, media, notify, windows |
-| `src-tauri` (`archilog-app`) | Tauri setup, commands, typed events, app state, undo/redo stack, settings, the `archilog://` URI scheme, dialogs, exports, the linked Claude (`ask`, `claude`, `identify`, `keychain`), the link for the Claude app (`mcp`, `link`, `extension`), importing (`import`), dev tools (synthetic library, latency switch). | everything |
+| `src-tauri` (`archilog-app`) | Tauri setup, commands, typed events, app state, undo/redo stack, settings, the `archilog://` URI scheme, dialogs, exports, the linked Claude (`ask`, `claude`, `identify`, `keychain`), the link for the Claude app (`mcp`, `link`, `extension`), importing (`import`), premium (`premium`, with the membership server in `server/`, D-181), dev tools (synthetic library, latency switch). | everything |
 
 ## Data flow
 
