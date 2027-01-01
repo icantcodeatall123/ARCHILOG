@@ -1106,17 +1106,6 @@ One entry per decision: context, decision, reason. Newest last.
 - In a private repo, GitHub Actions minutes are limited by the plan, and Windows and macOS minutes count for more than Linux ones.
 - Not chosen: a token inside the app that reads a private repo. Anyone can take it out of the program.
 
-## D-182 The app is called Plinth
-
-- Asked for: the new name everywhere, in the code as well as in the app, with no reference to the first name left. Crates, the program file (`plinth.exe`), the bundle identifier (`app.plinth.desktop`), the `plinth://` scheme, the `PLINTH_*` variables, the docs and the older entries here all changed. Git history was not rewritten.
-- **Where the first name still is.** `OLD_NAME` in `plinth-core` and `src-tauri/windows/hooks.nsh`. Copies up to 0.4.1 keep everything under it, so without these an update would open an empty library. Both can go when no such copy is left.
-- **The library moves at the first start** (`src-tauri/src/moved.rs`): `%APPDATA%`'s data folder, the cache, WebView2's storage and the window's place are each renamed, not copied, so a move can't stop halfway. Nothing is moved onto a folder that is there. If Windows refuses because a file is open, the library is opened where it is and the next start tries again. The Claude key moves the same way in Credential Manager.
-- **The migrations' comments changed too**, and sqlx compares a checksum of their text. The step from D-174 now also accepts the text with the first name in it.
-- **The installer.** To NSIS a new product name is a new app, so an update would leave the old one installed beside it. The hooks run the old copy's uninstaller, which leaves the library alone, and replace its shortcuts.
-- Exports made before still import. Half-made copies from an interrupted import are still cleaned up.
-- **What the user does again:** add the app to the Claude app, because that link names the program by its path. Recently used tags start empty.
-- Going back to 0.4.1 would show an empty library, because it looks in the old folder. Rename `%APPDATA%\Plinth` back first.
-
 ## D-180 The logo is an empty plinth
 - Asked for: a minimalist, architecture-centered logo for the new name, Plinth. Ten were drawn; the user chose the axonometric one, "but put another black panel on the right side to close the shape".
 - **The mark:** a block seen from above, its top in the accent and its two sides in the text color, held apart by joints. It takes the place of the red square beside the wordmark (`src/components/ui/mark.tsx`). In the dark theme the sides turn light, as the text does.
@@ -1136,3 +1125,14 @@ One entry per decision: context, decision, reason. Newest last.
 - **The lock table is empty** (`MEMBERS_ONLY`), and no command asks it yet. The suggested split is in `docs/PREMIUM.md`.
 - The list in Settings can scroll now: at the smallest window its last pages could not be reached.
 - Not chosen: a license key. It is one more thing to keep, and people pass it on. Not chosen either: Stripe's own libraries, for two calls.
+
+## D-182 The app is called Plinth
+
+- Asked for: the new name everywhere, in the code as well as in the app, with no reference to the first name left. Crates, the program file (`plinth.exe`), the bundle identifier (`app.plinth.desktop`), the `plinth://` scheme, the `PLINTH_*` variables, the docs and the older entries here all changed. Git history was not rewritten.
+- **Where the first name still is.** `OLD_NAME` in `plinth-core` and `src-tauri/windows/hooks.nsh`. Copies up to 0.4.1 keep everything under it, so without these an update would open an empty library. Both can go when no such copy is left.
+- **The library moves at the first start** (`src-tauri/src/moved.rs`): `%APPDATA%`'s data folder, the cache, WebView2's storage and the window's place are each renamed, not copied, so a move can't stop halfway. Nothing is moved onto a folder that is there. If Windows refuses because a file is open, the library is opened where it is and the next start tries again. The Claude key moves the same way in Credential Manager.
+- **The migrations' comments changed too**, and sqlx compares a checksum of their text. The step from D-174 now also accepts the text with the first name in it.
+- **The installer.** To NSIS a new product name is a new app, so an update would leave the old one installed beside it. The hooks run the old copy's uninstaller, which leaves the library alone, and replace its shortcuts.
+- Exports made before still import. Half-made copies from an interrupted import are still cleaned up.
+- **What the user does again:** add the app to the Claude app, because that link names the program by its path. Recently used tags start empty.
+- Going back to 0.4.1 would show an empty library, because it looks in the old folder. Rename `%APPDATA%\Plinth` back first.

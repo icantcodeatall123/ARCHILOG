@@ -115,7 +115,6 @@ pub fn delete_claude_key() -> std::io::Result<()> {
     store::delete(CLAUDE)
 }
 
-<<<<<<< HEAD
 /// A key saved under the app's first name (D-182).
 pub fn adopt_old_key() {
     let old = CLAUDE.replace(plinth_core::APP_NAME, plinth_core::OLD_NAME);
@@ -124,7 +123,8 @@ pub fn adopt_old_key() {
     {
         let _ = store::delete(&old);
     }
-=======
+}
+
 /// This computer's link to the member's account, and what it was last told about it (D-181).
 const PREMIUM: &str = "Plinth premium";
 
@@ -141,5 +141,4 @@ pub fn save_premium(link: &str) -> std::io::Result<()> {
 
 pub fn delete_premium() -> std::io::Result<()> {
     store::delete(PREMIUM)
->>>>>>> 5e35cbb833c22b1507e565a247cef54057ac64e4
 }
