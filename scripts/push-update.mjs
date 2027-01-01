@@ -4,7 +4,7 @@
 //   pnpm push:update --restart  also ask the running app to restart into it now
 //
 // The update is the changed program files plus a manifest, written to
-// %LOCALAPPDATA%\Archilog\updates\pending. The app checks each file against the manifest before
+// %LOCALAPPDATA%\Plinth\updates\pending. The app checks each file against the manifest before
 // it replaces anything (src-tauri/src/update.rs). The first install still uses the installer.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -16,19 +16,19 @@ if (process.platform === "darwin") {
   process.exit(1);
 }
 
-const install = join(process.env.LOCALAPPDATA ?? "", "Archilog");
-const installedExe = join(install, "archilog.exe");
+const install = join(process.env.LOCALAPPDATA ?? "", "Plinth");
+const installedExe = join(install, "plinth.exe");
 const git = (...args) => spawnSync("git", args, { encoding: "utf8" }).stdout?.trim() ?? "";
 
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", ".").slice(0, 15);
 const commit = git("rev-parse", "--short", "HEAD") || "nogit";
 const dirty = git("status", "--porcelain") ? "+" : "";
 const build = `${stamp}.${commit}${dirty}`;
-const env = { ...process.env, ARCHILOG_BUILD_ID: build };
+const env = { ...process.env, PLINTH_BUILD_ID: build };
 
 // No installed copy yet (or one from before the updater): use the installer once.
 if (!existsSync(installedExe) || !existsSync(join(install, "uninstall.exe"))) {
-  console.log("Archilog is not installed yet: running the installer once.");
+  console.log("Plinth is not installed yet: running the installer once.");
   const r = spawnSync("node", [join("scripts", "install-app.mjs"), "--build"], { stdio: "inherit", env });
   process.exit(r.status ?? 1);
 }
@@ -58,7 +58,7 @@ function walk(dir, out = []) {
 }
 
 // What the installed app is made of: the program, and its resources (the offline map).
-const sources = [{ from: join("target", "release", "archilog.exe"), path: "archilog.exe" }];
+const sources = [{ from: join("target", "release", "plinth.exe"), path: "plinth.exe" }];
 const resources = join("src-tauri", "resources", "map");
 if (existsSync(resources)) for (const f of walk(resources)) sources.push({ from: f, path: `map/${relative(resources, f).replaceAll("\\", "/")}` });
 
@@ -68,7 +68,7 @@ for (const s of sources) {
   const bytes = readFileSync(s.from);
   const entry = { path: s.path, size: bytes.length, crc32: crc32(bytes) };
   const installed = join(install, s.path);
-  if (s.path !== "archilog.exe" && existsSync(installed) && statSync(installed).size === entry.size && crc32(readFileSync(installed)) === entry.crc32) continue;
+  if (s.path !== "plinth.exe" && existsSync(installed) && statSync(installed).size === entry.size && crc32(readFileSync(installed)) === entry.crc32) continue;
   files.push({ ...entry, from: s.from });
 }
 
@@ -102,12 +102,12 @@ const pending = join(updates, "pending");
 rmSync(pending, { recursive: true, force: true });
 renameSync(staging, pending);
 
-const running = spawnSync("tasklist", ["/FI", "IMAGENAME eq archilog.exe", "/NH"], { encoding: "utf8" }).stdout?.toLowerCase().includes("archilog.exe");
+const running = spawnSync("tasklist", ["/FI", "IMAGENAME eq plinth.exe", "/NH"], { encoding: "utf8" }).stdout?.toLowerCase().includes("plinth.exe");
 console.log(`Staged ${build}: ${files.length} file(s), ${(files.reduce((a, f) => a + f.size, 0) / 1048576).toFixed(1)} MB`);
 if (process.argv.includes("--restart") && running) {
   // The running copy receives this through its single-instance check and restarts into the update.
   spawnSync(installedExe, ["--apply-update"], { stdio: "ignore" });
   console.log("Asked the running app to restart into the update.");
 } else {
-  console.log(running ? 'Archilog is running: it shows "Update ready" and applies it on restart.' : "Archilog is closed: the update is applied the next time it starts.");
+  console.log(running ? 'Plinth is running: it shows "Update ready" and applies it on restart.' : "Plinth is closed: the update is applied the next time it starts.");
 }

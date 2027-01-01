@@ -11,7 +11,7 @@ Tasks: domain types and ids; taxonomy seed + upgrade logic; starter catalog (ver
 Accept: integration tests create a library, add buildings, people, tags, and boxes, run queries with facets and inheritance, and undo and redo all of it.
 
 ## Phase 2: Index and media
-Tasks: roots; scanner; watcher with debounce and polling fallback; file identity (file IDs, volume serials); relink; cloud placeholder detection; decode incl. WIC; EXIF/XMP; thumbnails, previews, crops; hashes; `archilog://` scheme; persistent job queue with progress, pause, cancel; synthetic library generator (small/medium/stress); read-only test.
+Tasks: roots; scanner; watcher with debounce and polling fallback; file identity (file IDs, volume serials); relink; cloud placeholder detection; decode incl. WIC; EXIF/XMP; thumbnails, previews, crops; hashes; `plinth://` scheme; persistent job queue with progress, pause, cancel; synthetic library generator (small/medium/stress); read-only test.
 Accept: file identity matrix, orientation crop tests, and read-only test pass; a medium scan reports throughput.
 
 ## Phase 3: Shell and design system

@@ -1,4 +1,4 @@
-//! Archilog desktop shell: Tauri setup, commands, events, app state.
+//! Plinth desktop shell: Tauri setup, commands, events, app state.
 
 pub mod ask;
 pub mod backup;
@@ -30,7 +30,7 @@ pub mod update;
 
 use std::sync::atomic::AtomicU32;
 
-use archilog_store::Store;
+use plinth_store::Store;
 use tauri::Manager;
 
 use crate::state::{AppState, DbHealth};
@@ -101,11 +101,11 @@ pub fn run() {
         tauri::async_runtime::spawn(async move {
             handle.state::<premium::Premium>().refresh_at_start().await;
         });
-        tracing::info!(app = archilog_core::APP_NAME, "started");
+        tracing::info!(app = plinth_core::APP_NAME, "started");
         Ok(())
     })
     .build(tauri::generate_context!())
-    .expect("error while running Archilog")
+    .expect("error while running Plinth")
     .run(|_app, _event| {
         // A click on the icon in the Dock, with the window minimized into it.
         #[cfg(target_os = "macos")]
@@ -170,7 +170,7 @@ async fn open_library(paths: paths::AppPaths) -> Result<AppState, Box<dyn std::e
         tracing::info!("library restored from {name}");
     }
     let store = Store::open(&db).await?;
-    let health = match archilog_store::backup::integrity_check(&store).await {
+    let health = match plinth_store::backup::integrity_check(&store).await {
         Ok(()) => DbHealth::Ok,
         Err(e) => {
             tracing::error!("integrity check failed: {e}");
@@ -180,12 +180,12 @@ async fn open_library(paths: paths::AppPaths) -> Result<AppState, Box<dyn std::e
         }
     };
     if matches!(health, DbHealth::Ok) {
-        match archilog_store::backup::create(&store, &paths.backups, "launch").await {
+        match plinth_store::backup::create(&store, &paths.backups, "launch").await {
             Ok(_) => {
-                let _ = archilog_store::backup::prune(
+                let _ = plinth_store::backup::prune(
                     &paths.backups,
                     "launch",
-                    archilog_store::backup::KEEP_LAUNCH_BACKUPS,
+                    plinth_store::backup::KEEP_LAUNCH_BACKUPS,
                 );
             }
             Err(e) => tracing::warn!("launch backup failed: {e}"),
@@ -209,10 +209,10 @@ struct LogGuard(
 
 fn init_logging(paths: &paths::AppPaths) -> Option<tracing_appender::non_blocking::WorkerGuard> {
     use tracing_subscriber::{EnvFilter, fmt, prelude::*};
-    let appender = tracing_appender::rolling::daily(&paths.logs, "archilog.log");
+    let appender = tracing_appender::rolling::daily(&paths.logs, "plinth.log");
     let (writer, guard) = tracing_appender::non_blocking(appender);
-    let filter = EnvFilter::try_from_env("ARCHILOG_LOG")
-        .unwrap_or_else(|_| EnvFilter::new("info,sqlx=warn"));
+    let filter =
+        EnvFilter::try_from_env("PLINTH_LOG").unwrap_or_else(|_| EnvFilter::new("info,sqlx=warn"));
     let result = tracing_subscriber::registry()
         .with(filter)
         .with(fmt::layer().with_writer(writer).with_ansi(false))
@@ -221,7 +221,7 @@ fn init_logging(paths: &paths::AppPaths) -> Option<tracing_appender::non_blockin
     result.ok().map(|()| guard)
 }
 
-/// Smoke mode: `pnpm check` launches the built app with `ARCHILOG_SMOKE=1`. The frontend calls
+/// Smoke mode: `pnpm check` launches the built app with `PLINTH_SMOKE=1`. The frontend calls
 /// `app_ready` once it has rendered, which exits with code 0. A timeout exits with code 1.
 pub(crate) mod smoke {
     pub fn arm_timeout() {
@@ -233,7 +233,7 @@ pub(crate) mod smoke {
     }
 
     pub fn enabled() -> bool {
-        std::env::var_os("ARCHILOG_SMOKE").is_some()
+        std::env::var_os("PLINTH_SMOKE").is_some()
     }
 }
 

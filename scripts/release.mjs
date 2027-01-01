@@ -41,5 +41,5 @@ run("cargo", ["update", "--workspace", "--offline"]);
 
 run("git", ["add", "src-tauri/tauri.conf.json", "package.json", "Cargo.toml", "Cargo.lock"]);
 run("git", ["commit", "-m", `Release ${tag}`]);
-run("git", ["tag", "-a", tag, "-m", `Archilog ${tag}`]);
+run("git", ["tag", "-a", tag, "-m", `Plinth ${tag}`]);
 console.log(`\nTagged ${tag}. Publish it with:\n  git push origin HEAD ${tag}`);

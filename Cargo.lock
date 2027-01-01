@@ -128,15 +128,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "archilog-app"
+name = "plinth-app"
 version = "0.4.1"
 dependencies = [
  "anthropic",
  "anyhow",
- "archilog-core",
- "archilog-index",
- "archilog-media",
- "archilog-store",
+ "plinth-core",
+ "plinth-index",
+ "plinth-media",
+ "plinth-store",
  "base64 0.22.1",
  "block2",
  "chrono",
@@ -176,7 +176,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "archilog-core"
+name = "plinth-core"
 version = "0.4.1"
 dependencies = [
  "chrono",
@@ -193,12 +193,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "archilog-index"
+name = "plinth-index"
 version = "0.4.1"
 dependencies = [
- "archilog-core",
- "archilog-media",
- "archilog-store",
+ "plinth-core",
+ "plinth-media",
+ "plinth-store",
  "chrono",
  "globset",
  "image",
@@ -221,10 +221,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "archilog-media"
+name = "plinth-media"
 version = "0.4.1"
 dependencies = [
- "archilog-core",
+ "plinth-core",
  "blake3",
  "chrono",
  "fast_image_resize",
@@ -247,10 +247,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "archilog-store"
+name = "plinth-store"
 version = "0.4.1"
 dependencies = [
- "archilog-core",
+ "plinth-core",
  "chrono",
  "globset",
  "parking_lot 0.13.0",

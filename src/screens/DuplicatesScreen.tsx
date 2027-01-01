@@ -26,7 +26,7 @@ type Show = "all" | "exact" | "near";
 
 /**
  * Exact duplicates (one image stored in several files) and similar images (perceptual hash).
- * Archilog never deletes a duplicate: an extra image can be removed from the library only.
+ * Plinth never deletes a duplicate: an extra image can be removed from the library only.
  */
 export function DuplicatesScreen({ assetId }: { assetId?: string }) {
   const navigate = useNavigate();

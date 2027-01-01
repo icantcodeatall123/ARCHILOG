@@ -4,13 +4,13 @@ import { createMockHandlers, type MockContext } from "./handlers";
 
 declare global {
   interface Window {
-    __ARCHILOG_MOCK__?: true;
+    __PLINTH_MOCK__?: true;
   }
 }
 
 /** Browser mode: install the mock IPC adapter backed by fixture data. Returns its context. */
 export function installBrowserMocks(partial?: Partial<MockContext>): MockContext {
-  window.__ARCHILOG_MOCK__ = true;
+  window.__PLINTH_MOCK__ = true;
   const { handlers, ctx } = createMockHandlers(partial);
   mockCommands(handlers);
   const fileFor = (assetId: string) => ctx.engine.db.assets.find((a) => a.id === assetId)?.file ?? "";

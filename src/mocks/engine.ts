@@ -1128,7 +1128,7 @@ function fieldFor(key: string) {
   return ({ elements: "element", materiality: "material", types: "type", spaces: "space", media: "media", styles: "style", ideas: "idea", locations: "location", colors: "color" } as Record<string, string>)[key] ?? key;
 }
 
-/** Mirrors archilog_core::text::plural_en. */
+/** Mirrors plinth_core::text::plural_en. */
 export function pluralEn(name: string): string {
   const and = name.indexOf(" and ");
   if (and > 0) return `${pluralEn(name.slice(0, and))} and ${pluralEn(name.slice(and + 5))}`;

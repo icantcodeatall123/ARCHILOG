@@ -1,0 +1,7 @@
+---
+source: crates/plinth-core/tests/query_resolve.rs
+expression: "resolved(\"\")"
+---
+input: ""
+query:
+  clauses: []

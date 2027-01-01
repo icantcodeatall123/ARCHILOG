@@ -203,7 +203,7 @@ export function GlobalKeys() {
       undo: () => void (inField() ? document.execCommand("undo") : undo(client)),
       redo: () => void (inField() ? document.execCommand("redo") : redo(client)),
     };
-    const menu = isMac && isTauri() ? events.archilogMenu.listen((e) => byMenu[e.payload.choice]()) : null;
+    const menu = isMac && isTauri() ? events.plinthMenu.listen((e) => byMenu[e.payload.choice]()) : null;
     // Hold Ctrl (⌘) for a moment: shortcut hints appear on visible actions.
     const held = isMac ? "Meta" : "Control";
     let hintTimer: ReturnType<typeof setTimeout> | undefined;

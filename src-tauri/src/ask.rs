@@ -3,10 +3,10 @@
 
 use std::fmt::Write as _;
 
-use archilog_core::geometry::NormRect;
-use archilog_core::identify::{Confidence, Creator, FoundWork, Identification};
-use archilog_core::model::{CreditRole, Domain};
-use archilog_store::read::{TagInfo, ViewerItem};
+use plinth_core::geometry::NormRect;
+use plinth_core::identify::{Confidence, Creator, FoundWork, Identification};
+use plinth_core::model::{CreditRole, Domain};
+use plinth_store::read::{TagInfo, ViewerItem};
 use schemars::JsonSchema;
 use serde::Deserialize;
 

@@ -19,7 +19,7 @@ import { Grid } from "@/components/charts/grid";
 
 const s = strings.insights;
 const TOP = 8;
-/** The lists of one half of the library (archilog_core::facets::facet_domain). */
+/** The lists of one half of the library (plinth_core::facets::facet_domain). */
 const DOMAIN_LISTS: Record<string, Domain> = { elements: "architecture", materials: "architecture", types: "architecture", medium: "art", subjects: "art", movements: "art", museums: "art" };
 
 type Row = { id: string; label: string; count: number; clause?: string };

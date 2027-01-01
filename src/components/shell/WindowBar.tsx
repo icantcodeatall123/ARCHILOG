@@ -53,7 +53,7 @@ export function useSystemWindow(uiScale: number) {
     };
     // The window can start in full screen, as it was left.
     void getCurrentWindow().isFullscreen().then(show);
-    const off = events.archilogFullscreen.listen((e) => show(e.payload.full));
+    const off = events.plinthFullscreen.listen((e) => show(e.payload.full));
     return () => void off.then((stop) => stop());
   }, []);
 }

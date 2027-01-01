@@ -1,4 +1,4 @@
-// Image URLs. In the app, images come from the `archilog` custom URI scheme with ids (never
+// Image URLs. In the app, images come from the `plinth` custom URI scheme with ids (never
 // file paths). In browser mode, the mock adapter maps ids to fixture files.
 import { schemeBase } from "@/lib/platform";
 
@@ -13,7 +13,7 @@ type Resolver = {
   card: (id: string) => string;
 };
 
-const BASE = schemeBase("archilog");
+const BASE = schemeBase("plinth");
 
 let resolver: Resolver = {
   thumb: (id, size) => `${BASE}/thumb/${id}?s=${size}`,

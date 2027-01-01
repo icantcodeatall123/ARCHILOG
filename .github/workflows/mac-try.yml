@@ -34,18 +34,18 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/smoke"
           app=$(ls -d target/debug/bundle/macos/*.app)
-          ARCHILOG_SMOKE=1 ARCHILOG_DATA_DIR="$RUNNER_TEMP/smoke/data" ARCHILOG_CACHE_DIR="$RUNNER_TEMP/smoke/cache" "$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
+          PLINTH_SMOKE=1 PLINTH_DATA_DIR="$RUNNER_TEMP/smoke/data" PLINTH_CACHE_DIR="$RUNNER_TEMP/smoke/cache" "$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
       - name: Demo library
-        run: cargo run -p archilog-app --features devtools --bin demo -- small
+        run: cargo run -p plinth-app --features devtools --bin demo -- small
       - name: Disk image
         run: |
           scripts/make-dmg.sh target/debug/bundle/macos/*.app "$RUNNER_TEMP/try.dmg"
           mkdir -p look
           hdiutil attach "$RUNNER_TEMP/try.dmg"; sleep 1
-          ls -la /Volumes/Archilog
-          open /Volumes/Archilog; sleep 5; screencapture -x look/dmg.png
+          ls -la /Volumes/Plinth
+          open /Volumes/Plinth; sleep 5; screencapture -x look/dmg.png
           osascript -e 'tell application "Finder" to close every window'
-          hdiutil detach /Volumes/Archilog
+          hdiutil detach /Volumes/Plinth
       - name: Look at it
         if: ${{ !cancelled() }}
         run: bash scripts/mac-look.sh

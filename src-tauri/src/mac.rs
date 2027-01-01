@@ -20,7 +20,7 @@ pub use menu::bar;
 
 #[cfg(target_os = "macos")]
 mod menu {
-    use archilog_core::APP_NAME;
+    use plinth_core::APP_NAME;
     use tauri::menu::{
         AboutMetadata, HELP_SUBMENU_ID, Menu, MenuItem, PredefinedMenuItem as Item, Submenu,
         WINDOW_SUBMENU_ID,

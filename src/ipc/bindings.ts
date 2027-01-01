@@ -146,7 +146,7 @@ export const commands = {
 	/**  Export the library's metadata as JSON (tags, buildings, people, boxes, collections). */
 	exportLibraryJson: (options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("export_library_json", undefined, options)),
 	/**
-	 *  Import an Archilog JSON export: images are matched by content hash; nothing is removed.
+	 *  Import a Plinth JSON export: images are matched by content hash; nothing is removed.
 	 *  A backup is taken first ("before-import").
 	 */
 	importLibraryJson: (options?: InvokeOptions) => typedError<ImportReport | null, AppError>(__TAURI_INVOKE("import_library_json", undefined, options)),
@@ -158,7 +158,7 @@ export const commands = {
 	/**  PRAGMA integrity_check. `None` when the database is sound, else the problems found. */
 	integrityCheck: (options?: InvokeOptions) => typedError<string | null, AppError>(__TAURI_INVOKE("integrity_check", undefined, options)),
 	/**
-	 *  Restore a backup: Archilog restarts and replaces the library before opening it. The current
+	 *  Restore a backup: Plinth restarts and replaces the library before opening it. The current
 	 *  library is backed up first ("before-restore").
 	 */
 	restoreBackup: (fileName: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("restore_backup", { fileName }, options)),
@@ -167,14 +167,14 @@ export const commands = {
 	clearCache: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("clear_cache", undefined, options)),
 	/**  Remove the least recently used entries until the cache is under its limit. Returns how many. */
 	trimCache: (options?: InvokeOptions) => typedError<number, AppError>(__TAURI_INVOKE("trim_cache", undefined, options)),
-	/**  Open one of Archilog's own folders in Explorer: "data", "backups", "logs", or "cache". */
+	/**  Open one of Plinth's own folders in Explorer: "data", "backups", "logs", or "cache". */
 	openAppFolder: (which: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("open_app_folder", { which }, options)),
 	/**
 	 *  Make the bundle and hand it to the Claude app, which asks the user to install it. With `show`
 	 *  it is shown in its folder instead: some copies of the Claude app don't open such files.
 	 */
 	addToClaudeApp: (show: boolean, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("add_to_claude_app", { show }, options)),
-	/**  The line that adds Archilog to Claude Code, for users who work there. */
+	/**  The line that adds Plinth to Claude Code, for users who work there. */
 	claudeCodeCommand: (options?: InvokeOptions) => typedError<string, AppError>(__TAURI_INVOKE("claude_code_command", undefined, options)),
 	/**  Open the Claude app with this message ready to send. The user sends it. */
 	askClaudeApp: (message: string, options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("ask_claude_app", { message }, options)),
@@ -212,10 +212,10 @@ export const commands = {
 
 /** Events */
 export const events = {
-	archilogChanged: makeEvent<ChangedEvent, ChangedEvent>("archilog://changed"),
-	archilogFullscreen: makeEvent<FullScreenEvent, FullScreenEvent>("archilog://fullscreen"),
-	archilogJobs: makeEvent<JobsEvent_Serialize, JobsEvent_Deserialize>("archilog://jobs"),
-	archilogMenu: makeEvent<MenuEvent, MenuEvent>("archilog://menu"),
+	plinthChanged: makeEvent<ChangedEvent, ChangedEvent>("plinth://changed"),
+	plinthFullscreen: makeEvent<FullScreenEvent, FullScreenEvent>("plinth://fullscreen"),
+	plinthJobs: makeEvent<JobsEvent_Serialize, JobsEvent_Deserialize>("plinth://jobs"),
+	plinthMenu: makeEvent<MenuEvent, MenuEvent>("plinth://menu"),
 };
 
 /* Types */
@@ -700,7 +700,7 @@ tagId?: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPa
 { type: "setDomain"; assetIds: string[]; domain: Domain } | 
 /**
  *  Frame images to the piece each shows (D-170), or show the whole photo again. The files are
- *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
+ *  not changed. A frame set by hand is never replaced by one Plinth or Claude finds.
  */
 { type: "setCrop"; frames: PieceFrame_Deserialize[]; byHand: boolean } | 
 /**
@@ -738,7 +738,7 @@ tagId: string | null } | { type: "updateAsset"; assetId: string; patch: AssetPat
 { type: "setDomain"; assetIds: string[]; domain: Domain } | 
 /**
  *  Frame images to the piece each shows (D-170), or show the whole photo again. The files are
- *  not changed. A frame set by hand is never replaced by one Archilog or Claude finds.
+ *  not changed. A frame set by hand is never replaced by one Plinth or Claude finds.
  */
 { type: "setCrop"; frames: PieceFrame_Serialize[]; byHand: boolean } | 
 /**

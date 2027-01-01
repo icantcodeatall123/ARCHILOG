@@ -75,7 +75,7 @@ mod store {
     const NOT_FOUND: i32 = -25300;
 
     pub fn read(name: &str) -> std::io::Result<Option<String>> {
-        match get_generic_password(name, archilog_core::APP_NAME) {
+        match get_generic_password(name, plinth_core::APP_NAME) {
             Ok(secret) => Ok(String::from_utf8(secret).ok().filter(|s| !s.is_empty())),
             Err(e) if e.code() == NOT_FOUND => Ok(None),
             Err(e) => Err(failed(e)),
@@ -83,11 +83,11 @@ mod store {
     }
 
     pub fn save(name: &str, secret: &str) -> std::io::Result<()> {
-        set_generic_password(name, archilog_core::APP_NAME, secret.as_bytes()).map_err(failed)
+        set_generic_password(name, plinth_core::APP_NAME, secret.as_bytes()).map_err(failed)
     }
 
     pub fn delete(name: &str) -> std::io::Result<()> {
-        match delete_generic_password(name, archilog_core::APP_NAME) {
+        match delete_generic_password(name, plinth_core::APP_NAME) {
             Err(e) if e.code() != NOT_FOUND => Err(failed(e)),
             _ => Ok(()),
         }
@@ -98,13 +98,13 @@ mod store {
     }
 }
 
-/// Development on other systems: a file only this user can read, in Archilog's data folder.
+/// Development on other systems: a file only this user can read, in Plinth's data folder.
 #[cfg(not(any(windows, target_os = "macos")))]
 mod store {
     use std::path::PathBuf;
 
     fn file(name: &str) -> std::io::Result<PathBuf> {
-        let dir = std::env::var_os("ARCHILOG_DATA_DIR").ok_or(std::io::ErrorKind::Unsupported)?;
+        let dir = std::env::var_os("PLINTH_DATA_DIR").ok_or(std::io::ErrorKind::Unsupported)?;
         Ok(PathBuf::from(dir).join(format!("{name}.key")))
     }
 
@@ -133,7 +133,7 @@ mod store {
 }
 
 /// The name Credential Manager and Keychain Access show.
-const CLAUDE: &str = "Archilog Claude API key";
+const CLAUDE: &str = "Plinth Claude API key";
 
 pub fn claude_key() -> Option<String> {
     store::read(CLAUDE)
@@ -151,7 +151,7 @@ pub fn delete_claude_key() -> std::io::Result<()> {
 }
 
 /// This computer's link to the member's account, and what it was last told about it (D-181).
-const PREMIUM: &str = "Archilog premium";
+const PREMIUM: &str = "Plinth premium";
 
 pub fn premium() -> Option<String> {
     store::read(PREMIUM)

@@ -1,5 +1,5 @@
 // The offline basemap: a Protomaps world extract (zoom 0 to 5) and Latin label glyphs, bundled
-// with the app and served by the archilog:// scheme (Vite's /__map in browser mode). No network.
+// with the app and served by the plinth:// scheme (Vite's /__map in browser mode). No network.
 import type { FilterSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { layers, namedFlavor } from "@protomaps/basemaps";
 import type { ProjectInfo } from "@/ipc/types";

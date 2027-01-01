@@ -205,8 +205,8 @@ function WorkForm({ name, domain: startsAs, onCancel, onCreated }: { name: strin
       </label>
       {field("year", s.year, { inputMode: "numeric", pattern: "\\d{1,4}" })}
       <div className="col-span-2">
-        {field("by", s.by, { list: "archilog-people", placeholder: s.byPlaceholder })}
-        <datalist id="archilog-people">
+        {field("by", s.by, { list: "plinth-people", placeholder: s.byPlaceholder })}
+        <datalist id="plinth-people">
           {(people.data ?? []).map((p) => (
             <option key={p.id} value={p.name} />
           ))}

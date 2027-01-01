@@ -2,7 +2,7 @@
 // localStorage (wrapped, so the app works when storage is blocked).
 import { create } from "zustand";
 
-const KEY = "archilog.recent.v1";
+const KEY = "plinth.recent.v1";
 
 /** A value opened from the Index, to offer again at the top of its facet. */
 export type RecentIndexValue = { facet: string; id: string; label: string; clause: string };

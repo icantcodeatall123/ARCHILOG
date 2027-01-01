@@ -23,8 +23,8 @@ One entry per decision: context, decision, reason. Newest last.
 - Reason: the user's latest instruction wins on look; the index structure is a navigation requirement, not a color choice. When the full DESIGN.md is available (connect getdesign in a new session), replace the derived values in `src/styles/tokens.css` only.
 
 ## D-005 App folders from the Tauri path API plus the display name
-- Context: Tauri's `app_data_dir()` is `%APPDATA%\<identifier>`. The brief wants `%APPDATA%\Archilog` and `%LOCALAPPDATA%\Archilog\cache`.
-- Decision: `path().data_dir().join(APP_NAME)` and `path().local_data_dir().join(APP_NAME).join("cache")`. `ARCHILOG_DATA_DIR` and `ARCHILOG_CACHE_DIR` override them for tests, the smoke start, and demo libraries.
+- Context: Tauri's `app_data_dir()` is `%APPDATA%\<identifier>`. The brief wants `%APPDATA%\Plinth` and `%LOCALAPPDATA%\Plinth\cache`.
+- Decision: `path().data_dir().join(APP_NAME)` and `path().local_data_dir().join(APP_NAME).join("cache")`. `PLINTH_DATA_DIR` and `PLINTH_CACHE_DIR` override them for tests, the smoke start, and demo libraries.
 - Reason: matches the brief's paths and still uses the Tauri path API.
 
 ## D-006 No CSS keyframe animation library
@@ -46,11 +46,11 @@ One entry per decision: context, decision, reason. Newest last.
 - Reason: tests run without moving them out of the app crate.
 
 ## D-010 Smoke start in the quality gate
-- Decision: `pnpm check` builds the app (`tauri build --debug --no-bundle`) and runs it with `ARCHILOG_SMOKE=1` and throwaway data folders. The frontend calls `app_ready` after the first frame and the app exits 0; a 90 s timeout exits 1.
+- Decision: `pnpm check` builds the app (`tauri build --debug --no-bundle`) and runs it with `PLINTH_SMOKE=1` and throwaway data folders. The frontend calls `app_ready` after the first frame and the app exits 0; a 90 s timeout exits 1.
 - Reason: "the app starts with pnpm tauri dev" must be checked by a command, not by eye. The debug build uses the same Rust code and the bundled frontend.
 
 ## D-011 sqlx 0.9.1 with bundled SQLite
-- Decision: `sqlx 0.9.1` (sqlite, runtime-tokio, migrate). The bundled `libsqlite3-sys 0.40` has FTS5; `crates/archilog-store/tests/fts5.rs` proves it, including `remove_diacritics 2` accent folding.
+- Decision: `sqlx 0.9.1` (sqlite, runtime-tokio, migrate). The bundled `libsqlite3-sys 0.40` has FTS5; `crates/plinth-store/tests/fts5.rs` proves it, including `remove_diacritics 2` accent folding.
 
 ## D-012 Motion tokens from the apple-design skill
 - Context: the brief proposes `cubic-bezier(0.23, 1, 0.32, 1)` and asks to prefer the skill's values.
@@ -77,7 +77,7 @@ One entry per decision: context, decision, reason. Newest last.
 - Reason: the same information for sync, without filtering `deleted_at IS NULL` in every query.
 
 ## D-017 Image URLs
-- Decision: images are requested from the `archilog` custom URI scheme, which WebView2 serves as `http://archilog.localhost/<kind>/<id>`. URLs carry ids and a short content-hash or box-version suffix for cache busting, never paths. Browser mode swaps in a resolver backed by fixtures.
+- Decision: images are requested from the `plinth` custom URI scheme, which WebView2 serves as `http://plinth.localhost/<kind>/<id>`. URLs carry ids and a short content-hash or box-version suffix for cache busting, never paths. Browser mode swaps in a resolver backed by fixtures.
 
 ## D-018 64-bit integers as TypeScript numbers
 - Decision: `dangerously_cast_bigints_to_number()` in the tauri-specta builder.
@@ -119,7 +119,7 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-028 Dev server port 1520
 - Context: the user's other Tauri app (INAB) runs Vite on the default 1420.
-- Decision: Archilog uses 1520 (HMR 1521) so both can run at once.
+- Decision: Plinth uses 1520 (HMR 1521) so both can run at once.
 
 ## D-029 Skeleton pulse is CSS
 - Decision: grid skeletons pulse with a CSS opacity keyframe (compositor-only, off with reduced motion) instead of a Motion animation per tile; hundreds of tiles would otherwise each run a JS animation.
@@ -135,14 +135,14 @@ One entry per decision: context, decision, reason. Newest last.
 - Decision: screens are rendered by a small host in `RootShell` keyed by the URL, keeping the last 4 mounted inside React `<Activity mode="hidden">`; TanStack Router still owns typed navigation and search params. The viewer and the index menu are overlays, so the grid under them stays mounted too.
 
 ## D-033 Smoke checks
-- Decision: in smoke mode the frontend searches the library and fetches one thumbnail through `archilog://`, then reports to `app_ready`; a failure exits 3. `pnpm check` runs it on an empty library; `pnpm smoke:demo small` runs it on a demo library.
+- Decision: in smoke mode the frontend searches the library and fetches one thumbnail through `plinth://`, then reports to `app_ready`; a failure exits 3. `pnpm check` runs it on an empty library; `pnpm smoke:demo small` runs it on a demo library.
 
 ## D-034 Drag to tag with pointer events
 - Context: Tauri's file-drop handler (needed for drops from Explorer) turns off HTML5 drag and drop inside the WebView.
 - Decision: dragging cards onto index values, the facet sidebar, buildings and collections uses pointer events (`components/grid/drag.tsx`): a 4 px threshold, a ghost that follows the pointer, and drop targets marked with `data-drop`. Drops run the same typed commands as the tagger.
 
 ## D-035 Folder rules run in the store
-- Decision: folder rules are stored per root with a relative glob; `archilog_store::rules` matches, previews (counts plus a sample) and applies them. The scanner applies rules marked "apply to new files" inside the same write that adds a new asset. Applying a rule to existing files is a single undoable command, and a bulk backup is taken first.
+- Decision: folder rules are stored per root with a relative glob; `plinth_store::rules` matches, previews (counts plus a sample) and applies them. The scanner applies rules marked "apply to new files" inside the same write that adds a new asset. Applying a rule to existing files is a single undoable command, and a bulk backup is taken first.
 
 ## D-036 Review fixes after Phase 4
 - Exit animations use an ease-out curve (`--al-ease-exit`); the palette and shortcut sheet open without movement; the index menu and quick look fade only (100 ms) since they open many times a day.
@@ -157,7 +157,7 @@ One entry per decision: context, decision, reason. Newest last.
 - Above 40 boxes, labels show only for the selected and hovered box.
 
 ## D-038 Snip export writes only through its own save dialog
-- Decision: `export_snip` (in the allowlisted `src-tauri/src/export.rs`) shows the save dialog itself, so the frontend can't pass an arbitrary path. It refuses a target inside any library root ("Archilog never writes inside your library folders"), renders the crop at full resolution with the current padding, and writes a lossless PNG.
+- Decision: `export_snip` (in the allowlisted `src-tauri/src/export.rs`) shows the save dialog itself, so the frontend can't pass an arbitrary path. It refuses a target inside any library root ("Plinth never writes inside your library folders"), renders the crop at full resolution with the current padding, and writes a lossless PNG.
 
 ## D-039 Annotate review fixes
 - Nudges are batched through refs so the mutation object (new every render) can't trigger an early save; Tab and nudging another box save the pending nudge first.
@@ -176,7 +176,7 @@ One entry per decision: context, decision, reason. Newest last.
 - Exact: one asset with several files. Near: gradient hashes within a threshold, found with a BK-tree on Hamming distance (each asset in at most one group). The screen never deletes files; an extra image can be removed from the library.
 
 ## D-042 Index combinations and search suggestions
-- Combination entries pair each drawing or media type with each building type that has images of both (building tags inherited): "Plans of museums" opens `media:Plan type:Museum`. Plurals come from `archilog_core::text::plural_en`.
+- Combination entries pair each drawing or media type with each building type that has images of both (building tags inherited): "Plans of museums" opens `media:Plan type:Museum`. Plurals come from `plinth_core::text::plural_en`.
 - The search field suggests fields and values (from the index counts already loaded) and shows a syntax list when empty. Tab accepts; Enter accepts only a highlighted suggestion.
 
 ## D-043 Restore through a restart
@@ -190,7 +190,7 @@ One entry per decision: context, decision, reason. Newest last.
 - App-wide actions (palette, search, navigation, settings, shortcut sheet, reveal, favorite, tag, building, open with default app, copy path) can be rebound in Settings; overrides are stored by action id and applied when GlobalKeys builds its bindings. Grid, viewer, and annotate keys stay fixed because those screens handle them directly. A combo already in use is refused.
 
 ## D-046 Library JSON
-- Format `archilog-library` version 1: people, buildings (credits, tags), images keyed by content hash (title, note, favorite, source, buildings, tags, credits, boxes with tags), collections (items by content hash and box index), keyword mappings. Tags are referenced by facet key and path, so they map across libraries.
+- Format `plinth-library` version 1: people, buildings (credits, tags), images keyed by content hash (title, note, favorite, source, buildings, tags, credits, boxes with tags), collections (items by content hash and box index), keyword mappings. Tags are referenced by facet key and path, so they map across libraries.
 - Import runs ordinary commands (all validation applies), matches people, buildings, tags, and collections by folded name, adds boxes unless one with the same rect (±0.005) exists, and never overwrites or removes. Importing the same file twice adds nothing. A backup is taken first.
 
 ## D-047 Phase 6 review fixes
@@ -206,7 +206,7 @@ One entry per decision: context, decision, reason. Newest last.
 - 2 to 4 images or snips side by side on black (C, card menu). One view per pane is `{k, cx, cy}`: zoom relative to fit and the image point at the pane's center, so a linked view means the same relative detail in every photo even when sizes differ. Linked by default; L unlinks (each pane keeps its view) or relinks (to the first pane's). Wheel zooms at the cursor, drag pans 1:1, double-click toggles 3× and fit, 0 fits all. Snips open zoomed to their box.
 
 ## D-049 Performance at 100k images
-- Measured with `pnpm demo stress` (100,000 synthetic images, 4,000 buildings, 20,000 boxes) and `cargo run --release -p archilog-store --example perf -- <library.db>`.
+- Measured with `pnpm demo stress` (100,000 synthetic images, 4,000 buildings, 20,000 boxes) and `cargo run --release -p plinth-store --example perf -- <library.db>`.
 - Planner statistics: `Store::optimize` (sampled `ANALYZE`, ~60 ms) runs at open and after any scan that adds over 500 files. Without it SQLite chose the file-status index for card loading (2.5 s for one screen of cards → 5 ms) and drove tag filters from tag indexes per image (4.7 s → 90 ms).
 - Tag filters use set form (`a.id IN (… UNION …)`, built once per statement) instead of three correlated EXISTS per image: an element search went from 74 ms to 9 ms, element plus building type from 92 ms to 2 ms.
 - Entity counts (architects, photographers, buildings, cities, countries) start from the result set, then join the entity list for names and zeros.
@@ -239,13 +239,13 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-054 Offline map of buildings (Protomaps)
 - Basemap: a Protomaps world extract, zoom 0 to 5 (15 MB, cut once from build.protomaps.com with the pmtiles tool), and Noto Sans glyphs for Latin labels, bundled as app resources (`src-tauri/resources/map`). Zoom 6 was 45 MB; zoom 5 keeps countries, regions, cities, and major roads. The map caps at zoom 12, beyond which it would only magnify.
-- Served by the `archilog://` scheme under `/map/`: byte ranges (206) for the PMTiles file, an answer to the CORS preflight, paths limited to plain names inside the map folder, and an empty answer for glyph ranges that aren't bundled (non-Latin labels drop those characters instead of failing). Browser mode serves the same files from Vite at `/__map`. The smoke start checks one range and one glyph file in the real WebView.
+- Served by the `plinth://` scheme under `/map/`: byte ranges (206) for the PMTiles file, an answer to the CORS preflight, paths limited to plain names inside the map folder, and an empty answer for glyph ranges that aren't bundled (non-Latin labels drop those characters instead of failing). Browser mode serves the same files from Vite at `/__map`. The smoke start checks one range and one glyph file in the real WebView.
 - Style: the `@protomaps/basemaps` white and black flavors, with icon layers removed (no sprite ships). Pins are accent circles with a canvas ring, clustered below zoom 10.
 - MapLibre GL 6 is ESM with a separate worker: Vite bundles the worker and `setWorkerUrl` points at it. The CSP adds `worker-src 'self' blob:`. The map screen is lazy-loaded, so the main bundle doesn't carry MapLibre.
 - The starter catalog has no coordinates (none were verified), so buildings are pinned by hand: pick one under Not placed and click the map. Coordinates are stored on the building with `updateProject`, which replaces every field, so the full record is sent. Map data is © OpenStreetMap contributors (ODbL), credited in the map's attribution.
 
 ## D-055 Insights
-- Charts are Bklit UI (shadcn registry, MIT), vendored into `src/components/charts` and excluded from lint. Its CSS variables map onto Archilog tokens in `app.css`, so dark mode follows the theme. Two local changes: y-axis labels use the whole label column, and grids are solid hairlines.
+- Charts are Bklit UI (shadcn registry, MIT), vendored into `src/components/charts` and excluded from lint. Its CSS variables map onto Plinth tokens in `app.css`, so dark mode follows the theme. Two local changes: y-axis labels use the whole label column, and grids are solid hairlines.
 - Method (dataviz skill): every chart is one series, so every mark is the accent, validated in both modes (lightness band, chroma floor, contrast on the canvas). Ranked bars for facets (top 8, leaves only so parents don't double count), columns for decades built and years taken, a meter list for coverage, stat tiles for counts. Each chart has a table view, and its rows open the matching images.
 - `library_stats` is one read-only aggregate: images, snips, tagged (a tag on the image or on one of its boxes), building set, boxed, favorites, and images per year taken. Facet tops come from the cached whole-library index counts.
 
@@ -289,12 +289,12 @@ One entry per decision: context, decision, reason. Newest last.
 - Found while checking it: choosing a section in Settings could scroll the whole window up by the height of the top bar. Visually hidden checkboxes inside a scroller were positioned against the page, so the page had hidden overflow that `scrollIntoView` could reach. Scroll containers are now containing blocks (`.al-scroll { position: relative }`) and `#root` clips, so only panes scroll.
 
 ## D-063 In-app updates from a local folder
-- Asked for: updates that arrive inside the app and take effect on a restart, like Notion, with no installer to go through. The app must stay offline (rule 8), so the update channel is a folder on this PC, not a server: `pnpm push:update` builds a release and stages the changed program files and a manifest in `%LOCALAPPDATA%\Archilog\updates\pending`.
+- Asked for: updates that arrive inside the app and take effect on a restart, like Notion, with no installer to go through. The app must stay offline (rule 8), so the update channel is a folder on this PC, not a server: `pnpm push:update` builds a release and stages the changed program files and a manifest in `%LOCALAPPDATA%\Plinth\updates\pending`.
 - The running app asks every 15 seconds whether an update is staged (one small local file) and shows "Update ready" in the top bar and in Settings, About. Nothing is forced: "Restart to update" applies it now, otherwise the next start does (after the single-instance check, before any window exists).
-- Applying (`src-tauri/src/update.rs`): every staged file is checked against the manifest (size and CRC-32) before anything is replaced, and paths must stay inside the install folder. A running program can't be overwritten on Windows but can be renamed: the old executable moves to `archilog.exe.old-N`, the new one takes its name, the new program is started with `--updated`, waits for the old one to exit, and deletes it. A damaged update changes nothing and leaves the reason in `updates\last-error.txt`.
-- This is a new place Archilog writes: its own program files in its install folder. It is on the read-only test's allowlist; library folders are not involved. Only installed copies update themselves (the uninstaller sits beside the program); development builds and test runs don't.
-- Builds carry an id (`ARCHILOG_BUILD_ID`, time and commit) so the app can tell a staged build from the one running. The build script also reruns when the icon files change (the icon is compiled into the program).
-- `archilog.exe --apply-update` asks a running copy to restart into a staged update (`pnpm push:update --restart`).
+- Applying (`src-tauri/src/update.rs`): every staged file is checked against the manifest (size and CRC-32) before anything is replaced, and paths must stay inside the install folder. A running program can't be overwritten on Windows but can be renamed: the old executable moves to `plinth.exe.old-N`, the new one takes its name, the new program is started with `--updated`, waits for the old one to exit, and deletes it. A damaged update changes nothing and leaves the reason in `updates\last-error.txt`.
+- This is a new place Plinth writes: its own program files in its install folder. It is on the read-only test's allowlist; library folders are not involved. Only installed copies update themselves (the uninstaller sits beside the program); development builds and test runs don't.
+- Builds carry an id (`PLINTH_BUILD_ID`, time and commit) so the app can tell a staged build from the one running. The build script also reruns when the icon files change (the icon is compiled into the program).
+- `plinth.exe --apply-update` asks a running copy to restart into a staged update (`pnpm push:update --restart`).
 - The CRC is for a cut-off or damaged copy, not for security: anything able to write the updates folder can already replace the program itself, since both are in the user's own profile.
 
 ## D-064 Several values in one field: `element:arch+ceiling`
@@ -325,7 +325,7 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-069 Names, not file names
 - Asked for: file names are ugly and should not be a title or a prominent part of the UI; name photos after their main tags, or allow a title. Both: a photo goes by its title when it has one, and otherwise by a generated name, what it shows and where: "Arch and Ceiling, Union Station". Nothing known gives "Untitled".
-- What it shows (`subjects`, worked out in `archilog-store/src/read.rs`): up to two of the image's own tags, from the first facet that has any (elements first), leaving out a tag whose child is also on the image ("Structure" beside "Arch"). A snip is named by its own tags, or its label, and "Untagged snip" otherwise; a snip never takes the photo's title. The wording (`and`, `Untitled`) is composed in `src/lib/names.ts` from the UI strings.
+- What it shows (`subjects`, worked out in `plinth-store/src/read.rs`): up to two of the image's own tags, from the first facet that has any (elements first), leaving out a tag whose child is also on the image ("Structure" beside "Arch"). A snip is named by its own tags, or its label, and "Untagged snip" otherwise; a snip never takes the photo's title. The wording (`and`, `Untitled`) is composed in `src/lib/names.ts` from the UI strings.
 - Title: the info panel's heading has a Rename button. The field shows the generated name as its placeholder; an empty title goes back to it. It uses the existing `updateAsset` command, so it is undoable.
 - File names are no longer in the viewer bar, the info panel heading, list rows, compare captions, or collection rows. They remain where they do a job, small: the info panel's Locations (the full path), the list view's file column, the triage header (the folder is often the only clue there), Duplicates and Missing (which are about files), and the placeholder of an unreadable file. They are still searchable.
 
@@ -352,7 +352,7 @@ One entry per decision: context, decision, reason. Newest last.
 ## D-074 A work is not always a building
 - Asked for: not everything is a building by an architect. Some images show a sculpture, a folly, an installation; let people pick what it is, then set an architect or an artist. Keep it flexible.
 - The thing an image belongs to is now called a **work** in the interface. The table is still `projects` and the command still `SetBuilding`; only the words people read changed ("Work", "Works", "Set work").
-- A work has a **kind** (`projects.kind`, migration `0003_work_kind.sql`, default `building`). It is free text kept as one spelling (lowercase, single spaces: `archilog_core::model::work_kind`), so any word can be a kind. The interface offers Building, Interior, Landscape, Pavilion, Folly, Installation, Sculpture, Monument, Infrastructure, Furniture and Object first, then any other kind the library already uses, then "Something else…" for a new word. `UpdateProject` leaves the kind alone when the input has none, so older callers can't reset it.
+- A work has a **kind** (`projects.kind`, migration `0003_work_kind.sql`, default `building`). It is free text kept as one spelling (lowercase, single spaces: `plinth_core::model::work_kind`), so any word can be a kind. The interface offers Building, Interior, Landscape, Pavilion, Folly, Installation, Sculpture, Monument, Infrastructure, Furniture and Object first, then any other kind the library already uses, then "Something else…" for a new word. `UpdateProject` leaves the kind alone when the input has none, so older callers can't reset it.
 - Who a work is **by**: `artist` and `designer` are credit roles beside the architect roles, and all of them are authors (`CreditRole::AUTHORS`). Authors give a card its byline, show under the people facet (now "Architects and artists"), and are found by `architect:`, `artist:`, `designer:` or `by:`. A new credit starts with the role the kind suggests (a sculpture is by an artist, a building by an architect, furniture by a designer) and can be changed to any role.
 - Finding: `kind:sculpture` filters by kind, "Kind of work" is a facet in the sidebar and the index, and `work:` is another word for `building:`. Exports carry the kind; an older export without one imports as buildings.
 
@@ -417,7 +417,7 @@ One entry per decision: context, decision, reason. Newest last.
 - `docs/UNTESTED.md` lists every change since the last passing `pnpm check`: what changed, which tests it touches, and what to check by hand. A run is asked for after about five entries, or at once for data safety, schema, scan or updater changes. A passing run empties the list.
 
 ## D-085 Two voices: the display face for headings, a smaller gray for what is under them
-- Asked for: the facet heading and its values slightly larger; caption line one in the Archilog logo face, lines two and three the same smaller size, face and lighter color; the same hierarchy in the sidebars, the heading ("ELEMENTS") in the line-one face and the values ("Ceiling") in the smaller one.
+- Asked for: the facet heading and its values slightly larger; caption line one in the Plinth logo face, lines two and three the same smaller size, face and lighter color; the same hierarchy in the sidebars, the heading ("ELEMENTS") in the line-one face and the values ("Ceiling") in the smaller one.
 - Captions: the work in Outfit (the wordmark's face) 13 px medium ink; who it is by and the place in Inter 12 px `ink-3`, both in their own case (the place is no longer in caps). Caption height 56 px.
 - Facet list: headings Outfit 13 px medium caps in ink (were Inter 10 px semibold caps in `ink-2`); values Inter 13 px `ink-2` (were 12 px ink), ink when picked. The values stay a step above the caption's 12 px since they were asked to grow.
 - Details panel and editor: section headings (Work, Tags, Image credits, Snips, File) take the facet heading style; the small labels under them (a tag's facet, "From the work", the kind and year, roles, file facts) are Inter 12 px `ink-3` in their own case instead of 10 px caps.
@@ -432,7 +432,7 @@ One entry per decision: context, decision, reason. Newest last.
 - The editor's Work section is headed by the kind as well when the selection has one work.
 
 ## D-087 Space Mono and Plus Jakarta Sans; nothing in capitals
-- Asked for: replace the fonts with the reference pair (header Space Mono, body copy Plus Jakarta Sans), the Archilog wordmark included; no all caps anywhere in the UI; the facet list's first heading level with the page title; "Not ingressed" in place of "No work set". Replaces D-004's Outfit and Inter, and the capitals of the Divisare-style index.
+- Asked for: replace the fonts with the reference pair (header Space Mono, body copy Plus Jakarta Sans), the Plinth wordmark included; no all caps anywhere in the UI; the facet list's first heading level with the page title; "Not ingressed" in place of "No work set". Replaces D-004's Outfit and Inter, and the capitals of the Divisare-style index.
 - Both faces are bundled from Fontsource (`@fontsource/space-mono` 400 and 700, `@fontsource-variable/plus-jakarta-sans`); no network fonts, as before. Outfit and Inter are removed.
 - Space Mono has two weights, so everything in the display face is bold (page titles, the wordmark, section and facet headings, caption line one). Display tracking is -0.04em, since a monospaced face sets wide.
 - The `caps` and `caps-wide` utilities and their tracking tokens are gone, and the classes are removed from every component; copy shows as written in `strings.ts` (sentence case). The button variant `caps` is now `plain`. With no capitals, the smallest size (`text-2xs`) is 11 px, up from 10.
@@ -721,7 +721,7 @@ One entry per decision: context, decision, reason. Newest last.
 - **The arrow** is the upper half of a square on its corner, clipped at the bottom of the box's own line, so it opens the edge and covers nothing under it. It was the whole square, whose lower half reached 6 px into the images. It is centred on the cover: measured in the preview, the arrow's centre and the cover image's centre agree to 0.00 px for every cover.
 - **The count is always raised** just after the name, under an image too. D-111 (the count level at the right of a cover's name) is withdrawn and `Count` has one form.
 - **The search field has a clear button** at its right end while it holds text. It empties the field; when a search is applied it also goes back to the whole library.
-- **A plain name already searches.** Bare words match work names and aliases, people, tags, file and folder names (`archilog-store/src/fts.rs`), each word as a prefix: `thorncrown` finds the chapel without `building:`. Picking a suggestion from the list is what writes `building:"…"`, since that is exact. Nothing was changed.
+- **A plain name already searches.** Bare words match work names and aliases, people, tags, file and folder names (`plinth-store/src/fts.rs`), each word as a prefix: `thorncrown` finds the chapel without `building:`. Picking a suggestion from the list is what writes `building:"…"`, since that is exact. Nothing was changed.
 - A field's focus is now the 2 px line on its edge (it was its 1 px border turning red), and focus in a collection's note fields is 2 px (it was 1).
 
 ## D-125 A quick switch between light and dark
@@ -833,7 +833,7 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-141 Colors: a palette per image, and search by color and tone
 - Asked for: each image's color palette, and searching by color or tone.
-- The five dominant colors were already taken from every image at indexing. Each is now named in plain words (`archilog_core::color`): red, orange, yellow, green, blue, purple, pink, brown, black, gray, white. Brick is red; wood, tan and rust are brown; cream and pale stone are white; olive is green; teal and sky are blue. The image as a whole gets tones: light or dark (by its weighted lightness), warm or cool (by the share of warm or cool hues), mono (no hue at all, as in a black and white photo).
+- The five dominant colors were already taken from every image at indexing. Each is now named in plain words (`plinth_core::color`): red, orange, yellow, green, blue, purple, pink, brown, black, gray, white. Brick is red; wood, tan and rust are brown; cream and pale stone are white; olive is green; teal and sky are blue. The image as a whole gets tones: light or dark (by its weighted lightness), warm or cool (by the share of warm or cool hues), mono (no hue at all, as in a black and white photo).
 - Search: `color:red` (also `colour:`, `grey`, `violet`) and `tone:warm`, OR across values like every field. An unknown value is an error that lists the allowed ones.
 - The words live in a table of their own, `asset_colors`, not on the image's row: filling them is not an edit, so it is not captured for undo and does not touch `change_seq`. They are written with an image's file facts and filled on open for images indexed before (once; an image with no colors gets an empty row so it is not read again).
 - A Color facet (colors, then tones, in the order of the spectrum, not A to Z) sits under How in the Index, on the Index page and in the library's sidebar, each value with its swatch. A color or tone filter shows its swatch instead of an icon.
@@ -861,7 +861,7 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: a right-click item to set an image as its work's title card image; and the palette of a photo with a prominent stone wall and dry grasses showed only blacks, grays and the sky's blue.
 - **Title image.** A card's right-click menu has "Use as title image" (and "Stop using as title image" on the one in use), for an image that has a work. It is the one thing in that menu that changes anything (D-075 keeps tags, the work and credits in the panel): the choice is made while looking at a work's images, and it changes the work, not the image. The command existed (`setHeroAsset`); what was missing was its effect: grouped by work, a search now puts a work's title image first in its group (`hero` in `run_search`), so it is the cover, the first image in the tray, and the image on the timeline. The map already used it. Snips are never a title image.
 - **Why the browns were missing.** Colors were merged when closer than 40 in RGB, and a muted brown is closer than that to gray, so a wall of mixed stone was averaged into the gray beside it; then the five largest areas were taken, which in most photographs are sky, shadow and paving.
-- **How a palette is picked now** (`archilog-media/src/colors.rs`). Colors are compared in Oklab, hue and chroma counting 2.2 times lightness. Each is put in a family first (neutral, warm, green, blue, purple) and merged only inside it. A family that is at least 5% of the image always has a color in the palette; the remaining places go by weight, where a colored area counts for more than a gray one of the same size, and each further place of one family counts for less. Inside a family the heaviest cluster comes first, then the heaviest that is not a shade of one already taken. The color shown for a cluster leans to its vivid part. The order is still the largest area first. Tuned on the user's own screenshots: the frame in question gives charcoal, sky blue, gray, a blue-gray and a brown.
+- **How a palette is picked now** (`plinth-media/src/colors.rs`). Colors are compared in Oklab, hue and chroma counting 2.2 times lightness. Each is put in a family first (neutral, warm, green, blue, purple) and merged only inside it. A family that is at least 5% of the image always has a color in the palette; the remaining places go by weight, where a colored area counts for more than a gray one of the same size, and each further place of one family counts for less. Inside a family the heaviest cluster comes first, then the heaviest that is not a shade of one already taken. The color shown for a cluster leans to its vivid part. The order is still the largest area first. Tuned on the user's own screenshots: the frame in question gives charcoal, sky blue, gray, a blue-gray and a brown.
 - **Images already indexed** get a new palette without a rescan: each row of `asset_colors` records the way its palette was picked (`version`, migration 0006; `PALETTE_VERSION` is 2), and a quiet pass a few seconds after start reads each stale image's cached thumbnail (never the library folder), picks again, and stores the palette and its words. An image with no cached thumbnail waits for the next start. Not an edit: no undo, like the scan's own facts.
 
 ## D-145 The library sidebar is arranged with the pencil at its foot
@@ -875,7 +875,7 @@ One entry per decision: context, decision, reason. Newest last.
 - Asked for: "make color a manual thing that is set - remove all colors assigned by the system. if no colors are set then dont show on the sidebar." Before that: under `tone:mono`, four of five cards were blank.
 - **Colors are a tag facet.** Color (`colors`), seeded (taxonomy version 5) with the eleven colors the swatches draw: red, orange, yellow, green, blue, purple (alias violet), pink, brown, black, gray (alias grey), white. It applies to anything (an image, a snip, a work), so it works like every other facet: `color:red` (and `colour:`, `colors:`) searches it, the sidebar and the Index count it, a card dropped on a color in the sidebar takes it, undo undoes it. Like every tag facet, the sidebar shows it only where something in the results has a color, so with no colors set it is not there.
 - **Setting a color.** The edit panel (beside an open image, or bulk edit) has a Colors section under Tags: a swatch for each color, ringed red when every image has it, a dashed ring when some do; a click sets it for all, or takes it off when all have it. Colors are not listed again among the tags there. They are never part of an image's or a snip's name (an image is named after what it shows).
-- **What is gone.** Nothing is picked from the pixels any more: the palette (D-141, D-144), the color words and tones, `tone:`, the palette strip in the viewer, the background refresh, and `archilog-media`'s color picker. Migration 0007 clears every stored palette and drops `asset_colors`; it drops the assets update triggers first so that clearing is neither an edit to undo nor a change to sync (the store installs the triggers again right after). `assets.dominant_colors` stays as an empty column: dropping it would break undo entries that name it.
+- **What is gone.** Nothing is picked from the pixels any more: the palette (D-141, D-144), the color words and tones, `tone:`, the palette strip in the viewer, the background refresh, and `plinth-media`'s color picker. Migration 0007 clears every stored palette and drops `asset_colors`; it drops the assets update triggers first so that clearing is neither an edit to undo nor a change to sync (the store installs the triggers again right after). `assets.dominant_colors` stays as an empty column: dropping it would break undo entries that name it.
 - **The blank cards.** Their thumbnails were cached and sound. The card had loaded the picture and dropped its placeholder, but the picture stayed at opacity 0: the fade was a Motion animation from 0 to 1, and when a cached picture finished loading while Motion was still setting up, the animation to 1 was lost. Seen once in the browser preview with the same signs (target 1, no animation running, opacity 0). The fade is now a CSS transition on the opacity the component sets (`grid/Thumb.tsx`), so the end state is always the one shown; it keeps the same duration and ease-out tokens, and is off with reduced motion.
 
 ## D-147 Counts stand on the baseline; the left sidebar goes; Elements picks any number
@@ -946,9 +946,9 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-156 No subtitle that only restates its heading
 - Asked for: "remove useless subtitles like this where present across the whole ui they serve no legitimate purpose", with a screenshot of the Details panel circling "The colors you see in it. Nothing is picked for you." under Colors and "Photographer, drawing author, or source" under Image credits.
-- **The rule.** A line under a heading stays only when it says something the screen does not: what Archilog will and will not do to files, what a choice does that its label does not say, a key or a rule that is not visible, or an empty state, error or count. A line that describes the heading above it goes.
+- **The rule.** A line under a heading stays only when it says something the screen does not: what Plinth will and will not do to files, what a choice does that its label does not say, a key or a rule that is not visible, or an empty state, error or count. A line that describes the heading above it goes.
 - **Removed.** Details panel: the Colors line, the Image credits placeholder, the Work hint, and the line under Anonymous (it stays as the tooltip on No named work). Viewer info: the line under Anonymous. Page subtitles of Elements, Timeline, Details atlas, Insights and Tags. Insights: the hints under Coverage, Images by decade built, Photographs by year taken, and the line over the ranked lists. Settings: the intros of Works, People, Unused people and works, and Tags, and the hint of Hide empty values. Edit person: the hint under Members. Project team dialog: its description (it also spoke of a page that no longer exists, D-119); screen readers get the title.
-- **Shortened.** Duplicates keeps only "Archilog never deletes files: removing an image from the library only hides it here."
+- **Shortened.** Duplicates keeps only "Plinth never deletes files: removing an image from the library only hides it here."
 - **Kept.** The intros of Library folders, Keyboard, Keyword mapping, Storage, Backups and data, Folder rules, Quick tags and Add to the library; the hints of Theme, Motion, Captions, Preview in Elements, Duplicate strictness, the cache limit, snip context and padding; the hints of Nickname, Prominent, Tags of the work, Year started and Title; the Elements picking rules; the map's placing note; every empty state, error, toast and tooltip.
 
 ## D-157 No measure tool
@@ -970,11 +970,11 @@ One entry per decision: context, decision, reason. Newest last.
 - Not chosen: a route or search value per page (`/settings?section=…`). Recent screens are kept alive by their address (`ScreenHost`, four of them), so each page would take a slot and push the library out of the back stack.
 
 ## D-160 Updates over the air from GitHub releases
-- Asked for: installed copies update themselves from GitHub, so a copy is installed once and never reinstalled. The owner chose to make the ARCHILOG repo public so its releases can be the source ("make archilog public"), over a separate public releases-only repo.
-- **How.** `tauri-plugin-updater` (2.14, native-tls like `reqwest`) checks `releases/latest/download/latest.json` of the repo once at each start of an installed copy (`update::check_online`, spawned from the update plugin's setup; never in a copy that is not installed, a smoke start or a test). A newer version is downloaded in the background and its minisign signature is checked against the public key in `tauri.conf.json`. The top bar's Update ready shows it like a staged build, with the release notes; Restart to update runs the installer (`/P /UPDATE /R`: a progress bar, then Archilog starts again). Nothing is installed without that press; at the next start the check finds it again.
-- **Two paths, one button.** A build staged on this PC by `pnpm push:update` (D-063) wins over an online one, so testing stays local. Releases carry `ARCHILOG_BUILD_ID` = the tag.
+- Asked for: installed copies update themselves from GitHub, so a copy is installed once and never reinstalled. The owner chose to make the PLINTH repo public so its releases can be the source ("make plinth public"), over a separate public releases-only repo.
+- **How.** `tauri-plugin-updater` (2.14, native-tls like `reqwest`) checks `releases/latest/download/latest.json` of the repo once at each start of an installed copy (`update::check_online`, spawned from the update plugin's setup; never in a copy that is not installed, a smoke start or a test). A newer version is downloaded in the background and its minisign signature is checked against the public key in `tauri.conf.json`. The top bar's Update ready shows it like a staged build, with the release notes; Restart to update runs the installer (`/P /UPDATE /R`: a progress bar, then Plinth starts again). Nothing is installed without that press; at the next start the check finds it again.
+- **Two paths, one button.** A build staged on this PC by `pnpm push:update` (D-063) wins over an online one, so testing stays local. Releases carry `PLINTH_BUILD_ID` = the tag.
 - **Releasing.** `pnpm release <version>` sets the version in `tauri.conf.json`, `package.json` and `Cargo.toml`, commits and tags. Pushing the tag runs `.github/workflows/release.yml`: tauri-action on Windows builds the NSIS installer with `createUpdaterArtifacts` (only in `tauri.release.conf.json`, so local builds need no key), signs it with the `TAURI_SIGNING_PRIVATE_KEY` secret, writes `latest.json` and publishes the release. The tag must match the app version or the workflow stops.
-- **The key.** Made on the maintainer's PC in `%USERPROFILE%\.tauri\archilog.key` with its password beside it; never in the repo (`.gitignore` blocks `*.key`). Losing it means installed copies can no longer be updated, so it is backed up by hand.
+- **The key.** Made on the maintainer's PC in `%USERPROFILE%\.tauri\plinth.key` with its password beside it; never in the repo (`.gitignore` blocks `*.key`). Losing it means installed copies can no longer be updated, so it is backed up by hand.
 - **Rule 8 changed.** The update check is the second network use, and the only one that runs without a press.
 - Not chosen: `requireSignedVersion`. The CLI's signature does not visibly carry the version yet, and turning it on would reject every release; revisit when tauri's bundler records it. A periodic re-check while the app runs: one check per start is enough for an app opened daily. A separate releases-only repo: the owner chose a public repo instead.
 
@@ -1006,9 +1006,9 @@ One entry per decision: context, decision, reason. Newest last.
 - Seed version 7. Graffiti, Advertisement and Weeds in cracks change facet, which an upgrade can't do by moving the tag, so the old tags are retired into new ones; images, snips and works keep them. A search saved as `style:graffiti` must become `element:graffiti`.
 - The reset of D-163 now runs after the seed upgrade, so an element image tagged Graffiti or Advertisement counts as naming an element and is not reset, and the backup the upgrade takes is from before the reset.
 
-## D-165 People install Archilog with a downloaded .exe
-- Asked for: "archilog should have a .exe installer not install via command line or anything like that", and everything on GitHub to say so.
-- The release workflow already built an installer (NSIS, per user, no administrator rights), but under a name that changes with each version, and the README pointed at a local build folder. The workflow now also publishes it as `Archilog-Setup.exe`, so `releases/latest/download/Archilog-Setup.exe` always gives the newest one. The versioned file stays: `latest.json` names it for updates.
+## D-165 People install Plinth with a downloaded .exe
+- Asked for: "plinth should have a .exe installer not install via command line or anything like that", and everything on GitHub to say so.
+- The release workflow already built an installer (NSIS, per user, no administrator rights), but under a name that changes with each version, and the README pointed at a local build folder. The workflow now also publishes it as `Plinth-Setup.exe`, so `releases/latest/download/Plinth-Setup.exe` always gives the newest one. The versioned file stays: `latest.json` names it for updates.
 - The README opens with download, open, start; commands are under Develop, for working on the code. The release page starts with the same steps, and the notes shown inside the app do not.
 - Not done: code signing. Windows SmartScreen warns the first time until the installer is signed with a paid certificate; the README says what to press.
 
@@ -1024,7 +1024,7 @@ One entry per decision: context, decision, reason. Newest last.
 ## D-168 Release builds reuse saved dependencies
 - Asked for: "If there is a way to make them faster why haven't you done it?" The release of 0.3.0 took 12 minutes to publish, of which compiling was 10 min 42 s.
 - **Why it was slow.** The release workflow saved its compiled dependencies under its own tag. GitHub lets a tag's run read caches from the default branch or from that same tag only, so every release compiled everything again. `release-cache.yml` now builds and saves them on `main` when a Cargo file changes, and twice a week, since GitHub deletes a cache unread for 7 days and a new Rust version needs a new one. `release.yml` only reads it. With nothing saved, a release still works and takes the old time.
-- **Archilog's own part.** `archilog-app` compiles in 16 units instead of 1, which cut it from 135 s to 57 s. The program file grows from 32.8 to 36.1 MB. The image, data and scan crates keep one unit, so their code is optimized as before.
+- **Plinth's own part.** `plinth-app` compiles in 16 units instead of 1, which cut it from 135 s to 57 s. The program file grows from 32.8 to 36.1 MB. The image, data and scan crates keep one unit, so their code is optimized as before.
 - **Measured** on GitHub's Windows machines, with the version changed as a release does: compiling took 8 min 29 s with nothing saved, 4 min 42 s to 6 min 6 s with saved dependencies, 3 min 20 s with both changes. The machines vary from run to run.
 - Rejected: turning off link-time optimization. It would drop optimization between crates, and the app's own crates still took longer to compile that way.
 
@@ -1041,7 +1041,7 @@ One entry per decision: context, decision, reason. Newest last.
 ## D-170 Art is framed on the piece
 - Asked for: "when art is added it is auto cropped onto the piece".
 - **The frame is data, not a new file.** `assets.crop` holds the rectangle of the piece in the photo, and `crop_by_hand` says whether a person set it. The photo is never changed (rule 3). Everything that shows an image of art shows the piece: the library, covers, the timeline, collections, the presentation and Copy image. Compare and Duplicates keep the whole photo, because they are about files.
-- **Found on this PC** (`archilog-media/src/piece.rs`), without asking anyone: the wall is flooded from the edges of a 224 px copy, and the one shape that stands clear of it is the piece. It says nothing when it is not clear: a painting that fills the photo, two pictures side by side, a busy room. Then the whole photo stays. When a linked Claude identifies the piece it also gives its place in the photo, which replaces the guess (D-171).
+- **Found on this PC** (`plinth-media/src/piece.rs`), without asking anyone: the wall is flooded from the edges of a 224 px copy, and the one shape that stands clear of it is the piece. It says nothing when it is not clear: a painting that fills the photo, two pictures side by side, a busy room. Then the whole photo stays. When a linked Claude identifies the piece it also gives its place in the photo, which replaces the guess (D-171).
 - **What a person sets is kept.** A frame drawn by hand, or "Show the whole photo", is never replaced by the guess or by Claude.
 - **In the viewer** art opens on the piece. Whole photo (P) shows the room around it, Crop (C) sets the frame: drag the edges, draw a new one, nudge with the arrow keys, or Find the piece. In a narrow window these two are icons. Snips are places in the photo, so drawing one shows the whole photo.
 - **When**: in the same step that adds an image from a folder of art, and when an image is moved to art. New images, in Settings, has the switch (`cropNewArt`).
@@ -1049,7 +1049,7 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-171 The user's own Claude identifies what an image shows
 - Asked for: "people can link their Claude for identification", "not a general Claude hosted by me", and art is "identified by the person's linked Claude".
-- **Two ways to link, both with the user's own account.** An API key from the Claude Console, which works on its own as images arrive and is billed there; and the Claude app, which uses the plan they already pay for (D-172). Signing in to a claude.ai account from inside Archilog is not offered: Anthropic does not let other apps use claude.ai logins. Nothing goes through an account of the developer.
+- **Two ways to link, both with the user's own account.** An API key from the Claude Console, which works on its own as images arrive and is billed there; and the Claude app, which uses the plan they already pay for (D-172). Signing in to a claude.ai account from inside Plinth is not offered: Anthropic does not let other apps use claude.ai logins. Nothing goes through an account of the developer.
 - **The key** is kept in Windows Credential Manager (`src-tauri/src/keychain.rs`), not in settings, exports, backups or logs. The page shows its last four characters.
 - **What is sent** (rule 8 names it): a smaller copy of the photo, its file name, its date, its place if the photo has one, and the names of the tags. To api.anthropic.com and nowhere else. The instructions, the question and the form of the answer are in `src-tauri/src/ask.rs`, the call in `claude.rs`, the queue in `identify.rs`.
 - **Sure, likely, not sure.** A sure answer is filed: the work, who made it, its facts and tags, and the frame around the piece (`fileSureAnswers`). The others wait as suggestions in the Inbox and on the image: Use it (U in triage), or Not this work. An image that already has a work only ever gets a suggestion. "Not this work" on something filed takes it back, with the work and the people that were only added for it.
@@ -1064,20 +1064,20 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-172 The user's Claude app reaches the library over MCP
 - Asked for: "they add the MCP to it or however. Like how mydash works how it's tied into my individual account."
-- **A local extension, not a hosted connector.** MyDash is a website, so claude.ai can sign in to it. Archilog has no server and the library stays on the PC, so the Claude app starts a small program here instead. The user's own plan does the work, and nothing passes through the developer.
+- **A local extension, not a hosted connector.** MyDash is a website, so claude.ai can sign in to it. Plinth has no server and the library stays on the PC, so the Claude app starts a small program here instead. The user's own plan does the work, and nothing passes through the developer.
 - **Three tools**: list the images with no work, look at one photo, save which work it is. There is no tool that deletes, moves or reads anything else. An answer goes through the same rules as one from the API (D-171): sure ones are filed, the others wait as suggestions.
-- **How it is joined up.** Settings makes an extension file (`%APPDATA%\Archilog\claude\Archilog.mcpb`, `src-tauri/src/extension.rs`) and opens it, and the Claude app asks the user to install it. The extension starts `archilog.exe mcp` (`src-tauri/src/mcp.rs`), which speaks MCP and passes each call to the running app (`src-tauri/src/link.rs`).
-- **Off until switched on** (`claudeAppLink`). While on, the app listens on 127.0.0.1 only, on a new port and with a new random token each start. Both are in `%APPDATA%\Archilog\link.json`, which only this Windows user can read, and which is removed when the switch goes off.
-- **One start per message.** The extension starts the program for one message and lets it exit. A copy that stayed open would keep the updater from replacing `archilog.exe`.
+- **How it is joined up.** Settings makes an extension file (`%APPDATA%\Plinth\claude\Plinth.mcpb`, `src-tauri/src/extension.rs`) and opens it, and the Claude app asks the user to install it. The extension starts `plinth.exe mcp` (`src-tauri/src/mcp.rs`), which speaks MCP and passes each call to the running app (`src-tauri/src/link.rs`).
+- **Off until switched on** (`claudeAppLink`). While on, the app listens on 127.0.0.1 only, on a new port and with a new random token each start. Both are in `%APPDATA%\Plinth\link.json`, which only this Windows user can read, and which is removed when the switch goes off.
+- **One start per message.** The extension starts the program for one message and lets it exit. A copy that stayed open would keep the updater from replacing `plinth.exe`.
 - **The user has to ask.** A Claude app does not work by itself, so "Identify with Claude" puts the images first in the list and opens the app with the message ready to send. With an API key linked too, the key is used.
 - Both kinds of MCP client are served: those that open with `initialize` (2025-11-25 and before) and those that send the version with each request (2026-07-28).
 - Some copies of the Claude app on Windows do not open extension files. "Show the file" is there to drag it in by hand, and there is a command for Claude Code.
 
 ## D-173 Photos come in from a memory card and are filed by their work
 - Asked for: "a system where I can view SD cards select the items I want and then move the items to general art or architecture folder in documents or wherever it's set to go. And then when the item is identified the file is renamed based off of custom naming that can be set. And things of the same work are in a folder of the same name".
-- **This changes hard rules 1, 4, 5 and 7**, and only as far as it has to. Archilog may write in a library folder in one case: a photo it brought in itself. Your own files are still only read. `archilog-index/src/filing.rs` is the one module that does it, and it is on the allowlist of `tests/read_only.rs`.
+- **This changes hard rules 1, 4, 5 and 7**, and only as far as it has to. Plinth may write in a library folder in one case: a photo it brought in itself. Your own files are still only read. `plinth-index/src/filing.rs` is the one module that does it, and it is on the allowlist of `tests/read_only.rs`.
 - **What always holds there.** Nothing is overwritten: a name that is taken is an error, also when another program takes it at the same moment (`MoveFileExW` without the replace flag). A file is deleted in one case, when another file was read back and is the same byte for byte; `Checked` is the proof, and nothing else can delete. Two paths that lead to one file are never "a file and its copy". A folder is removed only when it is empty.
-- **Import photos** (Add, or the command palette) lists the cards in this computer, or any folder. Photos are grouped by the day they were taken, and those the library has are marked. A film, or a raw file with no photo beside it, is counted and not shown, because Archilog can't show it. What a camera puts beside a photo (the raw file, a sidecar, the other half of a live photo) goes where the photo goes.
+- **Import photos** (Add, or the command palette) lists the cards in this computer, or any folder. Photos are grouped by the day they were taken, and those the library has are marked. A film, or a raw file with no photo beside it, is counted and not shown, because Plinth can't show it. What a camera puts beside a photo (the raw file, a sidecar, the other half of a live photo) goes where the photo goes.
 - **Move is the default**, as asked. Each photo is copied, the copy is read back from the disk and compared, and only then does the original leave the card. A locked card, or a photo that is protected in the camera, stays on the card, and the end of the import says so. Copy is one press away and is remembered.
 - **Where to**: Art and Architecture in Documents, or a folder chosen for each. The folder is made and added to the library with the first import.
 - **When the work is known** (by hand, by Claude or by a suggestion) the photo moves to a folder for the work and takes the work's name. The usual pattern is `{artist} - {title} ({year})` for both. Settings, New images, has a pattern for the folder and one for the file, for each side, with an example that follows what is typed. A second photo of the work gets a 2. A `/` in the folder pattern makes folders inside folders, and no folder pattern means no folders.
@@ -1086,10 +1086,10 @@ One entry per decision: context, decision, reason. Newest last.
 - **A file that is open elsewhere** stays where it is and is tried again with the next edit.
 - **Not on the undo stack**: undo takes back the edit, and the file follows from that.
 - Known photos are found by size and date first and compared byte by byte before anything is taken off the card. Dates allow for the two-second steps of FAT, and for one hour when the clocks change.
-- Not chosen: renaming files that were already in a library folder. They belong to other programs' projects and links, and the promise that Archilog leaves them alone is worth more. Not chosen either: moving straight off the card, which has no second copy to check against if the card fails halfway.
+- Not chosen: renaming files that were already in a library folder. They belong to other programs' projects and links, and the promise that Plinth leaves them alone is worth more. Not chosen either: moving straight off the card, which has no second copy to check against if the card fails halfway.
 
 ## D-174 A library opens whichever line endings the build had
-- Reported: "archilog now instantly crashing when clicking desktop icon". The installed 0.3.0 stopped with "migration 1 was previously applied but has been modified", before any window and with nothing in the log.
+- Reported: "plinth now instantly crashing when clicking desktop icon". The installed 0.3.0 stopped with "migration 1 was previously applied but has been modified", before any window and with nothing in the log.
 - **Cause.** sqlx keeps a checksum of each migration's exact text in the library. GitHub's Windows machine checks files out with CRLF, this PC with LF, so the first online update (D-160) over a copy from `pnpm push:update` or `pnpm check` refused the library the other had made. Nothing in the library was wrong or changed.
 - **Fix, for new builds:** `.gitattributes` gives `.sql` files LF everywhere.
 - **Fix, for libraries that exist:** before migrating, `Store::open` compares a checksum that does not match with both line endings of the same text, and records its own when one fits. A migration that really differs is still refused.
@@ -1108,7 +1108,7 @@ One entry per decision: context, decision, reason. Newest last.
 
 ## D-176 The library keeps paths the same way on Windows and macOS
 - Asked for: "build a mac os version of this app - should be idenitcal in every way".
-- **How.** A library folder is kept the way its system writes it (`D:\Refs`, `/Users/ada/Refs`). A file is kept relative to its folder, with backslashes on both systems. So a library made on a PC opens on a Mac: press **Find folder…** on each folder in Settings and choose its new place, and every file stays linked. That button is new, and shows on any folder that is offline, so it also serves a drive that changed its letter. `archilog_core::paths` is the one place that joins, splits and compares paths.
+- **How.** A library folder is kept the way its system writes it (`D:\Refs`, `/Users/ada/Refs`). A file is kept relative to its folder, with backslashes on both systems. So a library made on a PC opens on a Mac: press **Find folder…** on each folder in Settings and choose its new place, and every file stays linked. That button is new, and shows on any folder that is offline, so it also serves a drive that changed its letter. `plinth_core::paths` is the one place that joins, splits and compares paths.
 - Names that differ only in capitals are one name on both systems. On a Mac so are the two ways to write "é", because Finder and the file dialogs do not use the same one.
 - macOS allows a backslash in a name. It is kept as U+F05C, so it is never taken for a folder.
 - **What stands for the Windows services.** File identity: the inode and the volume's UUID. Cloud only: the mark macOS puts on a file whose contents are in iCloud (`SF_DATALESS`). HEIC and AVIF: ImageIO. Memory cards: DiskArbitration. Keys: the Keychain. A rename that never overwrites: `renamex_np` with `RENAME_EXCL`, and on a card or a network drive, which do not have it, taking the name first. Background work: the utility quality of service.
@@ -1127,7 +1127,7 @@ One entry per decision: context, decision, reason. Newest last.
 - The interface size uses the zoom of the webview on a Mac. CSS zoom, which Windows keeps, puts the pointer in the wrong place in WebKit.
 
 ## D-178 A Mac copy updates online only
-- The updater plugin replaces the whole `Archilog.app` with the signed one it downloaded, and Archilog starts again. `pnpm push:update`, which stages single files beside an installed Windows copy, is not there: a Mac app is signed as one thing, and a changed file in it breaks the signature.
+- The updater plugin replaces the whole `Plinth.app` with the signed one it downloaded, and Plinth starts again. `pnpm push:update`, which stages single files beside an installed Windows copy, is not there: a Mac app is signed as one thing, and a changed file in it breaks the signature.
 - A copy that runs from the disk image, or from the hidden place where macOS runs a downloaded app that was never moved, can't replace itself. It says that it does not update.
 
 ## D-179 The Mac app is a disk image, for Apple chips and Intel, from macOS 14

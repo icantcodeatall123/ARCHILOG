@@ -1,5 +1,5 @@
 // The part of a photo a snip is shown in. The backend sizes snip cards with the same rule
-// (NormRect::context in crates/archilog-core/src/geometry.rs); the tests use the same values.
+// (NormRect::context in crates/plinth-core/src/geometry.rs); the tests use the same values.
 
 export type Rect = { x: number; y: number; w: number; h: number };
 

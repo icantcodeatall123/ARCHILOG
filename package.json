@@ -1,5 +1,5 @@
 {
-  "name": "archilog",
+  "name": "plinth",
   "private": true,
   "version": "0.4.1",
   "type": "module",
@@ -13,8 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "tauri": "tauri",
-    "bindings": "cargo run -p archilog-app --features devtools --bin gen-bindings",
-    "demo": "cargo run --release -p archilog-app --features devtools --bin demo --",
+    "bindings": "cargo run -p plinth-app --features devtools --bin gen-bindings",
+    "demo": "cargo run --release -p plinth-app --features devtools --bin demo --",
     "check": "node scripts/check.mjs",
     "check:fast": "node scripts/check.mjs --skip-start",
     "smoke:demo": "node scripts/smoke-demo.mjs",

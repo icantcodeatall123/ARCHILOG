@@ -1,5 +1,5 @@
 //! Exports. Writes only to a file the user picked in a save dialog shown by this module, and
-//! never inside a library root (Archilog never writes into roots; docs/DATA_SAFETY.md).
+//! never inside a library root (Plinth never writes into roots; docs/DATA_SAFETY.md).
 
 use std::path::{Path, PathBuf};
 
@@ -17,8 +17,8 @@ fn norm(p: &Path) -> String {
     let p = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     let s = p.to_string_lossy();
     match s.strip_prefix(r"\\?\UNC\") {
-        Some(share) => archilog_core::paths::key(&format!(r"\\{share}")),
-        None => archilog_core::paths::key(&s),
+        Some(share) => plinth_core::paths::key(&format!(r"\\{share}")),
+        None => plinth_core::paths::key(&s),
     }
 }
 
@@ -142,8 +142,8 @@ pub async fn export_snip(
     let ext = pf.ext.clone();
     let png = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, String> {
         let bytes =
-            archilog_index::source::read_all(Path::new(&path), false).map_err(|e| e.to_string())?;
-        archilog_media::render_crop_png(&bytes, &ext, rect, padding, SNIP_LONG_EDGE)
+            plinth_index::source::read_all(Path::new(&path), false).map_err(|e| e.to_string())?;
+        plinth_media::render_crop_png(&bytes, &ext, rect, padding, SNIP_LONG_EDGE)
             .map(|e| e.bytes)
             .map_err(|e| e.to_string())
     })
@@ -240,7 +240,7 @@ pub async fn export_collection(
 ) -> AppResult<Option<ExportReport>> {
     let view = state.store.collection(&collection_id, padding).await?;
     let (result, notes) = if view.info.kind == "smart" {
-        let req = archilog_store::search::SearchRequest {
+        let req = plinth_store::search::SearchRequest {
             query: view.info.query.clone().unwrap_or_default(),
             padding,
             ..Default::default()
@@ -279,7 +279,7 @@ pub async fn export_collection(
         "\u{feff}number,file,kind,title,building,architects,city,country,year,element,tags,note,source\r\n",
     );
     let (mut written, mut failed) = (0u32, 0u32);
-    let mut items: std::collections::HashMap<String, archilog_store::read::ViewerItem> =
+    let mut items: std::collections::HashMap<String, plinth_store::read::ViewerItem> =
         Default::default();
     let kinds: Vec<char> = result.kinds.chars().collect();
     for (i, id) in result.ids.iter().enumerate() {
@@ -343,10 +343,10 @@ pub async fn export_collection(
         let rect = region.map(|r| r.rect);
         let ext_lower = ext.to_lowercase();
         let rendered = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, String> {
-            let bytes = archilog_index::source::read_all(&src, false).map_err(|e| e.to_string())?;
+            let bytes = plinth_index::source::read_all(&src, false).map_err(|e| e.to_string())?;
             match rect {
                 Some(r) => {
-                    archilog_media::render_crop_png(&bytes, &ext_lower, r, padding, SNIP_LONG_EDGE)
+                    plinth_media::render_crop_png(&bytes, &ext_lower, r, padding, SNIP_LONG_EDGE)
                         .map(|e| e.bytes)
                         .map_err(|e| e.to_string())
                 }
@@ -444,10 +444,10 @@ pub async fn export_library_json(
 ) -> AppResult<Option<String>> {
     let data = state.store.export_json().await?;
     let name = format!(
-        "Archilog library {}.json",
+        "Plinth library {}.json",
         chrono::Local::now().format("%Y-%m-%d")
     );
-    let Some(target) = pick_target(&app, &name, ("Archilog library", &["json"])).await? else {
+    let Some(target) = pick_target(&app, &name, ("Plinth library", &["json"])).await? else {
         return Ok(None);
     };
     let text = serde_json::to_vec_pretty(&data).map_err(|e| AppError::Internal {
@@ -466,13 +466,13 @@ pub async fn export_csv(
     state: State<'_, AppState>,
     query: String,
 ) -> AppResult<Option<String>> {
-    let req = archilog_store::search::SearchRequest {
+    let req = plinth_store::search::SearchRequest {
         query: query.clone(),
-        mode: archilog_store::search::ResultMode::FullImages,
+        mode: plinth_store::search::ResultMode::FullImages,
         ..Default::default()
     };
     let result = state.store.search(&req).await?;
-    let name = format!("Archilog {}.csv", chrono::Local::now().format("%Y-%m-%d"));
+    let name = format!("Plinth {}.csv", chrono::Local::now().format("%Y-%m-%d"));
     let Some(target) = pick_target(&app, &name, ("CSV", &["csv"])).await? else {
         return Ok(None);
     };
@@ -481,18 +481,18 @@ pub async fn export_csv(
     Ok(Some(target.to_string_lossy().to_string()))
 }
 
-/// Import an Archilog JSON export: images are matched by content hash; nothing is removed.
+/// Import a Plinth JSON export: images are matched by content hash; nothing is removed.
 /// A backup is taken first ("before-import").
 #[tauri::command]
 #[specta::specta]
 pub async fn import_library_json(
     app: AppHandle,
     state: State<'_, AppState>,
-) -> AppResult<Option<archilog_store::interchange::ImportReport>> {
+) -> AppResult<Option<plinth_store::interchange::ImportReport>> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     app.dialog()
         .file()
-        .add_filter("Archilog library", &["json"])
+        .add_filter("Plinth library", &["json"])
         .pick_file(move |p| {
             let _ = tx.send(p);
         });
@@ -502,8 +502,8 @@ pub async fn import_library_json(
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
-    // Read with share flags, like every file Archilog opens.
-    let bytes = tokio::task::spawn_blocking(move || archilog_index::source::read_all(&path, false))
+    // Read with share flags, like every file Plinth opens.
+    let bytes = tokio::task::spawn_blocking(move || plinth_index::source::read_all(&path, false))
         .await
         .map_err(|e| AppError::Internal {
             message: e.to_string(),
@@ -511,13 +511,13 @@ pub async fn import_library_json(
         .map_err(|e| AppError::Io {
             message: e.to_string(),
         })?;
-    let data: archilog_store::interchange::LibraryJson =
+    let data: plinth_store::interchange::LibraryJson =
         serde_json::from_slice(&bytes).map_err(|e| AppError::Invalid {
-            message: format!("not an Archilog library file: {e}"),
+            message: format!("not a Plinth library file: {e}"),
         })?;
-    archilog_store::backup::create(&state.store, &state.paths.backups, "before-import").await?;
+    plinth_store::backup::create(&state.store, &state.paths.backups, "before-import").await?;
     let report = state.store.import_json(&data).await?;
     tracing::info!(target: "export", ?report, "library imported");
-    crate::events::emit_changed(&app, archilog_core::command::ChangeSet::everything());
+    crate::events::emit_changed(&app, plinth_core::command::ChangeSet::everything());
     Ok(Some(report))
 }

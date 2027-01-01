@@ -1,6 +1,6 @@
-//! The `archilog` custom URI scheme: thumbnails, previews, crops, and originals by id.
-//! WebView2 requests it as `http://archilog.localhost/<kind>/<id>?...`. URLs carry ids, never
-//! paths. Originals are read through `archilog-index::source` (read-only, shared). Work runs off
+//! The `plinth` custom URI scheme: thumbnails, previews, crops, and originals by id.
+//! WebView2 requests it as `http://plinth.localhost/<kind>/<id>?...`. URLs carry ids, never
+//! paths. Originals are read through `plinth-index::source` (read-only, shared). Work runs off
 //! the main thread; cache hits are read straight from disk.
 //!
 //! `/map/...` serves the offline basemap bundled with the app (resources/map): the PMTiles world
@@ -10,14 +10,14 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use archilog_core::geometry::NormRect;
-use archilog_media::cache::DiskCache;
+use plinth_core::geometry::NormRect;
+use plinth_media::cache::DiskCache;
 use tauri::http::{Request, Response, StatusCode, header};
 use tauri::{Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
 use crate::state::AppState;
 
-pub const SCHEME: &str = "archilog";
+pub const SCHEME: &str = "plinth";
 const JPEG_Q: u8 = 85;
 /// Twice the size of a tile in the import grid, for screens with small pixels.
 const CARD_SIZE: u32 = 360;
@@ -293,7 +293,7 @@ async fn read_original(
     let allow_cloud = false;
     let path = pf.path.clone();
     let bytes = tokio::task::spawn_blocking(move || {
-        archilog_index::source::read_all(Path::new(&path), allow_cloud)
+        plinth_index::source::read_all(Path::new(&path), allow_cloud)
     })
     .await
     .map_err(internal)?
@@ -331,7 +331,7 @@ async fn resized(
     }
     let (bytes, ext, _) = read_original(state, asset_id).await?;
     let enc = tokio::task::spawn_blocking(move || {
-        archilog_media::render_resized(&bytes, &ext, size, JPEG_Q)
+        plinth_media::render_resized(&bytes, &ext, size, JPEG_Q)
     })
     .await
     .map_err(internal)?
@@ -375,7 +375,7 @@ async fn original(state: &AppState, asset_id: &str) -> Served {
         // TIFF and HEIC/HEIF are converted at full size.
         _ => {
             let enc = tokio::task::spawn_blocking(move || {
-                archilog_media::render_resized(&bytes, &ext, u32::MAX, 92)
+                plinth_media::render_resized(&bytes, &ext, u32::MAX, 92)
             })
             .await
             .map_err(internal)?
@@ -472,7 +472,7 @@ async fn cut_out(state: &AppState, cache: &Arc<DiskCache>, cut: Cut<'_>, size: u
     let (bytes, ext, _) = read_original(state, asset_id).await?;
     let padding = f64::from(pad_pct) / 100.0;
     let enc = tokio::task::spawn_blocking(move || {
-        archilog_media::render_crop(&bytes, &ext, rect, padding, size, JPEG_Q)
+        plinth_media::render_crop(&bytes, &ext, rect, padding, size, JPEG_Q)
     })
     .await
     .map_err(internal)?

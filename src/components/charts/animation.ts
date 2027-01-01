@@ -1,7 +1,7 @@
 import type { Transition } from "motion/react";
 
 /** Default clip-reveal easing for cartesian charts. */
-// Archilog: every transition eases out strongly (D-107), the charts too.
+// Plinth: every transition eases out strongly (D-107), the charts too.
 export const DEFAULT_ANIMATION_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 export const DEFAULT_ANIMATION_DURATION_MS = 1100;

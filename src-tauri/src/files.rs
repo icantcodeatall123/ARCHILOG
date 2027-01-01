@@ -3,9 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use archilog_core::command::{ChangeSet, Command, EntityKind, RuleActions};
-use archilog_core::model::Domain;
-use archilog_store::index_db::RootInfo;
+use plinth_core::command::{ChangeSet, Command, EntityKind, RuleActions};
+use plinth_core::model::Domain;
+use plinth_store::index_db::RootInfo;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -23,7 +23,7 @@ pub(crate) fn svc(state: &AppState) -> AppResult<std::sync::Arc<crate::indexing:
     })
 }
 
-fn root_err(e: archilog_index::roots::RootError) -> AppError {
+fn root_err(e: plinth_index::roots::RootError) -> AppError {
     AppError::Invalid {
         message: e.to_string(),
     }
@@ -46,7 +46,7 @@ pub async fn add_root(
 ) -> AppResult<RootInfo> {
     let settings = crate::settings::load(&state.store).await;
     let added =
-        archilog_index::roots::add_folder(&state.store, Path::new(&path), &settings.file_types)
+        plinth_index::roots::add_folder(&state.store, Path::new(&path), &settings.file_types)
             .await
             .map_err(root_err)?;
     let changes = svc(&state)?.take_over(&added).await;
@@ -138,7 +138,7 @@ pub async fn remap_root(
     id: String,
     path: String,
 ) -> AppResult<RootInfo> {
-    archilog_index::roots::remap_root(&state.store, &id, Path::new(&path))
+    plinth_index::roots::remap_root(&state.store, &id, Path::new(&path))
         .await
         .map_err(root_err)?;
     let s = svc(&state)?;
@@ -198,7 +198,7 @@ async fn file_path(
         .bind(f)
         .fetch_optional(&state.store.pool)
         .await
-        .map_err(archilog_store::StoreError::from)?,
+        .map_err(plinth_store::StoreError::from)?,
         None => sqlx::query_as(
             "SELECT ro.path, f.rel_path, f.status, ro.status, ro.label FROM files f JOIN roots ro ON ro.id = f.root_id
              WHERE f.asset_id = ? ORDER BY f.is_primary DESC, f.status = 'ok' DESC LIMIT 1",
@@ -206,7 +206,7 @@ async fn file_path(
         .bind(asset_id)
         .fetch_optional(&state.store.pool)
         .await
-        .map_err(archilog_store::StoreError::from)?,
+        .map_err(plinth_store::StoreError::from)?,
     };
     let (root, rel, _status, root_status, label) = row.ok_or(AppError::NotFound {
         entity: "file".into(),
@@ -215,7 +215,7 @@ async fn file_path(
     if root_status == "offline" {
         return Err(AppError::RootOffline { root: label });
     }
-    Ok((archilog_core::paths::join(&root, &rel), root, label))
+    Ok((plinth_core::paths::join(&root, &rel), root, label))
 }
 
 /// Open Explorer with the file selected. If the file is gone, open its nearest existing parent.
@@ -229,7 +229,7 @@ pub async fn reveal_in_explorer(
 ) -> AppResult<RevealResult> {
     let (path, root, label) = file_path(&state, &asset_id, file_id.as_deref()).await?;
     let p = PathBuf::from(&path);
-    if archilog_index::source::exists(&p) {
+    if plinth_index::source::exists(&p) {
         app.opener()
             .reveal_item_in_dir(&p)
             .map_err(|e| AppError::Io {
@@ -241,12 +241,12 @@ pub async fn reveal_in_explorer(
             path,
         });
     }
-    if !archilog_index::source::exists(Path::new(&root)) {
+    if !plinth_index::source::exists(Path::new(&root)) {
         return Err(AppError::RootOffline { root: label });
     }
     let mut dir = p.parent().map(Path::to_path_buf);
     while let Some(d) = dir.clone() {
-        if archilog_index::source::exists(&d) {
+        if plinth_index::source::exists(&d) {
             break;
         }
         dir = d.parent().map(Path::to_path_buf);
@@ -272,7 +272,7 @@ pub async fn open_with_default_app(
     asset_id: String,
 ) -> AppResult<()> {
     let (path, _, _) = file_path(&state, &asset_id, None).await?;
-    if !archilog_index::source::exists(Path::new(&path)) {
+    if !plinth_index::source::exists(Path::new(&path)) {
         return Err(AppError::FileMissing { path });
     }
     app.opener()
@@ -342,11 +342,11 @@ pub async fn copy_image(
     let ext = pf.ext.clone();
     let (rgba, w, h) =
         tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, u32, u32), String> {
-            let bytes = archilog_index::source::read_all(Path::new(&path), false)
+            let bytes = plinth_index::source::read_all(Path::new(&path), false)
                 .map_err(|e| e.to_string())?;
             let enc = match rect {
-                Some(r) => archilog_media::render_crop(&bytes, &ext, r, padding, 4096, 95),
-                None => archilog_media::render_resized(&bytes, &ext, 8192, 95),
+                Some(r) => plinth_media::render_crop(&bytes, &ext, r, padding, 4096, 95),
+                None => plinth_media::render_resized(&bytes, &ext, 8192, 95),
             }
             .map_err(|e| e.to_string())?;
             let img = image::load_from_memory(&enc.bytes)
@@ -388,14 +388,14 @@ pub async fn missing_files(state: State<'_, AppState>) -> AppResult<Vec<MissingF
     )
     .fetch_all(&state.store.pool)
     .await
-    .map_err(archilog_store::StoreError::from)?;
+    .map_err(plinth_store::StoreError::from)?;
     Ok(rows
         .into_iter()
         .map(|(file_id, asset_id, root_label, root, rel)| MissingFile {
             file_id,
             asset_id,
             root_label,
-            path: archilog_core::paths::join(&root, &rel),
+            path: plinth_core::paths::join(&root, &rel),
         })
         .collect())
 }
@@ -420,7 +420,7 @@ pub async fn relink(
     from: Option<String>,
     to: Option<String>,
 ) -> AppResult<RelinkResult> {
-    use archilog_index::relink;
+    use plinth_index::relink;
     let result = match mode.as_str() {
         "file" => {
             let (Some(f), Some(p)) = (file_ids.first(), path) else {
@@ -515,7 +515,7 @@ pub struct IntakePreview {
 
 pub(crate) fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<String> {
     if settings.file_types.is_empty() {
-        archilog_media::DEFAULT_EXTENSIONS
+        plinth_media::DEFAULT_EXTENSIONS
             .iter()
             .map(|e| e.to_string())
             .collect()
@@ -525,7 +525,7 @@ pub(crate) fn file_types_of(settings: &crate::settings::AppSettings) -> Vec<Stri
 }
 
 fn norm(p: &str) -> String {
-    archilog_core::paths::key(p)
+    plinth_core::paths::key(p)
 }
 
 fn name_of(path: &str) -> String {
@@ -556,7 +556,7 @@ pub async fn intake_preview(
         if !seen.insert(lower.clone()) {
             continue;
         }
-        let is_dir = archilog_index::source::stat(Path::new(&p)).is_ok_and(|s| s.is_dir);
+        let is_dir = plinth_index::source::stat(Path::new(&p)).is_ok_and(|s| s.is_dir);
         // The whole folder of the library that holds this path, if any.
         let whole = roots.iter().find(|r| {
             let rl = norm(&r.path);
@@ -583,10 +583,10 @@ pub async fn intake_preview(
                     .extend(assets_under(&state, &r.id, &norm(&r.path), &lower).await?);
             }
             let (count, capped) = if matches!(state_name, "new" | "widen") {
-                let filter = archilog_index::walk::Filter::new(&types, &[]);
+                let filter = plinth_index::walk::Filter::new(&types, &[]);
                 let dir = PathBuf::from(&p);
                 tokio::task::spawn_blocking(move || {
-                    archilog_index::walk::count(&dir, &filter, COUNT_CAP)
+                    plinth_index::walk::count(&dir, &filter, COUNT_CAP)
                 })
                 .await
                 .unwrap_or((0, false))
@@ -671,17 +671,17 @@ async fn assets_under(
             .bind(root_id)
             .fetch_all(&state.store.pool)
             .await
-            .map_err(archilog_store::StoreError::from)?
+            .map_err(plinth_store::StoreError::from)?
     } else {
         sqlx::query_scalar(
             "SELECT DISTINCT asset_id FROM files WHERE root_id = ? AND asset_id IS NOT NULL AND (rel_path_lower = ? OR rel_path_lower LIKE ? ESCAPE '\\') LIMIT 10000",
         )
         .bind(root_id)
         .bind(&rel)
-        .bind(format!("{}\\\\%", archilog_store::util::like_escape(&rel)))
+        .bind(format!("{}\\\\%", plinth_store::util::like_escape(&rel)))
         .fetch_all(&state.store.pool)
         .await
-        .map_err(archilog_store::StoreError::from)?
+        .map_err(plinth_store::StoreError::from)?
     };
     Ok(ids)
 }
@@ -732,7 +732,7 @@ pub async fn intake_add(
     let mut cs = ChangeSet::default();
 
     for path in folders {
-        let added = match archilog_index::roots::add_folder(
+        let added = match plinth_index::roots::add_folder(
             &state.store,
             Path::new(&path),
             &settings.file_types,
@@ -782,7 +782,7 @@ pub async fn intake_add(
 
     if !files.is_empty() {
         let paths: Vec<PathBuf> = files.into_iter().map(PathBuf::from).collect();
-        let r = archilog_index::roots::add_files(&state.store, &paths, &settings.file_types)
+        let r = plinth_index::roots::add_files(&state.store, &paths, &settings.file_types)
             .await
             .map_err(root_err)?;
         s.refresh_roots().await;

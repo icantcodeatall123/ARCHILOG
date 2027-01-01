@@ -37,7 +37,7 @@ Before the Mac App Store: Apple has rules of its own for buying inside an app fr
 
 ## Trying it without any account
 
-`node server/test/local.ts` runs the real server with stand-ins for Google and Stripe and prints its address. Start a development build with `ARCHILOG_PREMIUM_SERVER` set to that address. The Rust tests in `premium.rs` do the same (Node 22.18 or newer); `pnpm test` runs the server's own tests.
+`node server/test/local.ts` runs the real server with stand-ins for Google and Stripe and prints its address. Start a development build with `PLINTH_PREMIUM_SERVER` set to that address. The Rust tests in `premium.rs` do the same (Node 22.18 or newer); `pnpm test` runs the server's own tests.
 
 ## Suggested split
 

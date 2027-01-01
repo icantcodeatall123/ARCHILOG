@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use archilog_core::command::{ChangeSet, Command, EntityKind, PieceFrame};
-use archilog_core::geometry::NormRect;
+use plinth_core::command::{ChangeSet, Command, EntityKind, PieceFrame};
+use plinth_core::geometry::NormRect;
 use tauri::{AppHandle, State};
 
 use crate::commands::{self, CommandResult};
@@ -32,14 +32,14 @@ async fn look(svc: &IndexService, asset_id: &str) -> Option<NormRect> {
         let small = match (cached, file) {
             (Some(bytes), _) => bytes,
             (None, Some(f)) if f.status == "ok" => {
-                let bytes = archilog_index::source::read_all(Path::new(&f.path), false).ok()?;
-                archilog_media::render_resized(&bytes, &f.ext, LOOK_AT, 85)
+                let bytes = plinth_index::source::read_all(Path::new(&f.path), false).ok()?;
+                plinth_media::render_resized(&bytes, &f.ext, LOOK_AT, 85)
                     .ok()?
                     .bytes
             }
             _ => return None,
         };
-        archilog_media::piece::find_in(&small)
+        plinth_media::piece::find_in(&small)
     })
     .await
     .ok()?

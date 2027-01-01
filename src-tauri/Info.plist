@@ -4,17 +4,17 @@
 <dict>
   <!-- What macOS says when it asks whether the app may read one of these places. -->
   <key>NSDesktopFolderUsageDescription</key>
-  <string>Archilog shows the photos in the folders you add to your library.</string>
+  <string>Plinth shows the photos in the folders you add to your library.</string>
   <key>NSDocumentsFolderUsageDescription</key>
-  <string>Archilog shows the photos in the folders you add to your library.</string>
+  <string>Plinth shows the photos in the folders you add to your library.</string>
   <key>NSDownloadsFolderUsageDescription</key>
-  <string>Archilog shows the photos in the folders you add to your library.</string>
+  <string>Plinth shows the photos in the folders you add to your library.</string>
   <key>NSFileProviderDomainUsageDescription</key>
-  <string>Archilog shows the photos in the folders you add to your library.</string>
+  <string>Plinth shows the photos in the folders you add to your library.</string>
   <key>NSNetworkVolumesUsageDescription</key>
-  <string>Archilog shows the photos in the folders you add to your library.</string>
+  <string>Plinth shows the photos in the folders you add to your library.</string>
   <key>NSRemovableVolumesUsageDescription</key>
-  <string>Archilog shows the photos on a memory card or a drive, and brings in the ones you pick.</string>
+  <string>Plinth shows the photos on a memory card or a drive, and brings in the ones you pick.</string>
   <!-- It only uses the encryption of HTTPS, so the App Store needs no papers for it. -->
   <key>ITSAppUsesNonExemptEncryption</key>
   <false/>

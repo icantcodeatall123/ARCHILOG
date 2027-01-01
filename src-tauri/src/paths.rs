@@ -1,25 +1,25 @@
-//! Archilog's own folders. Everything Archilog writes lives under these paths, never in a root.
+//! Plinth's own folders. Everything Plinth writes lives under these paths, never in a root.
 
 use std::path::{Path, PathBuf};
 
-use archilog_core::APP_NAME;
+use plinth_core::APP_NAME;
 use tauri::{AppHandle, Manager, Runtime};
 
 #[derive(Debug, Clone)]
 pub struct AppPaths {
-    /// %APPDATA%\Archilog, on macOS ~/Library/Application Support/Archilog: database, backups,
+    /// %APPDATA%\Plinth, on macOS ~/Library/Application Support/Plinth: database, backups,
     /// settings, logs.
     pub data: PathBuf,
     pub backups: PathBuf,
     pub logs: PathBuf,
-    /// %LOCALAPPDATA%\Archilog\cache, on macOS ~/Library/Caches/Archilog: thumbnails, previews,
+    /// %LOCALAPPDATA%\Plinth\cache, on macOS ~/Library/Caches/Plinth: thumbnails, previews,
     /// crops.
     pub cache: PathBuf,
 }
 
 /// A run that redirects the data folders is a test.
 fn is_test_run() -> bool {
-    ["ARCHILOG_SMOKE", "ARCHILOG_DATA_DIR", "ARCHILOG_CACHE_DIR"]
+    ["PLINTH_SMOKE", "PLINTH_DATA_DIR", "PLINTH_CACHE_DIR"]
         .iter()
         .any(|v| std::env::var_os(v).is_some())
 }
@@ -60,7 +60,7 @@ pub fn install_dir() -> Option<PathBuf> {
     let dir = exe.parent()?;
     let installed = exe
         .file_name()
-        .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("archilog.exe"))
+        .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("plinth.exe"))
         && dir.join("uninstall.exe").exists();
     installed.then(|| dir.to_path_buf())
 }
@@ -70,11 +70,11 @@ impl AppPaths {
         // The Tauri path API gives the folders of the system: %APPDATA% and %LOCALAPPDATA%,
         // Application Support and Caches. We append the display name instead of the bundle
         // identifier, so that the user knows the folder when they see it (see DECISIONS.md).
-        let data = match std::env::var_os("ARCHILOG_DATA_DIR") {
+        let data = match std::env::var_os("PLINTH_DATA_DIR") {
             Some(dir) => PathBuf::from(dir),
             None => app.path().data_dir()?.join(APP_NAME),
         };
-        let cache = match std::env::var_os("ARCHILOG_CACHE_DIR") {
+        let cache = match std::env::var_os("PLINTH_CACHE_DIR") {
             Some(dir) => PathBuf::from(dir),
             // macOS clears ~/Library/Caches when a disk is full, and leaves it out of Time Machine.
             None if cfg!(target_os = "macos") => app.path().cache_dir()?.join(APP_NAME),
@@ -102,7 +102,7 @@ impl AppPaths {
 
 /// `AppPaths::data` for a process without the Tauri app: the one the Claude app starts.
 pub fn data_dir_alone() -> Option<PathBuf> {
-    if let Some(dir) = std::env::var_os("ARCHILOG_DATA_DIR") {
+    if let Some(dir) = std::env::var_os("PLINTH_DATA_DIR") {
         return Some(PathBuf::from(dir));
     }
     let home = || std::env::var_os("HOME").map(PathBuf::from);
@@ -116,7 +116,7 @@ pub fn data_dir_alone() -> Option<PathBuf> {
     base.map(|b| b.join(APP_NAME))
 }
 
-/// Write one of Archilog's own small files whole, for this user's eyes: the address and token of
+/// Write one of Plinth's own small files whole, for this user's eyes: the address and token of
 /// the Claude app link, the extension for the Claude app, and the key file of development builds.
 pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
@@ -149,16 +149,12 @@ mod tests {
     #[test]
     fn an_app_in_its_disk_image_can_not_update() {
         let kept = |p: &str| is_kept_bundle(Path::new(p));
-        assert!(kept("/Applications/Archilog.app/Contents/MacOS/archilog"));
-        assert!(kept(
-            "/Users/ada/Desktop/Archilog.app/Contents/MacOS/archilog"
-        ));
+        assert!(kept("/Applications/Plinth.app/Contents/MacOS/plinth"));
+        assert!(kept("/Users/ada/Desktop/Plinth.app/Contents/MacOS/plinth"));
+        assert!(!kept("/Volumes/Plinth/Plinth.app/Contents/MacOS/plinth"));
         assert!(!kept(
-            "/Volumes/Archilog/Archilog.app/Contents/MacOS/archilog"
+            "/private/var/folders/x/T/AppTranslocation/1-2/d/Plinth.app/Contents/MacOS/plinth"
         ));
-        assert!(!kept(
-            "/private/var/folders/x/T/AppTranslocation/1-2/d/Archilog.app/Contents/MacOS/archilog"
-        ));
-        assert!(!kept("/Users/ada/code/target/release/archilog"));
+        assert!(!kept("/Users/ada/code/target/release/plinth"));
     }
 }

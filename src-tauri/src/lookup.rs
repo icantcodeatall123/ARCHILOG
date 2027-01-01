@@ -1,4 +1,4 @@
-//! The work lookup, one of the few places where Archilog reaches the internet (CLAUDE.md rule 8,
+//! The work lookup, one of the few places where Plinth reaches the internet (CLAUDE.md rule 8,
 //! D-082).
 //!
 //! It runs only when the user presses Look up, it talks only to Wikidata (the search API and the
@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use archilog_core::text::fold;
+use plinth_core::text::fold;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
@@ -22,7 +22,7 @@ const SEARCH_URL: &str = "https://www.wikidata.org/w/api.php";
 const QUERY_URL: &str = "https://query.wikidata.org/sparql";
 /// A plain client name, with nothing about the user or their library in it.
 const AGENT: &str = concat!(
-    "Archilog/",
+    "Plinth/",
     env!("CARGO_PKG_VERSION"),
     " (desktop architecture image library)"
 );
