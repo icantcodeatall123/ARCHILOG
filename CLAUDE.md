@@ -1,6 +1,6 @@
 # Plinth
 
-A local Windows desktop app: a visual database of architecture and art: images, elements, works, and the people who made them. Tauri 2 (Rust backend, React in WebView2). No accounts, no server, no telemetry, and no network use except what rule 8 lists.
+A local Windows desktop app: a visual database of architecture and art: images, elements, works, and the people who made them. Tauri 2 (Rust backend, React in WebView2). No telemetry, no accounts and no server (except premium's, which is built and switched off, D-181), and no network use except what rule 8 lists.
 
 ## Hard rules (these come first)
 
@@ -11,7 +11,7 @@ A local Windows desktop app: a visual database of architecture and art: images, 
 5. Files outside Plinth's folders are created only for an explicit export with a save dialog, or an import into the import folders (D-173).
 6. Cloud placeholders (OneDrive etc.) are never hydrated during a scan unless the user enables it for that root.
 7. `crates/plinth-index/tests/read_only.rs` scans the source for write calls and fails if one appears outside the allowlist (see docs/DATA_SAFETY.md). Never weaken it.
-8. No network calls in the app, with three exceptions. The update check (`src-tauri/src/update.rs`, D-160) reads `latest.json` from the releases of the public `plinth-releases` repo (D-175) once at each start of an installed copy, and downloads the release it names when it is newer; it sends nothing about the library or the user, and the installer runs only when the user presses Restart to update. And the work lookup (`src-tauri/src/lookup.rs`, D-082; new work and Edit work, D-129) reaches Wikidata only when the user presses Look up, and sends the name they typed; the city and state typed in the same form are sent only when no work by that name is there (D-131). And the linked Claude (`src-tauri/src/claude.rs`, D-171) reaches api.anthropic.com only with the key the user gave, and sends a smaller copy of the photo, its file name, date and place, and the names of the tags. Nothing else goes online. No remote fonts. No analytics. The Claude app's link (`src-tauri/src/link.rs`, D-172) listens on 127.0.0.1 only, only while it is switched on, and only for requests with this start's token.
+8. No network calls in the app, with four exceptions. The update check (`src-tauri/src/update.rs`, D-160) reads `latest.json` from the releases of the public `plinth-releases` repo (D-175) once at each start of an installed copy, and downloads the release it names when it is newer; it sends nothing about the library or the user, and the installer runs only when the user presses Restart to update. And the work lookup (`src-tauri/src/lookup.rs`, D-082; new work and Edit work, D-129) reaches Wikidata only when the user presses Look up, and sends the name they typed; the city and state typed in the same form are sent only when no work by that name is there (D-131). And the linked Claude (`src-tauri/src/claude.rs`, D-171) reaches api.anthropic.com only with the key the user gave, and sends a smaller copy of the photo, its file name, date and place, and the names of the tags. And premium (`src-tauri/src/premium.rs`, D-181) reaches the membership server (`server/`) only in a build that has its address, which none has yet: when the user links a Google account or buys, and once at each start while linked. It sends the name of this computer and its system, nothing about the library, and while it waits for the browser it listens on 127.0.0.1. Nothing else goes online. No remote fonts. No analytics. The Claude app's link (`src-tauri/src/link.rs`, D-172) listens on 127.0.0.1 only, only while it is switched on, and only for requests with this start's token.
 
 ## Stack
 
@@ -50,7 +50,7 @@ A local Windows desktop app: a visual database of architecture and art: images, 
 
 ## Docs
 
-`docs/PLAN.md` phases and acceptance, `docs/ARCHITECTURE.md`, `docs/DATA_SAFETY.md`, `docs/TAXONOMY.md`, `docs/DECISIONS.md` (add an entry for every decision), `docs/PROGRESS.md` (update at the end of each phase), `docs/UNTESTED.md` (what is committed but not yet tested).
+`docs/PLAN.md` phases and acceptance, `docs/ARCHITECTURE.md`, `docs/DATA_SAFETY.md`, `docs/TAXONOMY.md`, `docs/PREMIUM.md` (how premium works and how to turn it on), `docs/DECISIONS.md` (add an entry for every decision), `docs/PROGRESS.md` (update at the end of each phase), `docs/UNTESTED.md` (what is committed but not yet tested).
 
 ## Git
 

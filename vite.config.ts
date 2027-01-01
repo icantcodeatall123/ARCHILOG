@@ -75,12 +75,21 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
   },
   test: {
-    environment: "jsdom",
     globals: false,
-    setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
-    css: false,
-    // Most tests render the whole app in jsdom; run in parallel they take 2 to 5 s each.
-    testTimeout: 15_000,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "app",
+          environment: "jsdom",
+          setupFiles: ["./src/test/setup.ts"],
+          include: ["src/**/*.test.{ts,tsx}"],
+          css: false,
+          // Most tests render the whole app in jsdom; run in parallel they take 2 to 5 s each.
+          testTimeout: 15_000,
+        },
+      },
+      { test: { name: "server", environment: "node", include: ["server/**/*.test.ts"] } },
+    ],
   },
 });

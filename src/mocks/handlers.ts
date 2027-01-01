@@ -1,5 +1,5 @@
 import type { MockCommandHandlers } from "@/ipc/bindings";
-import type { AppSettings, CardInfo, CardPhotoInfo, ClaudeState, JobProgress, UpdateStatus } from "@/ipc/types";
+import type { AppSettings, CardInfo, CardPhotoInfo, ClaudeState, JobProgress, PremiumDevice, PremiumState, UpdateStatus } from "@/ipc/types";
 import { createFixtureDb } from "./fixtures";
 import { MockEngine } from "./engine";
 
@@ -46,6 +46,10 @@ export type MockContext = {
   engine: MockEngine;
   /** The linked Claude: tests link one or give it a problem here. */
   claude: Pick<ClaudeState, "keyEnds" | "problem" | "offered" | "appSeen">;
+  /** Premium: tests buy it or link a computer here. */
+  premium: PremiumState;
+  /** Other computers the Google account is linked to already. */
+  otherDevices: PremiumDevice[];
   settings: AppSettings;
   /** Memory cards in this computer, and what is on them. */
   cards: (CardInfo & { photos: CardPhotoInfo[]; other: number })[];
@@ -83,6 +87,8 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     settings: ctx?.settings ?? { ...DEFAULT_SETTINGS },
     calls: ctx?.calls ?? [],
     claude: ctx?.claude ?? { keyEnds: null, problem: null, offered: 0, appSeen: false },
+    premium: ctx?.premium ?? { available: true, email: null, premium: false, devices: [] },
+    otherDevices: ctx?.otherDevices ?? [],
     cards: ctx?.cards ?? [createCard()],
     jobs: ctx?.jobs ?? [],
     update: ctx?.update ?? { build: "dev", enabled: false, ready: null },
@@ -95,7 +101,34 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     c.calls.push({ cmd, args });
     return delay().then(f);
   };
+  const linkThis = () => {
+    const here: PremiumDevice = { id: "d-this", name: "HOME", platform: "windows", linkedAt: Date.now(), current: true };
+    c.premium = { ...c.premium, email: "ada@example.com", devices: [...c.otherDevices, here] };
+    return { status: "linked" as const };
+  };
   const handlers: Partial<MockCommandHandlers> = {
+    premiumState: () => rec("premiumState", null, () => c.premium),
+    refreshPremium: () => rec("refreshPremium", null, () => c.premium),
+    linkGoogle: () => rec("linkGoogle", null, () => (c.otherDevices.length < 2 ? linkThis() : { status: "deviceLimit" as const, devices: c.otherDevices })),
+    cancelLinkGoogle: () => rec("cancelLinkGoogle", null, () => null),
+    replaceDevice: ({ id }) =>
+      rec("replaceDevice", id, () => {
+        c.otherDevices = c.otherDevices.filter((d) => d.id !== id);
+        return linkThis();
+      }),
+    unlinkDevice: ({ id }) =>
+      rec("unlinkDevice", id, () => {
+        c.otherDevices = c.otherDevices.filter((d) => d.id !== id);
+        const devices = c.premium.devices.filter((d) => d.id !== id);
+        c.premium = devices.some((d) => d.current) ? { ...c.premium, devices } : { ...c.premium, email: null, premium: false, devices: [] };
+        return null;
+      }),
+    // Browser mode has no Stripe: it is paid at once.
+    buyPremium: () =>
+      rec("buyPremium", null, () => {
+        c.premium = { ...c.premium, premium: true };
+        return true;
+      }),
     appInfo: () =>
       rec("appInfo", null, () => ({
         name: "Plinth",
