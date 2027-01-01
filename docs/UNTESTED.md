@@ -26,8 +26,9 @@ On Linux `identity.rs`'s `new_rename_move_copy_edit_delete` fails now and then (
 
 D-181 (premium, switched off): the server's tests, the page's tests and the Rust tests against the real server code passed on Linux, with stand-ins for Google and Stripe. The server also started on Cloudflare's own runtime with its database. Not tried: a real Google account, a real Stripe payment, the browser coming back on Windows and macOS, and the link in Credential Manager and the Mac's Keychain. It can only be tried once the accounts exist. In this build, check that Settings has no Premium page and that the list in Settings scrolls in a small window.
 
-D-176 to D-179 (the Mac version). The code was type-checked on Linux, and built, tested and started on a GitHub Mac. Nobody has used it on a real Mac yet. Only a real Mac can show these:
+D-176 to D-179 (the Mac version). On GitHub's machines (2026-12-31) the Mac app was built for both chips and started on both, every Rust and interface test passed, and pictures were taken of the library, a work, the viewer, Settings, Insights, the command palette, dark mode, full screen, the menus and the install window; dragging the window, a double click on its bar, and a window larger than the screen were tried too. The Windows app was built, passed the same tests but the two in `heif.rs`, and started. Nobody has used it on a real Mac yet. Only a real Mac can show these:
 
+- **The map.** It loaded and drew on GitHub's Mac, but that machine shows no WebGL drawing at all, not even a plain red square, so nobody has seen it.
 - **First start**: the message about an app Apple does not know, and Open Anyway in System Settings → Privacy & Security (gone once the app is notarized).
 - **Permissions**: macOS asks once before the first read of Pictures, Documents, Desktop, an external drive and a network drive, with the text of `Info.plist`; after No, the folder is offline and the app says so.
 - **Memory cards** (`cards.rs`): a card shows up and goes, as on Windows; moving photos off a FAT or exFAT card; ejecting the card after.
