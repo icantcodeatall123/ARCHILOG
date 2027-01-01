@@ -47,7 +47,9 @@ export type MockContext = {
   /** The linked Claude: tests link one or give it a problem here. */
   claude: Pick<ClaudeState, "keyEnds" | "problem" | "offered" | "appSeen">;
   /** Premium: tests buy it or link a computer here. */
-  premium: PremiumState;
+  premium: Omit<PremiumState, "locked" | "imageLimit">;
+  /** A build that sells premium: what is for members is locked until `premium.premium`. */
+  sells: boolean;
   /** Other computers the Google account is linked to already. */
   otherDevices: PremiumDevice[];
   settings: AppSettings;
@@ -88,6 +90,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     calls: ctx?.calls ?? [],
     claude: ctx?.claude ?? { keyEnds: null, problem: null, offered: 0, appSeen: false },
     premium: ctx?.premium ?? { available: true, email: null, premium: false, devices: [] },
+    sells: ctx?.sells ?? false,
     otherDevices: ctx?.otherDevices ?? [],
     cards: ctx?.cards ?? [createCard()],
     jobs: ctx?.jobs ?? [],
@@ -101,14 +104,18 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     c.calls.push({ cmd, args });
     return delay().then(f);
   };
+  const premium = (): PremiumState => {
+    const free = c.sells && !c.premium.premium;
+    return { ...c.premium, locked: free ? ["identify", "cardImport", "present", "insights", "duplicates"] : [], imageLimit: free ? 500 : null };
+  };
   const linkThis = () => {
     const here: PremiumDevice = { id: "d-this", name: "HOME", platform: "windows", linkedAt: Date.now(), current: true };
     c.premium = { ...c.premium, email: "ada@example.com", devices: [...c.otherDevices, here] };
     return { status: "linked" as const };
   };
   const handlers: Partial<MockCommandHandlers> = {
-    premiumState: () => rec("premiumState", null, () => c.premium),
-    refreshPremium: () => rec("refreshPremium", null, () => c.premium),
+    premiumState: () => rec("premiumState", null, premium),
+    refreshPremium: () => rec("refreshPremium", null, premium),
     linkGoogle: () => rec("linkGoogle", null, () => (c.otherDevices.length < 2 ? linkThis() : { status: "deviceLimit" as const, devices: c.otherDevices })),
     cancelLinkGoogle: () => rec("cancelLinkGoogle", null, () => null),
     replaceDevice: ({ id }) =>
@@ -258,7 +265,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
       rec("importPhotos", { ids, domain, takeOff }, () => {
         for (const card of c.cards) card.photos = takeOff ? card.photos.filter((p) => !ids.includes(p.id)) : card.photos.map((p) => (ids.includes(p.id) ? { ...p, known: true } : p));
         const id = `import-${c.jobs.length}`;
-        c.jobs = [...c.jobs, { id, kind: "import", status: "done", label: `Importing ${ids.length} photos`, rootId: null, total: ids.length, done: ids.length, errors: 0, cloudOnly: 0, unsupported: 0, filesPerSecond: 0, message: `${ids.length} ${ids.length === 1 ? "photo" : "photos"} imported` }];
+        c.jobs = [...c.jobs, { id, kind: "import", status: "done", label: `Importing ${ids.length} photos`, rootId: null, total: ids.length, done: ids.length, errors: 0, cloudOnly: 0, unsupported: 0, leftOut: 0, filesPerSecond: 0, message: `${ids.length} ${ids.length === 1 ? "photo" : "photos"} imported` }];
         return id;
       }),
     fileImported: () => rec("fileImported", null, () => ({ moved: 12, stuck: 0 })),

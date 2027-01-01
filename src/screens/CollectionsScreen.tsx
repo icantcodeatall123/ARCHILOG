@@ -15,6 +15,7 @@ import { typing } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useReduceMotion } from "@/lib/motion";
 import { useUiStore } from "@/state/ui";
+import { useLocked, useOpenPremium } from "@/lib/premium";
 import { strings } from "@/strings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/controls";
@@ -102,7 +103,10 @@ export function CollectionScreen({ id }: { id: string }) {
 }
 
 function useExport(id: string) {
+  const locked = useLocked("present");
+  const openPremium = useOpenPremium();
   return async () => {
+    if (locked) return openPremium();
     try {
       const r = await api.exportCollection(id, useUiStore.getState().cropPadding);
       if (r) toast(s.exported(r.written, r.folder), { duration: 6000, description: r.failed ? s.exportFailed(r.failed) : undefined });
@@ -110,6 +114,13 @@ function useExport(id: string) {
       toast.error(errorMessage(e));
     }
   };
+}
+
+/** `start`, or the way to premium when presenting is a part of it. */
+function usePresent(start: () => void) {
+  const locked = useLocked("present");
+  const openPremium = useOpenPremium();
+  return locked ? openPremium : start;
 }
 
 /** P presents the collection while this screen is visible. */
@@ -250,7 +261,8 @@ function SmartCollection({ view }: { view: CollectionView }) {
   const query = info.query ?? "";
   // Same request as the grid below, so the result is shared from the cache.
   const result = useSearch({ query, mode: ui.mode, sort: ui.sort, reverse: ui.reverse, group: ui.group, seed: ui.randomSeed, padding: ui.snipContext, domain: null });
-  usePresentKey(() => result.data?.ids.length && setPresenting(true));
+  const present = usePresent(() => setPresenting(true));
+  usePresentKey(() => result.data?.ids.length && present());
   return (
     <>
       <BrowseScreen
@@ -267,7 +279,7 @@ function SmartCollection({ view }: { view: CollectionView }) {
         <CollectionActions
           info={info}
           empty={!result.data?.ids.length}
-          onPresent={() => setPresenting(true)}
+          onPresent={present}
           extra={
             <Button variant="ghost" onClick={() => setEditing(true)}>
               {s.editQuery}
@@ -287,7 +299,8 @@ function ManualCollection({ view }: { view: CollectionView }) {
   const [presenting, setPresenting] = useState<number | null>(null);
   const [arranging, setArranging] = useState(false);
   const r = view.result;
-  usePresentKey(() => r.ids.length && setPresenting(0));
+  const present = usePresent(() => setPresenting(0));
+  usePresentKey(() => r.ids.length && present());
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 px-6 pt-7 pb-4">
@@ -301,7 +314,7 @@ function ManualCollection({ view }: { view: CollectionView }) {
           <CollectionActions
             info={info}
             empty={r.ids.length === 0}
-            onPresent={() => setPresenting(0)}
+            onPresent={present}
             extra={
               <Button variant="ghost" aria-pressed={arranging} className={cn(arranging && "text-ink underline decoration-brand decoration-2 underline-offset-4")} onClick={() => setArranging((a) => !a)}>
                 {arranging ? s.done : s.arrange}

@@ -27,6 +27,7 @@ use crate::error::{AppError, AppResult};
 use crate::events::JobProgress;
 use crate::keychain;
 use crate::link::AppLink;
+use crate::premium::{Feature, Premium};
 use crate::settings::AppSettings;
 use crate::state::AppState;
 
@@ -471,6 +472,7 @@ impl Identifier {
             errors,
             cloud_only: 0,
             unsupported: 0,
+            left_out: 0,
             files_per_second: 0.0,
             message: None,
         }));
@@ -518,8 +520,10 @@ pub async fn claude_state(state: State<'_, AppState>) -> AppResult<ClaudeState> 
 #[specta::specta]
 pub async fn link_claude(
     state: State<'_, AppState>,
+    premium: State<'_, Premium>,
     key: String,
 ) -> AppResult<Option<ClaudeProblem>> {
+    premium.require(Feature::Identify)?;
     let me = identifier(&state)?;
     let key = key.trim();
     let Ok(client) = claude::client(key) else {
@@ -567,14 +571,26 @@ pub async fn unlink_claude(state: State<'_, AppState>) -> AppResult<()> {
 /// Ask Claude about these images, whatever they are set to now. Returns how many are queued.
 #[tauri::command]
 #[specta::specta]
-pub async fn identify(state: State<'_, AppState>, asset_ids: Vec<String>) -> AppResult<u32> {
+pub async fn identify(
+    state: State<'_, AppState>,
+    premium: State<'_, Premium>,
+    asset_ids: Vec<String>,
+) -> AppResult<u32> {
+    premium.require(Feature::Identify)?;
     identifier(&state)?.queue(&asset_ids).await
 }
 
 /// Yes or no to asking about a large number of new images.
 #[tauri::command]
 #[specta::specta]
-pub async fn answer_identify_offer(state: State<'_, AppState>, accept: bool) -> AppResult<()> {
+pub async fn answer_identify_offer(
+    state: State<'_, AppState>,
+    premium: State<'_, Premium>,
+    accept: bool,
+) -> AppResult<()> {
+    if accept {
+        premium.require(Feature::Identify)?;
+    }
     let me = identifier(&state)?;
     let ids = std::mem::take(&mut *me.offered.lock());
     if accept {
@@ -589,7 +605,11 @@ pub async fn answer_identify_offer(state: State<'_, AppState>, accept: bool) -> 
 /// Try again after a problem was solved: credit was added, or the network is back.
 #[tauri::command]
 #[specta::specta]
-pub async fn retry_identify(state: State<'_, AppState>) -> AppResult<()> {
+pub async fn retry_identify(
+    state: State<'_, AppState>,
+    premium: State<'_, Premium>,
+) -> AppResult<()> {
+    premium.require(Feature::Identify)?;
     let me = identifier(&state)?;
     me.report("running").await;
     me.work_on();

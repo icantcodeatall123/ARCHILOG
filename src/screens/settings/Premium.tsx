@@ -160,6 +160,17 @@ export function PremiumSettings() {
           </div>
         </>
       )}
+      {state.locked.length > 0 && (
+        <>
+          <h3 className="mt-6 border-t border-line pt-5 font-display text-md font-bold text-ink">{titleCase(s.adds)}</h3>
+          <div className="mt-2">
+            {state.imageLimit != null && <Row label={s.limit(state.imageLimit)} hint={s.limitHint} />}
+            {state.locked.map((f) => (
+              <Row key={f} label={s.features[f].name} hint={s.features[f].about} />
+            ))}
+          </div>
+        </>
+      )}
       <Dialog open={!!full} onOpenChange={(o) => !o && giveUp()} title={s.fullTitle} description={s.fullBody}>
         {full?.devices.map((d) => (
           <Row key={d.id} label={d.name} hint={about(d)}>

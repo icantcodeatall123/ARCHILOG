@@ -1122,7 +1122,7 @@ One entry per decision: context, decision, reason. Newest last.
 - **A computer is its link, not its hardware.** No serial number is read, which Apple does not like and which changes with a repair. A new installation that lost its link takes the place of the old one in two clicks.
 - **The account is Google's id, not the email address**, which can change hands.
 - **30 days without a connection**, kept with the link in the system's keychain. Someone who changes the program can get around it, as with any program that runs on their own computer.
-- **The lock table is empty** (`MEMBERS_ONLY`), and no command asks it yet. The suggested split is in `docs/PREMIUM.md`.
+- **The lock table is empty** (`MEMBERS_ONLY`), and no command asks it yet. The suggested split is in `docs/PREMIUM.md`. (Filled by D-183.)
 - The list in Settings can scroll now: at the smallest window its last pages could not be reached.
 - Not chosen: a license key. It is one more thing to keep, and people pass it on. Not chosen either: Stripe's own libraries, for two calls.
 
@@ -1136,3 +1136,15 @@ One entry per decision: context, decision, reason. Newest last.
 - Exports made before still import. Half-made copies from an interrupted import are still cleaned up.
 - **What the user does again:** add the app to the Claude app, because that link names the program by its path. Recently used tags start empty.
 - Going back to 0.4.1 would show an empty library, because it looks in the old folder. Rename `%APPDATA%\Plinth` back first.
+
+## D-183 What is premium, a 500 image limit, and premium as a gift
+- Asked for: the suggested split "plus a 500 image limit", and "my own account that has all premium features without paying".
+- **Premium:** Identify with Claude, import from a memory card, presenting and exporting collections, Insights and the timeline, Duplicates, and more than 500 images. The rest is free (`docs/PREMIUM.md`).
+- **Still off.** All of it depends on `SERVER`, which is `None`: no build locks or limits anything.
+- **The app decides, the screens show.** The commands refuse with `premium.require`, and `premium_state` tells the screens what is locked. A locked screen says what it is for and leads to Premium. Presenting and the timeline exist only in the screens, so only the screens lock them.
+- **The limit is where new images are made**, in the scanner, so every way in has it: folders, the watcher, dropped files. It never removes, hides or freezes anything: a library above 500 keeps all its images, and they can still be edited, renamed and moved.
+- **A full library does not open the files it leaves out.** Only a file with the size of one it has is read, since it may be that image in a new place. Without this every start would read a large folder again for nothing. A file that was both renamed and edited while the app was closed then looks new, and waits outside.
+- The user is told once for each folder, and again only when more of it is left out. Folders are checked at every start, and a message each time would be nagging.
+- When premium arrives the folders are looked at again and the rest comes in.
+- **A gift is an email address in the server's database** (`gifts`), which Google has checked is the person's. Not in the code: this repo is public, and a list in the app could be changed by anyone.
+- **The server stays on Cloudflare, not Supabase.** Supabase shows a function's web pages as plain text unless the project has a domain of its own, which is a paid extra, and it pauses free projects after a week without use. Premium would then stop for people who paid. Its sign-in is not needed: the server asks Google itself, and keeps no passwords.

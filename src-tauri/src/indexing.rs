@@ -17,7 +17,7 @@ use plinth_index::{Indexer, ScanError, Scope};
 use plinth_media::cache::DiskCache;
 use plinth_store::Store;
 use plinth_store::index_db::RootInfo;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager as _};
 use tauri_specta::Event;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
@@ -26,6 +26,7 @@ use crate::identify::{Identifier, Notice};
 use crate::import::Follower;
 use crate::link::AppLink;
 use crate::paths::AppPaths;
+use crate::premium::{Feature, Premium};
 use crate::settings::AppSettings;
 
 /// How often polling roots and offline roots are checked.
@@ -97,7 +98,10 @@ impl IndexService {
     ) -> Arc<Self> {
         let cache = Arc::new(DiskCache::new(paths.cache.clone()));
         let pool = Arc::new(plinth_index::build_pool());
-        let indexer = Arc::new(Indexer::new(store.clone(), cache.clone(), pool));
+        let mut indexer = Indexer::new(store.clone(), cache.clone(), pool);
+        let a = app.clone();
+        indexer.image_limit = Box::new(move || a.state::<Premium>().image_limit());
+        let indexer = Arc::new(indexer);
         let (tx, rx) = unbounded_channel();
         let svc = Arc::new(Self {
             app,
@@ -134,11 +138,18 @@ impl IndexService {
             &paths.data,
         ));
         let _ = svc.app_link.set(link.clone());
-        let on = settings.claude_app_link;
+        let on = svc.app_link_allowed(settings);
         tauri::async_runtime::spawn(async move { link.resume(on).await });
         let _ = svc.identifier.set(identifier);
         let s = svc.clone();
         tauri::async_runtime::spawn(async move { s.boot(rx).await });
+        let s = svc.clone();
+        tauri::async_runtime::spawn(async move {
+            loop {
+                s.app.state::<Premium>().turned().await;
+                s.premium_turned().await;
+            }
+        });
         svc
     }
 
@@ -159,12 +170,44 @@ impl IndexService {
         self.app_link.get().cloned()
     }
 
+    fn app_link_allowed(&self, settings: &AppSettings) -> bool {
+        settings.claude_app_link && self.app.state::<Premium>().is_open(Feature::Identify)
+    }
+
+    /// Open or close the door to the user's Claude app, as the settings and premium say.
+    pub async fn follow_app_link(&self, settings: &AppSettings) -> std::io::Result<()> {
+        match self.app_link() {
+            Some(link) => link.set(self.app_link_allowed(settings)).await,
+            None => Ok(()),
+        }
+    }
+
+    /// Premium came or went: what waited for it goes on, and the screens ask again.
+    async fn premium_turned(self: &Arc<Self>) {
+        let settings = crate::settings::load(&self.store).await;
+        if let Err(e) = self.follow_app_link(&settings).await {
+            tracing::warn!("the Claude app link did not follow premium: {e}");
+        }
+        let mut cs = ChangeSet::default();
+        cs.kind(EntityKind::Setting);
+        self.push_changes(cs);
+        self.flush_changes(true);
+        if self.app.state::<Premium>().image_limit().is_none() {
+            for root in self.store.roots().await.unwrap_or_default() {
+                self.clone().queue_scan(root.id, "Checking");
+            }
+        }
+    }
+
     pub fn identifier(&self) -> Option<Arc<Identifier>> {
         self.identifier.get().cloned()
     }
 
     /// New images are in, and set to what was chosen for them: ask the user's Claude about them.
     pub(crate) fn arrived(self: &Arc<Self>, asset_ids: Vec<String>) {
+        if !self.app.state::<Premium>().is_open(Feature::Identify) {
+            return;
+        }
         if let Some(i) = self.identifier() {
             tauri::async_runtime::spawn(async move { i.arrived(&asset_ids).await });
         }
@@ -534,6 +577,7 @@ impl IndexService {
                     errors: 0,
                     cloud_only: 0,
                     unsupported: 0,
+                    left_out: 0,
                     files_per_second: 0.0,
                     message: None,
                 },
@@ -737,5 +781,6 @@ fn apply_report(p: &mut JobProgress, r: &ScanReport) {
     p.errors = r.errors;
     p.cloud_only = r.cloud_only;
     p.unsupported = r.unsupported;
+    p.left_out = r.left_out;
     p.files_per_second = r.files_per_second;
 }

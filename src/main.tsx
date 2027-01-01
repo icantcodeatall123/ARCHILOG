@@ -13,7 +13,8 @@ async function boot() {
     const { installBrowserMocks } = await import("./mocks/browser");
     const { createFixtureDb } = await import("./mocks/fixtures");
     const { MockEngine } = await import("./mocks/engine");
-    installBrowserMocks({ engine: new MockEngine(createFixtureDb({ art: true })) });
+    // `?sells` shows the app as it is for someone without premium.
+    installBrowserMocks({ engine: new MockEngine(createFixtureDb({ art: true })), sells: new URLSearchParams(location.search).has("sells") });
   }
   const { App } = await import("./app/App");
   const root = document.getElementById("root");

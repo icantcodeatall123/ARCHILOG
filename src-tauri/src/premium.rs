@@ -18,7 +18,7 @@ use specta::Type;
 use tauri::{AppHandle, State};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot};
 
 use crate::error::{AppError, AppResult};
 use crate::keychain;
@@ -27,21 +27,33 @@ use crate::keychain;
 /// exist in this build. It is not shown, nothing is locked and nothing goes online.
 const SERVER: Option<&str> = None;
 
-/// What can be kept for members.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What only members have (D-183). A command of one starts with `premium.require(Feature::…)?`,
+/// and its screen asks `useLocked`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub enum Feature {
     /// Identifying images with the user's own Claude.
     Identify,
     /// Importing from a memory card, and filing by work.
     CardImport,
+    /// Presenting a collection, and exporting one.
     Present,
+    /// Insights and the timeline.
     Insights,
     Duplicates,
 }
 
-/// The features only members have. Empty: everything is open to everyone. A command of a feature
-/// listed here starts with `premium.require(Feature::…)?`.
-const MEMBERS_ONLY: &[Feature] = &[];
+const MEMBERS_ONLY: &[Feature] = &[
+    Feature::Identify,
+    Feature::CardImport,
+    Feature::Present,
+    Feature::Insights,
+    Feature::Duplicates,
+];
+
+/// How many images a library without premium takes. One that has more already keeps them all, and
+/// takes no new ones.
+const FREE_IMAGES: u32 = 500;
 
 /// How long the last answer counts while the server can't be reached. A refund takes this long
 /// at most to arrive at a computer that stays offline.
@@ -92,6 +104,10 @@ pub struct PremiumState {
     pub email: Option<String>,
     pub premium: bool,
     pub devices: Vec<Device>,
+    /// What this computer can't use now, because it is for members.
+    pub locked: Vec<Feature>,
+    /// How many images the library takes, or None: as many as there are.
+    pub image_limit: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -139,6 +155,7 @@ pub struct Premium {
     grant: Mutex<Option<Grant>>,
     /// Ends the wait for the browser when it is dropped.
     waiting: Mutex<Option<oneshot::Sender<()>>>,
+    turned: Notify,
 }
 
 impl Premium {
@@ -159,6 +176,7 @@ impl Premium {
             kept: Mutex::new(kept),
             grant: Mutex::default(),
             waiting: Mutex::default(),
+            turned: Notify::new(),
         }
     }
 
@@ -181,25 +199,46 @@ impl Premium {
     fn state(&self) -> PremiumState {
         let kept = self.kept.lock();
         let member = kept.as_ref().map(|k| &k.membership);
+        let premium = kept.as_ref().is_some_and(|k| counts(k, now()));
+        // Without a server nobody could buy it, so nothing may be locked.
+        let free = self.server.is_some() && !premium;
         PremiumState {
             available: self.server.is_some(),
             email: member.map(|m| m.email.clone()),
-            premium: kept.as_ref().is_some_and(|k| counts(k, now())),
+            premium,
             devices: member.map(|m| m.devices.clone()).unwrap_or_default(),
+            locked: if free { MEMBERS_ONLY.into() } else { vec![] },
+            image_limit: free.then_some(FREE_IMAGES),
         }
     }
 
     /// Stop here if this feature is for members and the user is not one.
     pub fn require(&self, feature: Feature) -> AppResult<()> {
-        self.check(feature, MEMBERS_ONLY)
-    }
-
-    fn check(&self, feature: Feature, members_only: &[Feature]) -> AppResult<()> {
-        // Without a server nobody could buy it, so nothing may be locked.
-        if self.server.is_none() || !members_only.contains(&feature) || self.state().premium {
+        if self.is_open(feature) {
             return Ok(());
         }
         Err(PremiumProblem::MembersOnly.into())
+    }
+
+    pub fn is_open(&self, feature: Feature) -> bool {
+        !self.state().locked.contains(&feature)
+    }
+
+    pub fn image_limit(&self) -> Option<u32> {
+        self.state().image_limit
+    }
+
+    /// Waits until premium came or went. One that happened before the call counts too.
+    pub async fn turned(&self) {
+        self.turned.notified().await;
+    }
+
+    fn put(&self, kept: Option<Kept>) {
+        let before = self.state().premium;
+        *self.kept.lock() = kept;
+        if self.state().premium != before {
+            self.turned.notify_one();
+        }
     }
 
     /// Ask the server again.
@@ -357,12 +396,12 @@ impl Premium {
             let text = serde_json::to_string(&kept).map_err(|_| PremiumProblem::Failed)?;
             keychain::save_premium(&text)?;
         }
-        *self.kept.lock() = Some(kept);
+        self.put(Some(kept));
         Ok(())
     }
 
     fn forget(&self) -> AppResult<()> {
-        *self.kept.lock() = None;
+        self.put(None);
         if self.keeps {
             keychain::delete_premium()?;
         }
@@ -649,8 +688,13 @@ mod tests {
         let state = home.state();
         assert_eq!(state.email.as_deref(), Some("ada@example.com"));
         assert!(!state.premium && state.devices[0].current);
+        assert!(home.require(Feature::Present).is_err());
+        assert_eq!(home.image_limit(), Some(500));
         pay(&home).await;
         assert!(home.state().premium);
+        home.turned().await;
+        assert!(home.require(Feature::Present).is_ok());
+        assert_eq!(home.image_limit(), None);
         assert_eq!(home.checkout().await.unwrap(), None, "never sold twice");
 
         // The second computer has it with the link alone.
@@ -720,15 +764,12 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_locked() {
-        assert!(MEMBERS_ONLY.is_empty());
-        let locked = [Feature::Insights];
-        // Not even a feature on the list, while there is no way to buy it.
-        let none = Premium::new(None, false);
-        assert!(none.check(Feature::Insights, &locked).is_ok());
-        assert!(!none.state().available);
+    fn nothing_is_locked_while_nobody_can_buy_it() {
+        let off = Premium::new(None, false);
+        assert!(MEMBERS_ONLY.iter().all(|f| off.is_open(*f)));
+        assert_eq!(off.image_limit(), None);
+        assert!(!off.state().available);
         let sold = Premium::new(Some("http://127.0.0.1:1".into()), false);
-        assert!(sold.check(Feature::Present, &locked).is_ok());
-        assert!(sold.check(Feature::Insights, &locked).is_err());
+        assert!(!MEMBERS_ONLY.iter().any(|f| sold.is_open(*f)));
     }
 }

@@ -14,6 +14,7 @@ use tauri::{AppHandle, State};
 
 use crate::error::{AppError, AppResult};
 use crate::events::emit_changed;
+use crate::premium::{Feature, Premium};
 use crate::settings::AppSettings;
 use crate::state::{AppState, DbHealth, UndoEntry, UndoState};
 
@@ -259,8 +260,10 @@ pub async fn index_counts(
 #[specta::specta]
 pub async fn library_stats(
     state: State<'_, AppState>,
+    premium: State<'_, Premium>,
     domain: Option<Domain>,
 ) -> AppResult<plinth_store::stats::LibraryStats> {
+    premium.require(Feature::Insights)?;
     state.dev_delay().await;
     Ok(state.store.library_stats(domain).await?)
 }
@@ -406,9 +409,7 @@ pub async fn set_settings(
     crate::settings::save(&state.store, &s).await?;
     if let Some(svc) = state.index.get() {
         svc.settings_changed(&s);
-        if let Some(link) = svc.app_link() {
-            link.set(s.claude_app_link).await?;
-        }
+        svc.follow_app_link(&s).await?;
     }
     state.dev_latency_ms.store(ms, Ordering::Relaxed);
     let mut cs = ChangeSet::default();
@@ -525,8 +526,10 @@ pub async fn collection(
 #[specta::specta]
 pub async fn duplicates(
     state: State<'_, AppState>,
+    premium: State<'_, Premium>,
     threshold: Option<u32>,
 ) -> AppResult<Vec<plinth_store::collections::DuplicateGroup>> {
+    premium.require(Feature::Duplicates)?;
     state.dev_delay().await;
     let t = match threshold {
         Some(t) => t,

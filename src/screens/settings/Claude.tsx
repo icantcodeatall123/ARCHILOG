@@ -6,6 +6,7 @@ import { keys } from "@/ipc/keys";
 import { saveSettings, useClaude, useSettings } from "@/ipc/queries";
 import type { ClaudeProblem, ClaudeState } from "@/ipc/types";
 import { CLAUDE_MODELS, askClaudeApp, claudeModel, costText } from "@/lib/identify";
+import { useLocked, useOpenPremium } from "@/lib/premium";
 import { titleCase } from "@/lib/titleCase";
 import { strings } from "@/strings";
 import { QueryLink } from "@/components/Links";
@@ -140,6 +141,18 @@ export function ClaudeSettings() {
   const { act, busy } = useAct();
   const counts = claude?.counts;
   const waiting = counts?.waiting ?? 0;
+  const locked = useLocked("identify");
+  const openPremium = useOpenPremium();
+  if (locked)
+    return (
+      <Section id="claude" title={s.title} intro={s.intro}>
+        <Row label={strings.premium.partOf}>
+          <Button variant="primary" onClick={openPremium}>
+            {strings.premium.buy}
+          </Button>
+        </Row>
+      </Section>
+    );
   return (
     <Section id="claude" title={s.title} intro={s.intro}>
       <h3 className="font-display text-md font-bold text-ink">{titleCase(s.withApp)}</h3>

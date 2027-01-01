@@ -87,6 +87,8 @@ pub fn run() {
                     return Err(e);
                 }
             };
+            // Before the scans: they ask it how many images the library takes.
+            app.manage(premium::Premium::start());
             let settings = tauri::async_runtime::block_on(settings::load(&state.store));
             let svc = indexing::IndexService::start(
                 app.handle().clone(),
@@ -96,7 +98,6 @@ pub fn run() {
             );
             state.index.set(svc);
             app.manage(state);
-            app.manage(premium::Premium::start());
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 handle.state::<premium::Premium>().refresh_at_start().await;

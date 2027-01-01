@@ -53,8 +53,9 @@ const AFFECTS: Record<EntityKind, readonly QueryKey[]> = {
   project: [["editState"], ["projects"], ["libraryStats"], ["cards"], ["viewer"], ["search"], ["indexCounts"], ["indexCombinations"], ["facetCounts"]],
   collection: [["editState"], ["indexCounts"], ["facetCounts"], ["viewer"], ["collections"], ["collection"], ["search"]],
   folderRule: [["folderRules"]],
-  // Keyword mappings report as settings; the cache limit lives in settings.
-  setting: [["settings"], ["keywordMappings"], ["cacheInfo"]],
+  // Keyword mappings report as settings; the cache limit lives in settings. Premium that came or
+  // went reports as one too, and the screens it opens ask again.
+  setting: [["settings"], ["keywordMappings"], ["cacheInfo"], ["premium"]],
   job: [["jobs"]],
   // Suggestions wait in the Inbox, so its search and count follow them.
   identification: [["claude"], ["viewer"], ["search"], ["libraryStats"], ["indexCounts"]],
