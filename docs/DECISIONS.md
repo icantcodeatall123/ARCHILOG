@@ -1105,3 +1105,10 @@ One entry per decision: context, decision, reason. Newest last.
 - What was public before stays with whoever copied it. The repo had no forks on 2026-12-31.
 - In a private repo, GitHub Actions minutes are limited by the plan, and Windows and macOS minutes count for more than Linux ones.
 - Not chosen: a token inside the app that reads a private repo. Anyone can take it out of the program.
+
+## D-180 The logo is an empty plinth
+- Asked for: a minimalist, architecture-centered logo for the new name, Plinth. Ten were drawn; the user chose the axonometric one, "but put another black panel on the right side to close the shape".
+- **The mark:** a block seen from above, its top in the accent and its two sides in the text color, held apart by joints. It takes the place of the red square beside the wordmark (`src/components/ui/mark.tsx`). In the dark theme the sides turn light, as the text does.
+- **The app icon:** the same mark in white on the red square, which keeps the red icon people know (replaces D-059). It reads on a light and on a dark taskbar; black sides would be lost on a dark one without a tile.
+- `scripts/make-icon.mjs` now writes every icon file itself, without `tauri icon`. That command scales one drawing down, which blurs the joints away at 16 to 48 px, so those sizes are fitted to whole pixels by hand.
+- `icon.icns` uses Apple's tile shape (rounded, with its margin), because macOS frames any other shape in a tile of its own.
