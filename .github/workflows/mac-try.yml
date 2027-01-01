@@ -9,7 +9,31 @@ concurrency:
   group: mac-try-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  diag:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: mac-app, save-if: false }
+      - run: pnpm install --frozen-lockfile
+      - run: cp scripts/mac-diag.ts src/lib/smoke.ts && pnpm tauri build --debug --bundles app
+      - name: What the map does
+        run: |
+          mkdir -p look
+          app=$(ls -d target/debug/bundle/macos/*.app)
+          PLINTH_SMOKE=1 PLINTH_DATA_DIR="$RUNNER_TEMP/data" PLINTH_CACHE_DIR="$RUNNER_TEMP/cache" "$app/Contents/MacOS/plinth" &
+          sleep 16; screencapture -x look/map.png
+          wait
+          system_profiler SPDisplaysDataType | head -30
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: diag, path: look }
   app:
+    if: false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
