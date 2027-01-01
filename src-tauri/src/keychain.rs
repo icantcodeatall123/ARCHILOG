@@ -149,3 +149,21 @@ pub fn save_claude_key(key: &str) -> std::io::Result<()> {
 pub fn delete_claude_key() -> std::io::Result<()> {
     store::delete(CLAUDE)
 }
+
+/// This computer's link to the member's account, and what it was last told about it (D-181).
+const PREMIUM: &str = "Archilog premium";
+
+pub fn premium() -> Option<String> {
+    store::read(PREMIUM)
+        .inspect_err(|e| tracing::warn!("could not read the premium link: {e}"))
+        .ok()
+        .flatten()
+}
+
+pub fn save_premium(link: &str) -> std::io::Result<()> {
+    store::save(PREMIUM, link)
+}
+
+pub fn delete_premium() -> std::io::Result<()> {
+    store::delete(PREMIUM)
+}

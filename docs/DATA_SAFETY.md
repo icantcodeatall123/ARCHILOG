@@ -96,6 +96,8 @@ The other is made only when the user asks for it: **Look up** in the new-work fo
 - Nothing is saved from it on its own: the answers fill the form, and the work is created only when the user presses Create and set.
 - Without a connection the lookup says so, and everything else works as before.
 
+**Premium** (`src-tauri/src/premium.rs`, D-181) is built and switched off: no build has the address of a membership server, so it sends nothing. `docs/PREMIUM.md` says what it will send.
+
 ## 7. Imported photos
 
 Import photos (D-173) is the one feature that writes in a library folder and the one that can take a file off a card. It touches only photos it brought in itself.

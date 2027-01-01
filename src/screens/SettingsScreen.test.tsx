@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/app/App";
 import { installBrowserMocks } from "@/mocks/browser";
 import { useUiStore } from "@/state/ui";
+
+vi.mock(import("./ImportScreen"), async (actual) => ({ ...(await actual()), chooseFolder: async () => "/Volumes/Refs" }));
 
 afterEach(() => act(() => useUiStore.getState().set({ settingsPage: "folders" })));
 
@@ -22,6 +24,18 @@ describe("settings", () => {
     // A partial change must not reset the rest.
     expect(ctx.settings.pinnedTags).toEqual(["t-keep"]);
     act(() => useUiStore.getState().set({ theme: "light" }));
+  });
+
+  it("points an offline folder to its new place", async () => {
+    const ctx = installBrowserMocks({ root: { path: "D:\\Refs", status: "offline" } });
+    window.location.hash = "#/settings";
+    render(<App />);
+    const user = userEvent.setup();
+    const section = await screen.findByRole("region", { name: "Library Folders" });
+    await user.click(await within(section).findByRole("button", { name: "Choose where D:\\Refs is now" }));
+    await within(section).findByText("/Volumes/Refs");
+    expect(ctx.calls.find((c) => c.cmd === "remapRoot")?.args).toEqual({ id: "root-1", path: "/Volumes/Refs" });
+    expect(within(section).queryByRole("button", { name: /^Choose where/ })).toBeNull();
   });
 
   it("changes a shortcut and the new keys work", async () => {

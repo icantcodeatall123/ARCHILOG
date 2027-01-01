@@ -5,6 +5,7 @@ use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events}
 
 use crate::{
     backup, cache, commands, events, export, extension, files, identify, import, mac, pieces,
+    premium,
 };
 
 pub const BINDINGS_PATH: &str = "src/ipc/bindings.ts";
@@ -44,6 +45,13 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             identify::identifications,
             identify::use_identification,
             identify::reject_identification,
+            premium::premium_state,
+            premium::refresh_premium,
+            premium::link_google,
+            premium::cancel_link_google,
+            premium::replace_device,
+            premium::unlink_device,
+            premium::buy_premium,
             commands::facets,
             commands::tags,
             commands::people,

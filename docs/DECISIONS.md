@@ -1143,3 +1143,16 @@ One entry per decision: context, decision, reason. Newest last.
 - **The app icon:** the same mark in white on the red square, which keeps the red icon people know (replaces D-059). It reads on a light and on a dark taskbar; black sides would be lost on a dark one without a tile.
 - `scripts/make-icon.mjs` now writes every icon file itself, without `tauri icon`. That command scales one drawing down, which blurs the joints away at 16 to 48 px, so those sizes are fitted to whole pixels by hand.
 - `icon.icns` uses Apple's tile shape (rounded, with its margin), because macOS frames any other shape in a tile of its own.
+
+## D-181 Premium: bought once, linked with a Google account, two computers
+- Asked for: "scaffold in the back end on both mac and pc for a premium version", "through stripe", "one member allowed 2 devices", "do not lock down with stripe", and "look into how krillion does memberships. you buy through stripe once then you just relink that google account - you dont have a username of password system here".
+- **Like Krillion** (krillion.to): a one-time price, an account with no password, and the purchase belongs to the account. Krillion also sells by the month and the year and has other ways to sign in. Those were not asked for.
+- **Off.** `SERVER` in `premium.rs` is `None`, so no build shows it, locks anything or goes online for it. This changes hard rule 8 in words now and in fact when the address is set.
+- **A server is needed.** The app can't hold Stripe's secret key, can't count another computer, and can't hear of a refund. It is a Cloudflare Worker with a D1 database: no machine to look after, no packages, and its tests run with the app's.
+- **The browser comes back to the computer that asked.** The app listens on 127.0.0.1 and the server sends the browser there with a one-time grant that only works with the app's own secret (PKCE). Not chosen: a code to type in, or a page the app keeps asking. With both, a link sent to a member would put a stranger's computer on their account.
+- **A computer is its link, not its hardware.** No serial number is read, which Apple does not like and which changes with a repair. A new installation that lost its link takes the place of the old one in two clicks.
+- **The account is Google's id, not the email address**, which can change hands.
+- **30 days without a connection**, kept with the link in the system's keychain. Someone who changes the program can get around it, as with any program that runs on their own computer.
+- **The lock table is empty** (`MEMBERS_ONLY`), and no command asks it yet. The suggested split is in `docs/PREMIUM.md`.
+- The list in Settings can scroll now: at the smallest window its last pages could not be reached.
+- Not chosen: a license key. It is one more thing to keep, and people pass it on. Not chosen either: Stripe's own libraries, for two calls.

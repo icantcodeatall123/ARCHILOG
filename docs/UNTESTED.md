@@ -24,6 +24,21 @@ Only Windows can show these:
 
 On Linux `identity.rs`'s `new_rename_move_copy_edit_delete` fails now and then (8 of 120 runs), with and without this change.
 
+D-181 (premium, switched off): the server's tests, the page's tests and the Rust tests against the real server code passed on Linux, with stand-ins for Google and Stripe. The server also started on Cloudflare's own runtime with its database. Not tried: a real Google account, a real Stripe payment, the browser coming back on Windows and macOS, and the link in Credential Manager and the Mac's Keychain. It can only be tried once the accounts exist. In this build, check that Settings has no Premium page and that the list in Settings scrolls in a small window.
+
+D-176 to D-179 (the Mac version). The code was type-checked on Linux, and built, tested and started on a GitHub Mac. Nobody has used it on a real Mac yet. Only a real Mac can show these:
+
+- **First start**: the message about an app Apple does not know, and Open Anyway in System Settings → Privacy & Security (gone once the app is notarized).
+- **Permissions**: macOS asks once before the first read of Pictures, Documents, Desktop, an external drive and a network drive, with the text of `Info.plist`; after No, the folder is offline and the app says so.
+- **Memory cards** (`cards.rs`): a card shows up and goes, as on Windows; moving photos off a FAT or exFAT card; ejecting the card after.
+- **iCloud Drive** with Optimize Mac Storage: files that are not downloaded stay in the cloud during a scan, and download only when the folder allows it.
+- **Keychain** (`keychain.rs`): the API key is saved, still there after a restart, gone after Unlink. Without a paid signature macOS asks again after an update.
+- **The updater** (`update.rs`): a newer release installs with Restart to update, from Applications and from an account that is not an administrator.
+- **The Claude app**: Add to Claude opens the install question in Claude for Mac, and its tools answer.
+- **Trackpad and keys**: pinch in the viewer and on the map, two-finger pan, ⌘ hints, ⌘[ and ⌘], the menu bar, full screen on a screen with a notch, a second screen with another scale.
+- **Large folders**: memory and speed on the real library, on Apple silicon and on Intel.
+- **A library from the PC**: copy `library.db`, press Find folder… on each folder, and everything is linked again. A test does this with a made-up library.
+
 ## Tests worth writing
 
 The suite passes, but these behaviours have no test of their own yet:

@@ -10,7 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
-import { useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
+import { useAppInfo, useExecute, useFacetCounts, useFacets, usePeople, usePremium, useProjects, useRoots, useSettings, useTags, useUpdateStatus } from "@/ipc/queries";
 import { keys } from "@/ipc/keys";
 import type { BackupInfo } from "@/ipc/types";
 import { EDITABLE, SHORTCUTS, comboFromEvent, effectiveKeys, isReserved } from "@/lib/shortcuts";
@@ -28,6 +28,7 @@ import { openAdd } from "@/components/intake/AddDialog";
 import { restartToUpdate } from "@/components/shell/UpdateButton";
 import { PeopleManager, WorksManager } from "./settings/Manage";
 import { ClaudeSettings } from "./settings/Claude";
+import { PremiumSettings } from "./settings/Premium";
 import { NewImages } from "./settings/NewImages";
 import { Row, Section, useSave } from "./settings/parts";
 import { QuickTagsSettings } from "./settings/QuickTags";
@@ -48,6 +49,7 @@ const SECTIONS = [
   { id: "keywords", label: s.sections.keywords },
   { id: "storage", label: s.sections.storage },
   { id: "data", label: s.sections.data },
+  { id: "premium", label: s.sections.premium },
   { id: "about", label: s.sections.about },
 ] as const;
 
@@ -73,6 +75,7 @@ const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
   keywords: () => <Keywords />,
   storage: () => <Storage />,
   data: () => <Data />,
+  premium: () => <PremiumSettings />,
   about: () => <About />,
 };
 
@@ -80,14 +83,16 @@ const PAGES: Record<(typeof SECTIONS)[number]["id"], () => React.ReactNode> = {
 export function SettingsScreen() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const page = useUiStore((st) => st.settingsPage);
-  const active = SECTIONS.find((sec) => sec.id === page)?.id ?? "folders";
+  const hasPremium = usePremium().data?.available ?? false;
+  const sections = SECTIONS.filter((sec) => sec.id !== "premium" || hasPremium);
+  const active = sections.find((sec) => sec.id === page)?.id ?? "folders";
   return (
     <div className="flex h-full min-h-0">
-      <nav className="w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
+      <nav className="al-scroll w-[var(--al-rail-w)] shrink-0 border-r border-line bg-surface py-7" aria-label={s.title}>
         <h1 className="display px-6 pb-5 text-3xl font-bold">
           {titleCase(s.title)}
         </h1>
-        {SECTIONS.map((sec) => (
+        {sections.map((sec) => (
           <button
             key={sec.id}
             type="button"
@@ -733,6 +738,7 @@ function Data() {
 function About() {
   const info = useAppInfo();
   const update = useUpdateStatus();
+  const premium = usePremium().data;
   const d = info.data;
   const u = update.data;
   const up = strings.update;
@@ -758,7 +764,7 @@ function About() {
         <dd className="text-ink [overflow-wrap:anywhere]">{d?.cacheDir}</dd>
       </dl>
       <p className="mt-4 max-w-2xl text-sm text-ink-3">
-        {s.privacy} {up.how}
+        {s.privacy} {premium?.available && s.privacyPremium} {up.how}
       </p>
       <Button variant="secondary" className="mt-5" onClick={() => useUiStore.getState().set({ tourOpen: true })}>
         {strings.tour.open}

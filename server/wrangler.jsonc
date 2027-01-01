@@ -1,0 +1,21 @@
+// The membership server on Cloudflare. How to set it up: docs/PREMIUM.md.
+{
+  "name": "membership",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "membership",
+      // Printed by `wrangler d1 create membership`.
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "vars": {
+    "GOOGLE_CLIENT_ID": "",
+    "STRIPE_PRICE": "",
+    "STRIPE_MANAGED": ""
+  }
+  // Secrets, set with `wrangler secret put`: GOOGLE_CLIENT_SECRET, STRIPE_SECRET_KEY,
+  // STRIPE_WEBHOOK_SECRET.
+}

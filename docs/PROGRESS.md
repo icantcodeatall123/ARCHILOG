@@ -258,6 +258,14 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Import photos from a memory card into a folder for art or for architecture; files take the name and the folder of their work, by a pattern the user sets, and follow every edit (D-173).
 - Checked on Linux: every Rust test but two that need Windows paths, every web test, and the real app in a virtual screen with a folder standing for a card (import, frame, file, undo, rename, a file moved by hand). `docs/UNTESTED.md` lists what only Windows can show.
 
+## Phase 37: macOS (done, not yet tried on a real Mac)
+
+- The same app on macOS 14 and newer, one file for Apple silicon and Intel, outside the App Store (D-176 to D-179). Both systems share the code; what differs is in `platform` modules and `src/lib/platform.ts`.
+- Paths compare and join the same way on both systems, and a library from one opens on the other. **Find folder…** in Settings points a folder to its new place.
+- iCloud files stay in the cloud, HEIC and AVIF open with what macOS has, memory cards come from `/Volumes`, and the API key goes in the Keychain.
+- The system's window buttons in the top bar, a menu bar, ⌘ keys, pinch to zoom, and the system's full screen.
+- A release builds both systems, and the app updates itself on a Mac too.
+
 ## Known gaps
 
 - The full Orderful DESIGN.md was not read (getdesign needs a sign-in). Tokens use Orderful's public values; swap exact values in `src/styles/tokens.css`.
@@ -269,6 +277,8 @@ To test by hand: Settings › Backups and data › Back up now, then Restore… 
 - Bulk edit draws the first 240 images of a selection (the rest are still edited).
 - Exact duplicates show every file but offer no "stop indexing this copy" action yet (remove from library works per image).
 - Only app-wide shortcuts can be rebound; grid, viewer, and annotate keys are fixed.
+- On a Mac, photos dragged straight out of the Photos app do not arrive: Photos gives a promise of a file, not a file. Export them first, or drag them to a folder.
+- The Mac app is not notarized, so macOS refuses it once, until Open Anyway is pressed in System Settings (D-179).
 - Raw files with no photo beside them, and films, are not shown on a card and are not imported.
 - Finding the piece without Claude works for one piece that stands clear of its wall. A photo of a busy room keeps its whole frame.
 - The Claude app identifies images only when it is asked to; it can't start by itself as images arrive.
