@@ -1,10 +1,10 @@
-//! Backup and restore commands. Writes only inside %APPDATA%\Archilog (allowlisted, see
+//! Backup and restore commands. Writes only inside %APPDATA%\Plinth (allowlisted, see
 //! docs/DATA_SAFETY.md). Restore never swaps the database while it is open: it leaves a marker,
 //! restarts, and the swap happens before the store opens.
 
 use std::path::Path;
 
-use archilog_store::backup::BackupInfo;
+use plinth_store::backup::BackupInfo;
 use tauri::{AppHandle, State};
 
 use crate::error::{AppError, AppResult};
@@ -16,19 +16,19 @@ const MARKER: &str = "restore-pending.txt";
 #[tauri::command]
 #[specta::specta]
 pub async fn backups(state: State<'_, AppState>) -> AppResult<Vec<BackupInfo>> {
-    Ok(archilog_store::backup::list(&state.paths.backups)?)
+    Ok(plinth_store::backup::list(&state.paths.backups)?)
 }
 
 /// Back up now (kept until deleted by hand; launch and bulk backups rotate).
 #[tauri::command]
 #[specta::specta]
 pub async fn create_backup(state: State<'_, AppState>) -> AppResult<BackupInfo> {
-    let path = archilog_store::backup::create(&state.store, &state.paths.backups, "manual").await?;
+    let path = plinth_store::backup::create(&state.store, &state.paths.backups, "manual").await?;
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
-    archilog_store::backup::list(&state.paths.backups)?
+    plinth_store::backup::list(&state.paths.backups)?
         .into_iter()
         .find(|b| b.file_name == name)
         .ok_or(AppError::Internal {
@@ -40,13 +40,13 @@ pub async fn create_backup(state: State<'_, AppState>) -> AppResult<BackupInfo> 
 #[tauri::command]
 #[specta::specta]
 pub async fn integrity_check(state: State<'_, AppState>) -> AppResult<Option<String>> {
-    Ok(archilog_store::backup::integrity_check(&state.store)
+    Ok(plinth_store::backup::integrity_check(&state.store)
         .await
         .err()
         .map(|e| e.to_string()))
 }
 
-/// Restore a backup: Archilog restarts and replaces the library before opening it. The current
+/// Restore a backup: Plinth restarts and replaces the library before opening it. The current
 /// library is backed up first ("before-restore").
 #[tauri::command]
 #[specta::specta]
@@ -55,7 +55,7 @@ pub async fn restore_backup(
     state: State<'_, AppState>,
     file_name: String,
 ) -> AppResult<()> {
-    let known = archilog_store::backup::list(&state.paths.backups)?
+    let known = plinth_store::backup::list(&state.paths.backups)?
         .into_iter()
         .any(|b| b.file_name == file_name);
     if !known || file_name.contains(['/', '\\']) {
@@ -64,7 +64,7 @@ pub async fn restore_backup(
             id: file_name,
         });
     }
-    archilog_store::backup::create(&state.store, &state.paths.backups, "before-restore").await?;
+    plinth_store::backup::create(&state.store, &state.paths.backups, "before-restore").await?;
     std::fs::write(state.paths.data.join(MARKER), &file_name)?;
     tracing::info!(target: "backup", backup = %file_name, "restore scheduled; restarting");
     app.restart();
@@ -83,7 +83,7 @@ pub fn apply_pending_restore(paths: &AppPaths) -> Option<String> {
         tracing::error!(target: "backup", "scheduled restore: {name} not found");
         return None;
     }
-    match archilog_store::backup::restore_file(&backup, Path::new(&paths.library_db())) {
+    match plinth_store::backup::restore_file(&backup, Path::new(&paths.library_db())) {
         Ok(()) => {
             tracing::info!(target: "backup", "restored {name}");
             Some(name)

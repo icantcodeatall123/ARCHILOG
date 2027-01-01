@@ -21,7 +21,7 @@ import { HistoryButtons } from "./HistoryButtons";
 import { DomainSwitch } from "./DomainSwitch";
 
 /** Focus the search field from anywhere (/ or Ctrl+F). */
-export const searchFieldId = "archilog-search";
+export const searchFieldId = "plinth-search";
 
 /** A top bar item fills the bar's height; the marked one carries a 2px accent rule on the bar's bottom edge. */
 const navItem =

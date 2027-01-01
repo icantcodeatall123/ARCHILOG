@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use archilog_store::Store;
+use plinth_store::Store;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -151,7 +151,7 @@ pub async fn load(store: &Store) -> AppSettings {
         .unwrap_or_default()
 }
 
-pub async fn save(store: &Store, s: &AppSettings) -> Result<(), archilog_store::StoreError> {
+pub async fn save(store: &Store, s: &AppSettings) -> Result<(), plinth_store::StoreError> {
     sqlx::query("INSERT INTO settings (key, value) VALUES ('app', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind(serde_json::to_string(s)?)
         .execute(&store.pool)

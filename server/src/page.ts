@@ -1,4 +1,4 @@
-export const APP = "Archilog";
+export const APP = "Plinth";
 
 /** The few words a person sees in the browser, on their way back to the app. */
 export function page(title: string, text: string, status = 200): Response {

@@ -3,7 +3,7 @@
 ## Phase 0: Setup (done)
 
 - Tools on this PC: Rust 1.99.1 stable MSVC, VS Build Tools 2022 (C++), WebView2 158, Node 24.19, pnpm 12.10, git 2.53. Nothing missing.
-- Repo, Cargo workspace (`archilog-core`, `-store`, `-media`, `-index`, `src-tauri`), Tauri 2.12 + React 19.3 + Vite 8 + TypeScript 6.0 strict, Tailwind v4, shadcn config, Motion 14, bundled Inter and Outfit.
+- Repo, Cargo workspace (`plinth-core`, `-store`, `-media`, `-index`, `src-tauri`), Tauri 2.12 + React 19.3 + Vite 8 + TypeScript 6.0 strict, Tailwind v4, shadcn config, Motion 14, bundled Inter and Outfit.
 - Skills installed in `.claude/skills`: apple-design, review-animations, animation-performance, break-ui. apple-design read; motion tokens follow it (D-012).
 - Design: Orderful visual language (D-004) in `src/styles/tokens.css`; light default, dark alternate.
 - Typed IPC with tauri-specta; a test fails when bindings are stale. Browser mode uses the generated `mockCommands`.
@@ -15,17 +15,17 @@ Known gaps: full Orderful DESIGN.md not read (sign-in needed); tokens use the pu
 
 ## Phase 1: Core and store (done)
 
-- `archilog-core`: ids (UUID v7), text folding and slugs, domain enums, taxonomy seed parsing with stable seed keys and edit hashes, starter catalog parsing, region geometry (normalized boxes, EXIF orientation transforms, padding, pixel mapping with proptest), the `Command` enum, change sets, facet catalog, query language (hand-written parser and resolver, 93 golden tests and proptests), seams (`Suggester`, `AssetSource`).
-- `archilog-store`: schema v1, generated triggers (undo capture, change sequence, tombstones), closure table, FTS5 index with accent folding, seed apply and upgrade rules, starter catalog loader, command executor with undo and redo, search (inheritance, hierarchy, snips, sort, group), facet counts, index counts, read models (cards, viewer item, people, buildings, tags), backups and integrity check.
+- `plinth-core`: ids (UUID v7), text folding and slugs, domain enums, taxonomy seed parsing with stable seed keys and edit hashes, starter catalog parsing, region geometry (normalized boxes, EXIF orientation transforms, padding, pixel mapping with proptest), the `Command` enum, change sets, facet catalog, query language (hand-written parser and resolver, 93 golden tests and proptests), seams (`Suggester`, `AssetSource`).
+- `plinth-store`: schema v1, generated triggers (undo capture, change sequence, tombstones), closure table, FTS5 index with accent folding, seed apply and upgrade rules, starter catalog loader, command executor with undo and redo, search (inheritance, hierarchy, snips, sort, group), facet counts, index counts, read models (cards, viewer item, people, buildings, tags), backups and integrity check.
 - `seed/catalog.toml`: 72 people, 7 firms, 110 buildings; unverified fields left empty (for example several completion years and Fallingwater's city).
-- App: typed commands (execute, undo, redo, search, facet counts, cards, viewer item, facets, tags, people, projects, starter catalog, settings), typed events `archilog://changed` and `archilog://jobs`, launch backups (keep 30), integrity check, dev latency switch (settings `devLatencyMs`).
+- App: typed commands (execute, undo, redo, search, facet counts, cards, viewer item, facets, tags, people, projects, starter catalog, settings), typed events `plinth://changed` and `plinth://jobs`, launch backups (keep 30), integrity check, dev latency switch (settings `devLatencyMs`).
 - Frontend: typed `api` client with error messages per kind, query keys and an invalidation map, image URL builders, browser mode with fixture images and an in-memory engine (snips, inheritance, undo/redo).
 - Tests: store integration tests (library + buildings + people + tags + boxes, queries with facets and inheritance, undo and redo for every command, seed upgrade, catalog load and removal), mock adapter tests.
 ## Phase 2: Index and media (done)
 
-- `archilog-media`: format sniffing, decode (image crate; WIC for HEIC/HEIF/AVIF with "codec not installed"), EXIF (orientation, date, camera, lens, GPS), XMP (subjects, hierarchical subjects, title, creator, credit, source), orientation applied in memory, thumbnails/previews/crops (fast_image_resize), BLAKE3, gradient perceptual hash, dominant colors, the disk cache with write guards. 39 tests, committed fixtures (41.5 KB) including all 8 EXIF orientations with markers.
-- `archilog-index`: the read-only `source` module (share flags, attribute-only stat, Windows file IDs, cloud placeholder detection, long Unicode paths), walking with exclusions, reconcile (new, unchanged, renamed, moved, moved across volumes by hash, copied, edited, resized → boxes need review, missing, offline, remapped), relink (by file, by folder search, by prefix), watcher with debounce, jobs with pause/cancel, low-priority CPU pool.
-- App: indexing service (start-up fast check, watcher loop, polling fallback for network drives and offline roots, throttled events), the `archilog://` scheme (thumb, preview, crop, original; cache first), commands for roots, jobs, Show in Explorer (falls back to the nearest folder), open with default app, copy path, copy image, missing files, relink, drops from Explorer. Synthetic demo libraries (`pnpm demo small|medium|stress`).
+- `plinth-media`: format sniffing, decode (image crate; WIC for HEIC/HEIF/AVIF with "codec not installed"), EXIF (orientation, date, camera, lens, GPS), XMP (subjects, hierarchical subjects, title, creator, credit, source), orientation applied in memory, thumbnails/previews/crops (fast_image_resize), BLAKE3, gradient perceptual hash, dominant colors, the disk cache with write guards. 39 tests, committed fixtures (41.5 KB) including all 8 EXIF orientations with markers.
+- `plinth-index`: the read-only `source` module (share flags, attribute-only stat, Windows file IDs, cloud placeholder detection, long Unicode paths), walking with exclusions, reconcile (new, unchanged, renamed, moved, moved across volumes by hash, copied, edited, resized → boxes need review, missing, offline, remapped), relink (by file, by folder search, by prefix), watcher with debounce, jobs with pause/cancel, low-priority CPU pool.
+- App: indexing service (start-up fast check, watcher loop, polling fallback for network drives and offline roots, throttled events), the `plinth://` scheme (thumb, preview, crop, original; cache first), commands for roots, jobs, Show in Explorer (falls back to the nearest folder), open with default app, copy path, copy image, missing files, relink, drops from Explorer. Synthetic demo libraries (`pnpm demo small|medium|stress`).
 - Tests: identity matrix (5 tests), read-only guarantee, watcher debounce, orientation crops, format fixtures. Medium scan: 5,000 files in 16.8 s (297 files/s).
 
 ## Phase 3: Shell and design system (done)
@@ -75,7 +75,7 @@ To test by hand: type "bea" in the search field and press Tab; open INDEX › CO
 
 - Settings screen with a section index: library folders (status, counts, rescan, remove with a clear explanation, watch mode, cloud reading, skip patterns, add), appearance (theme, motion, interface size, captions), browsing (crop padding, empty index values, index preview, duplicate strictness), keyboard (rebind app-wide actions, conflicts refused, reset), keyword mapping, storage (cache size, limit with trim, clear, open), backups and data (back up now, list, restore through a restart, database check, export/import library JSON, export CSV, open folders), about.
 - UI preferences persist and load at start (D-044); the shortcut sheet shows changed keys.
-- Backend: `backup.rs`, `cache.rs`, library JSON and CSV in `archilog-store::interchange`, export commands; restore marker applied before the store opens (D-043).
+- Backend: `backup.rs`, `cache.rs`, library JSON and CSV in `plinth-store::interchange`, export commands; restore marker applied before the store opens (D-043).
 - Tests: JSON round trip into another library (and a second import adds nothing), CSV escaping, settings merge, shortcut recording and conflicts, shortcut conversion.
 - Installer: `pnpm tauri build` produces the NSIS per-user installer with the WebView2 bootstrapper embedded (see below for the path).
 

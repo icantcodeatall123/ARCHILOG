@@ -4,13 +4,13 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use archilog_core::command::{Command, CreditInput, PersonInput, ProjectInput, Target};
-use archilog_core::geometry::NormRect;
-use archilog_core::model::{CreditRole, ProjectStatus};
-use archilog_index::jobs::{JobControl, ScanReport};
-use archilog_index::{Indexer, Scope};
-use archilog_media::cache::DiskCache;
-use archilog_store::Store;
+use plinth_core::command::{Command, CreditInput, PersonInput, ProjectInput, Target};
+use plinth_core::geometry::NormRect;
+use plinth_core::model::{CreditRole, ProjectStatus};
+use plinth_index::jobs::{JobControl, ScanReport};
+use plinth_index::{Indexer, Scope};
+use plinth_media::cache::DiskCache;
+use plinth_store::Store;
 
 use super::synthetic::{self, Profile, Rng};
 
@@ -38,13 +38,13 @@ pub async fn build(profile: Profile) -> Result<DemoReport, Box<dyn std::error::E
     let root = match store.roots().await?.into_iter().next() {
         Some(r) => r,
         None => {
-            let id = archilog_index::roots::add_root(&store, &images_dir, &[]).await?;
+            let id = plinth_index::roots::add_root(&store, &images_dir, &[]).await?;
             store.root(&id).await?
         }
     };
     let cache = Arc::new(DiskCache::new(cache_dir));
     cache.set_library_roots(vec![root.path.clone()]);
-    let indexer = Indexer::new(store.clone(), cache, Arc::new(archilog_index::build_pool()));
+    let indexer = Indexer::new(store.clone(), cache, Arc::new(plinth_index::build_pool()));
     let scan = indexer
         .reconcile(&root, Scope::All, &JobControl::default(), |_, _| {})
         .await?;
@@ -229,7 +229,7 @@ pub fn print(
     writeln!(out, "Run the app on it:")?;
     writeln!(
         out,
-        "  $env:ARCHILOG_DATA_DIR='{}'; $env:ARCHILOG_CACHE_DIR='{}'; pnpm tauri dev",
+        "  $env:PLINTH_DATA_DIR='{}'; $env:PLINTH_CACHE_DIR='{}'; pnpm tauri dev",
         data.display(),
         cache.display()
     )?;
@@ -246,7 +246,7 @@ pub fn exists(profile: Profile) -> bool {
 /// Best of three timings (ms) of the queries behind the performance targets (docs/PLAN.md):
 /// search and facet counts under 150 ms at 100k images.
 pub async fn bench(store: &Store) -> Result<Vec<(String, f64)>, Box<dyn std::error::Error>> {
-    use archilog_store::search::{ResultMode, SearchRequest};
+    use plinth_store::search::{ResultMode, SearchRequest};
     macro_rules! best_of_3 {
         ($e:expr) => {{
             let mut best = f64::MAX;
@@ -264,7 +264,7 @@ pub async fn bench(store: &Store) -> Result<Vec<(String, f64)>, Box<dyn std::err
     .fetch_optional(&store.pool)
     .await?;
     let el = element
-        .map(|n| format!("element:{}", archilog_core::facets::quote_value(&n)))
+        .map(|n| format!("element:{}", plinth_core::facets::quote_value(&n)))
         .unwrap_or_else(|| "element:beam".into());
     let all = SearchRequest::default();
     let snips = SearchRequest {

@@ -131,12 +131,12 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
       }),
     appInfo: () =>
       rec("appInfo", null, () => ({
-        name: "Archilog",
+        name: "Plinth",
         version: "0.1.0",
         build: "dev",
-        dataDir: "C:\\Users\\demo\\AppData\\Roaming\\Archilog",
-        cacheDir: "C:\\Users\\demo\\AppData\\Local\\Archilog\\cache",
-        logsDir: "C:\\Users\\demo\\AppData\\Roaming\\Archilog\\logs",
+        dataDir: "C:\\Users\\demo\\AppData\\Roaming\\Plinth",
+        cacheDir: "C:\\Users\\demo\\AppData\\Local\\Plinth\\cache",
+        logsDir: "C:\\Users\\demo\\AppData\\Roaming\\Plinth\\logs",
         libraryId: "mock-library",
         health: { status: "ok" },
         starterCatalog: c.engine.db.starterCatalog,
@@ -155,7 +155,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         c.claude = { ...c.claude, appSeen: true };
         return null;
       }),
-    claudeCodeCommand: () => rec("claudeCodeCommand", null, () => 'claude mcp add --scope user archilog -- "C:\\Archilog\\archilog.exe" mcp'),
+    claudeCodeCommand: () => rec("claudeCodeCommand", null, () => 'claude mcp add --scope user plinth -- "C:\\Plinth\\plinth.exe" mcp'),
     askClaudeApp: ({ message }) => rec("askClaudeApp", { message }, () => null),
     // Any key that looks like one is accepted.
     linkClaude: ({ key }) =>
@@ -317,13 +317,13 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     suggestRules: () => rec("suggestRules", null, () => []),
     backups: () =>
       rec("backups", null, () => [
-        { fileName: "library-20261130-090000.000-launch.db", path: "C:\\Users\\you\\AppData\\Roaming\\Archilog\\backups\\library-20261130-090000.000-launch.db", reason: "launch", createdAt: "2026-11-30T09:00:00.000Z", bytes: 2_400_000 },
-        { fileName: "library-20261129-180000.000-bulk.db", path: "C:\\Users\\you\\AppData\\Roaming\\Archilog\\backups\\library-20261129-180000.000-bulk.db", reason: "bulk", createdAt: "2026-11-29T18:00:00.000Z", bytes: 2_350_000 },
+        { fileName: "library-20261130-090000.000-launch.db", path: "C:\\Users\\you\\AppData\\Roaming\\Plinth\\backups\\library-20261130-090000.000-launch.db", reason: "launch", createdAt: "2026-11-30T09:00:00.000Z", bytes: 2_400_000 },
+        { fileName: "library-20261129-180000.000-bulk.db", path: "C:\\Users\\you\\AppData\\Roaming\\Plinth\\backups\\library-20261129-180000.000-bulk.db", reason: "bulk", createdAt: "2026-11-29T18:00:00.000Z", bytes: 2_350_000 },
       ]),
     createBackup: () => rec("createBackup", null, () => ({ fileName: "library-now-manual.db", path: "library-now-manual.db", reason: "manual", createdAt: new Date().toISOString(), bytes: 2_400_000 })),
     integrityCheck: () => rec("integrityCheck", null, () => null),
     restoreBackup: ({ fileName }) => rec("restoreBackup", fileName, () => null),
-    cacheInfo: () => rec("cacheInfo", null, () => ({ bytes: 182_000_000, entries: 1240, limitGb: c.settings.cacheLimitGb ?? 5, folder: "C:\\Users\\you\\AppData\\Local\\Archilog\\cache" })),
+    cacheInfo: () => rec("cacheInfo", null, () => ({ bytes: 182_000_000, entries: 1240, limitGb: c.settings.cacheLimitGb ?? 5, folder: "C:\\Users\\you\\AppData\\Local\\Plinth\\cache" })),
     clearCache: () => rec("clearCache", null, () => null),
     trimCache: () => rec("trimCache", null, () => 0),
     openAppFolder: ({ which }) => rec("openAppFolder", which, () => null),

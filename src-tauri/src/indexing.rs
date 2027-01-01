@@ -7,16 +7,16 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use archilog_core::command::{ChangeSet, Command, EntityKind, Target};
-use archilog_core::model::Domain;
-use archilog_index::jobs::{self, JobControl, ScanReport};
-use archilog_index::roots::AddedRoot;
-use archilog_index::watcher::{self, RootWatcher, WatchMessage};
-use archilog_index::{Indexer, ScanError, Scope};
-use archilog_media::cache::DiskCache;
-use archilog_store::Store;
-use archilog_store::index_db::RootInfo;
 use parking_lot::Mutex;
+use plinth_core::command::{ChangeSet, Command, EntityKind, Target};
+use plinth_core::model::Domain;
+use plinth_index::jobs::{self, JobControl, ScanReport};
+use plinth_index::roots::AddedRoot;
+use plinth_index::watcher::{self, RootWatcher, WatchMessage};
+use plinth_index::{Indexer, ScanError, Scope};
+use plinth_media::cache::DiskCache;
+use plinth_store::Store;
+use plinth_store::index_db::RootInfo;
 use tauri::AppHandle;
 use tauri_specta::Event;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -96,7 +96,7 @@ impl IndexService {
         settings: &AppSettings,
     ) -> Arc<Self> {
         let cache = Arc::new(DiskCache::new(paths.cache.clone()));
-        let pool = Arc::new(archilog_index::build_pool());
+        let pool = Arc::new(plinth_index::build_pool());
         let indexer = Arc::new(Indexer::new(store.clone(), cache.clone(), pool));
         let (tx, rx) = unbounded_channel();
         let svc = Arc::new(Self {
@@ -583,7 +583,7 @@ impl IndexService {
         paths: &[PathBuf],
         apply: &IntakeApply,
     ) {
-        let base = archilog_store::index_db::normalize_root(&root.path);
+        let base = plinth_store::index_db::normalize_root(&root.path);
         let mut assets = Vec::new();
         for p in paths {
             let lower = p.to_string_lossy().to_lowercase().replace('/', "\\");

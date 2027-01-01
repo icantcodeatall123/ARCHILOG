@@ -1,6 +1,6 @@
 //! Typed errors that cross IPC as a discriminated union (`kind` + fields).
 
-use archilog_store::StoreError;
+use plinth_store::StoreError;
 use serde::Serialize;
 use specta::Type;
 

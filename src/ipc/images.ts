@@ -1,4 +1,4 @@
-// Image URLs. In the app, images come from the `archilog` custom URI scheme with ids (never
+// Image URLs. In the app, images come from the `plinth` custom URI scheme with ids (never
 // file paths); WebView2 serves custom schemes as http://<scheme>.localhost/. In browser mode,
 // the mock adapter maps ids to fixture files.
 export type ThumbSize = 256 | 512 | 1024;
@@ -12,7 +12,7 @@ type Resolver = {
   card: (id: string) => string;
 };
 
-const BASE = "http://archilog.localhost";
+const BASE = "http://plinth.localhost";
 
 let resolver: Resolver = {
   thumb: (id, size) => `${BASE}/thumb/${id}?s=${size}`,

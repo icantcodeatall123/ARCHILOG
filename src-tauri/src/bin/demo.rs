@@ -1,6 +1,6 @@
 //! `pnpm demo <small|medium|stress>`: build a synthetic demo library and report scan throughput.
 
-use archilog_app::devtools::{demo, synthetic::Profile};
+use plinth_app::devtools::{demo, synthetic::Profile};
 
 #[tokio::main]
 async fn main() {

@@ -8,12 +8,12 @@ import { defineConfig, type Plugin } from "vite";
 
 /**
  * Browser mode only: serve the bundled offline basemap (src-tauri/resources/map) at /__map with
- * byte ranges, as the archilog:// scheme does in the app. Missing glyph ranges answer empty.
+ * byte ranges, as the plinth:// scheme does in the app. Missing glyph ranges answer empty.
  */
 function mapResources(): Plugin {
   const root = fileURLToPath(new URL("./src-tauri/resources/map", import.meta.url));
   return {
-    name: "archilog-map-resources",
+    name: "plinth-map-resources",
     configureServer(server) {
       server.middlewares.use("/__map", (req, res, next) => {
         const rel = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");

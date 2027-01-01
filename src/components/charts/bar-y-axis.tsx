@@ -22,7 +22,7 @@ interface BarYAxisLabelProps {
   y: number;
   bandHeight: number;
   isHovered: boolean;
-  /** Archilog: labels use the whole label column (the left margin), not a fixed 70px. */
+  /** Plinth: labels use the whole label column (the left margin), not a fixed 70px. */
   maxWidth: number;
 }
 

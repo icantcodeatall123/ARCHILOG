@@ -2,9 +2,9 @@
 //! `updates\pending` (by `pnpm push:update`): the changed program files and a manifest. The
 //! running app notices it and offers "Restart to update"; otherwise the next start applies it.
 //!
-//! Applying replaces Archilog's own program files in its install folder and nothing else. A
+//! Applying replaces Plinth's own program files in its install folder and nothing else. A
 //! running program can't be overwritten on Windows, but it can be renamed: the old executable
-//! is moved aside (`archilog.exe.old-N`), the new one takes its name, and the next start
+//! is moved aside (`plinth.exe.old-N`), the new one takes its name, and the next start
 //! deletes the old one.
 //!
 //! Installed copies also update online (D-160): at start-up the updater plugin reads
@@ -25,19 +25,19 @@ use tauri_plugin_updater::UpdaterExt;
 use crate::paths;
 
 /// This build's id, set by the build that staged it ("dev" for local builds).
-pub const BUILD_ID: &str = env!("ARCHILOG_BUILD_ID");
+pub const BUILD_ID: &str = env!("PLINTH_BUILD_ID");
 /// Passed to the new program when the old one starts it after an update.
 pub const RELAUNCH_ARG: &str = "--updated";
-/// Start Archilog with this to make the running copy restart into a staged update.
+/// Start Plinth with this to make the running copy restart into a staged update.
 pub const APPLY_ARG: &str = "--apply-update";
-const EXE: &str = "archilog.exe";
+const EXE: &str = "plinth.exe";
 const OLD_MARK: &str = ".old-";
 /// How long a just-started program waits for the one it replaces to exit.
 const HANDOVER: Duration = Duration::from_secs(15);
 
 #[derive(Debug, thiserror::Error)]
 pub enum UpdateError {
-    #[error("this copy of Archilog was not installed, so it can't update itself")]
+    #[error("this copy of Plinth was not installed, so it can't update itself")]
     NotInstalled,
     #[error("no update is waiting")]
     NothingPending,
@@ -181,7 +181,7 @@ pub fn apply(install: &Path) -> Result<Manifest, UpdateError> {
     Ok(manifest)
 }
 
-/// A name to move the running executable to: the first `archilog.exe.old-N` not taken.
+/// A name to move the running executable to: the first `plinth.exe.old-N` not taken.
 fn free_old_name(exe: &Path) -> PathBuf {
     (0..)
         .map(|n| with_suffix(exe, &format!("{OLD_MARK}{n}")))
@@ -236,7 +236,7 @@ pub fn settle_after_update() {
 /// Runs after the single-instance check and before any window exists: an update staged while
 /// the app was closed is applied here, and the new program takes over.
 pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
-    tauri::plugin::Builder::new("archilog-update")
+    tauri::plugin::Builder::new("plinth-update")
         .setup(|app, _api| {
             let Some(install) = paths::install_dir() else {
                 return Ok(());
@@ -296,7 +296,7 @@ fn online<R: Runtime>(app: &AppHandle<R>) -> Option<Arc<Downloaded>> {
 
 /// Apply the staged update now and restart into it (the "Restart to update" button, or a
 /// second start with `--apply-update`). With none staged, run a downloaded online update: its
-/// installer replaces the program files, then starts Archilog again.
+/// installer replaces the program files, then starts Plinth again.
 pub fn restart_into_update<R: Runtime>(app: &AppHandle<R>) -> Result<(), UpdateError> {
     let install = paths::install_dir().ok_or(UpdateError::NotInstalled)?;
     if pending(&install, BUILD_ID).is_none() {
@@ -467,7 +467,7 @@ mod tests {
         let manifest = pending_dir(install).join("manifest.json");
         let text = std::fs::read_to_string(&manifest)
             .unwrap()
-            .replace("archilog.exe", "../archilog.exe");
+            .replace("plinth.exe", "../plinth.exe");
         std::fs::write(&manifest, text).unwrap();
         assert!(matches!(apply(install), Err(UpdateError::Damaged(_))));
         assert_eq!(std::fs::read(install.join(EXE)).unwrap(), b"old program");

@@ -5,7 +5,7 @@
 
 /*
  * The Tailwind theme reads the tokens. Names in the shadcn vocabulary (background, foreground,
- * primary, border, ring, popover, muted, accent) map onto Archilog tokens so shadcn primitives
+ * primary, border, ring, popover, muted, accent) map onto Plinth tokens so shadcn primitives
  * work without edits.
  */
 @theme inline {
@@ -374,7 +374,7 @@
     app-region: no-drag;
   }
 }
-/* Bklit charts (src/components/charts) read these names; they map onto Archilog's tokens, which
+/* Bklit charts (src/components/charts) read these names; they map onto Plinth's tokens, which
    tokens.css switches for dark mode. Data marks are a neutral step of the ink, so a page of
    charts isn't a page of red; the accent is kept for the one figure that matters. */
 :root {
@@ -422,7 +422,7 @@
   --border: var(--al-line);
 }
 
-/* MapLibre controls in Archilog's materials (the map screen only). */
+/* MapLibre controls in Plinth's materials (the map screen only). */
 .al-map .maplibregl-ctrl-group {
   overflow: hidden;
   border: 1px solid var(--al-line);

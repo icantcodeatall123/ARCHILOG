@@ -92,14 +92,14 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # The build id the app compares against staged local updates.
-          ARCHILOG_BUILD_ID: ${{ github.ref_name }}
+          PLINTH_BUILD_ID: ${{ github.ref_name }}
         with:
           owner: ${{ env.RELEASES_OWNER }}
           repo: ${{ env.RELEASES_REPO }}
           # The default is this repo's commit, which the public repo doesn't have.
           releaseCommitish: main
           tagName: ${{ github.ref_name }}
-          releaseName: Archilog ${{ github.ref_name }}
+          releaseName: Plinth ${{ github.ref_name }}
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
@@ -118,14 +118,14 @@ jobs:
           NOTES: ${{ steps.notes.outputs.body }}
         run: |
           version=${GITHUB_REF_NAME#v}
-          cp "target/release/bundle/nsis/Archilog_${version}_x64-setup.exe" Archilog-Setup.exe
-          gh release upload "$GITHUB_REF_NAME" Archilog-Setup.exe --clobber
+          cp "target/release/bundle/nsis/Plinth_${version}_x64-setup.exe" Plinth-Setup.exe
+          gh release upload "$GITHUB_REF_NAME" Plinth-Setup.exe --clobber
           {
             echo "## Install"
             echo
-            echo "Download **Archilog-Setup.exe** below and open it. If Windows shows \"Windows protected your PC\", choose **More info**, then **Run anyway**: the installer isn't code-signed yet."
+            echo "Download **Plinth-Setup.exe** below and open it. If Windows shows \"Windows protected your PC\", choose **More info**, then **Run anyway**: the installer isn't code-signed yet."
             echo
-            echo "Already have Archilog? It updates itself: press **Restart to update** when it shows Update ready."
+            echo "Already have Plinth? It updates itself: press **Restart to update** when it shows Update ready."
             echo
             echo "## What's new"
             echo
@@ -145,5 +145,5 @@ jobs:
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o latest.json \
             "https://github.com/$RELEASES_OWNER/$RELEASES_REPO/releases/download/$GITHUB_REF_NAME/latest.json"
-          gh release create "$GITHUB_REF_NAME" latest.json --title "Archilog $GITHUB_REF_NAME" \
-            --notes "Download Archilog from https://github.com/$RELEASES_OWNER/$RELEASES_REPO/releases"
+          gh release create "$GITHUB_REF_NAME" latest.json --title "Plinth $GITHUB_REF_NAME" \
+            --notes "Download Plinth from https://github.com/$RELEASES_OWNER/$RELEASES_REPO/releases"

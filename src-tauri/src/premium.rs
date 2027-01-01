@@ -150,7 +150,7 @@ impl Premium {
         Self {
             server,
             http: reqwest::Client::builder()
-                .user_agent(concat!("Archilog/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("Plinth/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(Duration::from_secs(8))
                 .timeout(Duration::from_secs(25))
                 .build()
@@ -166,7 +166,7 @@ impl Premium {
     pub fn start() -> Self {
         // Development builds can use the stand-in (server/test/local.ts).
         let other = cfg!(debug_assertions)
-            .then(|| std::env::var("ARCHILOG_PREMIUM_SERVER").ok())
+            .then(|| std::env::var("PLINTH_PREMIUM_SERVER").ok())
             .flatten();
         Self::new(other.or(SERVER.map(Into::into)), true)
     }
@@ -447,10 +447,10 @@ async fn hear(mut stream: TcpStream, path: &str) -> std::io::Result<Option<Optio
             .await?;
         return Ok(None);
     };
-    let page = "<!doctype html><meta charset=\"utf-8\"><title>Archilog</title>\
+    let page = "<!doctype html><meta charset=\"utf-8\"><title>Plinth</title>\
         <style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;\
         max-width:26rem;margin:22vh auto 0;padding:0 1.5rem}</style>\
-        <p>You can close this tab and go back to Archilog.</p>";
+        <p>You can close this tab and go back to Plinth.</p>";
     let reply = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\
          Cache-Control: no-store\r\nConnection: close\r\n\r\n{page}",

@@ -1,6 +1,6 @@
 // The membership server on this computer, with stand-ins for Google and Stripe, to try the whole
 // path without any account: `node server/test/local.ts`, then start a development build of the app
-// with ARCHILOG_PREMIUM_SERVER set to the address it prints. The Rust tests in premium.rs use it.
+// with PLINTH_PREMIUM_SERVER set to the address it prints. The Rust tests in premium.rs use it.
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import server from "../src/index.ts";

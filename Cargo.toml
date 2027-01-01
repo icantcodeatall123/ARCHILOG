@@ -1,10 +1,10 @@
 [workspace]
 resolver = "3"
 members = [
-  "crates/archilog-core",
-  "crates/archilog-store",
-  "crates/archilog-media",
-  "crates/archilog-index",
+  "crates/plinth-core",
+  "crates/plinth-store",
+  "crates/plinth-media",
+  "crates/plinth-index",
   "src-tauri",
 ]
 
@@ -43,10 +43,10 @@ reqwest = { version = "0.13", default-features = false, features = ["native-tls"
 # the member sees for this computer.
 sha2 = "0.10.9"
 gethostname = "1.1.0"
-archilog-core = { path = "crates/archilog-core" }
-archilog-store = { path = "crates/archilog-store" }
-archilog-media = { path = "crates/archilog-media" }
-archilog-index = { path = "crates/archilog-index" }
+plinth-core = { path = "crates/plinth-core" }
+plinth-store = { path = "crates/plinth-store" }
+plinth-media = { path = "crates/plinth-media" }
+plinth-index = { path = "crates/plinth-index" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -112,5 +112,5 @@ strip = "debuginfo"
 
 # Commands and start-up only, so its speed hardly matters, and one unit took 2 of the release
 # build's minutes. Image and data work is in the other crates, which keep one unit (D-168).
-[profile.release.package.archilog-app]
+[profile.release.package.plinth-app]
 codegen-units = 16

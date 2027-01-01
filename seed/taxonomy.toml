@@ -1,4 +1,4 @@
-# Archilog default taxonomy. Embedded in the binary at build time.
+# Plinth default taxonomy. Embedded in the binary at build time.
 #
 # Seed keys are stable: "<facet>.<group-slug>.<tag-slug>" in hierarchical facets, however deep a
 # tag sits in its group, and "<facet>.<tag-slug>" in flat ones. { name, key } keeps a renamed tag's

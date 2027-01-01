@@ -1,6 +1,6 @@
 // Reading and rewriting query text on the client: the filters shown as chips, the page title,
 // and adding a filter from the sidebar. The grammar itself lives in Rust
-// (crates/archilog-core/src/query/parser.rs); this mirrors only its shape:
+// (crates/plinth-core/src/query/parser.rs); this mirrors only its shape:
 //   -?field:value[,value][+value…]   "a phrase"   word
 // `,` is OR inside a field, `+` is AND inside a field (`element:arch+ceiling`).
 

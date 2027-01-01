@@ -50,9 +50,9 @@ export function ArtFields({ value, onChange }: { value: ArtLabel; onChange: (l: 
   const field = (k: keyof ArtLabel, label: string, placeholder: string, list?: string[]) => (
     <label className={k === "heldAt" ? "col-span-2 block min-w-0" : "block min-w-0"}>
       <span className="block text-2xs text-ink-3">{label}</span>
-      <Input className="mt-1" aria-label={label} value={value[k]} placeholder={placeholder} spellCheck={false} list={list ? `archilog-${k}` : undefined} onChange={(ev) => onChange({ ...value, [k]: ev.target.value })} />
+      <Input className="mt-1" aria-label={label} value={value[k]} placeholder={placeholder} spellCheck={false} list={list ? `plinth-${k}` : undefined} onChange={(ev) => onChange({ ...value, [k]: ev.target.value })} />
       {list && (
-        <datalist id={`archilog-${k}`}>
+        <datalist id={`plinth-${k}`}>
           {list.map((v) => (
             <option key={v} value={v} />
           ))}

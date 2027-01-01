@@ -1,4 +1,4 @@
-//! `archilog.exe mcp`: what the user's Claude app starts to reach the library (D-172). It speaks
+//! `plinth.exe mcp`: what the user's Claude app starts to reach the library (D-172). It speaks
 //! the Model Context Protocol on stdin and stdout, and passes each tool call on to the running
 //! app (`link.rs`), which holds the library. It opens no file but the address of that app.
 //!
@@ -22,7 +22,7 @@ const OLDER: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 const META_VERSION: &str = "io.modelcontextprotocol/protocolVersion";
 
 const HOW: &str = "\
-Archilog is this person's own library of art and architecture photos, on this PC. When they ask \
+Plinth is this person's own library of art and architecture photos, on this PC. When they ask \
 you to identify their images, call list_unidentified, then for each image call get_image, look at \
 the photo, and call save_identification. Go on until the list is empty or they stop you. If you \
 can search the web, use it to check a work you are not sure of. What follows is about each photo.
@@ -125,7 +125,7 @@ fn failure(id: Value, code: i32, message: &str, data: Option<Value>) -> Value {
 }
 
 fn server() -> Value {
-    json!({ "name": "archilog", "title": archilog_core::APP_NAME, "version": env!("CARGO_PKG_VERSION") })
+    json!({ "name": "plinth", "title": plinth_core::APP_NAME, "version": env!("CARGO_PKG_VERSION") })
 }
 
 fn instructions() -> String {
@@ -190,11 +190,11 @@ pub fn tools() -> Value {
 fn ask_app(call: &Call) -> Reply {
     let closed = || {
         Reply::error(
-            "Archilog can't be reached. Ask the person to open Archilog and to turn on the Claude app link in Settings, under Claude.",
+            "Plinth can't be reached. Ask the person to open Plinth and to turn on the Claude app link in Settings, under Claude.",
         )
     };
     let Some(address) = crate::paths::data_dir_alone()
-        .and_then(|d| archilog_index::source::read_all(&Address::file(&d), false).ok())
+        .and_then(|d| plinth_index::source::read_all(&Address::file(&d), false).ok())
         .and_then(|b| serde_json::from_slice::<Address>(&b).ok())
     else {
         return closed();

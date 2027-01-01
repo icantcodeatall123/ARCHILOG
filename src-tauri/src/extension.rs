@@ -14,14 +14,14 @@ use crate::state::AppState;
 
 const ICON: &[u8] = include_bytes!("../icons/icon.png");
 
-/// The Claude app runs bundles with its own Node, so nothing else has to be installed. Archilog's
+/// The Claude app runs bundles with its own Node, so nothing else has to be installed. Plinth's
 /// program is started once for each message: a copy that stayed open would keep the updater from
 /// replacing it.
 const LAUNCHER: &str = r#""use strict";
 const { spawn } = require("node:child_process");
 const { createInterface } = require("node:readline");
 
-const GONE = "Archilog is no longer where it was. Open Archilog, go to Settings, Claude, and add it to the Claude app again.";
+const GONE = "Plinth is no longer where it was. Open Plinth, go to Settings, Claude, and add it to the Claude app again.";
 
 function gone(line) {
   try {
@@ -64,11 +64,11 @@ fn files(program: &str) -> Vec<(&'static str, Vec<u8>)> {
         .collect();
     let manifest = json!({
         "manifest_version": "0.3",
-        "name": "archilog",
-        "display_name": archilog_core::APP_NAME,
+        "name": "plinth",
+        "display_name": plinth_core::APP_NAME,
         "version": env!("CARGO_PKG_VERSION"),
-        "description": "Identifies the art and architecture in your own Archilog library.",
-        "author": { "name": archilog_core::APP_NAME },
+        "description": "Identifies the art and architecture in your own Plinth library.",
+        "author": { "name": plinth_core::APP_NAME },
         "icon": "icon.png",
         "server": {
             "type": "node",
@@ -90,7 +90,7 @@ fn files(program: &str) -> Vec<(&'static str, Vec<u8>)> {
     ]
 }
 
-/// Write the bundle into Archilog's own folder, and return where it is.
+/// Write the bundle into Plinth's own folder, and return where it is.
 fn write(data: &Path, program: &str) -> std::io::Result<PathBuf> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let stored =
@@ -99,7 +99,7 @@ fn write(data: &Path, program: &str) -> std::io::Result<PathBuf> {
         zip.start_file(name, stored)?;
         zip.write_all(&bytes)?;
     }
-    let path = data.join("claude").join("Archilog.mcpb");
+    let path = data.join("claude").join("Plinth.mcpb");
     paths::write_private(&path, zip.finish()?.get_ref())?;
     Ok(path)
 }
@@ -132,12 +132,12 @@ pub async fn add_to_claude_app(
         .map_err(io)
 }
 
-/// The line that adds Archilog to Claude Code, for users who work there.
+/// The line that adds Plinth to Claude Code, for users who work there.
 #[tauri::command]
 #[specta::specta]
 pub async fn claude_code_command() -> AppResult<String> {
     Ok(format!(
-        "claude mcp add --scope user archilog -- \"{}\" {}",
+        "claude mcp add --scope user plinth -- \"{}\" {}",
         program()?,
         crate::mcp::ARG
     ))
@@ -170,7 +170,7 @@ mod tests {
     #[test]
     fn the_bundle_names_the_installed_program() {
         let dir = tempfile::tempdir().unwrap();
-        let program = r"C:\Users\Ada\AppData\Local\Archilog\archilog.exe";
+        let program = r"C:\Users\Ada\AppData\Local\Plinth\plinth.exe";
         let path = write(dir.path(), program).unwrap();
         let mut zip = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
         let mut read = |name: &str| std::io::read_to_string(zip.by_name(name).unwrap()).unwrap();
