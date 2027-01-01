@@ -10,10 +10,12 @@ Your folders are the source of truth for image files. Plinth reads them and neve
    - `%APPDATA%\Plinth\backups\`: database backups
    - `%APPDATA%\Plinth\logs\`: rolling logs
    - `%LOCALAPPDATA%\Plinth\cache\`: thumbnails, previews, crops
+
+   On a Mac these are `~/Library/Application Support/Plinth/` and, for the cache, `~/Library/Caches/Plinth/`. Nothing of it is in iCloud. This document names the Windows folders.
 3. Originals are never re-encoded, rotated, or stripped. EXIF orientation is applied in memory when reading or displaying.
 4. "Remove from library" deletes the index rows for that image (its locations, tags, and boxes) and writes an `exclusions` row per path so a rescan does not add it again. The files are untouched, and the action can be undone (D-027).
 5. A file outside Plinth's folders is created only by an export you start, at a target you pick in a save dialog (Export snip as PNG, export a collection, export JSON or CSV), or by an import into your import folders (section 7).
-6. Files in roots are opened for reading with `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`, so Photoshop, Explorer, or a sync client can read, save, rename, or delete them while Plinth has them open. Handles are closed as soon as the read is done.
+6. Files in roots are opened for reading with `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`, so Photoshop, Explorer, or a sync client can read, save, rename, or delete them while Plinth has them open. Handles are closed as soon as the read is done. macOS has no such locks: an open file never stops another app.
 7. Cloud placeholders are not downloaded during a scan (section 5).
 
 ## 2. Enforcement in code
@@ -44,14 +46,14 @@ Your folders are the source of truth for image files. Plinth reads them and neve
 - Single photos (dropped or picked) are indexed where they are: nothing is copied, and the rest of their folder is neither listed in the library nor read. The folder is watched for changes to those files only.
 - The Add dialog's preview counts a folder's images from directory listings only: no file is opened, and cloud placeholders are not hydrated.
 - In-app updates replace Plinth's own program files in its install folder (`%LOCALAPPDATA%\Plinth`), from `updates\pending` in the same folder. Each file is checked against the update's manifest first, and a path outside the install folder is refused. No library folder, database, or cache is touched.
-- An online update (D-160) is a signed NSIS installer from this repo's GitHub releases. The updater plugin checks its signature against the public key in `tauri.conf.json` before keeping it, and runs it only when the user presses Restart to update. The installer replaces the program files in the same install folder; the library, database, settings and cache are left alone, as with a normal install.
+- An online update (D-160) is a signed NSIS installer from this repo's GitHub releases. The updater plugin checks its signature against the public key in `tauri.conf.json` before keeping it, and runs it only when the user presses Restart to update. The installer replaces the program files in the same install folder; the library, database, settings and cache are left alone, as with a normal install. On a Mac the download is the whole signed app, and the plugin puts it in the place of the old one (D-178).
 - Import reads the chosen JSON file through `plinth-index::source::read_all` (share flags), takes a backup first, and only adds metadata.
 - Restore never replaces the open database: it writes a marker, restarts, backs up the current library ("before-restore"), then swaps the file before the store opens.
 
 ## 3. File identity
 
 - A **root** is a folder you add: `path`, `volume_serial`, `label`. Files are stored as `(root_id, rel_path)`. If a drive letter changes, remap the root once in Settings; every file stays linked.
-- A **file** is one physical file at one path: size, mtime, Windows file ID (`GetFileInformationByHandleEx(FileIdInfo)`: volume serial + 128-bit ID), attributes, content hash (BLAKE3), status (`ok`, `missing`, `cloud_only`, `unsupported`, `error`).
+- A **file** is one physical file at one path: size, mtime, Windows file ID (`GetFileInformationByHandleEx(FileIdInfo)`: volume serial + 128-bit ID; on a Mac the volume's UUID and the inode), attributes, content hash (BLAKE3), status (`ok`, `missing`, `cloud_only`, `unsupported`, `error`).
 - An **asset** is one logical image, keyed by content hash. All metadata belongs to the asset. Two identical files are one asset with two locations; one location is primary.
 
 ## 4. Scan, watch, and relink: what happens when
@@ -67,7 +69,7 @@ Your folders are the source of truth for image files. Plinth reads them and neve
 | Edit in Photoshop and save | Same path, new hash: asset kept, hash updated, thumbnails and crops rebuilt. If the pixel size or aspect ratio changed, the asset's boxes get "needs review". |
 | Delete a file in Explorer | Status `missing`. Metadata is never deleted automatically. The Missing view offers Relink. |
 | Unplug the drive | Root `offline`. Data kept, offline badge shown. On reconnect, a fast check runs and the watcher resumes. |
-| Change the drive letter | Root shows offline. Settings → Roots → Remap path. All files relink by relative path. |
+| Change the drive letter, or take the library to a Mac | Root shows offline. Settings → Library folders → Find folder… All files relink by relative path. |
 | Remove from library | Index rows removed, an exclusion added. The file is untouched. |
 
 Relink options in the Missing view: pick the file; pick a folder to search by hash; replace a path prefix for many files at once (`D:\Old\` → `E:\Refs\`).
@@ -76,11 +78,11 @@ At app start, a fast check (size, mtime, file ID) runs per root before the watch
 
 ## 5. Cloud placeholders
 
-Detected from attributes only, without opening content: `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` (0x400000), `FILE_ATTRIBUTE_RECALL_ON_OPEN` (0x40000), `FILE_ATTRIBUTE_OFFLINE` (0x1000). Such files are indexed by name and path with status `cloud_only` and a placeholder thumbnail. They are read only when "Read cloud-only files" is on for that root.
+Detected from attributes only, without opening content: `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` (0x400000), `FILE_ATTRIBUTE_RECALL_ON_OPEN` (0x40000), `FILE_ATTRIBUTE_OFFLINE` (0x1000). Such files are indexed by name and path with status `cloud_only` and a placeholder thumbnail. They are read only when "Read cloud-only files" is on for that root. On a Mac the mark is `SF_DATALESS`, which iCloud Drive and the other cloud apps use from macOS 14 on.
 
 ## 6. Paths
 
-Long paths (> 260 chars) use the `\\?\` prefix internally. Unicode names are kept as the OS returns them. Comparisons are case-insensitive. Stored paths are exactly what the OS gave.
+Long paths (> 260 chars) use the `\\?\` prefix internally. Unicode names are kept as the OS returns them. Comparisons are case-insensitive. A library folder is kept exactly as the OS gave it, and a file relative to it, with backslashes on both systems (D-176).
 
 ## 7. Network
 
@@ -114,6 +116,6 @@ Import photos (D-173) is the one feature that writes in a library folder and the
 | Move or rename an imported file in Explorer | It is yours from then on: Plinth follows it like any other file and never moves it again. |
 | Have the file open in another program | It stays, and is tried again with the next edit. |
 
-What the code holds to, in every case: no file is ever overwritten; a photo and its raw file are moved together or not at all; only a file with a checked copy can be deleted; a folder is removed only when it is empty.
+What the code holds to, in every case: no file is ever overwritten; a photo and its raw file are moved together or not at all; only a file with a checked copy can be deleted; a folder is removed only when it is empty. On a Mac, one that holds nothing but Finder's `.DS_Store` counts as empty, and that file goes with it.
 
 `crates/plinth-index/tests/homes.rs` and the tests in `filing.rs` cover these.

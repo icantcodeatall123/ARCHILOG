@@ -1,5 +1,5 @@
-//! HEIC/HEIF/AVIF through the Windows Imaging Component. Real decodes are skipped (not failed)
-//! when the codec is not installed.
+//! HEIC/HEIF/AVIF through the decoder of the system: WIC on Windows, ImageIO on macOS. Real
+//! decodes are skipped (not failed) when the codec is not installed.
 
 mod common;
 
@@ -58,7 +58,8 @@ fn heic_fixture_decodes_when_the_codec_is_installed() {
 }
 
 /// `rotated.heic`: stored 64x48 with a red marker top-left and an `irot` transform for
-/// orientation 6. WIC applies the transform; we must not rotate a second time.
+/// orientation 6. WIC applies the transform and ImageIO reports it; either way it must be applied
+/// exactly once.
 #[test]
 fn heic_rotation_is_applied_exactly_once() {
     let bytes = fixture("rotated.heic");

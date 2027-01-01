@@ -27,48 +27,29 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Variant::VT_UI2;
 use windows::core::{GUID, HRESULT, PCWSTR, w};
 
+use crate::decode::MAX_ALLOC;
 use crate::{MediaError, MediaResult};
 
 /// Media Foundation could not find a decoder (HEVC or AV1 video extension missing).
 const MF_E_TOPO_CODEC_NOT_FOUND: HRESULT = HRESULT(0xC00D_5212_u32 as i32);
-/// Largest pixel buffer accepted (bytes).
-const MAX_PIXEL_BYTES: u64 = 1 << 30;
 
-/// Header facts from WIC.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WicInfo {
-    /// Raw (stored) size of the first frame.
-    pub width: u32,
-    pub height: u32,
-    pub orientation: ExifOrientation,
-}
-
-/// A decoded first frame in raw orientation.
-pub struct WicImage {
-    pub image: RgbaImage,
-    pub orientation: ExifOrientation,
-}
-
-/// Size and orientation without decoding pixels.
-pub fn probe(bytes: &[u8], ext: &str) -> MediaResult<WicInfo> {
+/// Size of the first frame as it comes out of the decoder and the orientation still to apply,
+/// without decoding pixels.
+pub fn probe(bytes: &[u8], ext: &str) -> MediaResult<(u32, u32, ExifOrientation)> {
     with_factory(ext, |factory| {
         let frame = Frame::open(factory, bytes, ext)?;
         let (width, height) = frame.size(ext)?;
-        Ok(WicInfo {
-            width,
-            height,
-            orientation: frame.orientation(),
-        })
+        Ok((width, height, frame.orientation()))
     })
 }
 
 /// Decode the first frame to 8-bit RGBA.
-pub fn decode(bytes: &[u8], ext: &str) -> MediaResult<WicImage> {
+pub fn decode(bytes: &[u8], ext: &str) -> MediaResult<(RgbaImage, ExifOrientation)> {
     with_factory(ext, |factory| {
         let frame = Frame::open(factory, bytes, ext)?;
         let (w, h) = frame.size(ext)?;
         let len = u64::from(w) * u64::from(h) * 4;
-        if len > MAX_PIXEL_BYTES {
+        if len > MAX_ALLOC {
             return Err(MediaError::Unsupported(format!(
                 "{ext}: image too large ({w}x{h})"
             )));
@@ -89,10 +70,7 @@ pub fn decode(bytes: &[u8], ext: &str) -> MediaResult<WicImage> {
         }
         let image = RgbaImage::from_raw(w, h, buf)
             .ok_or_else(|| MediaError::Corrupt(format!("{ext}: pixel buffer size mismatch")))?;
-        Ok(WicImage {
-            image,
-            orientation: frame.orientation(),
-        })
+        Ok((image, frame.orientation()))
     })
 }
 

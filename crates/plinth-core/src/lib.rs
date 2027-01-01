@@ -8,6 +8,7 @@ pub mod identify;
 pub mod ids;
 pub mod model;
 pub mod naming;
+pub mod paths;
 pub mod query;
 pub mod seams;
 pub mod taxonomy;

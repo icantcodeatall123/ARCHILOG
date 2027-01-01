@@ -1,11 +1,11 @@
 # Plinth
 
-A local Windows desktop app: a visual database of architecture and art: images, elements, works, and the people who made them. Tauri 2 (Rust backend, React in WebView2). No telemetry, no accounts and no server (except premium's, which is built and switched off, D-181), and no network use except what rule 8 lists.
+A local desktop app for Windows and macOS: a visual database of architecture and art: images, elements, works, and the people who made them. Tauri 2 (Rust backend, React in WebView2, or in WebKit on a Mac). No telemetry, no accounts and no server (except premium's, which is built and switched off, D-181), and no network use except what rule 8 lists.
 
 ## Hard rules (these come first)
 
 1. **The user's files are read-only.** Plinth never writes, renames, moves, or deletes anything inside a root, with one exception: photos it imported itself (D-173), which are copied into the import folders and moved to their work's folder. A file the user moved or renamed by hand is theirs again. Only `plinth-index::source` reads files in roots, with share flags (read, write, delete) so other apps are never locked out. Only `plinth-index::filing` writes there: it never overwrites, and it deletes a file only when a copy was read back and is the same.
-2. Everything Plinth writes goes to `%APPDATA%\Plinth` (db, backups, settings, logs) or `%LOCALAPPDATA%\Plinth\cache` (thumbnails, previews, crops). Paths come from `src-tauri/src/paths.rs`. One exception: the in-app updater (`src-tauri/src/update.rs`) replaces Plinth's own program files in its install folder, from `updates\pending` there (D-063), or by running a signed release installer it downloaded (D-160).
+2. Everything Plinth writes goes to `%APPDATA%\Plinth` (db, backups, settings, logs) or `%LOCALAPPDATA%\Plinth\cache` (thumbnails, previews, crops); on a Mac to `~/Library/Application Support/Plinth` and `~/Library/Caches/Plinth`. Paths come from `src-tauri/src/paths.rs`. One exception: the in-app updater (`src-tauri/src/update.rs`) replaces Plinth's own program files in its install folder, from `updates\pending` there (D-063), or by running a signed release installer it downloaded (D-160), or on a Mac by putting the signed app it downloaded in its place (D-178).
 3. Never re-encode, rotate, or strip metadata of an original. Apply EXIF orientation only when reading or displaying.
 4. "Remove from library" removes the index entry and adds an exclusion. No feature deletes a user's file, except that moving photos off a memory card takes them off the card once their copies are checked (D-173).
 5. Files outside Plinth's folders are created only for an explicit export with a save dialog, or an import into the import folders (D-173).
@@ -15,9 +15,10 @@ A local Windows desktop app: a visual database of architecture and art: images, 
 
 ## Stack
 
-- Rust workspace (edition 2024, MSVC): `crates/plinth-core` (pure domain), `plinth-store` (sqlx + SQLite, FTS5), `plinth-media` (decode, EXIF/XMP, thumbs, crops), `plinth-index` (roots, scan, watch, identity, memory cards, filing), `src-tauri` (commands, events, URI scheme).
+- Rust workspace (edition 2024; MSVC on Windows): `crates/plinth-core` (pure domain), `plinth-store` (sqlx + SQLite, FTS5), `plinth-media` (decode, EXIF/XMP, thumbs, crops), `plinth-index` (roots, scan, watch, identity, memory cards, filing), `src-tauri` (commands, events, URI scheme).
 - Frontend in `src/`: React 19, TypeScript strict (TS 6.0.x, see D-003), Vite, TanStack Router/Query/Virtual, Zustand (UI state only), Tailwind v4 + shadcn/ui restyled by tokens, Motion (`motion/react`) for all animation.
 - Rust owns all data logic (queries, facet counts, hierarchy, inheritance, crop math, file identity). The UI shows data and sends edits.
+- Windows and macOS are the same app (D-176 to D-179). Code that differs goes in the file's `platform` module, or behind `isMac` and `command(e)` from `src/lib/platform.ts`; text that differs is chosen in `src/strings.ts`. Paths of the library go through `plinth_core::paths`. Type-check the Mac code on any system with `cargo clippy --target aarch64-apple-darwin`.
 - Typed IPC: tauri-specta generates `src/ipc/bindings.ts`. Regenerate with `pnpm bindings` after changing commands, events, or IPC types.
 
 ## Commands
@@ -26,8 +27,8 @@ A local Windows desktop app: a visual database of architecture and art: images, 
 - `pnpm dev` browser mode (mock IPC + fixtures) at http://localhost:1520
 - `pnpm check` full quality gate (fmt, clippy -D warnings, cargo test, typecheck, lint, vitest, bindings fresh, smoke start). Runs only when the user agrees; commits and `pnpm push:update` go out after each edit without it, and every untested change is listed in `docs/UNTESTED.md` until a run passes (D-084).
 - `pnpm check:fast` same without the smoke start
-- `pnpm push:update` build and stage an update for the installed app on this PC (it applies on restart; no installer). Run it from PowerShell
-- `pnpm release <version>` set the version, commit and tag; pushing the tag makes `.github/workflows/release.yml` build, sign and publish it in the public `plinth-releases` repo (D-175), and every installed copy updates at its next start (D-160). People install Plinth with `Plinth-Setup.exe` from the latest release, never with a command (D-165)
+- `pnpm push:update` build and stage an update for the installed app on this PC (it applies on restart; no installer). Run it from PowerShell. Windows only: on a Mac, `pnpm install:app --build` (D-178)
+- `pnpm release <version>` set the version, commit and tag; pushing the tag makes `.github/workflows/release.yml` build, sign and publish it in the public `plinth-releases` repo (D-175), and every installed copy updates at its next start (D-160). People install Plinth with `Plinth-Setup.exe` or `Plinth.dmg` from the latest release, never with a command (D-165, D-179)
 - `pnpm bindings` regenerate TypeScript bindings
 
 ## Design

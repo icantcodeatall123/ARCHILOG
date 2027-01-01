@@ -134,14 +134,12 @@ impl Answer {
         let (w, h) = (f64::from(width.max(1)), f64::from(height.max(1)));
         let b = self.piece;
         // Buildings are not cropped: the street around one is part of the photo.
-        let piece =
-            (domain == Some(Domain::Art) && b.right > b.left && b.bottom > b.top).then(|| {
-                NormRect {
-                    x: b.left / w,
-                    y: b.top / h,
-                    w: (b.right - b.left) / w,
-                    h: (b.bottom - b.top) / h,
-                }
+        let piece = (domain == Some(Domain::Art) && b.right > b.left && b.bottom > b.top)
+            .then_some(NormRect {
+                x: b.left / w,
+                y: b.top / h,
+                w: (b.right - b.left) / w,
+                h: (b.bottom - b.top) / h,
             });
         let work = domain.and_then(|domain| {
             FoundWork {

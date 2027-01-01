@@ -4,6 +4,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use plinth_core::paths::relative;
 
 use crate::source::{self, Stat};
 
@@ -15,6 +16,22 @@ pub const DEFAULT_SKIP_DIRS: &[&str] = &[
     "node_modules",
     ".svn",
     ".hg",
+];
+/// Folders that Finder shows as one file. What is in them belongs to the app that made them: the
+/// photos in a Photos library have codes for names, and come and go as the app likes.
+const PACKAGES: &[&str] = &[
+    "aplibrary",
+    "app",
+    "cocatalog",
+    "fcpbundle",
+    "imovielibrary",
+    "logicx",
+    "lrdata",
+    "migratedphotolibrary",
+    "photolibrary",
+    "photoslibrary",
+    "theater",
+    "tvlibrary",
 ];
 /// File names skipped by default (case-insensitive).
 pub const DEFAULT_SKIP_FILES: &[&str] = &["thumbs.db", "desktop.ini", ".ds_store"];
@@ -70,7 +87,12 @@ impl Filter {
 
     pub fn wants_dir(&self, rel: &str, name: &str, stat: &Stat) -> bool {
         let lower = name.to_lowercase();
+        let package = cfg!(target_os = "macos")
+            && lower
+                .rsplit_once('.')
+                .is_some_and(|(_, ext)| PACKAGES.contains(&ext));
         !(DEFAULT_SKIP_DIRS.contains(&lower.as_str())
+            || package
             || stat.is_hidden_or_system()
             || self.excluded(rel)
             || self.excluded(&format!("{rel}\\")))
@@ -79,6 +101,15 @@ impl Filter {
     fn excluded(&self, rel: &str) -> bool {
         !self.globs.is_empty() && self.globs.is_match(rel.replace('\\', "/"))
     }
+}
+
+/// Whether a walk from `root` comes to the folder `dir`, for what the watcher reports: it tells of
+/// changes in folders that are skipped too.
+pub fn reaches(root: &Path, dir: &Path, filter: &Filter) -> bool {
+    dir.ancestors().take_while(|d| *d != root).all(|d| {
+        let name = d.file_name().unwrap_or_default().to_string_lossy();
+        source::stat(d).is_ok_and(|s| filter.wants_dir(&relative(root, d), &name, &s))
+    })
 }
 
 /// Walk `start` (a folder under `root`) recursively. Unreadable folders are skipped and
@@ -100,7 +131,7 @@ pub fn walk(
             }
         };
         for e in entries {
-            let rel = rel_path(root, &e.path);
+            let rel = relative(root, &e.path);
             if e.stat.is_dir {
                 if filter.wants_dir(&rel, &e.name, &e.stat) {
                     stack.push(e.path);
@@ -127,7 +158,7 @@ pub fn count(start: &Path, filter: &Filter, cap: u32) -> (u32, bool) {
             continue;
         };
         for e in entries {
-            let rel = rel_path(start, &e.path);
+            let rel = relative(start, &e.path);
             if e.stat.is_dir {
                 if filter.wants_dir(&rel, &e.name, &e.stat) {
                     stack.push(e.path);
@@ -141,16 +172,6 @@ pub fn count(start: &Path, filter: &Filter, cap: u32) -> (u32, bool) {
         }
     }
     (n, false)
-}
-
-/// Relative path under the root with backslashes.
-pub fn rel_path(root: &Path, abs: &Path) -> String {
-    abs.strip_prefix(root)
-        .unwrap_or(abs)
-        .to_string_lossy()
-        .replace('/', "\\")
-        .trim_start_matches('\\')
-        .to_string()
 }
 
 #[cfg(test)]
@@ -176,6 +197,23 @@ mod tests {
             ..Default::default()
         };
         assert!(!f.wants_dir("x", "x", &hidden));
+        assert_eq!(
+            f.wants_dir("My.photoslibrary", "My.photoslibrary", &s),
+            cfg!(not(target_os = "macos"))
+        );
+    }
+
+    #[test]
+    fn a_skipped_folder_is_not_reached_from_inside() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join(".git/a")).unwrap();
+        std::fs::create_dir_all(root.join("Kahn/_archive")).unwrap();
+        let f = Filter::new(&[], &["**/_archive/**".into()]);
+        assert!(reaches(root, root, &f));
+        assert!(reaches(root, &root.join("Kahn"), &f));
+        assert!(!reaches(root, &root.join("Kahn/_archive"), &f));
+        assert!(!reaches(root, &root.join(".git/a"), &f));
     }
 
     #[test]

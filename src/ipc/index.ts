@@ -115,6 +115,7 @@ export const api = {
   roots: () => unwrap(commands.roots()),
   addRoot: (path: string) => unwrap(commands.addRoot(path)),
   removeRoot: (id: string) => unwrap(commands.removeRoot(id)),
+  remapRoot: (id: string, path: string) => unwrap(commands.remapRoot(id, path)),
   rescanRoot: (id: string) => unwrap(commands.rescanRoot(id)),
   updateRoot: (id: string, patch: Parameters<typeof commands.updateRoot>[1]) => unwrap(commands.updateRoot(id, patch)),
   jobs: () => commands.jobs(),

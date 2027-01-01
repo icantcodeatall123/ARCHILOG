@@ -19,6 +19,7 @@ use std::time::Instant;
 
 use plinth_core::command::{ChangeSet, EntityKind};
 use plinth_core::model::Domain;
+use plinth_core::paths;
 use plinth_media::cache::DiskCache;
 use plinth_media::{Analysis, AnalyzeOptions, MediaError};
 use plinth_store::assets::{self, AssetFacts};
@@ -266,12 +267,12 @@ impl Indexer {
                             Scope::Paths(paths) => Some(
                                 paths
                                     .iter()
-                                    .map(|p| walk::rel_path(&rp, p).to_lowercase())
+                                    .map(|p| paths::key(&paths::relative(&rp, p)))
                                     .collect(),
                             ),
                         };
                         for name in picks {
-                            let key = name.to_lowercase();
+                            let key = paths::key(name);
                             let in_scope = scoped.as_ref().is_none_or(|s| {
                                 s.iter().any(|p| {
                                     p.is_empty() || *p == key || key.starts_with(&format!("{p}\\"))
@@ -280,7 +281,7 @@ impl Indexer {
                             if !in_scope {
                                 continue;
                             }
-                            let abs = rp.join(name);
+                            let abs = PathBuf::from(paths::join(&rp.to_string_lossy(), name));
                             if let Ok(s) = source::stat(&abs)
                                 && !s.is_dir
                             {
@@ -302,27 +303,31 @@ impl Indexer {
                     (Scope::All, None) => found = walk::walk(&rp, &rp, &filter, &mut errors),
                     (Scope::Paths(paths), None) => {
                         for p in paths {
-                            let rel = walk::rel_path(&rp, p);
+                            let rel = paths::relative(&rp, p);
                             match source::stat(p) {
                                 Ok(s) if s.is_dir => {
-                                    found.extend(walk::walk(&rp, p, &filter, &mut errors));
-                                    gone.push(rel.to_lowercase());
+                                    if walk::reaches(&rp, p, &filter) {
+                                        found.extend(walk::walk(&rp, p, &filter, &mut errors));
+                                    }
+                                    gone.push(paths::key(&rel));
                                 }
                                 Ok(s) => {
                                     let name = p
                                         .file_name()
                                         .map(|n| n.to_string_lossy().to_string())
                                         .unwrap_or_default();
-                                    if filter.wants_file(&rel, &name, &s) {
+                                    let reached =
+                                        walk::reaches(&rp, p.parent().unwrap_or(p), &filter);
+                                    if reached && filter.wants_file(&rel, &name, &s) {
                                         found.push(Found {
                                             abs: p.clone(),
                                             rel: rel.clone(),
                                             stat: s,
                                         });
                                     }
-                                    gone.push(rel.to_lowercase());
+                                    gone.push(paths::key(&rel));
                                 }
-                                Err(_) => gone.push(rel.to_lowercase()),
+                                Err(_) => gone.push(paths::key(&rel)),
                             }
                         }
                     }
@@ -356,13 +361,13 @@ impl Indexer {
         // 2. Classify.
         let by_path: HashMap<String, FileRow> = existing_rows
             .iter()
-            .map(|r| (r.rel_path.to_lowercase(), r.clone()))
+            .map(|r| (paths::key(&r.rel_path), r.clone()))
             .collect();
         let mut seen_rows: HashSet<String> = HashSet::new();
         let mut unchanged = Vec::new();
         let mut work = Vec::new();
         for f in found {
-            let key = f.rel.to_lowercase();
+            let key = paths::key(&f.rel);
             if excluded.contains(&key) {
                 continue;
             }
@@ -462,7 +467,7 @@ impl Indexer {
             let gone: Vec<String> = existing_rows
                 .iter()
                 .filter(|r| !seen_rows.contains(&r.id) && !moved_rows.contains(&r.id))
-                .filter(|r| !source::exists(&root_path.join(&r.rel_path)))
+                .filter(|r| !source::exists(Path::new(&paths::join(&root.path, &r.rel_path))))
                 .map(|r| r.id.clone())
                 .collect();
             if !gone.is_empty() {
@@ -510,7 +515,7 @@ impl Indexer {
             match o {
                 Outcome::Cloud { found, existing } => {
                     inc(&counters.cloud_only, 1);
-                    let hash = format!("cloud:{}:{}", root.id, found.rel.to_lowercase());
+                    let hash = format!("cloud:{}:{}", root.id, paths::key(&found.rel));
                     let facts = AssetFacts {
                         content_hash: hash.clone(),
                         format: Some(ext_of(&found.rel)),
@@ -852,7 +857,7 @@ impl Indexer {
         .await
         .map_err(StoreError::from)?;
         for (fid, rpath, rel, asset) in candidates {
-            if moved_rows.contains(&fid) || source::exists(&Path::new(&rpath).join(&rel)) {
+            if moved_rows.contains(&fid) || source::exists(Path::new(&paths::join(&rpath, &rel))) {
                 continue;
             }
             let asset_id = match asset {
@@ -911,7 +916,7 @@ impl Indexer {
             .await
             .map_err(StoreError::from)?;
         Ok(match root {
-            Some(r) => source::exists(&Path::new(&r).join(&row.rel_path)),
+            Some(r) => source::exists(Path::new(&paths::join(&r, &row.rel_path))),
             None => false,
         })
     }

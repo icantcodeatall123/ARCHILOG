@@ -22,6 +22,12 @@ export const commands = {
 	updateStatus: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus_Serialize>("update_status", undefined, options),
 	/**  Apply the staged update and restart into it. */
 	restartToUpdate: (options?: InvokeOptions) => typedError<null, AppError>(__TAURI_INVOKE("restart_to_update", undefined, options)),
+	/**
+	 *  Center the buttons of the window in a bar of this height, in points from the top: the top bar
+	 *  and the strip over the viewer are not as high, and both grow with the interface size. Does
+	 *  nothing on other systems.
+	 */
+	placeWindowButtons: (height: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("place_window_buttons", { height }, options),
 	/**  Run one metadata command in one transaction. It goes on the undo stack. */
 	execute: (command: Command_Deserialize, options?: InvokeOptions) => typedError<CommandResult_Serialize, AppError>(__TAURI_INVOKE("execute", { command }, options)),
 	undo: (options?: InvokeOptions) => typedError<UndoResult_Serialize, AppError>(__TAURI_INVOKE("undo", undefined, options)),
@@ -207,7 +213,9 @@ export const commands = {
 /** Events */
 export const events = {
 	plinthChanged: makeEvent<ChangedEvent, ChangedEvent>("plinth://changed"),
+	plinthFullscreen: makeEvent<FullScreenEvent, FullScreenEvent>("plinth://fullscreen"),
 	plinthJobs: makeEvent<JobsEvent_Serialize, JobsEvent_Deserialize>("plinth://jobs"),
+	plinthMenu: makeEvent<MenuEvent, MenuEvent>("plinth://menu"),
 };
 
 /* Types */
@@ -1110,6 +1118,11 @@ export type FoundWork_Serialize = {
 	tags: string[],
 };
 
+/**  The window of a Mac goes into full screen, or comes out of it: its buttons go and come with it. */
+export type FullScreenEvent = {
+	full: boolean,
+};
+
 export type GroupBy = "none" | "building" | "architect" | "folder" | "decade" | 
 /**
  *  By element: a snip under the element it shows, an image under its own first element. The
@@ -1400,6 +1413,13 @@ export type LibraryStats = {
 export type LinkAnswer = { status: "linked" } | 
 /**  Both places are taken: one of these has to go first (`replace_device`). */
 { status: "deviceLimit"; devices: Device[] } | { status: "cancelled" };
+
+/**  A command of ours in the menu bar of a Mac. The page carries it out. */
+export type MenuChoice = "settings" | "add" | "undo" | "redo" | "shortcuts";
+
+export type MenuEvent = {
+	choice: MenuChoice,
+};
 
 export type MissingFile = MissingFile_Serialize | MissingFile_Deserialize;
 
@@ -2355,6 +2375,7 @@ export type MockCommandHandlers = {
     appReady: (args: { report: string | null }) => void | Promise<void>,
     updateStatus: () => UpdateStatus_Serialize | Promise<UpdateStatus_Serialize>,
     restartToUpdate: () => null | Promise<null>,
+    placeWindowButtons: (args: { height: number | null }) => void | Promise<void>,
     execute: (args: { command: Command_Deserialize }) => CommandResult_Serialize | Promise<CommandResult_Serialize>,
     undo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
     redo: () => UndoResult_Serialize | Promise<UndoResult_Serialize>,
@@ -2472,6 +2493,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "app_ready": return mockCommandHandler(mockHandlers.appReady, "app_ready", args);
             case "update_status": return mockCommandHandler(mockHandlers.updateStatus, "update_status", args);
             case "restart_to_update": return mockCommandHandler(mockHandlers.restartToUpdate, "restart_to_update", args);
+            case "place_window_buttons": return mockCommandHandler(mockHandlers.placeWindowButtons, "place_window_buttons", args);
             case "execute": return mockCommandHandler(mockHandlers.execute, "execute", args);
             case "undo": return mockCommandHandler(mockHandlers.undo, "undo", args);
             case "redo": return mockCommandHandler(mockHandlers.redo, "redo", args);

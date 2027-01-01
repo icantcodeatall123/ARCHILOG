@@ -1035,7 +1035,7 @@ pub async fn load_viewer_item(
     let locations = locs
         .into_iter()
         .map(|l| FileLocation {
-            path: join_path(&l.4, &l.5),
+            path: plinth_core::paths::join(&l.4, &l.5),
             file_id: l.0,
             root_id: l.1,
             root_label: l.2,
@@ -1209,16 +1209,6 @@ pub async fn load_viewer_item(
             .map(|(id, name)| NameRef { id, name })
             .collect(),
     })
-}
-
-/// Join a root path and a relative path with a single backslash.
-pub fn join_path(root: &str, rel: &str) -> String {
-    let root = root.trim_end_matches(['\\', '/']);
-    if rel.is_empty() {
-        root.to_string()
-    } else {
-        format!("{root}\\{rel}")
-    }
 }
 
 pub fn file_and_folder(rel: &str) -> (String, String) {

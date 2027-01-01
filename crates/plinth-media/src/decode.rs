@@ -1,8 +1,8 @@
 //! Decoding: format detection, header probe, the one-decode analysis, and crop/resize renders.
 //!
 //! The format is taken from the content (magic bytes) when it is recognized and from the
-//! extension otherwise, so a PNG named `.jpg` still decodes. HEIC, HEIF, and AVIF go through
-//! the Windows Imaging Component; everything else through the `image` crate. EXIF orientation
+//! extension otherwise, so a PNG named `.jpg` still decodes. HEIC, HEIF, and AVIF go through the
+//! decoder of the system (`system`); everything else through the `image` crate. EXIF orientation
 //! is applied in memory only, after resizing (or after cropping in raw space), so the full-size
 //! image is never rotated.
 
@@ -17,7 +17,7 @@ use crate::resize::{LANCZOS, fit_long_edge, oriented_resize, resize};
 use crate::{MediaError, MediaResult, encode, exif, hash, piece, xmp};
 
 /// Largest decode buffer accepted (bytes). A 16-bit RGB TIFF of ~170 MP still fits.
-const MAX_ALLOC: u64 = 1 << 30;
+pub(crate) const MAX_ALLOC: u64 = 1 << 30;
 
 /// The image formats Plinth reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,8 +49,8 @@ impl Format {
         }
     }
 
-    /// Decoded through the Windows Imaging Component.
-    pub fn is_wic(self) -> bool {
+    /// Decoded by the system: HEVC is under patents that the system has paid for.
+    pub fn by_system(self) -> bool {
         matches!(self, Self::Heic | Self::Heif | Self::Avif)
     }
 
@@ -192,8 +192,8 @@ fn info(
 pub fn probe(bytes: &[u8], ext: &str) -> MediaResult<ImageInfo> {
     guard(|| {
         let format = detect(bytes, ext)?;
-        if format.is_wic() {
-            let (w, h, orientation) = wic_probe(bytes, format)?;
+        if format.by_system() {
+            let (w, h, orientation) = system::probe(bytes, format.name())?;
             return info(w, h, orientation, format);
         }
         let image_format = format
@@ -213,11 +213,11 @@ struct Decoded {
     format: Format,
 }
 
-/// Full decode. `orientation` is the EXIF orientation for `image`-crate formats; WIC formats
-/// report their own.
+/// Full decode. `orientation` is the EXIF orientation for `image`-crate formats; the decoder
+/// of the system reports its own.
 fn decode(bytes: &[u8], format: Format, orientation: ExifOrientation) -> MediaResult<Decoded> {
-    if format.is_wic() {
-        let (img, orientation) = wic_decode(bytes, format)?;
+    if format.by_system() {
+        let (img, orientation) = system::decode(bytes, format.name())?;
         return Ok(Decoded {
             img: normalize(DynamicImage::ImageRgba8(img)),
             orientation,
@@ -400,8 +400,8 @@ pub fn render_resized(bytes: &[u8], ext: &str, long_edge: u32, q: u8) -> MediaRe
 }
 
 fn orientation_for(bytes: &[u8], format: Format) -> ExifOrientation {
-    if format.is_wic() {
-        ExifOrientation::NORMAL // WIC reports its own
+    if format.by_system() {
+        ExifOrientation::NORMAL // the decoder of the system reports its own
     } else {
         exif::orientation(bytes)
     }
@@ -425,26 +425,26 @@ fn oriented_px_to_raw(px: PxRect, o: ExifOrientation, raw_w: u32, raw_h: u32) ->
     }
 }
 
+#[cfg(target_os = "macos")]
+use crate::imageio as system;
 #[cfg(windows)]
-fn wic_probe(bytes: &[u8], format: Format) -> MediaResult<(u32, u32, ExifOrientation)> {
-    let i = crate::wic::probe(bytes, format.name())?;
-    Ok((i.width, i.height, i.orientation))
-}
+use crate::wic as system;
 
-#[cfg(windows)]
-fn wic_decode(bytes: &[u8], format: Format) -> MediaResult<(image::RgbaImage, ExifOrientation)> {
-    let d = crate::wic::decode(bytes, format.name())?;
-    Ok((d.image, d.orientation))
-}
+/// Tests and development on other systems.
+#[cfg(not(any(windows, target_os = "macos")))]
+mod system {
+    use image::RgbaImage;
+    use plinth_core::geometry::ExifOrientation;
 
-#[cfg(not(windows))]
-fn wic_probe(_bytes: &[u8], format: Format) -> MediaResult<(u32, u32, ExifOrientation)> {
-    Err(MediaError::CodecMissing(format.name().into()))
-}
+    use crate::{MediaError, MediaResult};
 
-#[cfg(not(windows))]
-fn wic_decode(_bytes: &[u8], format: Format) -> MediaResult<(image::RgbaImage, ExifOrientation)> {
-    Err(MediaError::CodecMissing(format.name().into()))
+    pub fn probe(_: &[u8], ext: &str) -> MediaResult<(u32, u32, ExifOrientation)> {
+        Err(MediaError::CodecMissing(ext.into()))
+    }
+
+    pub fn decode(_: &[u8], ext: &str) -> MediaResult<(RgbaImage, ExifOrientation)> {
+        Err(MediaError::CodecMissing(ext.into()))
+    }
 }
 
 #[cfg(test)]

@@ -4,8 +4,9 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use plinth_core::paths;
 use plinth_store::Store;
-use plinth_store::index_db::{RootInfo, normalize_root};
+use plinth_store::index_db::RootInfo;
 
 use crate::source;
 
@@ -55,10 +56,10 @@ pub async fn add_folder(
     if !s.is_dir {
         return Err(RootError::NotAFolder(path.display().to_string()));
     }
-    let lower = normalize_root(&path.to_string_lossy());
+    let lower = paths::key(&path.to_string_lossy());
     let mut inside: Vec<RootInfo> = Vec::new();
     for r in store.roots().await? {
-        let other = normalize_root(&r.path);
+        let other = paths::key(&r.path);
         let picked = r.picks.is_some();
         if other == lower {
             if picked {
@@ -96,12 +97,7 @@ pub async fn add_folder(
         .await?;
     let mut absorbed = Vec::new();
     for r in inside {
-        // The picked root's folder relative to the new one, in its own spelling.
-        let rel = clean(Path::new(&r.path))
-            .to_string_lossy()
-            .chars()
-            .skip(lower.chars().count())
-            .collect::<String>();
+        let rel = paths::below(&path.to_string_lossy(), &r.path).unwrap_or_default();
         store.absorb_root(&r.id, &id, &rel).await?;
         absorbed.push(r.id);
     }
@@ -169,19 +165,20 @@ pub async fn add_files(
         }
         let folder = clean(folder);
         let entry = by_folder
-            .entry(normalize_root(&folder.to_string_lossy()))
+            .entry(paths::key(&folder.to_string_lossy()))
             .or_insert_with(|| (folder, Vec::new()));
-        let name = name.to_string_lossy().to_string();
-        if !entry.1.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
+        let name = paths::relative(Path::new(""), Path::new(name));
+        if !entry.1.iter().any(|n| paths::key(n) == paths::key(&name)) {
             entry.1.push(name);
         }
     }
 
     let roots = store.roots().await?;
     for (lower, (folder, names)) in by_folder {
-        let paths: Vec<PathBuf> = names.iter().map(|n| folder.join(n)).collect();
+        let top = folder.to_string_lossy();
+        let paths: Vec<PathBuf> = names.iter().map(|n| paths::join(&top, n).into()).collect();
         let whole = roots.iter().find(|r| {
-            let o = normalize_root(&r.path);
+            let o = paths::key(&r.path);
             r.picks.is_none() && (lower == o || lower.starts_with(&format!("{o}\\")))
         });
         if let Some(r) = whole {
@@ -194,7 +191,7 @@ pub async fn add_files(
         }
         let existing = roots
             .iter()
-            .find(|r| r.picks.is_some() && normalize_root(&r.path) == lower);
+            .find(|r| r.picks.is_some() && paths::key(&r.path) == lower);
         let (root_id, created, mut picks) = match existing {
             Some(r) => (r.id.clone(), false, r.picks.clone().unwrap_or_default()),
             None => {
@@ -211,14 +208,14 @@ pub async fn add_files(
             }
         };
         for n in &names {
-            if !picks.iter().any(|p| p.eq_ignore_ascii_case(n)) {
+            if !picks.iter().any(|p| paths::key(p) == paths::key(n)) {
                 picks.push(n.clone());
                 out.added += 1;
             }
         }
         store.set_root_picks(&root_id, Some(&picks)).await?;
         // Dropping a photo in again brings back one that was removed from the library.
-        let lowered: Vec<String> = names.iter().map(|n| n.to_lowercase()).collect();
+        let lowered: Vec<String> = names.iter().map(|n| paths::key(n)).collect();
         store.clear_exclusions(&root_id, &lowered).await?;
         out.roots.push(AddedTo {
             root_id,

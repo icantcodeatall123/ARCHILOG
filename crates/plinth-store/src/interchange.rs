@@ -366,7 +366,7 @@ impl Store {
         .fetch_all(&self.pool)
         .await?
         .into_iter()
-        .map(|(a, root, rel)| (a, crate::read::join_path(&root, &rel)))
+        .map(|(a, root, rel)| (a, plinth_core::paths::join(&root, &rel)))
         .collect();
         let group = |v: &[(String, String)]| {
             let mut m: HashMap<String, Vec<String>> = HashMap::new();
@@ -1092,7 +1092,7 @@ impl Store {
         ) in rows
         {
             let file = match (root, rel) {
-                (Some(r), Some(rel)) => crate::read::join_path(&r, &rel),
+                (Some(r), Some(rel)) => plinth_core::paths::join(&r, &rel),
                 _ => String::new(),
             };
             let fields = [

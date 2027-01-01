@@ -11,6 +11,9 @@
 //! `latest.json` from the public `plinth-releases` repo (D-175), downloads a newer signed
 //! installer, and the same "Restart to update" runs it. A build staged on this PC wins over an
 //! online one.
+//!
+//! On macOS there is only the online update (D-178). A Mac app is one folder, `Plinth.app`, which
+//! the plugin replaces whole while the old program still runs from memory, and the restart is ours.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
@@ -238,19 +241,21 @@ pub fn settle_after_update() {
 pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("plinth-update")
         .setup(|app, _api| {
-            let Some(install) = paths::install_dir() else {
-                return Ok(());
-            };
-            cleanup_old(&install, Duration::ZERO);
-            // Never twice in a row: a start that follows an update just runs.
-            if std::env::args().any(|a| a == RELAUNCH_ARG) {
+            if !paths::is_installed() {
                 return Ok(());
             }
-            if pending(&install, BUILD_ID).is_some() {
-                match apply(&install).and_then(|_| Ok(relaunch(&install)?)) {
-                    Ok(()) => std::process::exit(0),
-                    // The old program keeps working; the reason is left beside the update.
-                    Err(e) => note_error(&install, &e),
+            if let Some(install) = paths::install_dir() {
+                cleanup_old(&install, Duration::ZERO);
+                // Never twice in a row: a start that follows an update just runs.
+                if std::env::args().any(|a| a == RELAUNCH_ARG) {
+                    return Ok(());
+                }
+                if pending(&install, BUILD_ID).is_some() {
+                    match apply(&install).and_then(|_| Ok(relaunch(&install)?)) {
+                        Ok(()) => std::process::exit(0),
+                        // The old program keeps working; the reason is left beside the update.
+                        Err(e) => note_error(&install, &e),
+                    }
                 }
             }
             app.manage(OnlineUpdate::default());
@@ -298,18 +303,21 @@ fn online<R: Runtime>(app: &AppHandle<R>) -> Option<Arc<Downloaded>> {
 /// second start with `--apply-update`). With none staged, run a downloaded online update: its
 /// installer replaces the program files, then starts Plinth again.
 pub fn restart_into_update<R: Runtime>(app: &AppHandle<R>) -> Result<(), UpdateError> {
-    let install = paths::install_dir().ok_or(UpdateError::NotInstalled)?;
-    if pending(&install, BUILD_ID).is_none() {
-        let d = online(app).ok_or(UpdateError::NothingPending)?;
-        // Exits this process once the installer has started.
-        return d
-            .update
-            .install(&d.bytes)
-            .map_err(|e| UpdateError::Online(e.to_string()));
+    if !paths::is_installed() {
+        return Err(UpdateError::NotInstalled);
     }
-    apply(&install).inspect_err(|e| note_error(&install, e))?;
-    relaunch(&install)?;
-    app.exit(0);
+    if let Some(install) = paths::install_dir().filter(|i| pending(i, BUILD_ID).is_some()) {
+        apply(&install).inspect_err(|e| note_error(&install, e))?;
+        relaunch(&install)?;
+        app.exit(0);
+        return Ok(());
+    }
+    let d = online(app).ok_or(UpdateError::NothingPending)?;
+    // On Windows this exits the process once the installer has started.
+    d.update
+        .install(&d.bytes)
+        .map_err(|e| UpdateError::Online(e.to_string()))?;
+    app.request_restart();
     Ok(())
 }
 
@@ -333,8 +341,8 @@ pub struct UpdateStatus {
 }
 
 pub fn status<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
-    let install = paths::install_dir();
-    let local = install
+    let enabled = paths::is_installed();
+    let local = paths::install_dir()
         .as_deref()
         .and_then(|i| pending(i, BUILD_ID))
         .map(|m| UpdateReady {
@@ -343,8 +351,7 @@ pub fn status<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
             created_at: m.created_at,
         });
     let ready = local.or_else(|| {
-        install.as_ref()?;
-        online(app).map(|d| UpdateReady {
+        online(app).filter(|_| enabled).map(|d| UpdateReady {
             build: d.update.version.clone(),
             notes: release_notes(d.update.body.as_deref()),
             created_at: d.update.raw_json["pub_date"]
@@ -355,7 +362,7 @@ pub fn status<R: Runtime>(app: &AppHandle<R>) -> UpdateStatus {
     });
     UpdateStatus {
         build: BUILD_ID.to_string(),
-        enabled: install.is_some(),
+        enabled,
         ready,
     }
 }

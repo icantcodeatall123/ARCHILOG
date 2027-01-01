@@ -8,6 +8,7 @@ import { revealInExplorer } from "@/lib/actions";
 import { scoreAll } from "@/lib/fuzzy";
 import { useIdentify } from "@/lib/identify";
 import { generatedName, itemName } from "@/lib/names";
+import { command } from "@/lib/platform";
 import { cn, formatBytes } from "@/lib/utils";
 import { useUiStore, type EditSection } from "@/state/ui";
 import { strings } from "@/strings";
@@ -345,7 +346,7 @@ function SavedText({ value, label, placeholder, multiline, onSave }: { value: st
       ev.stopPropagation();
       setText(value);
       (ev.target as HTMLElement).blur();
-    } else if (ev.key === "Enter" && (!multiline || ev.ctrlKey)) {
+    } else if (ev.key === "Enter" && (!multiline || command(ev))) {
       ev.preventDefault();
       (ev.target as HTMLElement).blur();
     }

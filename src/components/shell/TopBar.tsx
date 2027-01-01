@@ -16,6 +16,7 @@ import { Mark } from "@/components/ui/mark";
 import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
 import { UpdateButton } from "./UpdateButton";
+import { systemButtons } from "./WindowBar";
 import { WindowControls } from "./WindowControls";
 import { HistoryButtons } from "./HistoryButtons";
 import { DomainSwitch } from "./DomainSwitch";
@@ -108,7 +109,7 @@ export function TopBar() {
   return (
     // The window has no system frame: this bar is the title bar. Empty areas drag the window
     // (double-click maximizes); links, buttons, and the search field don't.
-    <header className="drag-region relative z-30 flex shrink-0 items-stretch border-b border-line bg-canvas pl-6" style={{ height: "var(--al-topbar-h)" }} data-tauri-drag-region="deep">
+    <header className="drag-region relative z-30 flex shrink-0 items-stretch border-b border-line bg-canvas pl-[max(24px,var(--al-lights-w))]" style={{ height: "var(--al-topbar-h)" }} data-tauri-drag-region="deep">
       <Link to="/" aria-label={strings.app.name} className="no-drag display mr-4 flex shrink-0 items-center gap-2.5 self-center min-[1100px]:mr-5 min-[1440px]:mr-7 text-logo leading-none font-bold tracking-[-0.02em] text-ink" onClick={() => set({ indexOpen: false })}>
         <Mark />
         {/* The mark stands for the name where the bar is too narrow for both the name and the switch. */}
@@ -258,7 +259,7 @@ export function TopBar() {
           </Tooltip>
         )}
       </nav>
-      <div className={cn("ml-auto flex shrink-0 items-stretch pl-3 min-[1100px]:pl-4 min-[1440px]:pl-6", !native && "pr-6")}>
+      <div className={cn("ml-auto flex shrink-0 items-stretch pl-3 min-[1100px]:pl-4 min-[1440px]:pl-6", !native && "pr-6", systemButtons() && "pr-2")}>
         <div className="no-drag flex items-center gap-3 self-center pr-3 min-[1100px]:gap-4 min-[1100px]:pr-4" data-tauri-drag-region="false">
           {!native && <span className="hidden text-xs text-ink-3 min-[1440px]:inline">{strings.shell.browserMode}</span>}
           <JobsButton jobs={jobs.data ?? []} />

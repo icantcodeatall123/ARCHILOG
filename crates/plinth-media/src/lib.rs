@@ -13,6 +13,8 @@ pub mod piece;
 pub mod pipeline;
 pub mod xmp;
 
+#[cfg(target_os = "macos")]
+pub mod imageio;
 #[cfg(windows)]
 pub mod wic;
 
@@ -45,6 +47,3 @@ pub type MediaResult<T> = Result<T, MediaError>;
 pub const DEFAULT_EXTENSIONS: &[&str] = &[
     "jpg", "jpeg", "png", "webp", "tif", "tiff", "gif", "bmp", "heic", "heif", "avif",
 ];
-
-/// Extensions decoded through the Windows Imaging Component.
-pub const WIC_EXTENSIONS: &[&str] = &["heic", "heif", "avif"];

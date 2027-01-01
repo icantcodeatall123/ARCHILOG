@@ -69,6 +69,13 @@ gethostname.workspace = true
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Credentials"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+block2.workspace = true
+objc2.workspace = true
+objc2-app-kit.workspace = true
+objc2-foundation.workspace = true
+security-framework.workspace = true
+
 [dev-dependencies]
 tempfile.workspace = true
 anthropic = { workspace = true, features = ["test-util"] }

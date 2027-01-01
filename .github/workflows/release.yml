@@ -6,6 +6,10 @@
 # be private and people can still download and update (D-175). This run's own token can't write to
 # another repo: the secret RELEASES_TOKEN is a fine-grained token with Contents read and write on
 # that repo only.
+#
+# Windows first, then the Mac (D-179): each adds its part to latest.json, and two at once would
+# overwrite each other. Mac minutes cost ten times the Linux ones in a private repo, so nothing
+# else runs on a Mac.
 name: Release
 
 on:
@@ -24,8 +28,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  windows:
     runs-on: windows-latest
+    outputs:
+      notes: ${{ steps.notes.outputs.body }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,24 +113,122 @@ jobs:
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
 
-      # One file name for every version, so the README can link straight to the download. The
-      # install steps go on the release page only: latest.json, which the app shows as "what's
-      # new", was written above from the plain notes.
-      - name: Installer under a fixed name, and how to install on the release page
+      # One file name for every version, so the README can link straight to the download.
+      - name: Installer under a fixed name
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           GH_REPO: ${{ env.RELEASES_OWNER }}/${{ env.RELEASES_REPO }}
-          NOTES: ${{ steps.notes.outputs.body }}
         run: |
           version=${GITHUB_REF_NAME#v}
           cp "target/release/bundle/nsis/Plinth_${version}_x64-setup.exe" Plinth-Setup.exe
           gh release upload "$GITHUB_REF_NAME" Plinth-Setup.exe --clobber
+
+  mac:
+    needs: windows
+    runs-on: macos-latest
+    outputs:
+      signed: ${{ steps.identity.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      # One app for both kinds of Mac.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+
+      - run: pnpm install --frozen-lockfile
+
+      # With an Apple Developer ID the app opens like any other. Without one it is signed for
+      # itself only, which Apple chips need to start it at all, and macOS asks the user first.
+      # Set only when they are there: the bundler takes an empty certificate for a real one.
+      - name: Who signs the app
+        id: identity
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          ID: ${{ secrets.APPLE_ID }}
+          PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$CERTIFICATE" ]; then
+            echo "::warning::No Apple Developer ID: macOS will ask people to allow the app (D-179)"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "APPLE_CERTIFICATE=$(tr -d '\n' <<< "$CERTIFICATE")"
+            echo "APPLE_CERTIFICATE_PASSWORD=$CERTIFICATE_PASSWORD"
+            echo "APPLE_SIGNING_IDENTITY=$IDENTITY"
+            echo "APPLE_ID=$ID"
+            echo "APPLE_PASSWORD=$PASSWORD"
+            echo "APPLE_TEAM_ID=$TEAM"
+          } >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PLINTH_BUILD_ID: ${{ github.ref_name }}
+        with:
+          owner: ${{ env.RELEASES_OWNER }}
+          repo: ${{ env.RELEASES_REPO }}
+          releaseCommitish: main
+          tagName: ${{ github.ref_name }}
+          releaseName: Plinth ${{ github.ref_name }}
+          releaseBody: ${{ needs.windows.outputs.notes }}
+          args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
+          includeUpdaterJson: true
+
+      - name: Disk image under a fixed name, and latest.json names both systems
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_REPO: ${{ env.RELEASES_OWNER }}/${{ env.RELEASES_REPO }}
+        run: |
+          scripts/make-dmg.sh target/universal-apple-darwin/release/bundle/macos/Plinth.app Plinth.dmg
+          gh release upload "$GITHUB_REF_NAME" Plinth.dmg --clobber
+          gh release download "$GITHUB_REF_NAME" --pattern latest.json
+          for platform in windows-x86_64 darwin-aarch64 darwin-x86_64; do
+            jq -e --arg p "$platform" '.platforms[$p].url' latest.json
+          done
+
+  page:
+    needs: [windows, mac]
+    # A Mac build that failed does not keep the Windows release from people.
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      # The install steps go on the release page only: latest.json, which the app shows as "what's
+      # new", was written above from the plain notes.
+      - name: How to install, on the release page
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_REPO: ${{ env.RELEASES_OWNER }}/${{ env.RELEASES_REPO }}
+          NOTES: ${{ needs.windows.outputs.notes }}
+          MAC: ${{ needs.mac.result }}
+          MAC_SIGNED: ${{ needs.mac.outputs.signed }}
+        run: |
           {
             echo "## Install"
             echo
-            echo "Download **Plinth-Setup.exe** below and open it. If Windows shows \"Windows protected your PC\", choose **More info**, then **Run anyway**: the installer isn't code-signed yet."
+            echo "**Windows:** download **Plinth-Setup.exe** below and open it. If Windows shows \"Windows protected your PC\", choose **More info**, then **Run anyway**: the installer isn't code-signed yet."
             echo
+            if [ "$MAC" = success ]; then
+              echo "**Mac** (macOS 14 or newer): download **Plinth.dmg** below, open it, and drag Plinth into Applications."
+              if [ "$MAC_SIGNED" != true ]; then
+                echo "The first time, macOS says it can't check the app, because it isn't registered with Apple yet. Close that message, open **System Settings > Privacy & Security**, and choose **Open Anyway** next to Plinth."
+              fi
+              echo
+            fi
             echo "Already have Plinth? It updates itself: press **Restart to update** when it shows Update ready."
             echo
             echo "## What's new"
@@ -138,7 +242,6 @@ jobs:
       # latest.json names is in the releases repo already.
       - name: Tell copies that still look here
         if: ${{ !github.event.repository.private }}
-        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauri } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { strings } from "@/strings";
+import { systemButtons, WindowBar } from "./WindowBar";
 
 function useMaximized() {
   const [maximized, setMaximized] = useState(false);
@@ -26,11 +27,13 @@ function useMaximized() {
 
 /**
  * Minimize, maximize, close. The window has no system frame, so the bar that holds these is the
- * title bar. Renders nothing in browser mode.
+ * title bar. On a Mac the system draws them, at the other end of the bar. Renders nothing in
+ * browser mode.
  */
 export function WindowControls({ tone = "app" }: { tone?: "app" | "viewer" }) {
   const maximized = useMaximized();
   if (!isTauri()) return null;
+  if (systemButtons()) return <WindowBar className="h-full" />;
   return (
     <div className="no-drag flex h-full shrink-0">
       <CaptionButton tone={tone} label={strings.titleBar.minimize} onClick={() => void getCurrentWindow().minimize()}>

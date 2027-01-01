@@ -55,6 +55,8 @@ export type MockContext = {
   settings: AppSettings;
   /** Memory cards in this computer, and what is on them. */
   cards: (CardInfo & { photos: CardPhotoInfo[]; other: number })[];
+  /** The one library folder. */
+  root: { path: string; status: "online" | "offline" };
   jobs: JobProgress[];
   /** What the updater reports (tests stage an update by setting `ready`). */
   update: UpdateStatus;
@@ -93,6 +95,7 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
     sells: ctx?.sells ?? false,
     otherDevices: ctx?.otherDevices ?? [],
     cards: ctx?.cards ?? [createCard()],
+    root: ctx?.root ?? { path: "D:\\Refs", status: "online" },
     jobs: ctx?.jobs ?? [],
     update: ctx?.update ?? { build: "dev", enabled: false, ready: null },
   };
@@ -232,10 +235,10 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
       rec("roots", null, () => [
         {
           id: "root-1",
-          path: "D:\\Refs",
+          path: c.root.path,
           label: "Refs",
           volumeSerial: null,
-          status: "online",
+          status: c.root.status,
           watchMode: "events",
           domain: "architecture",
           readCloudOnly: false,
@@ -250,6 +253,11 @@ export function createMockHandlers(ctx?: Partial<MockContext>): { handlers: Part
         },
       ]),
     addRoot: ({ path }) => rec("addRoot", path, () => { throw { kind: "invalid", message: `Browser mode can't add ${path}` }; }),
+    remapRoot: ({ id, path }) =>
+      rec("remapRoot", { id, path }, () => {
+        c.root = { path, status: "online" };
+        return null as never;
+      }),
     removeRoot: ({ id }) => rec("removeRoot", id, () => null),
     rescanRoot: ({ id }) => rec("rescanRoot", id, () => null),
     jobs: () => c.jobs,

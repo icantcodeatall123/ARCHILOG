@@ -22,14 +22,16 @@
  * source = the only module that opens files in roots, read-only.
 ```
 
+It runs on Windows and macOS. Where the two differ, a file has a `platform` module for each, and everything above it is shared: `source` and `filing` (files), `cards` (memory cards), `priority`, `wic` and `imageio` (HEIC), `keychain`, `update`. `src-tauri/src/mac.rs` is the Mac's window buttons and menu bar, and `tauri.macos.conf.json` lays over `tauri.conf.json` there (D-176 to D-179).
+
 ## Crates
 
 | Crate | Owns | Depends on |
 | --- | --- | --- |
 | `plinth-core` | Domain types, ids, taxonomy + seed parsing, starter catalog parsing, query language (lexer, parser, AST, errors with spans), facet definitions, hierarchy and inheritance rules, region geometry (normalized boxes, orientation transforms, crop rects), `Command` enum and inverses, storage traits, `Suggester` and `AssetSource` traits (seams). No IO, no SQL, no Tauri. | serde, uuid, chrono, toml |
 | `plinth-store` | Schema + embedded migrations, repositories, closure table, FTS5 index maintenance, query execution (AST → SQL), facet counts, inheritance in SQL, command execution in one transaction, backups. | core, sqlx |
-| `plinth-media` | Decode (image crate; WIC for HEIC/HEIF/AVIF), EXIF (kamadak-exif), XMP (quick-xml), orientation, thumbnails/previews/crops (fast_image_resize), BLAKE3, perceptual hash, finding the piece in a photo of art (`piece`, D-170), the disk cache. (No colors are picked from pixels: colors are tags set by hand, D-146.) | core, image, … |
-| `plinth-index` | Roots, scanner, watcher (notify + debouncer, polling fallback), file identity (Windows file IDs, volume serials, attributes), relink, cloud placeholder detection, the job queue, `source` (read-only file access), memory cards (`cards`), and imported photos: `homes` decides where each one lives, `filing` copies and moves (D-173). | core, store, media, notify, windows |
+| `plinth-media` | Decode (image crate; WIC or, on a Mac, ImageIO for HEIC/HEIF/AVIF), EXIF (kamadak-exif), XMP (quick-xml), orientation, thumbnails/previews/crops (fast_image_resize), BLAKE3, perceptual hash, finding the piece in a photo of art (`piece`, D-170), the disk cache. (No colors are picked from pixels: colors are tags set by hand, D-146.) | core, image, … |
+| `plinth-index` | Roots, scanner, watcher (notify + debouncer, polling fallback), file identity (Windows file IDs or inodes, volume serials, attributes), relink, cloud placeholder detection, the job queue, `source` (read-only file access), memory cards (`cards`), and imported photos: `homes` decides where each one lives, `filing` copies and moves (D-173). | core, store, media, notify, windows |
 | `src-tauri` (`plinth-app`) | Tauri setup, commands, typed events, app state, undo/redo stack, settings, the `plinth://` URI scheme, dialogs, exports, the linked Claude (`ask`, `claude`, `identify`, `keychain`), the link for the Claude app (`mcp`, `link`, `extension`), importing (`import`), premium (`premium`, with the membership server in `server/`, D-181), dev tools (synthetic library, latency switch). | everything |
 
 ## Data flow

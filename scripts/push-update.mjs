@@ -10,6 +10,12 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import { spawnSync } from "node:child_process";
 import { join, relative } from "node:path";
 
+if (process.platform === "darwin") {
+  // A Mac app is signed as one thing: changing a file in it breaks it (D-178).
+  console.error("A Mac copy can't take a staged update. Install the new build: pnpm install:app --build");
+  process.exit(1);
+}
+
 const install = join(process.env.LOCALAPPDATA ?? "", "Plinth");
 const installedExe = join(install, "plinth.exe");
 const git = (...args) => spawnSync("git", args, { encoding: "utf8" }).stdout?.trim() ?? "";

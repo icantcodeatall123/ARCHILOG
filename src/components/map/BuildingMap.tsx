@@ -7,6 +7,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import type { ProjectInfo } from "@/ipc/types";
 import { useReduceMotion } from "@/lib/motion";
+import { onPinch } from "@/lib/pinch";
 import { strings } from "@/strings";
 import { BASEMAP, BUILDINGS, MAX_ZOOM, buildStyle, buildingFeatures, buildingLayers, isDark } from "./style";
 
@@ -155,8 +156,10 @@ export function BuildingMap({
       });
     });
 
+    const unpinch = onPinch(m.getContainer(), (factor, at) => m.easeTo({ zoom: m.getZoom() + Math.log2(factor), around: m.unproject([at.x, at.y]), duration: 0 }));
     return () => {
       map.current = null;
+      unpinch();
       m.remove();
     };
     // The map is rebuilt only for a theme change; data and selection update in place below.

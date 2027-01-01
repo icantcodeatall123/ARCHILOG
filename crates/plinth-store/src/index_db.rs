@@ -3,6 +3,7 @@
 
 use plinth_core::ids::{new_id, now_iso};
 use plinth_core::model::Domain;
+use plinth_core::paths::{join, key};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use sqlx::SqliteConnection;
@@ -153,7 +154,7 @@ impl Store {
         sqlx::query("INSERT INTO roots (id, path, path_lower, volume_serial, label, file_types, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
             .bind(&id)
             .bind(path)
-            .bind(normalize_root(path))
+            .bind(key(path))
             .bind(volume_serial.map(|v| v as i64))
             .bind(label)
             .bind(json_list(file_types))
@@ -193,7 +194,7 @@ impl Store {
     pub async fn absorb_root(&self, from: &str, into: &str, prefix: &str) -> StoreResult<()> {
         // The separator travels inside the bound value, so the SQL needs no escaping.
         let prefix = format!("{}\\", prefix.trim_matches('\\'));
-        let lower = prefix.to_lowercase();
+        let lower = format!("{}\\", key(&prefix));
         let mut tx = self.write().await?;
         sqlx::query("UPDATE files SET root_id = ?, rel_path = ? || rel_path, rel_path_lower = ? || rel_path_lower, updated_at = ? WHERE root_id = ?")
             .bind(into)
@@ -269,7 +270,7 @@ impl Store {
         if let Some(p) = path {
             sqlx::query("UPDATE roots SET path = ?, path_lower = ?, updated_at = ? WHERE id = ?")
                 .bind(p)
-                .bind(normalize_root(p))
+                .bind(key(p))
                 .bind(&now)
                 .bind(id)
                 .execute(&self.pool)
@@ -559,7 +560,7 @@ impl Store {
         Ok(r.map(
             |(file_id, root, rel, hash, status, root_status)| PrimaryFile {
                 file_id,
-                path: crate::read::join_path(&root, &rel),
+                path: join(&root, &rel),
                 ext: rel.rsplit('.').next().unwrap_or("").to_ascii_lowercase(),
                 content_hash: hash.unwrap_or_default(),
                 status,
@@ -669,15 +670,6 @@ pub async fn cache_put(
     Ok(())
 }
 
-/// Lowercased root path without a trailing separator or a `\\?\` prefix.
-pub fn normalize_root(path: &str) -> String {
-    let p = path.strip_prefix(r"\\?\").unwrap_or(path);
-    let p = p.replace('/', "\\");
-    let p = p.trim_end_matches('\\');
-    // Keep "d:" as "d:" so joins give "d:\x".
-    p.to_lowercase()
-}
-
 // ---- Writes used by the scanner, inside its batch transaction -------------------------------
 
 /// Facts about one file on disk.
@@ -709,7 +701,7 @@ pub async fn insert_file(
     .bind(&id)
     .bind(root_id)
     .bind(&f.rel_path)
-    .bind(f.rel_path.to_lowercase())
+    .bind(key(&f.rel_path))
     .bind(f.size)
     .bind(f.mtime)
     .bind(&f.win_file_id)
@@ -747,7 +739,7 @@ pub async fn update_file(
     )
     .bind(root_id)
     .bind(&f.rel_path)
-    .bind(f.rel_path.to_lowercase())
+    .bind(key(&f.rel_path))
     .bind(f.size)
     .bind(f.mtime)
     .bind(&f.win_file_id)

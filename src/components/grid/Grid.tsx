@@ -9,6 +9,7 @@ import type { CardView, SearchResult } from "@/ipc/types";
 import { computeLayout, hitTest, neighbor, positions, type LayoutItem, type LayoutRow } from "@/lib/layout";
 import { revealInExplorer } from "@/lib/actions";
 import { motionTokens, useReduceMotion, type MotionTokens } from "@/lib/motion";
+import { command, modified, shownPath } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { selectedAssetIds, useUiStore, type GridView } from "@/state/ui";
 import { ANONYMOUS_GROUP, groupName } from "@/lib/works";
@@ -238,7 +239,7 @@ export function Grid({
       startCardDrag(e, () => selectedAssetIds(id), (cmd) => mutate(cmd));
       const picked = useUiStore.getState().selection;
       if (e.shiftKey) selectRange(result.ids, id);
-      else if (e.ctrlKey || e.metaKey) toggle(id);
+      else if (command(e)) toggle(id);
       else if (!picked.has(id) || picked.size > 1) select([id]);
       else set({ focus: id });
     },
@@ -265,7 +266,7 @@ export function Grid({
       return { x: ev.clientX - r.left, y: ev.clientY - r.top };
     };
     const start = at(e);
-    const base = e.ctrlKey || e.metaKey ? new Set(selection) : new Set<string>();
+    const base = command(e) ? new Set(selection) : new Set<string>();
     list.setPointerCapture(e.pointerId);
     setMarquee({ x0: start.x, y0: start.y, x1: start.x, y1: start.y });
     set({ selection: base });
@@ -347,13 +348,13 @@ export function Grid({
       else select([id]);
       const row = placed.get(next)?.row;
       if (row !== undefined) virtualizer.scrollToIndex(row, { align: "auto" });
-    } else if (e.key === "Enter" && !e.ctrlKey && cur >= 0 && e.target === e.currentTarget) {
+    } else if (e.key === "Enter" && !modified(e) && cur >= 0 && e.target === e.currentTarget) {
       e.preventDefault();
       onOpen(cur);
     } else if (e.key === " " && cur >= 0 && e.target === e.currentTarget) {
       e.preventDefault();
       set({ quickLook: useUiStore.getState().quickLook ? null : result.ids[cur]! });
-    } else if (e.key === "a" && (e.ctrlKey || e.metaKey)) {
+    } else if (e.key === "a" && command(e)) {
       e.preventDefault();
       select(trayGroup ? result.ids.slice(trayGroup.start, trayGroup.start + trayGroup.count) : result.ids);
     } else if (e.key === "Escape") {
@@ -418,7 +419,7 @@ export function Grid({
               return (
                 <div key={row.key} role="row" className="absolute inset-x-0 flex items-end border-b border-line pb-2" style={{ transform: `translateY(${row.top}px)`, height: row.height - 12 }}>
                   <span className="flex min-w-0 items-baseline text-md">
-                    <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label === ANONYMOUS_GROUP ? strings.grid.elementImages : row.label || strings.grid.noGroup}</h3>
+                    <h3 className={cn("min-w-0 truncate font-display font-bold", row.label ? "text-ink" : "text-ink-3")}>{row.label === ANONYMOUS_GROUP ? strings.grid.elementImages : shownPath(row.label) || strings.grid.noGroup}</h3>
                     <Count value={row.count} />
                   </span>
                 </div>

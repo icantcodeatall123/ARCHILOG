@@ -2,9 +2,9 @@
 //!
 //! - Files are opened with share flags for read, write, and delete, so other apps can open,
 //!   save, rename, or delete them while Plinth reads. Handles close as soon as a read ends.
-//! - Cloud placeholders (OneDrive and similar) are detected from attributes without opening
-//!   them, so a scan never downloads them.
-//! - Windows-specific calls live in the `platform` submodule.
+//! - Cloud placeholders (OneDrive, iCloud and similar) are detected from attributes without
+//!   opening them, so a scan never downloads them.
+//! - What differs between systems lives in the `platform` submodules.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -36,6 +36,7 @@ pub struct FileIdentity {
     pub file_id: String,
 }
 
+// The attributes of Windows. What other systems know is told in the same terms.
 pub const ATTR_HIDDEN: u32 = 0x2;
 pub const ATTR_SYSTEM: u32 = 0x4;
 pub const ATTR_DIRECTORY: u32 = 0x10;
@@ -65,15 +66,6 @@ pub fn open(path: &Path) -> std::io::Result<std::fs::File> {
     platform::open_read(path)
 }
 
-/// The library keeps Windows paths. Other systems only run the tests and development.
-pub fn here(path: &Path) -> PathBuf {
-    if cfg!(windows) {
-        path.to_owned()
-    } else {
-        PathBuf::from(path.to_string_lossy().replace('\\', "/"))
-    }
-}
-
 /// Stat a path without opening it.
 pub fn stat(path: &Path) -> std::io::Result<Stat> {
     platform::stat_no_open(path)
@@ -98,11 +90,13 @@ pub fn list_dir(dir: &Path) -> std::io::Result<Vec<Entry>> {
     let mut out = Vec::new();
     for e in std::fs::read_dir(dir)? {
         let Ok(e) = e else { continue };
-        let Ok(meta) = e.metadata() else { continue };
+        let Some(stat) = platform::stat_entry(&e) else {
+            continue;
+        };
         out.push(Entry {
             path: e.path(),
             name: e.file_name().to_string_lossy().to_string(),
-            stat: platform::stat_from_metadata(&meta),
+            stat,
         });
     }
     Ok(out)
@@ -118,7 +112,7 @@ pub(crate) use platform::verbatim;
 
 #[cfg(windows)]
 mod platform {
-    use std::fs::{File, Metadata, OpenOptions};
+    use std::fs::{DirEntry, File, OpenOptions};
     use std::os::windows::ffi::OsStrExt;
     use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
     use std::os::windows::io::AsRawHandle;
@@ -202,13 +196,14 @@ mod platform {
         })
     }
 
-    pub fn stat_from_metadata(m: &Metadata) -> Stat {
-        Stat {
+    pub fn stat_entry(e: &DirEntry) -> Option<Stat> {
+        let m = e.metadata().ok()?;
+        Some(Stat {
             size: m.file_size(),
             mtime_ms: filetime_ms(m.last_write_time()),
             attributes: m.file_attributes(),
             is_dir: m.is_dir(),
-        }
+        })
     }
 
     pub fn identity(path: &Path) -> std::io::Result<FileIdentity> {
@@ -244,41 +239,139 @@ mod platform {
 
 #[cfg(not(windows))]
 mod platform {
-    use std::fs::{File, Metadata};
+    use std::ffi::OsStr;
+    use std::fs::{DirEntry, File, Metadata};
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::MetadataExt;
     use std::path::Path;
 
-    use super::{FileIdentity, Stat, here};
+    use super::{ATTR_HIDDEN, FileIdentity, Stat};
 
     pub fn open_read(path: &Path) -> std::io::Result<File> {
-        File::open(here(path))
+        File::open(path)
     }
 
     pub fn stat_no_open(path: &Path) -> std::io::Result<Stat> {
-        Ok(stat_from_metadata(&std::fs::metadata(here(path))?))
+        let m = std::fs::metadata(path)?;
+        Ok(facts(&m, path.file_name().unwrap_or_default()))
     }
 
-    pub fn stat_from_metadata(m: &Metadata) -> Stat {
-        let mtime_ms = m
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_millis() as i64)
-            .unwrap_or(0);
+    /// A link to a file counts as that file. A link to a folder is left out: it can lead around
+    /// in a circle.
+    pub fn stat_entry(e: &DirEntry) -> Option<Stat> {
+        let mut m = e.metadata().ok()?;
+        if m.is_symlink() {
+            m = std::fs::metadata(e.path()).ok().filter(|m| !m.is_dir())?;
+        }
+        Some(facts(&m, &e.file_name()))
+    }
+
+    fn facts(m: &Metadata, name: &OsStr) -> Stat {
+        let hidden = if name.as_bytes().starts_with(b".") {
+            ATTR_HIDDEN
+        } else {
+            0
+        };
         Stat {
             size: m.len(),
-            mtime_ms,
-            attributes: 0,
+            mtime_ms: m.mtime() * 1000 + m.mtime_nsec() / 1_000_000,
+            attributes: hidden | own_attributes(m),
             is_dir: m.is_dir(),
         }
     }
 
+    #[cfg(target_os = "macos")]
+    fn own_attributes(m: &Metadata) -> u32 {
+        use std::os::macos::fs::MetadataExt as _;
+
+        /// `SF_DATALESS` of sys/stat.h: the data is in iCloud, OneDrive, Dropbox or another cloud
+        /// drive, and reading brings it here.
+        const DATALESS: u32 = 0x4000_0000;
+
+        let mut a = 0;
+        if m.st_flags() & libc::UF_HIDDEN != 0 {
+            a |= ATTR_HIDDEN;
+        }
+        if m.st_flags() & DATALESS != 0 {
+            a |= super::ATTR_RECALL_ON_DATA_ACCESS;
+        }
+        a
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn own_attributes(_: &Metadata) -> u32 {
+        0
+    }
+
     pub fn identity(path: &Path) -> std::io::Result<FileIdentity> {
-        use std::os::unix::fs::MetadataExt;
-        let m = std::fs::metadata(here(path))?;
+        let m = std::fs::metadata(path)?;
         Ok(FileIdentity {
-            volume_serial: m.dev(),
+            volume_serial: volume(path).unwrap_or(m.dev()),
             file_id: format!("{:032x}", m.ino()),
         })
+    }
+
+    /// A number for the volume that stays the same. The device number does not: macOS hands them
+    /// out in the order the volumes come, so after a restart every file would seem to be another.
+    #[cfg(target_os = "macos")]
+    fn volume(path: &Path) -> Option<u64> {
+        use std::ffi::{CStr, CString};
+
+        let path = CString::new(path.as_os_str().as_bytes()).ok()?;
+        // SAFETY: `statfs` is plain data that the call fills in, and its names end with NUL.
+        let (top, source) = unsafe {
+            let mut fs: libc::statfs = std::mem::zeroed();
+            if libc::statfs(path.as_ptr(), &mut fs) != 0 {
+                return None;
+            }
+            (
+                CStr::from_ptr(fs.f_mntonname.as_ptr()).to_owned(),
+                CStr::from_ptr(fs.f_mntfromname.as_ptr()).to_owned(),
+            )
+        };
+
+        #[repr(C, packed(4))]
+        struct Answer {
+            length: u32,
+            uuid: [u8; 16],
+        }
+        let mut ask = libc::attrlist {
+            bitmapcount: libc::ATTR_BIT_MAP_COUNT,
+            reserved: 0,
+            commonattr: 0,
+            volattr: libc::ATTR_VOL_INFO | libc::ATTR_VOL_UUID,
+            dirattr: 0,
+            fileattr: 0,
+            forkattr: 0,
+        };
+        let mut answer = Answer {
+            length: 0,
+            uuid: [0; 16],
+        };
+        // SAFETY: the path ends with NUL, and the answer is as long as the call is told.
+        let asked = unsafe {
+            libc::getattrlist(
+                top.as_ptr(),
+                (&raw mut ask).cast(),
+                (&raw mut answer).cast(),
+                size_of::<Answer>(),
+                0,
+            )
+        };
+        let id = if asked == 0 && answer.uuid != [0; 16] {
+            answer.uuid.to_vec()
+        } else {
+            // A network drive has no identifier. Its address is as good.
+            let mut hash = plinth_media::hash::ContentHasher::default();
+            hash.update(source.to_bytes());
+            hash.finish().into_bytes()
+        };
+        id.first_chunk().map(|b| u64::from_be_bytes(*b))
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn volume(_: &Path) -> Option<u64> {
+        None
     }
 }
 

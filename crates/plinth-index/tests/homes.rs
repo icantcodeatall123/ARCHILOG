@@ -112,7 +112,7 @@ impl World {
                 )
                 .await
                 .unwrap();
-            let rel = plinth_index::walk::rel_path(Path::new(&home.root.path), &path);
+            let rel = plinth_core::paths::relative(Path::new(&home.root.path), &path);
             self.store
                 .mark_imported(&home.root.id, &home.base, &[(rel.clone(), p.name.clone())])
                 .await

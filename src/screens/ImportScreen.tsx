@@ -10,7 +10,7 @@ import { keys } from "@/ipc/keys";
 import { saveSettings, useImportFolders, useJobs, useSettings } from "@/ipc/queries";
 import type { CardInfo, CardPhotoInfo, Domain } from "@/ipc/types";
 import { between, byDay, selectable, toggleAll, toRows, type Day } from "@/lib/importing";
-import { isTauri } from "@/lib/platform";
+import { command, isTauri } from "@/lib/platform";
 import { useScope } from "@/lib/scope";
 import { typing } from "@/lib/shortcuts";
 import { titleCase } from "@/lib/titleCase";
@@ -131,7 +131,7 @@ function Photos({ place, children }: { place: string; children: React.ReactNode 
     const onKey = (e: KeyboardEvent) => {
       const st = useUiStore.getState();
       if (typing(e) || st.viewer || st.paletteOpen || st.shortcutsOpen || st.add || (e.target as Element | null)?.closest?.('[role="dialog"], [role="menu"]')) return;
-      if (e.key === "a" && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+      if (e.key === "a" && command(e) && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         setSelection(new Set(selectable(free).map((p) => p.id)));
       } else if (e.key === "Escape" && !st.indexOpen) setSelection(new Set());

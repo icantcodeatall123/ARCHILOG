@@ -2,7 +2,7 @@ import { generatedName, itemName } from "@/lib/names";
 import { keys } from "@/ipc/keys";
 import { contextFrame, pieceRect, type Rect } from "@/lib/snipFrame";
 import { useQueryClient } from "@tanstack/react-query";
-import { isTauri } from "@/lib/platform";
+import { command, isMac, isTauri, modified } from "@/lib/platform";
 import { WindowControls } from "@/components/shell/WindowControls";
 import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -302,13 +302,8 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
     return unsub;
   }, [zp.s, original, W, H]);
 
-  // Wheel (non-passive so we can prevent page zoom).
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    el.addEventListener("wheel", zp.onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", zp.onWheel);
-  }, [zp.onWheel]);
+  const { listen } = zp;
+  useEffect(() => (stageRef.current ? listen(stageRef.current) : undefined), [listen]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -321,7 +316,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
         e.stopPropagation();
         return;
       }
-      if (cropping && !e.ctrlKey && !["+", "=", "-", "0"].includes(k)) {
+      if (cropping && !modified(e) && !["+", "=", "-", "0"].includes(k)) {
         const to = nudged(cropping, e, zp.s.get(), W, H);
         if (to) setCropping(to);
         else if (k === "Enter") saveCrop(cropping);
@@ -337,24 +332,24 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
       } else if (k === "ArrowRight" && !st.annotate) onStep(1);
       else if (k === "ArrowLeft" && !st.annotate) onStep(-1);
       else if (k === "i" || k === "I") set({ infoOpen: !st.infoOpen });
-      else if ((k === "t" || k === "T") && !e.ctrlKey) set({ infoOpen: true, infoEditing: true, editSection: "tags" });
-      else if ((k === "b" || k === "B") && !e.ctrlKey) set({ infoOpen: true, infoEditing: true, editSection: "work" });
-      else if ((k === "o" || k === "O") && !e.ctrlKey) set({ overlayOn: !st.overlayOn });
-      else if ((k === "a" || k === "A") && !e.ctrlKey) set({ annotate: !st.annotate, overlayOn: true });
-      else if ((k === "p" || k === "P") && !e.ctrlKey && pieceRect(item.crop)) setWhole((w) => !w);
-      else if ((k === "c" || k === "C") && !e.ctrlKey && canCrop) startCrop();
+      else if ((k === "t" || k === "T") && !modified(e)) set({ infoOpen: true, infoEditing: true, editSection: "tags" });
+      else if ((k === "b" || k === "B") && !modified(e)) set({ infoOpen: true, infoEditing: true, editSection: "work" });
+      else if ((k === "o" || k === "O") && !modified(e)) set({ overlayOn: !st.overlayOn });
+      else if ((k === "a" || k === "A") && !modified(e)) set({ annotate: !st.annotate, overlayOn: true });
+      else if ((k === "p" || k === "P") && !modified(e) && pieceRect(item.crop)) setWhole((w) => !w);
+      else if ((k === "c" || k === "C") && !modified(e) && canCrop) startCrop();
       else if (k === "0") showFull();
       else if (k === "1") zp.actual();
       else if (k === "+" || k === "=") zp.zoomBy(1.25, undefined, false);
       else if (k === "-") zp.zoomBy(0.8, undefined, false);
-      else if ((k === "e" || k === "E") && !e.ctrlKey) void revealInExplorer(item.id);
-      else if ((k === "f" || k === "F") && !e.ctrlKey) execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite });
-      else if (k === "Enter" && e.ctrlKey) void openWithDefaultApp(item.id);
-      else if ((k === "c" || k === "C") && e.ctrlKey && e.shiftKey) void copyFilePath(item.id);
-      else if ((k === "c" || k === "C") && e.ctrlKey) void copyImage(item.id, selectedBox, useUiStore.getState().cropPadding);
+      else if ((k === "e" || k === "E") && !modified(e)) void revealInExplorer(item.id);
+      else if ((k === "f" || k === "F") && !modified(e)) execute.mutate({ type: "setFavorite", assetIds: [item.id], favorite: !item.favorite });
+      else if (k === "Enter" && command(e)) void openWithDefaultApp(item.id);
+      else if ((k === "c" || k === "C") && command(e) && e.shiftKey) void copyFilePath(item.id);
+      else if ((k === "c" || k === "C") && command(e)) void copyImage(item.id, selectedBox, useUiStore.getState().cropPadding);
       else {
         // Keys the grid underneath would act on (move, open, quick look) stop here.
-        if (GRID_KEYS.has(k) || ((k === "a" || k === "A") && e.ctrlKey)) {
+        if (GRID_KEYS.has(k) || ((k === "a" || k === "A") && command(e))) {
           e.preventDefault();
           e.stopPropagation();
         }
@@ -441,7 +436,7 @@ function Stage({ item, regionId, from, onClose, onStep, index, total, infoOpen }
             panning={panning}
             onPan={() => setPanning((p) => !p)}
             // The bar runs the same handler as the keys, so a button and its key can't drift apart.
-            onKey={(key, ctrl) => void annotKeys.current?.(new KeyboardEvent("keydown", { key, ctrlKey: !!ctrl }))}
+            onKey={(key, ctrl) => void annotKeys.current?.(new KeyboardEvent("keydown", { key, [isMac ? "metaKey" : "ctrlKey"]: !!ctrl }))}
             onDone={() => set({ annotate: false })}
           />
         )}

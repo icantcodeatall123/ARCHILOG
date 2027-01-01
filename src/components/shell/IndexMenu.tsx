@@ -14,6 +14,7 @@ import { cardImage } from "@/components/grid/Card";
 import { Thumb } from "@/components/grid/Thumb";
 import { useCards } from "@/components/grid/useCards";
 import { motionTokens, useReduceMotion } from "@/lib/motion";
+import { command, modified } from "@/lib/platform";
 import { Swatch, swatchWord } from "@/components/ui/swatch";
 import { ALPHABET, GROUPED_FACETS, HIDDEN_FACETS, LINK_NEEDS, ORDERED_FACETS, SWATCH_FACETS, TREE_FACETS, byLetter, decadeSpan, indexGroups, letterOf, treeRows, withLetters, type IndexLink } from "@/lib/indexShape";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ import { IconArrow, IconCheck, IconChevron, IconClose } from "@/components/icons
 import { FilterTokens } from "@/components/grid/FilterTokens";
 import { Tooltip } from "@/components/ui/tooltip";
 import { togglePick, pickState } from "@/lib/queryText";
+import { ariaKeys } from "@/lib/shortcuts";
 
 const s = strings.index;
 
@@ -242,7 +244,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
 
   const railIdx = rail.findIndex((r) => r.key === active);
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    if (e.key === "Enter" && command(e)) {
       e.preventDefault();
       show();
       return;
@@ -301,7 +303,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
       }
     }
     // Typing filters the values.
-    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement !== filterRef.current) {
+    if (e.key.length === 1 && !modified(e) && !e.altKey && document.activeElement !== filterRef.current) {
       setZone("values");
       setFocusIdx(0);
       filterRef.current?.focus();
@@ -590,7 +592,7 @@ export function IndexMenuBody({ onClose }: { onClose: () => void }) {
             </button>
           </Tooltip>
           <Tooltip label={s.show} shortcut="Ctrl+Enter">
-            <button type="button" aria-label={s.show} aria-keyshortcuts="Control+Enter" onClick={show} className="flex size-8 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised transition-colors duration-[var(--al-dur-fast)] hover:bg-brand-hover [&_svg]:size-4">
+            <button type="button" aria-label={s.show} aria-keyshortcuts={ariaKeys("Ctrl+Enter")} onClick={show} className="flex size-8 items-center justify-center rounded-full bg-brand text-on-brand shadow-raised transition-colors duration-[var(--al-dur-fast)] hover:bg-brand-hover [&_svg]:size-4">
               <IconCheck />
             </button>
           </Tooltip>

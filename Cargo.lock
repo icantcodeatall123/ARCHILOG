@@ -3218,7 +3218,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
 dependencies = [
  "bitflags 2.13.2",
+ "block2",
  "dispatch2",
+ "libc",
  "objc2",
 ]
 
@@ -3278,6 +3280,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-disk-arbitration"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee6933800935dccff2b811f1c5b804eb9b3d3347face044712188624bf547b45"
+dependencies = [
+ "objc2-core-foundation",
+]
+
+[[package]]
 name = "objc2-encode"
 version = "4.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3303,6 +3314,17 @@ dependencies = [
  "libc",
  "objc2",
  "objc2-core-foundation",
+]
+
+[[package]]
+name = "objc2-image-io"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32b0446e98cf4a784cc7a0177715ff317eeaa8463841c616cfc78aa4f953c4ea"
+dependencies = [
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
 ]
 
 [[package]]
@@ -3729,9 +3751,13 @@ dependencies = [
  "anthropic",
  "anyhow",
  "base64 0.22.1",
+ "block2",
  "chrono",
  "gethostname",
  "image",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "parking_lot 0.13.0",
  "plinth-core",
  "plinth-index",
@@ -3739,6 +3765,7 @@ dependencies = [
  "plinth-store",
  "reqwest",
  "schemars 1.2.3",
+ "security-framework",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3789,8 +3816,11 @@ dependencies = [
  "chrono",
  "globset",
  "image",
+ "libc",
  "notify",
  "notify-debouncer-full",
+ "objc2-core-foundation",
+ "objc2-disk-arbitration",
  "parking_lot 0.13.0",
  "plinth-core",
  "plinth-media",
@@ -3818,6 +3848,10 @@ dependencies = [
  "image_hasher",
  "jpeg-encoder",
  "kamadak-exif",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-image-io",
  "parking_lot 0.13.0",
  "plinth-core",
  "proptest",

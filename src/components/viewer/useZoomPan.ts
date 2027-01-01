@@ -3,6 +3,7 @@
 import { animate, useMotionValue, type MotionValue } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { motionTokens, project, rubberband } from "@/lib/motion";
+import { onPinch } from "@/lib/pinch";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -20,7 +21,8 @@ export type ZoomPan = {
   isFit: () => boolean;
   fitScale: () => number;
   onPointerDown: (e: React.PointerEvent) => void;
-  onWheel: (e: WheelEvent) => void;
+  /** The wheel and the trackpad over the container, until the returned function is called. */
+  listen: (el: HTMLElement) => () => void;
   onDoubleClick: (e: React.MouseEvent) => void;
 };
 
@@ -179,6 +181,16 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, shown
     zoomBy(factor, { x: e.clientX - r.left, y: e.clientY - r.top }, false);
   };
 
+  const listen = (el: HTMLElement) => {
+    // Not passive, so the page itself does not zoom.
+    el.addEventListener("wheel", onWheel, { passive: false });
+    const unpinch = onPinch(el, (factor, at) => zoomBy(factor, at, false));
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      unpinch();
+    };
+  };
+
   const onDoubleClick = (e: React.MouseEvent) => {
     const el = container.current;
     if (!el) return;
@@ -206,5 +218,5 @@ export function useZoomPan(container: React.RefObject<HTMLElement | null>, shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [container, fit]);
 
-  return { x, y, s, fit, actual, zoomBy, zoomToRect, reveal, setInstant, isFit, fitScale, onPointerDown, onWheel, onDoubleClick };
+  return { x, y, s, fit, actual, zoomBy, zoomToRect, reveal, setInstant, isFit, fitScale, onPointerDown, listen, onDoubleClick };
 }

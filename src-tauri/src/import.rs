@@ -12,14 +12,15 @@ use parking_lot::Mutex;
 use plinth_core::command::{ChangeSet, EntityKind};
 use plinth_core::model::Domain;
 use plinth_core::naming::{self, NameFacts};
+use plinth_core::paths::{below, key};
 use plinth_index::cards::{self, CardPhoto};
 use plinth_index::homes::{Brought, Filed, Home, Homes, Pattern, bring_in};
 use plinth_index::jobs::JobControl;
-use plinth_index::{Scope, filing, walk};
+use plinth_index::{Scope, filing};
 use plinth_media::pipeline::Encoded;
 use plinth_store::Store;
 use plinth_store::imported::Touched;
-use plinth_store::index_db::{RootInfo, normalize_root};
+use plinth_store::index_db::RootInfo;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -95,15 +96,12 @@ fn is_known(times: &[i64], mtime_ms: i64) -> bool {
 
 /// Whether a file is in a library folder already. It is never brought in, and never taken away.
 async fn is_in_library(store: &Store, roots: &[RootInfo], path: &Path) -> bool {
-    let lower = normalize_root(&path.to_string_lossy());
+    let path = path.to_string_lossy();
     for r in roots {
-        let Some(rel) = lower
-            .strip_prefix(&normalize_root(&r.path))
-            .and_then(|rest| rest.strip_prefix('\\'))
-        else {
+        let Some(rel) = below(&r.path, &path).filter(|rel| !rel.is_empty()) else {
             continue;
         };
-        if r.picks.is_none() || matches!(store.file_by_path(&r.id, rel).await, Ok(Some(_))) {
+        if r.picks.is_none() || matches!(store.file_by_path(&r.id, &key(&rel)).await, Ok(Some(_))) {
             return true;
         }
     }
@@ -120,20 +118,27 @@ pub struct ImportFolders {
 }
 
 /// The import folders: what the user chose, or Art and Architecture in Documents.
+///
+/// On a Mac they are in Pictures: iCloud Drive often takes over Documents there, and would upload
+/// every photo that is imported and then clear it from the disk.
 pub fn folders(app: &AppHandle, s: &AppSettings) -> ImportFolders {
-    let documents = app.path().document_dir().or_else(|_| {
-        let home = app.path().home_dir()?;
-        Ok::<_, tauri::Error>(home.join("Documents"))
-    });
-    let or_in_documents = |chosen: &Option<String>, name: &str| {
-        chosen.clone().unwrap_or_else(|| {
-            let folder = documents.as_ref().map(|d| d.join(name)).unwrap_or_default();
+    let (usual, name) = if cfg!(target_os = "macos") {
+        (app.path().picture_dir(), "Pictures")
+    } else {
+        (app.path().document_dir(), "Documents")
+    };
+    let usual = usual.or_else(|_| Ok::<_, tauri::Error>(app.path().home_dir()?.join(name)));
+    let or_usual = |chosen: &Option<String>, name: &str| {
+        // A library from the other system brings a path that is no path here.
+        let here = chosen.clone().filter(|c| Path::new(c).is_absolute());
+        here.unwrap_or_else(|| {
+            let folder = usual.as_ref().map(|d| d.join(name)).unwrap_or_default();
             folder.to_string_lossy().into_owned()
         })
     };
     ImportFolders {
-        art: or_in_documents(&s.art_folder, "Art"),
-        architecture: or_in_documents(&s.architecture_folder, "Architecture"),
+        art: or_usual(&s.art_folder, "Art"),
+        architecture: or_usual(&s.architecture_folder, "Architecture"),
     }
 }
 
@@ -451,9 +456,9 @@ impl IndexService {
         let paths: Vec<PathBuf> = new.iter().map(|n| n.0.clone()).collect();
         let named: Vec<(String, String)> = new
             .iter()
-            .map(|(path, name)| (walk::rel_path(top, path), name.clone()))
+            .map(|(path, name)| (plinth_core::paths::relative(top, path), name.clone()))
             .collect();
-        let lower: Vec<String> = named.iter().map(|n| n.0.to_lowercase()).collect();
+        let lower: Vec<String> = named.iter().map(|n| key(&n.0)).collect();
         // A photo removed from the library may have had this name.
         let _ = self.store.clear_exclusions(&home.root.id, &lower).await;
         let report = self

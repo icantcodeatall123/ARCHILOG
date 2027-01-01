@@ -8,6 +8,7 @@ import { usePeople, useProjects, useTags, redo, undo } from "@/ipc/queries";
 import { useUiStore } from "@/state/ui";
 import { useOpenClaudeSettings } from "@/lib/identify";
 import { setScope } from "@/lib/scope";
+import { REDO } from "@/lib/shortcuts";
 import { toggleTheme, useIsDark } from "@/lib/theme";
 import { strings } from "@/strings";
 import { Dialog } from "@/components/ui/dialog";
@@ -82,7 +83,7 @@ export function CommandPalette() {
               {strings.shell.undo} <Kbd keys="Ctrl+Z" />
             </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); void redo(client); }}>
-              {strings.shell.redo} <Kbd keys="Ctrl+Y" />
+              {strings.shell.redo} <Kbd keys={REDO} />
             </Command.Item>
             <Command.Item className={item} onSelect={() => { close(); set({ shortcutsOpen: true }); }}>
               {strings.shell.shortcuts} <Kbd keys="Ctrl+/" />

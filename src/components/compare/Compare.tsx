@@ -1,6 +1,7 @@
 // Compare: two to four images side by side. Zoom and pan are linked by default, so the same
 // detail lines up across photos. Direct manipulation: transforms follow the input with no easing.
 import { itemName } from "@/lib/names";
+import { WindowBar } from "@/components/shell/WindowBar";
 import { Button } from "@/components/ui/button";
 import { titleCase } from "@/lib/titleCase";
 import { Dialog as D } from "radix-ui";
@@ -8,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useViewerItem } from "@/ipc/queries";
 import { imageUrls } from "@/ipc/images";
 import type { ViewerItem } from "@/ipc/types";
+import { onPinch } from "@/lib/pinch";
 import { typing } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/state/ui";
@@ -124,7 +126,7 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
           }}
         >
           <D.Title className="sr-only">{titleCase(strings.compare.title(items.length))}</D.Title>
-          <div className="flex h-11 shrink-0 items-center gap-4 px-4 text-xs text-viewer-ink-2">
+          <WindowBar className="flex h-11 shrink-0 items-center gap-4 pr-4 pl-[max(16px,var(--al-lights-w))] text-xs text-viewer-ink-2">
             <Tooltip label={strings.viewer.close} shortcut="Esc">
               <D.Close asChild>
                 <Button variant="viewer" size="icon" aria-label={strings.viewer.close}>
@@ -144,7 +146,7 @@ function CompareView({ items, onClose }: { items: { assetId: string; regionId: s
                 {strings.viewer.fit}
               </button>
             </Tooltip>
-          </div>
+          </WindowBar>
           <div className="grid min-h-0 flex-1 gap-px bg-viewer-line" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {items.map((it, i) => (
               <Pane key={`${it.assetId}-${i}`} assetId={it.assetId} regionId={it.regionId} view={viewOf(i)} onView={(f) => update(i, f)} onInit={(v) => init(i, v)} />
@@ -202,7 +204,11 @@ function PaneImage({ item, regionId, size, view, onView, onInit }: { item: Viewe
       onView((v) => zoomAt(v, f, { x: e.clientX - b.left, y: e.clientY - b.top }, size, img));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
+    const unpinch = onPinch(el, (f, at) => onView((v) => zoomAt(v, f, at, size, img)));
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      unpinch();
+    };
   });
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
