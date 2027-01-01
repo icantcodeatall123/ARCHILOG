@@ -128,7 +128,9 @@ pub fn folders(app: &AppHandle, s: &AppSettings) -> ImportFolders {
     };
     let usual = usual.or_else(|_| Ok::<_, tauri::Error>(app.path().home_dir()?.join(name)));
     let or_usual = |chosen: &Option<String>, name: &str| {
-        chosen.clone().unwrap_or_else(|| {
+        // A library from the other system brings a path that is no path here.
+        let here = chosen.clone().filter(|c| Path::new(c).is_absolute());
+        here.unwrap_or_else(|| {
             let folder = usual.as_ref().map(|d| d.join(name)).unwrap_or_default();
             folder.to_string_lossy().into_owned()
         })

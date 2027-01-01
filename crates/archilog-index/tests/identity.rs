@@ -325,6 +325,54 @@ async fn offline_root_and_drive_letter_remap() {
     assert_eq!(w.assets().await, assets);
 }
 
+/// A library is carried from a PC to a Mac, or back, with its photos. Its folder is at a path this
+/// system can't have, and a file's number on one disk means nothing on the other (D-176).
+#[tokio::test]
+async fn a_library_from_the_other_system_is_pointed_to_its_folder() {
+    let w = world().await;
+    let a = w.add_root("Refs").await;
+    let here = PathBuf::from(&a.path);
+    write(&here.join("one.png"), &png(30, 30, 1));
+    write(
+        &here.join("Kahn").join("Salk").join("two.png"),
+        &png(30, 20, 2),
+    );
+    w.scan(&a).await;
+    let (assets, files) = (w.assets().await, w.files().await);
+    assert!(files.iter().any(|f| f.1 == "Kahn\\Salk\\two.png"));
+    let there = if cfg!(windows) {
+        "/Users/ada/Refs"
+    } else {
+        "D:\\Refs"
+    };
+    for sql in [
+        &format!("UPDATE roots SET path = '{there}', volume_serial = 1234"),
+        "UPDATE files SET volume_serial = 1234, win_file_id = 'other-' || id",
+    ] {
+        sqlx::query(sqlx::AssertSqlSafe(sql.to_string()))
+            .execute(&w.store.pool)
+            .await
+            .unwrap();
+    }
+
+    let root = w.store.root(&a.id).await.unwrap();
+    let err = w
+        .indexer
+        .reconcile(&root, Scope::All, &JobControl::default(), |_, _| {})
+        .await
+        .unwrap_err();
+    assert!(matches!(err, archilog_index::ScanError::Offline(_)));
+    assert_eq!(w.files().await, files);
+
+    archilog_index::roots::remap_root(&w.store, &a.id, &here)
+        .await
+        .unwrap();
+    let r = w.scan(&a).await;
+    assert_eq!((r.missing, r.new), (0, 0), "{r:?}");
+    assert_eq!(w.files().await, files);
+    assert_eq!(w.assets().await, assets);
+}
+
 #[tokio::test]
 async fn watcher_scope_rename_and_cross_root_move() {
     let w = world().await;

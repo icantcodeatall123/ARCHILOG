@@ -1106,6 +1106,37 @@ One entry per decision: context, decision, reason. Newest last.
 - In a private repo, GitHub Actions minutes are limited by the plan, and Windows and macOS minutes count for more than Linux ones.
 - Not chosen: a token inside the app that reads a private repo. Anyone can take it out of the program.
 
+## D-176 The library keeps paths the same way on Windows and macOS
+- Asked for: "build a mac os version of this app - should be idenitcal in every way".
+- **How.** A library folder is kept the way its system writes it (`D:\Refs`, `/Users/ada/Refs`). A file is kept relative to its folder, with backslashes on both systems. So a library made on a PC opens on a Mac: press **Find folder…** on each folder in Settings and choose its new place, and every file stays linked. That button is new, and shows on any folder that is offline, so it also serves a drive that changed its letter. `archilog_core::paths` is the one place that joins, splits and compares paths.
+- Names that differ only in capitals are one name on both systems. On a Mac so are the two ways to write "é", because Finder and the file dialogs do not use the same one.
+- macOS allows a backslash in a name. It is kept as U+F05C, so it is never taken for a folder.
+- **What stands for the Windows services.** File identity: the inode and the volume's UUID. Cloud only: the mark macOS puts on a file whose contents are in iCloud (`SF_DATALESS`). HEIC and AVIF: ImageIO. Memory cards: DiskArbitration. Keys: the Keychain. A rename that never overwrites: `renamex_np` with `RENAME_EXCL`, and on a card or a network drive, which do not have it, taking the name first. Background work: the utility quality of service.
+- Finder's `.DS_Store` does not keep an empty work folder alive: when it is the only thing in one, it goes with the folder.
+- The library is not synced between two computers. Each has its own.
+- On a Mac the import folders are in Pictures (on Windows, in Documents). iCloud Drive often takes over Documents, and then uploads every photo and clears it from the disk.
+- Folders that are one file to the user (`.photoslibrary`, `.app`) are skipped on a Mac.
+
+## D-177 On a Mac the window has the Mac's own buttons and menu bar
+- The top bar is the same, and the system draws its three round buttons over the left end of it. The window controls of Windows at the right end are not there. Our own buttons would miss what the system does with its own: full screen, tiling, and dimming in the background.
+- macOS puts the buttons in a title bar of 28 points. `mac.rs` moves them to the middle of our bar, which is higher, and again after each layout of AppKit. The page tells it how high the bar is: the top bar, the strip over the viewer, or the one of Compare and Present. Tauri's own setting has one fixed position, and our bars have three heights and grow with the interface size.
+- A Mac app needs a menu bar: copy, paste and quit come from it. It has the standard menus and the few commands of ours that people look for there.
+- Keys are given with ⌘ where Windows has Ctrl. The shortcuts that are kept in the library say Ctrl on both, so a library can move. Back and forward are ⌘[ and ⌘], because ⌥← moves the cursor through text on a Mac.
+- A pinch on the trackpad zooms the viewer, Compare and the map. Scrolling zooms too, as the wheel does on Windows.
+- The interface size uses the zoom of the webview on a Mac. CSS zoom, which Windows keeps, puts the pointer in the wrong place in WebKit.
+
+## D-178 A Mac copy updates online only
+- The updater plugin replaces the whole `Archilog.app` with the signed one it downloaded, and Archilog starts again. `pnpm push:update`, which stages single files beside an installed Windows copy, is not there: a Mac app is signed as one thing, and a changed file in it breaks the signature.
+- A copy that runs from the disk image, or from the hidden place where macOS runs a downloaded app that was never moved, can't replace itself. It says that it does not update.
+
+## D-179 The Mac app is a disk image, for Apple chips and Intel, from macOS 14
+- **Outside the App Store for now**, as asked. Nothing in the app rules the store out. It would need the sandbox: a kept permission for each library folder (security-scoped bookmarks), no updater of our own, and a store build of the Claude app link.
+- **macOS 14** is the oldest version, because iCloud Drive marks a file that is not on the disk in the way D-176 reads only from there on.
+- **One app for both kinds of Mac** (a universal binary). It takes longer to build and there is only one thing to download.
+- **Signing.** Without an Apple Developer ID the app is signed for itself only ("ad hoc"). macOS then asks the user to allow it once in System Settings, and asks for the Keychain and the folders again after each update, because to macOS each build is another app. With the six secrets below in this repo, `release.yml` signs and notarizes it, and both go away: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`. They need a membership in the Apple Developer Program.
+- **Build minutes.** A private repo pays ten times as much for a Mac minute as for a Linux one. The Mac job runs on a version tag only, and keeps no cache: a cache has to be filled on `main`, which costs more minutes than it saves.
+- The Mac job waits for the Windows one. Both write to `latest.json`, and two at once would lose one of the systems. If the Mac build fails, the Windows release is out all the same.
+
 ## D-180 The logo is an empty plinth
 - Asked for: a minimalist, architecture-centered logo for the new name, Plinth. Ten were drawn; the user chose the axonometric one, "but put another black panel on the right side to close the shape".
 - **The mark:** a block seen from above, its top in the accent and its two sides in the text color, held apart by joints. It takes the place of the red square beside the wordmark (`src/components/ui/mark.tsx`). In the dark theme the sides turn light, as the text does.

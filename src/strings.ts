@@ -517,6 +517,8 @@ export const strings = {
     errors: (n: number) => plural(n, "unreadable file", "unreadable files"),
     lastScan: (when: string) => `Checked ${when}`,
     rescan: "Rescan",
+    find: "Find folder…",
+    findFor: (path: string) => `Choose where ${path} is now`,
     rootDomain: "New images are",
     rescanFor: (path: string) => `Rescan ${path}`,
     removeFor: (path: string) => `Remove ${path} from the library`,

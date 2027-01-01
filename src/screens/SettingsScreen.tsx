@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Segmented, Select, Slider, Switch } from "@/components/ui/controls";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
+import { chooseFolder } from "./ImportScreen";
 import { addFolders } from "./WelcomeScreen";
 import { DomainChoice } from "@/components/edit/ArtFields";
 import { openAdd } from "@/components/intake/AddDialog";
@@ -117,6 +118,10 @@ function Folders() {
   const [removing, setRemoving] = useState<{ id: string; path: string } | null>(null);
   const refresh = () => void client.invalidateQueries({ queryKey: keys.roots });
   const act = (f: () => Promise<unknown>) => f().then(refresh, (e) => toast.error(errorMessage(e)));
+  const find = async (id: string, path: string) => {
+    const now = await chooseFolder(s.findFor(path));
+    if (now) await act(() => api.remapRoot(id, now));
+  };
   return (
     <Section id="folders" title={s.sections.folders} intro={s.foldersIntro}>
       <ul className="divide-y divide-line border-y border-line">
@@ -138,6 +143,12 @@ function Folders() {
                 {r.picks && (
                   <Button variant="ghost" size="sm" aria-label={s.addWholeFolderFor(r.path)} onClick={() => void addFolders([r.path], client)}>
                     {s.addWholeFolder}
+                  </Button>
+                )}
+                {/* Its drive has another letter now, or the library comes from another computer (D-176). */}
+                {r.status === "offline" && (
+                  <Button variant="ghost" size="sm" aria-label={s.findFor(r.path)} onClick={() => void find(r.id, r.path)}>
+                    {s.find}
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" aria-label={s.rescanFor(r.path)} onClick={() => act(() => api.rescanRoot(r.id))}>
