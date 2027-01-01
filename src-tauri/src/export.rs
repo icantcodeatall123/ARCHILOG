@@ -7,6 +7,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::error::{AppError, AppResult};
+use crate::premium::{Feature, Premium};
 use crate::state::AppState;
 
 /// Largest long edge of an exported snip (never upscaled).
@@ -238,9 +239,11 @@ fn free_dir(parent: &Path, name: &str) -> PathBuf {
 pub async fn export_collection(
     app: AppHandle,
     state: State<'_, AppState>,
+    premium: State<'_, Premium>,
     collection_id: String,
     padding: f64,
 ) -> AppResult<Option<ExportReport>> {
+    premium.require(Feature::Present)?;
     let view = state.store.collection(&collection_id, padding).await?;
     let (result, notes) = if view.info.kind == "smart" {
         let req = plinth_store::search::SearchRequest {

@@ -5,6 +5,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/ipc";
 import { invalidateFor, keys } from "@/ipc/keys";
+import { useLocked, useOpenPremium } from "./premium";
 import { useUiStore } from "@/state/ui";
 import { strings } from "@/strings";
 
@@ -71,8 +72,11 @@ export async function askClaudeApp() {
 export function useIdentify() {
   const client = useQueryClient();
   const openSettings = useOpenClaudeSettings();
+  const locked = useLocked("identify");
+  const openPremium = useOpenPremium();
   return useCallback(
     async (assetIds: string[]) => {
+      if (locked) return openPremium();
       const state = await client.fetchQuery({ queryKey: keys.claude, queryFn: api.claudeState }).catch(() => null);
       if (state && !state.keyEnds && state.appLink && state.appSeen) {
         if ((await queue(client, assetIds)) !== null) await askClaudeApp();
@@ -80,6 +84,6 @@ export function useIdentify() {
       else if (assetIds.length > ASK_ABOVE) useUiStore.getState().set({ identifyAsk: assetIds });
       else await sendToClaude(client, assetIds);
     },
-    [client, openSettings],
+    [client, openSettings, locked, openPremium],
   );
 }

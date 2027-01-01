@@ -32,6 +32,12 @@ pub struct AssetFacts {
     pub domain: Option<Domain>,
 }
 
+pub async fn count(conn: &mut SqliteConnection) -> StoreResult<i64> {
+    Ok(sqlx::query_scalar("SELECT COUNT(*) FROM assets")
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
 /// Find or create the asset for a content hash. Returns (asset id, created).
 pub async fn upsert_asset(
     conn: &mut SqliteConnection,

@@ -18,6 +18,7 @@ export type Confidence = B.Confidence;
 export type ClaudeProblem = B.ClaudeProblem;
 export type ClaudeState = B.ClaudeState_Serialize;
 export type PremiumDevice = B.Device;
+export type PremiumFeature = B.Feature;
 export type PremiumState = B.PremiumState_Serialize;
 export type FoundWork = B.FoundWork_Serialize;
 export type Identification = B.Identification_Serialize;

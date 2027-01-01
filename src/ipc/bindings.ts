@@ -1008,6 +1008,20 @@ export type FacetValueCount_Serialize = {
 	parentId: string | null,
 };
 
+/**
+ *  What only members have (D-183). A command of one starts with `premium.require(Feature::…)?`,
+ *  and its screen asks `useLocked`.
+ */
+export type Feature = 
+/**  Identifying images with the user's own Claude. */
+"identify" | 
+/**  Importing from a memory card, and filing by work. */
+"cardImport" | 
+/**  Presenting a collection, and exporting one. */
+"present" | 
+/**  Insights and the timeline. */
+"insights" | "duplicates";
+
 export type FileLocation = {
 	fileId: string,
 	rootId: string,
@@ -1317,6 +1331,8 @@ export type JobProgress_Deserialize = {
 	errors: number,
 	cloudOnly: number,
 	unsupported: number,
+	/**  Not added, because the library holds as many images as it takes without premium. */
+	leftOut: number,
 	filesPerSecond: number | null,
 	message?: string | null,
 };
@@ -1332,6 +1348,8 @@ export type JobProgress_Serialize = {
 	errors: number,
 	cloudOnly: number,
 	unsupported: number,
+	/**  Not added, because the library holds as many images as it takes without premium. */
+	leftOut: number,
 	filesPerSecond: number | null,
 	message: string | null,
 };
@@ -1552,6 +1570,10 @@ export type PremiumState_Deserialize = {
 	email?: string | null,
 	premium: boolean,
 	devices: Device[],
+	/**  What this computer can't use now, because it is for members. */
+	locked: Feature[],
+	/**  How many images the library takes, or None: as many as there are. */
+	imageLimit?: number | null,
 };
 
 export type PremiumState_Serialize = {
@@ -1561,6 +1583,10 @@ export type PremiumState_Serialize = {
 	email: string | null,
 	premium: boolean,
 	devices: Device[],
+	/**  What this computer can't use now, because it is for members. */
+	locked: Feature[],
+	/**  How many images the library takes, or None: as many as there are. */
+	imageLimit: number | null,
 };
 
 export type Profession = "architect" | "photographer";

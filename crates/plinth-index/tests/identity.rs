@@ -502,3 +502,56 @@ async fn folder_rules_apply_to_new_files() {
         "{sugg:?}"
     );
 }
+
+#[tokio::test]
+async fn a_full_library_keeps_what_it_has_and_takes_no_new_images() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    let mut w = world().await;
+    let limit = Arc::new(AtomicU32::new(3));
+    let l = limit.clone();
+    w.indexer.image_limit = Box::new(move || match l.load(Ordering::Relaxed) {
+        0 => None,
+        n => Some(n),
+    });
+    let a = w.add_root("RootA").await;
+    let ra = PathBuf::from(&a.path);
+    for i in 0..5u32 {
+        write(
+            &ra.join(format!("{i}.png")),
+            &png(40 + i * 10, 40, i as u8 * 40),
+        );
+    }
+    let r = w.scan(&a).await;
+    assert_eq!((r.new, r.left_out, r.done, r.found), (3, 2, 5, 5), "{r:?}");
+    assert_eq!(w.files().await.len(), 3);
+
+    // Later scans say the same, without opening the files they leave out.
+    let r = w.scan(&a).await;
+    assert_eq!((r.unchanged, r.left_out, r.errors), (3, 2, 0), "{r:?}");
+
+    // What the library has can still be renamed, copied and edited.
+    let kept = ra.join(&w.files().await[0].1);
+    let (first, assets) = (w.files().await[0].3.clone(), w.assets().await);
+    std::fs::rename(&kept, ra.join("renamed.png")).unwrap();
+    std::fs::copy(ra.join("renamed.png"), ra.join("copy.png")).unwrap();
+    let r = w.scan(&a).await;
+    assert_eq!((r.new, r.left_out, r.missing), (0, 2, 0), "{r:?}");
+    let named = |f: &[(String, String, String, Option<String>)], n: &str| {
+        f.iter().find(|x| x.1 == n).unwrap().3.clone()
+    };
+    let files = w.files().await;
+    assert_eq!(named(&files, "renamed.png"), first);
+    assert_eq!(named(&files, "copy.png"), first);
+    write(&ra.join("renamed.png"), &png(200, 90, 7));
+    w.scan(&a).await;
+    assert_eq!(w.assets().await, assets);
+
+    // A lower limit takes nothing away, and without one the rest comes in.
+    limit.store(1, Ordering::Relaxed);
+    w.scan(&a).await;
+    assert_eq!(w.assets().await, assets);
+    limit.store(0, Ordering::Relaxed);
+    let r = w.scan(&a).await;
+    assert_eq!((r.new, r.left_out), (2, 0), "{r:?}");
+    assert_eq!(w.assets().await.len(), 5);
+}

@@ -38,6 +38,8 @@ pub struct JobProgress {
     pub errors: u32,
     pub cloud_only: u32,
     pub unsupported: u32,
+    /// Not added, because the library holds as many images as it takes without premium.
+    pub left_out: u32,
     pub files_per_second: f32,
     pub message: Option<String>,
 }

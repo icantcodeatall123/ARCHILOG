@@ -48,7 +48,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response | n
     }
     case "POST /v1/checkout": {
       const { account } = await signedIn(request, env);
-      if (await boughtAt(env, account.id)) throw new Refusal(409, "alreadyPremium");
+      if (await premiumSince(env, account)) throw new Refusal(409, "alreadyPremium");
       return Response.json({ url: await openCheckout(env, account, url.origin) });
     }
     case "POST /stripe/webhook":
@@ -187,14 +187,21 @@ async function signedIn(request: Request, env: Env): Promise<SignedIn> {
 async function membership(env: Env, account: Account, device: string) {
   return {
     email: account.email,
-    premiumSince: await boughtAt(env, account.id),
+    premiumSince: await premiumSince(env, account),
     devices: await devices(env, account.id, device),
     deviceLimit: DEVICE_LIMIT,
   };
 }
 
-async function boughtAt(env: Env, accountId: string): Promise<number | null> {
-  const row = await env.DB.prepare("SELECT MIN(paid_at) AS at FROM purchases WHERE account_id = ? AND revoked_at IS NULL").bind(accountId).first<{ at: number | null }>();
+/** Bought, or a gift to this address, which Google has checked is theirs. */
+async function premiumSince(env: Env, account: Account): Promise<number | null> {
+  const row = await env.DB.prepare(
+    `SELECT MIN(at) AS at FROM (
+       SELECT paid_at AS at FROM purchases WHERE account_id = ? AND revoked_at IS NULL
+       UNION ALL SELECT given_at FROM gifts WHERE email = ?)`,
+  )
+    .bind(account.id, account.email)
+    .first<{ at: number | null }>();
   return row?.at ?? null;
 }
 
