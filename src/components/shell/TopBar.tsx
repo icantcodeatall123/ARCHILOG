@@ -12,6 +12,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { IconClose, IconContrast, IconGear, IconPlus, IconSearch } from "@/components/icons";
 import { themeSwitchAttr, toggleTheme, useIsDark } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
+import { Mark } from "@/components/ui/mark";
 import { isTauri } from "@/lib/platform";
 import { JobsButton } from "./JobsPanel";
 import { UpdateButton } from "./UpdateButton";
@@ -109,7 +110,7 @@ export function TopBar() {
     // (double-click maximizes); links, buttons, and the search field don't.
     <header className="drag-region relative z-30 flex shrink-0 items-stretch border-b border-line bg-canvas pl-6" style={{ height: "var(--al-topbar-h)" }} data-tauri-drag-region="deep">
       <Link to="/" aria-label={strings.app.name} className="no-drag display mr-4 flex shrink-0 items-center gap-2.5 self-center min-[1100px]:mr-5 min-[1440px]:mr-7 text-logo leading-none font-bold tracking-[-0.02em] text-ink" onClick={() => set({ indexOpen: false })}>
-        <span aria-hidden className="block size-3.5 bg-brand" />
+        <Mark />
         {/* The mark stands for the name where the bar is too narrow for both the name and the switch. */}
         <span className="hidden min-[1360px]:inline">{strings.app.name}</span>
       </Link>
