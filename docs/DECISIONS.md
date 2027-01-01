@@ -1123,6 +1123,7 @@ One entry per decision: context, decision, reason. Newest last.
 - A Mac app needs a menu bar: copy, paste and quit come from it. It has the standard menus and the few commands of ours that people look for there.
 - Keys are given with ⌘ where Windows has Ctrl. The shortcuts that are kept in the library say Ctrl on both, so a library can move. Back and forward are ⌘[ and ⌘], because ⌥← moves the cursor through text on a Mac.
 - A pinch on the trackpad zooms the viewer, Compare and the map. Scrolling zooms too, as the wheel does on Windows.
+- On both systems a window that is larger than its screen is made to fit at the start. On a Mac its buttons are at the left end, and the first picture of a small screen showed a window that began to the left of it.
 - The interface size uses the zoom of the webview on a Mac. CSS zoom, which Windows keeps, puts the pointer in the wrong place in WebKit.
 
 ## D-178 A Mac copy updates online only
@@ -1133,8 +1134,9 @@ One entry per decision: context, decision, reason. Newest last.
 - **Outside the App Store for now**, as asked. Nothing in the app rules the store out. It would need the sandbox: a kept permission for each library folder (security-scoped bookmarks), no updater of our own, and a store build of the Claude app link.
 - **macOS 14** is the oldest version, because iCloud Drive marks a file that is not on the disk in the way D-176 reads only from there on.
 - **One app for both kinds of Mac** (a universal binary). It takes longer to build and there is only one thing to download.
+- **The disk image is ours** (`scripts/make-dmg.sh`). Tauri's shows the two icons in no order when a build machine made it.
 - **Signing.** Without an Apple Developer ID the app is signed for itself only ("ad hoc"). macOS then asks the user to allow it once in System Settings, and asks for the Keychain and the folders again after each update, because to macOS each build is another app. With the six secrets below in this repo, `release.yml` signs and notarizes it, and both go away: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`. They need a membership in the Apple Developer Program.
-- **Build minutes.** A private repo pays ten times as much for a Mac minute as for a Linux one. The Mac job runs on a version tag only, and keeps no cache: a cache has to be filled on `main`, which costs more minutes than it saves.
+- **Build minutes.** A private repo pays ten times as much for a Mac minute as for a Linux one. The Mac job takes about 17 minutes, so 170 of the 2,000 a month that come with a free account. It runs on a version tag only, and keeps no cache: a cache has to be filled on `main`, which costs more minutes than it saves.
 - The Mac job waits for the Windows one. Both write to `latest.json`, and two at once would lose one of the systems. If the Mac build fails, the Windows release is out all the same.
 
 ## D-180 The logo is an empty plinth

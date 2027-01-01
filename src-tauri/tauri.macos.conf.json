@@ -12,12 +12,13 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "center": true,
+        "preventOverflow": true,
         "dragDropEnabled": true
       }
     ]
   },
   "bundle": {
-    "targets": ["app", "dmg"],
+    "targets": ["app"],
     "icon": ["icons/icon.icns"],
     "macOS": {
       "minimumSystemVersion": "14.0",

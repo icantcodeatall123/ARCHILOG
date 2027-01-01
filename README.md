@@ -47,7 +47,7 @@ Requires Rust (stable), Node 24 and pnpm. On Windows also the Visual Studio C++ 
 | `pnpm check` | Full quality gate: format, clippy, Rust tests, typecheck, lint, UI tests, fresh bindings, smoke start |
 | `pnpm bindings` | Regenerates `src/ipc/bindings.ts` after changing commands or IPC types |
 | `pnpm demo small\|medium\|stress` | Builds a synthetic library (200 / 5,000 / 100,000 images) and prints scan and query timings |
-| `pnpm tauri build` | Builds the release app and its installer (`target\release\bundle\nsis`), or the Mac app and its disk image (`target/release/bundle/dmg`) |
+| `pnpm tauri build` | Builds the release app and its installer (`target\release\bundle\nsis`), or the Mac app (`target/release/bundle/macos`); `scripts/make-dmg.sh` puts that in a disk image |
 | `pnpm install:app --build` | Builds, then installs that build on this computer (silent, per-user; closes a running copy first) |
 | `pnpm push:update` | Windows only. Builds, then stages an update for the installed app: it shows "Update ready" and applies it on restart. `--restart` restarts it now |
 | `pnpm release 0.2.0` | Sets the version, commits and tags `v0.2.0`. Pushing the tag publishes a release with the installer and the Mac disk image in the public `plinth-releases` repo; installed copies update themselves (D-160) |

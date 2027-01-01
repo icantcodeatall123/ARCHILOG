@@ -194,7 +194,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           GH_REPO: ${{ env.RELEASES_OWNER }}/${{ env.RELEASES_REPO }}
         run: |
-          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg Archilog.dmg
+          scripts/make-dmg.sh target/universal-apple-darwin/release/bundle/macos/Archilog.app Archilog.dmg
           gh release upload "$GITHUB_REF_NAME" Archilog.dmg --clobber
           gh release download "$GITHUB_REF_NAME" --pattern latest.json
           for platform in windows-x86_64 darwin-aarch64 darwin-x86_64; do

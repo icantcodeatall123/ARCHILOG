@@ -21,6 +21,7 @@
         "minHeight": 640,
         "decorations": false,
         "center": true,
+        "preventOverflow": true,
         "dragDropEnabled": true
       }
     ],

@@ -18,7 +18,8 @@ mouse() { cliclick "$@" 2>> look/osascript.txt; sleep 1.5; }
 window() { echo "$1: $(keys 'get {position, size} of window 1' 0)" >> look/window.txt; }
 keys 'set frontmost to true'
 window start; shot start
-keys 'key code 53'; keys 'key code 53'; keys 'key code 53'; shot library
+# Start empty, and no tour.
+keys 'key code 36' 2.5; keys 'key code 53'; shot library
 keys 'get name of every menu bar item of menu bar 1' > look/menus.txt
 for m in 2 3 4 5 6 7; do keys "get name of every menu item of menu 1 of menu bar item $m of menu bar 1" 0 >> look/menus.txt; done
 keys 'get {description, position, size} of every button of window 1' > look/buttons.txt
@@ -42,14 +43,22 @@ keys 'key code 53'
 keys 'keystroke "f" using {control down, command down}' 4; window full; shot full-screen
 keys 'keystroke "f" using {control down, command down}' 4; window after-full; shot out-of-full-screen
 # The bar moves the window, and two clicks on it fill the screen.
-mouse dd:600,45 m:640,100 du:640,100; window dragged; shot dragged
-mouse dc:600,100; window two-clicks; shot two-clicks
+keys 'set size of window 1 to {1000, 640}'; window smaller
+mouse dd:236,40 w:200 dm:240,44 w:100 dm:250,60 w:100 dm:256,70 w:100 du:256,70; window dragged; shot dragged
+mouse dc:256,70; window two-clicks; shot two-clicks
 # The red button's neighbour: into the Dock, and back with a click on the icon.
 keys 'click (first button of window 1 whose description contains "minimize")' 3; shot minimized
 open "$app"; sleep 2; window reopened; shot reopened
 keys 'set size of window 1 to {1000, 640}' 2; window small; shot small
 keys 'keystroke "w" using command down' 2; shot closed
 ps -p $pid > look/still-running.txt
+# A size kept from a larger screen.
+state=$(find "$HOME/Library/Application Support" -maxdepth 2 -name ".window-state.json" | head -1)
+cp "$state" look/window-state.txt
+jq '.main += {width: 2400, height: 1500, x: 90, y: 90, maximized: false, fullscreen: false}' "$state" > look/state.json && cp look/state.json "$state"
+ARCHILOG_DATA_DIR="$demo/data" ARCHILOG_CACHE_DIR="$demo/cache" "$app/Contents/MacOS/$proc" > look/out2.txt 2>&1 &
+pid=$!
+sleep 8; window too-large-before; shot too-large-before
 osascript -e "tell application \"$name\" to quit" 2>> look/osascript.txt
 kill $pid 2>/dev/null
 sips -s format png "$app/Contents/Resources/icon.icns" --out look/icon.png > /dev/null
